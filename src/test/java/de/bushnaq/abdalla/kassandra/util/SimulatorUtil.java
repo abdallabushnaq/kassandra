@@ -209,7 +209,6 @@ public final class SimulatorUtil {
     /**
      * Writes a reference-versus-replay worklog CSV for one user in one sprint.
      *
-     * @param caseIndex                    randomized scenario index
      * @param user                         user whose worklogs are written
      * @param referenceSprint              sickness-free reference sprint
      * @param sickLeaveSprint              sprint generated with sick leave
@@ -218,8 +217,7 @@ public final class SimulatorUtil {
      * @throws IOException if the output directory or CSV file cannot be written
      * @throws IllegalStateException if replay data is missing for a matching task
      */
-    public static void writeUserWorklogComparison(int caseIndex, User user, Sprint referenceSprint,
-                                                  Sprint sickLeaveSprint,
+    public static void writeUserWorklogComparison(User user, Sprint referenceSprint, Sprint sickLeaveSprint,
                                                   Map<String, List<Worklog>> replayWorklogsByTaskKey,
                                                   Path outputDirectory) throws IOException {
         String userName = user.getName();
@@ -251,8 +249,8 @@ public final class SimulatorUtil {
         }
 
         Files.createDirectories(outputDirectory);
-        Path outputFile = outputDirectory.resolve("case-" + caseIndex + "-" + safeFileName(sprintName) + "-"
-                + safeFileName(userName) + "-worklogs.csv");
+        Path outputFile = outputDirectory.resolve(safeFileName(sprintName) + "-" + safeFileName(userName)
+                + "-worklogs.csv");
         Files.writeString(outputFile, csv, StandardCharsets.UTF_8);
         log.info("Wrote {} reference/simulation worklogs for sprint '{}' to {}", userName, sprintName,
                 outputFile.toAbsolutePath());

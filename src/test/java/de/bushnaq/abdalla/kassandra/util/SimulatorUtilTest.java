@@ -92,10 +92,10 @@ class SimulatorUtilTest {
 
         assertTrue(SimulatorUtil.hasSickLeaveDuringSprint(user, sickLeaveSprint));
         assertFalse(SimulatorUtil.hasSickLeaveDuringSprint(referenceUser, referenceSprint));
-        SimulatorUtil.writeUserWorklogComparison(2, user, referenceSprint, sickLeaveSprint,
+        SimulatorUtil.writeUserWorklogComparison(user, referenceSprint, sickLeaveSprint,
                 Map.of(taskKey, List.of(replayWorklog)), outputDirectory);
 
-        Path   outputFile = outputDirectory.resolve("case-2-Sprint_One-Alex_Example-worklogs.csv");
+        Path   outputFile = outputDirectory.resolve("Sprint_One-Alex_Example-worklogs.csv");
         String csv        = Files.readString(outputFile);
         assertTrue(csv.contains("\"reference\",\"Sprint One\",\"Alex Example\",\"" + taskKey + "\""));
         assertTrue(csv.contains("\"simulation\",\"Sprint One\",\"Alex Example\",\"" + taskKey + "\""));
