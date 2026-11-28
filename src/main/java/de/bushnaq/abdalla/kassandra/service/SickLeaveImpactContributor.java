@@ -18,9 +18,12 @@
 package de.bushnaq.abdalla.kassandra.service;
 
 import de.bushnaq.abdalla.kassandra.dto.*;
+import de.bushnaq.abdalla.util.date.DateUtil;
+import de.bushnaq.abdalla.util.date.ReportUtil;
 import net.sf.mpxj.ProjectCalendar;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -160,6 +163,88 @@ public class SickLeaveImpactContributor {
                 sprint.getProjectFile().getCalendars().remove(calendar);
             }
         }
+    }
+
+    /**
+     * Measures this sprint's effort and schedule delay with sick leave against a sickness-free worklog replay.
+     *
+     * <p>The original metrics are captured before replay. The replay then uses the existing worklog durations and
+     * ordering, but schedules them with sickness-free calendars and the normal task/user capacity and dependency
+     * rules. The replay is temporarily applied to calculate the counterfactual metrics with the same formulas and
+     * inputs used by the Quality Board. The sprint is restored before the result is returned.
+     *
+     * <p>Each contribution is {@code withSickLeave - withoutSickLeave}; a positive value means sick leave increased
+     * the reported delay. The replay output is included so callers can inspect its task worklogs without running the
+     * simulation a second time.
+     *
+     * @param sprint sprint with its original sick-day calendars and worklogs
+     * @param now timestamp at which Quality Board delay metrics should be evaluated
+     * @return original and sickness-free delay metrics, their signed differences, and the replay output
+     * @throws IllegalArgumentException if the sprint has no start or end date
+     * @throws IllegalStateException if a source worklog is invalid
+     */
+    public SprintSimulationImpact evaluateWithSimulation(Sprint sprint, LocalDateTime now) {
+        Objects.requireNonNull(sprint, "sprint");
+        Objects.requireNonNull(now, "now");
+        if (sprint.getStart() == null || sprint.getEnd() == null) {
+            throw new IllegalArgumentException("Cannot simulate sick-leave impact for a sprint without start and end dates.");
+        }
+
+        QualityBoardDelayMetrics withSickLeave = calculateQualityBoardDelayMetrics(sprint, now);
+        SickLeaveWorklogSimulator.ReplayResult replay =
+                SickLeaveWorklogSimulator.replayWithoutSickLeave(sprint, now);
+
+        QualityBoardDelayMetrics withoutSickLeave;
+        try (SickLeaveWorklogSimulator.AppliedReplay ignored =
+                     SickLeaveWorklogSimulator.applyToSprint(sprint, replay, now)) {
+            withoutSickLeave = calculateQualityBoardDelayMetrics(sprint, now);
+        }
+
+        return new SprintSimulationImpact(
+                withSickLeave.effortDelay(),
+                withoutSickLeave.effortDelay(),
+                difference(withSickLeave.effortDelay(), withoutSickLeave.effortDelay()),
+                withSickLeave.scheduleDelay(),
+                withoutSickLeave.scheduleDelay(),
+                difference(withSickLeave.scheduleDelay(), withoutSickLeave.scheduleDelay()),
+                replay);
+    }
+
+    /**
+     * Calculates effort delay and schedule delay for the sprint's current state.
+     *
+     * <p>Effort delay and ongoing-sprint schedule delay use the Quality Board formulas. Once work is complete or the
+     * sprint is closed, schedule delay is measured from the planned end to the actual release date instead; the
+     * ongoing formula cannot capture a late completion because it treats all work as expected after the sprint end.
+     *
+     * @param sprint sprint state to measure
+     * @param now timestamp used by the Quality Board formulas
+     * @return effort and schedule delay durations; schedule delay is {@code null} when it cannot be calculated
+     */
+    private static QualityBoardDelayMetrics calculateQualityBoardDelayMetrics(Sprint sprint, LocalDateTime now) {
+        sprint.recalculate(now);
+        Duration estimation = DateUtil.add(sprint.getWorked(), sprint.getRemaining());
+        Duration effortDelay = ReportUtil.calculateManDelay(sprint.getStart(), now, sprint.getEnd(),
+                sprint.getWorked(), estimation);
+        Duration scheduleDelay;
+        if (sprint.isClosed() || (sprint.getRemaining() != null && sprint.getRemaining().isZero())) {
+            scheduleDelay = ReportUtil.calculateCompletedSprintScheduleDelay(sprint.getEnd(), sprint.getReleaseDate());
+        } else {
+            scheduleDelay = ReportUtil.calculateWorkDaysMillisecondsDelay(sprint.getStart(), now, sprint.getEnd(),
+                    sprint.getWorked(), sprint.getOriginalEstimation(), estimation, sprint.getRemaining());
+        }
+        return new QualityBoardDelayMetrics(effortDelay, scheduleDelay);
+    }
+
+    /**
+     * Calculates the sick-leave contribution while preserving an undefined report metric.
+     *
+     * @param withSickLeave delay measured before replay
+     * @param withoutSickLeave delay measured after replay
+     * @return signed difference, or {@code null} when either input is undefined
+     */
+    private static Duration difference(Duration withSickLeave, Duration withoutSickLeave) {
+        return withSickLeave == null || withoutSickLeave == null ? null : withSickLeave.minus(withoutSickLeave);
     }
 
     /**
@@ -411,6 +496,9 @@ public class SickLeaveImpactContributor {
      * @param delayDays simulated delay attributed to this task
      */
     private record SimulatedTask(LocalDate actualFinish, int delayDays) {
+    }
+
+    private record QualityBoardDelayMetrics(Duration effortDelay, Duration scheduleDelay) {
     }
 
 }

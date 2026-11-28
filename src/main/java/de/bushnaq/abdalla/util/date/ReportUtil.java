@@ -329,6 +329,22 @@ public class ReportUtil {
         return null;
     }
 
+    /**
+     * Calculates working-time lateness after a sprint's planned end.
+     *
+     * @param plannedEnd planned sprint end
+     * @param releaseDate actual release date, or {@code null} if the sprint has not been released
+     * @return positive delay after the planned end, zero for on-time or early completion, or {@code null} without a release date
+     */
+    public static Duration calculateCompletedSprintScheduleDelay(LocalDateTime plannedEnd, LocalDateTime releaseDate) {
+        if (releaseDate == null) {
+            return null;
+        }
+        int lateWorkingDays = DateUtil.calculateWorkingDaysIncluding(
+                plannedEnd.toLocalDate().plusDays(1), releaseDate.toLocalDate());
+        return Duration.ofMinutes((long) Math.max(0, lateWorkingDays) * ONE_WORKING_DAY_MINUTES);
+    }
+
     public static String createPersonDayEfficiencyString(Double efficiency) {
         if (efficiency == null) {
             return "";

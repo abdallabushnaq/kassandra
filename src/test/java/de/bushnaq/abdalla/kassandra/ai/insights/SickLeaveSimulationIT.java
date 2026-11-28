@@ -17,15 +17,18 @@
 
 package de.bushnaq.abdalla.kassandra.ai.insights;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Task;
 import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.dto.Worklog;
-import de.bushnaq.abdalla.kassandra.service.GanttBurndownChartService;
-import de.bushnaq.abdalla.kassandra.service.SickLeaveImpactContributor;
-import de.bushnaq.abdalla.kassandra.service.SprintImpact;
+import de.bushnaq.abdalla.kassandra.service.*;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.util.*;
+import de.bushnaq.abdalla.util.date.DateUtil;
+import de.bushnaq.abdalla.util.date.ReportUtil;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestInfo;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -45,18 +48,15 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.*;
 
-import static de.bushnaq.abdalla.kassandra.util.SimulatorUtil.appendCsvRow;
-import static de.bushnaq.abdalla.kassandra.util.SimulatorUtil.appendSprintSummaryRow;
-import static de.bushnaq.abdalla.kassandra.util.SimulatorUtil.firstWorklogDate;
-import static de.bushnaq.abdalla.kassandra.util.SimulatorUtil.lastWorklogDate;
-import static de.bushnaq.abdalla.kassandra.util.SimulatorUtil.safeFileName;
+import static de.bushnaq.abdalla.kassandra.util.SimulatorUtil.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Test class for SprintInsightsGenerator.
- * Demonstrates how to use the AI-powered sprint analysis functionality.
+ * Validates sickness-free worklog replay against a seeded no-sickness sprint and measures the resulting delay impact.
  */
 @Tag("AiUnitTest")
 @ExtendWith(SpringExtension.class)
@@ -74,6 +74,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
     private static final double                     CHART_VISUAL_SCALE = 2.0;
+    private static final ObjectMapper               JSON_MAPPER        = new ObjectMapper()
+            .registerModule(new JavaTimeModule())
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+            .disable(SerializationFeature.WRITE_DURATIONS_AS_TIMESTAMPS);
     @Autowired
     private              H2DatabaseStateManager     databaseStateManager;
     @Autowired
@@ -89,7 +93,7 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
                                             Map<String, SprintEvaluation> sickLeaveEvaluations,
                                             Path outputDirectory) throws Exception {
         Files.createDirectories(outputDirectory);
-        Map<String, SickLeaveWorklogSimulator.ReplayResult> replayResults        = new LinkedHashMap<>();
+        Map<String, SprintSimulationImpact> simulationImpacts = new LinkedHashMap<>();
 
         // Recreate each sick-leave sprint without sickness; task keys align independently generated snapshots.
         for (SprintEvaluation sickEvaluation : sickLeaveEvaluations.values().stream()
@@ -99,29 +103,43 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
             assertEquals(referenceEvaluation.tasksByKey().keySet(), sickEvaluation.tasksByKey().keySet(),
                     "Task plans should match for sprint " + sprintName);
 
-            SickLeaveWorklogSimulator.ReplayResult replay = SickLeaveWorklogSimulator.replayWithoutSickLeave(
-                    sickEvaluation.sprint(), randomCase.getNow().toLocalDateTime());
-            replayResults.put(sprintName, replay);
+            LocalDateTime          now              = randomCase.getNow().toLocalDateTime();
+            DelayMetrics           originalMetrics  = delayMetrics(sickEvaluation.sprint(), now);
+            SprintSimulationImpact simulationImpact = sickLeaveImpactContributor.evaluateWithSimulation(sickEvaluation.sprint(), now);
+            assertEquals(originalMetrics.effortDelay(), simulationImpact.effortDelayWithSickLeave(), "Original effort delay should use the Quality Board calculation for sprint " + sprintName);
+            assertEquals(originalMetrics.scheduleDelay(), simulationImpact.scheduleDelayWithSickLeave(), "Original schedule delay should use the active or completed sprint calculation for sprint " + sprintName);
+            if ("Berlin".equals(sprintName)) {
+                assertEquals(Duration.ZERO, simulationImpact.sickLeaveEffortDelay(),
+                        "A completed sprint should retain zero effort-delay contribution");
+                assertEquals(Duration.ofHours(60), simulationImpact.scheduleDelayWithSickLeave(),
+                        "Berlin's sick-leave sprint should be eight working days late");
+                assertEquals(Duration.ZERO, simulationImpact.scheduleDelayWithoutSickLeave(),
+                        "Berlin's sickness-free replay should finish before the planned end");
+                assertEquals(Duration.ofHours(60), simulationImpact.sickLeaveScheduleDelay(),
+                        "Berlin's schedule-delay contribution should reflect its late completion");
+            }
+            simulationImpacts.put(sprintName, simulationImpact);
         }
 
         // Emit a paired per-sprint comparison, keeping task rows in the same stable-key order in both CSVs.
         for (String sprintName : sickLeaveEvaluations.keySet().stream().sorted().toList()) {
-            SprintEvaluation referenceEvaluation = referenceEvaluations.get(sprintName);
-            SprintEvaluation sickLeaveEvaluation = sickLeaveEvaluations.get(sprintName);
-            SickLeaveWorklogSimulator.ReplayResult replay = replayResults.get(sprintName);
-            StringBuilder referenceCsv = new StringBuilder();
-            StringBuilder simulationCsv = new StringBuilder();
-            Map<String, List<Worklog>> replayWorklogsByTaskKey = new LinkedHashMap<>();
+            SprintEvaluation                       referenceEvaluation     = referenceEvaluations.get(sprintName);
+            SprintEvaluation                       sickLeaveEvaluation     = sickLeaveEvaluations.get(sprintName);
+            SprintSimulationImpact                 simulationImpact        = simulationImpacts.get(sprintName);
+            SickLeaveWorklogSimulator.ReplayResult replay                  = simulationImpact.replayResult();
+            StringBuilder                          referenceCsv            = new StringBuilder();
+            StringBuilder                          simulationCsv           = new StringBuilder();
+            Map<String, List<Worklog>>             replayWorklogsByTaskKey = new LinkedHashMap<>();
             appendCsvRow(referenceCsv, "sprint-id", "task-id", "start", "end", "progress",
                     "current-effort-delay", "current-schedule-delay");
             appendCsvRow(simulationCsv, "sprint-id", "task-id", "start", "end", "progress",
                     "current-effort-delay", "current-schedule-delay");
             for (Map.Entry<String, Task> entry : sickLeaveEvaluation.tasksByKey().entrySet().stream()
                     .sorted(Map.Entry.comparingByKey()).toList()) {
-                String taskKey = entry.getKey();
-                Task sickTask = entry.getValue();
-                Task referenceTask = referenceEvaluation.tasksByKey().get(taskKey);
-                SickLeaveWorklogSimulator.TaskReplay taskReplay = replay.tasksById().get(sickTask.getId());
+                String                               taskKey       = entry.getKey();
+                Task                                 sickTask      = entry.getValue();
+                Task                                 referenceTask = referenceEvaluation.tasksByKey().get(taskKey);
+                SickLeaveWorklogSimulator.TaskReplay taskReplay    = replay.tasksById().get(sickTask.getId());
                 if (taskReplay == null) {
                     throw new IllegalStateException("Replay did not return task '" + taskKey + "' in sprint '"
                             + sprintName + "'.");
@@ -142,14 +160,36 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
 
             Path sprintOutputDirectory = outputDirectory.resolve(safeFileName(sprintName));
             Files.createDirectories(sprintOutputDirectory);
+            Files.writeString(sprintOutputDirectory.resolve("sprint-simulation-impact.json"),
+                    JSON_MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(simulationImpact),
+                    StandardCharsets.UTF_8);
+            LocalDateTime now              = randomCase.getNow().toLocalDateTime();
+            DelayMetrics  referenceMetrics = delayMetrics(referenceEvaluation.sprint(), now);
             appendSprintSummaryRow(referenceCsv, referenceEvaluation.sprint(),
-                    randomCase.getNow().toLocalDateTime());
+                    now);
             // The summary reads derived sprint totals, so temporarily apply replay state and restore it immediately.
             try (SickLeaveWorklogSimulator.AppliedReplay ignored = SickLeaveWorklogSimulator.applyToSprint(
-                    sickLeaveEvaluation.sprint(), replay, randomCase.getNow().toLocalDateTime())) {
+                    sickLeaveEvaluation.sprint(), replay, now)) {
+                DelayMetrics replayMetrics = delayMetrics(sickLeaveEvaluation.sprint(), now);
+                assertEquals(simulationImpact.effortDelayWithoutSickLeave(), replayMetrics.effortDelay(),
+                        "Replayed effort delay should use the Quality Board calculation for sprint " + sprintName);
+                assertEquals(simulationImpact.scheduleDelayWithoutSickLeave(), replayMetrics.scheduleDelay(),
+                        "Replayed schedule delay should use the Quality Board calculation for sprint " + sprintName);
+                assertEquals(referenceMetrics.effortDelay(), replayMetrics.effortDelay(),
+                        "Sickness-free replay should match reference effort delay for sprint " + sprintName);
+                assertEquals(referenceMetrics.scheduleDelay(), replayMetrics.scheduleDelay(),
+                        "Sickness-free replay should match reference schedule delay for sprint " + sprintName);
                 appendSprintSummaryRow(simulationCsv, sickLeaveEvaluation.sprint(),
-                        randomCase.getNow().toLocalDateTime());
+                        now);
             }
+            assertEquals(difference(simulationImpact.effortDelayWithSickLeave(),
+                            simulationImpact.effortDelayWithoutSickLeave()),
+                    simulationImpact.sickLeaveEffortDelay(),
+                    "Effort-delay contribution should be original minus replay for sprint " + sprintName);
+            assertEquals(difference(simulationImpact.scheduleDelayWithSickLeave(),
+                            simulationImpact.scheduleDelayWithoutSickLeave()),
+                    simulationImpact.sickLeaveScheduleDelay(),
+                    "Schedule-delay contribution should be original minus replay for sprint " + sprintName);
             Files.writeString(sprintOutputDirectory.resolve("reference.csv"), referenceCsv, StandardCharsets.UTF_8);
             Files.writeString(sprintOutputDirectory.resolve("simulation.csv"), simulationCsv, StandardCharsets.UTF_8);
             // Keep individual comparisons limited to users whose sick leave overlaps this sprint.
@@ -165,12 +205,12 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
 
         GanttGenerator chartGenerator = new GanttGenerator(ganttBurndownChartService);
         // Generate charts from the replayed state, with try-with-resources restoring the sick snapshot afterwards.
-        for (Map.Entry<String, SickLeaveWorklogSimulator.ReplayResult> entry : replayResults.entrySet()) {
-            SprintEvaluation evaluation = sickLeaveEvaluations.get(entry.getKey());
-            Path sprintOutputDirectory = outputDirectory.resolve(safeFileName(entry.getKey()));
+        for (Map.Entry<String, SprintSimulationImpact> entry : simulationImpacts.entrySet()) {
+            SprintEvaluation evaluation            = sickLeaveEvaluations.get(entry.getKey());
+            Path             sprintOutputDirectory = outputDirectory.resolve(safeFileName(entry.getKey()));
             Files.createDirectories(sprintOutputDirectory);
             try (SickLeaveWorklogSimulator.AppliedReplay ignored = SickLeaveWorklogSimulator.applyToSprint(
-                    evaluation.sprint(), entry.getValue(), randomCase.getNow().toLocalDateTime())) {
+                    evaluation.sprint(), entry.getValue().replayResult(), randomCase.getNow().toLocalDateTime())) {
                 String chartName = safeFileName(entry.getKey()) + "-simulation";
                 chartGenerator.generateGanttBurndownChart(evaluation.sprint(), sprintOutputDirectory.toString(),
                         chartName, CHART_VISUAL_SCALE, false);
@@ -178,17 +218,24 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
         }
     }
 
-    private String progressPercent(Float progress) {
-        return progress == null ? null : String.format(Locale.ROOT, "%.0f%%", progress * 100);
+    private DelayMetrics delayMetrics(Sprint sprint, LocalDateTime now) {
+        sprint.recalculate(now);
+        Duration estimation = DateUtil.add(sprint.getWorked(), sprint.getRemaining());
+        Duration effortDelay = ReportUtil.calculateManDelay(sprint.getStart(), now, sprint.getEnd(),
+                sprint.getWorked(), estimation);
+        Duration scheduleDelay;
+        if (sprint.isClosed() || (sprint.getRemaining() != null && sprint.getRemaining().isZero())) {
+            scheduleDelay = ReportUtil.calculateCompletedSprintScheduleDelay(sprint.getEnd(), sprint.getReleaseDate());
+        } else {
+            scheduleDelay = ReportUtil.calculateWorkDaysMillisecondsDelay(sprint.getStart(), now, sprint.getEnd(),
+                    sprint.getWorked(), sprint.getOriginalEstimation(), estimation, sprint.getRemaining());
+        }
+        return new DelayMetrics(effortDelay, scheduleDelay);
     }
 
-    private void generateChartsForSprints(String scenarioFolder, Collection<Sprint> sprints,
-                                          Path outputDirectory) throws Exception {
-        for (Sprint sprint : sprints.stream().sorted(Comparator.comparing(Sprint::getName)).toList()) {
-            Path sprintOutputDirectory = outputDirectory.resolve(safeFileName(sprint.getName()));
-            SimulatorUtil.generateScenarioCharts(scenarioFolder, List.of(sprint), ganttBurndownChartService,
-                    sprintOutputDirectory, CHART_VISUAL_SCALE);
-        }
+    private Duration difference(Duration withSickLeave, Duration withoutSickLeave) {
+        return withSickLeave == null || withoutSickLeave == null
+                ? null : withSickLeave.minus(withoutSickLeave);
     }
 
     private Map<String, SprintEvaluation> evaluateSprints(RandomCase randomCase) throws Exception {
@@ -213,8 +260,21 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
         return evaluations;
     }
 
+    private void generateChartsForSprints(String scenarioFolder, Collection<Sprint> sprints,
+                                          Path outputDirectory) throws Exception {
+        for (Sprint sprint : sprints.stream().sorted(Comparator.comparing(Sprint::getName)).toList()) {
+            Path sprintOutputDirectory = outputDirectory.resolve(safeFileName(sprint.getName()));
+            SimulatorUtil.generateScenarioCharts(scenarioFolder, List.of(sprint), ganttBurndownChartService,
+                    sprintOutputDirectory, CHART_VISUAL_SCALE);
+        }
+    }
+
+    private String progressPercent(Float progress) {
+        return progress == null ? null : String.format(Locale.ROOT, "%.0f%%", progress * 100);
+    }
+
     /**
-     * Verifies detected critical-path absences and propagated delays against the same seeded no-sickness snapshot.
+     * Verifies sickness-free replay metrics against a seeded no-sickness snapshot and checks the reported delay deltas.
      *
      * @param randomCase synthetic sprint configuration used for both snapshots
      * @param testInfo   current test metadata used by the fixture generator
@@ -262,6 +322,9 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
 
         // Replay sick-snapshot worklogs with sickness removed and emit paired diagnostics before asserting equality.
         compareReplayWithReference(sickLeaveCase, referenceEvaluations, sickLeaveEvaluations, testOutputDirectory);
+    }
+
+    private record DelayMetrics(Duration effortDelay, Duration scheduleDelay) {
     }
 
 }
