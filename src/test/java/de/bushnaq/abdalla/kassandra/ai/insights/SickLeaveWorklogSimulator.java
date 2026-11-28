@@ -27,6 +27,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 
+/**
+ * Replays worklogs without sick leave while keeping the loaded sprint available for later comparison.
+ */
 final class SickLeaveWorklogSimulator {
     private static final long SECONDS_PER_WORKING_DAY = 75L * 6L * 60L;
 
@@ -46,6 +49,7 @@ final class SickLeaveWorklogSimulator {
         Map<UUID, List<ReplayWorklog>> replayWorklogs = new LinkedHashMap<>();
 
         try {
+            // Calendar and task mutations below are temporary; retain their source state for the finally block.
             // Replace each user's calendar only for the replay so the original sick-day records remain untouched.
             for (User user : sprint.getUserMap().values()) {
                 ProjectCalendar originalCalendar = user.getCalendar();
@@ -91,6 +95,7 @@ final class SickLeaveWorklogSimulator {
                     break;
                 }
 
+                // Track daily totals separately so neither a task limit nor its assignee's capacity can be exceeded.
                 Map<UUID, Duration> userWorkToday = new HashMap<>();
                 Map<UUID, Duration> taskWorkToday = new HashMap<>();
                 for (Task task : sprint.getTasks()) {
@@ -156,6 +161,7 @@ final class SickLeaveWorklogSimulator {
             Map<UUID, TaskReplay> taskResults = new LinkedHashMap<>();
             for (Task task : sprint.getTasks()) {
                 LocalDate firstWorklogDate = firstWorklogDates.get(task.getId());
+                // Any source duration left here could not be replayed before the cutoff.
                 Duration unreplayedWork = pendingWorklogs.get(task.getId()).stream()
                         .reduce(Duration.ZERO, Duration::plus);
                 taskResults.put(task.getId(), new TaskReplay(firstWorklogDate, lastWorklogDates.get(task.getId()),
@@ -213,10 +219,16 @@ final class SickLeaveWorklogSimulator {
     private record TaskState(Duration remainingEstimate, Duration timeSpent) {
     }
 
+    /**
+     * Temporarily applies a replay so sprint-derived chart data can be recalculated from replayed worklogs.
+     */
     static AppliedReplay applyToSprint(Sprint sprint, ReplayResult replay, LocalDateTime now) {
         return AppliedReplay.create(sprint, replay, now);
     }
 
+    /**
+     * Applies replay state for a bounded operation and restores the original sprint state when closed.
+     */
     static final class AppliedReplay implements AutoCloseable {
         private final Map<Task, TaskChartState> originalTaskStates = new LinkedHashMap<>();
         private final Map<User, ProjectCalendar> originalCalendars = new LinkedHashMap<>();
@@ -237,12 +249,14 @@ final class SickLeaveWorklogSimulator {
                 appliedReplay.apply(replay, now);
                 return appliedReplay;
             } catch (RuntimeException exception) {
+                // Applying may fail partway through; close restores every state component already captured.
                 appliedReplay.close();
                 throw exception;
             }
         }
 
         private void apply(ReplayResult replay, LocalDateTime now) {
+            // Use sickness-free calendars only for this view of the sprint.
             for (User user : sprint.getUserMap().values()) {
                 ProjectCalendar originalCalendar = user.getCalendar();
                 originalCalendars.put(user, originalCalendar);
@@ -251,6 +265,7 @@ final class SickLeaveWorklogSimulator {
                 user.setCalendar(calendarWithoutSickLeave);
             }
 
+            // Replace task worklogs with synthetic replay rows while retaining each task's original state for close().
             List<Worklog> replayedWorklogs = new ArrayList<>();
             for (Task task : sprint.getTasks()) {
                 originalTaskStates.put(task, new TaskChartState(task.getWorklogs(), task.getTimeSpent(),
@@ -291,6 +306,7 @@ final class SickLeaveWorklogSimulator {
 
         @Override
         public void close() {
+            // Restore task data and calendars first, then restore sprint-level aggregates derived from those tasks.
             originalTaskStates.forEach((task, state) -> {
                 task.setWorklogs(state.worklogs());
                 task.setTimeSpent(state.timeSpent());

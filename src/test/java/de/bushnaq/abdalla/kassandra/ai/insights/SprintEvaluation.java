@@ -19,7 +19,7 @@ package de.bushnaq.abdalla.kassandra.ai.insights;
 
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Task;
-import de.bushnaq.abdalla.kassandra.service.SickLeaveImpactContributor;
+import de.bushnaq.abdalla.kassandra.service.SprintImpact;
 
 import java.util.Map;
 
@@ -30,6 +30,6 @@ import java.util.Map;
  * @param impact    sick-leave impact calculated for the sprint
  * @param tasksByKey sprint tasks indexed by their stable task keys
  */
-public record SprintEvaluation(Sprint sprint, SickLeaveImpactContributor.SprintImpact impact,
+public record SprintEvaluation(Sprint sprint, SprintImpact impact,
                                Map<String, Task> tasksByKey) {
 }

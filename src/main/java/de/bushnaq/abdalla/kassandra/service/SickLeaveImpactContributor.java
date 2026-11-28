@@ -72,12 +72,14 @@ public class SickLeaveImpactContributor {
             tasksById.put(task.getId(), task);
         }
 
+        // Use sickness-free calendars as the baseline, so only sick leave removes otherwise working days.
         Map<UUID, ProjectCalendar> baseCalendars = new HashMap<>();
         try {
             for (User user : sprint.getUserMap().values()) {
                 baseCalendars.put(user.getId(), user.createCalendarWithoutSickDays(sprint));
             }
 
+            // First collect all recorded sick days, then retain only days that overlap eligible critical-path work.
             Map<UUID, Set<LocalDate>> sickDaysByUser = findSickDaysByUser(sprint);
             Set<LocalDate>            sickDays       = new TreeSet<>();
             Map<UUID, Set<LocalDate>> unplannedSickDaysByUser = new HashMap<>();
@@ -94,8 +96,11 @@ public class SickLeaveImpactContributor {
                 }
             }
 
+            // Simulate in dependency order; delays from predecessors determine when dependent work can begin.
             Map<UUID, Integer> taskDelayDays = simulateDelays(sprint, tasksById, baseCalendars, sickDaysByUser,
                     unplannedSickDaysByUser, sickDays);
+
+            // Effort sums the delay across every task, while schedule delay includes critical tasks only.
             int                scheduleDelayDays = 0;
             int                effortDelayDays   = 0;
             for (Task task : tasksById.values()) {
@@ -107,6 +112,7 @@ public class SickLeaveImpactContributor {
             }
             return new SprintImpact(new ArrayList<>(sickDays), taskDelayDays, scheduleDelayDays, effortDelayDays);
         } finally {
+            // These calendars are temporary project-file entries; remove them even if evaluation fails.
             for (ProjectCalendar calendar : baseCalendars.values()) {
                 sprint.getProjectFile().getCalendars().remove(calendar);
             }
@@ -119,6 +125,7 @@ public class SickLeaveImpactContributor {
             Set<LocalDate> sickDays = new TreeSet<>();
             if (user.getOffDays() != null) {
                 for (OffDay offDay : user.getOffDays()) {
+                    // Expand ranges into individual dates; task calendars later decide which dates cost work time.
                     if (offDay.getType() != OffDayType.SICK || offDay.getFirstDay() == null || offDay.getLastDay() == null) {
                         continue;
                     }
@@ -159,6 +166,7 @@ public class SickLeaveImpactContributor {
                                                      Map<UUID, Set<LocalDate>> sickDaysByUser,
                                                      Map<UUID, Set<LocalDate>> unplannedSickDaysByUser,
                                                      Set<LocalDate> detectedSickDays) {
+        // Build only the in-sprint dependency graph; external predecessors cannot be simulated from this sprint.
         Map<UUID, Integer>    remainingPredecessors   = new HashMap<>();
         Map<UUID, List<UUID>> dependentsByPredecessor = new HashMap<>();
         for (Task task : tasksById.values()) {
@@ -173,6 +181,7 @@ public class SickLeaveImpactContributor {
             remainingPredecessors.put(task.getId(), inSprintPredecessors);
         }
 
+        // Kahn's traversal ensures a task sees the simulated finish dates of all its in-sprint predecessors.
         Deque<UUID> ready = new ArrayDeque<>();
         for (UUID taskId : tasksById.keySet()) {
             if (remainingPredecessors.get(taskId) == 0) {
@@ -193,6 +202,7 @@ public class SickLeaveImpactContributor {
                 }
             }
 
+            // Pass the latest predecessor finish so this task starts no earlier than its dependency chain allows.
             SimulatedTask simulation = simulateTask(sprint, task, latestPredecessorFinish, baseCalendars, sickDaysByUser,
                     unplannedSickDaysByUser, detectedSickDays);
             simulations.put(taskId, simulation);
@@ -225,6 +235,7 @@ public class SickLeaveImpactContributor {
         }
 
         LocalDate plannedStartDate = plannedStart.toLocalDate();
+        // A delayed predecessor can move the actual start beyond the task's planned start.
         LocalDate actualStart = latestPredecessorFinish != null && latestPredecessorFinish.isAfter(plannedStartDate)
                 ? latestPredecessorFinish : plannedStartDate;
         ProjectCalendar calendar = getBaseCalendar(sprint, task, baseCalendars);
@@ -248,6 +259,7 @@ public class SickLeaveImpactContributor {
             if (!calendar.isWorkingDate(day)) {
                 continue;
             }
+            // Apply sick leave on critical work and on any work already shifted by a predecessor's delay.
             if (applySickLeave && taskSickDays.contains(day) && unplannedSickDays.contains(day)) {
                 detectedSickDays.add(day);
                 if (firstActualWorkDay != null) {
@@ -261,6 +273,7 @@ public class SickLeaveImpactContributor {
             actualFinish = day;
             remainingWorkDays--;
         }
+        // Separate waiting-to-start delay from sick days that interrupt work after it has started.
         int startDelay = countWorkingDays(calendar, plannedStartDate.plusDays(1), firstActualWorkDay);
         return new SimulatedTask(actualFinish, Math.addExact(startDelay, sickDaysAfterStart));
     }
@@ -268,27 +281,4 @@ public class SickLeaveImpactContributor {
     private record SimulatedTask(LocalDate actualFinish, int delayDays) {
     }
 
-    /**
-     * Sick-leave observations and the resulting per-task and sprint-wide delays.
-     *
-     * @param sickDays          unique sick-leave dates detected on critical-path work
-     * @param taskDelayDays     propagated delay per task ID, including zero-delay tasks
-     * @param scheduleDelayDays sum of propagated delays for critical-path tasks
-     * @param effortDelayDays   sum of propagated delays for all sprint tasks
-     */
-    public record SprintImpact(List<LocalDate> sickDays, Map<UUID, Integer> taskDelayDays,
-                               int scheduleDelayDays, int effortDelayDays) {
-        /**
-         * Freezes the observations derived from this sprint.
-         *
-         * @param sickDays          unique sick-leave dates detected on critical-path work
-         * @param taskDelayDays     propagated delay per task ID, including zero-delay tasks
-         * @param scheduleDelayDays sum of propagated delays for critical-path tasks
-         * @param effortDelayDays   sum of propagated delays for all sprint tasks
-         */
-        public SprintImpact {
-            sickDays      = List.copyOf(sickDays);
-            taskDelayDays = Collections.unmodifiableMap(new LinkedHashMap<>(taskDelayDays));
-        }
-    }
 }

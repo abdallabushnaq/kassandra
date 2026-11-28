@@ -23,6 +23,7 @@ import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.dto.Worklog;
 import de.bushnaq.abdalla.kassandra.service.GanttBurndownChartService;
 import de.bushnaq.abdalla.kassandra.service.SickLeaveImpactContributor;
+import de.bushnaq.abdalla.kassandra.service.SprintImpact;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.util.*;
 import org.junit.jupiter.api.Tag;
@@ -90,6 +91,7 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
         Files.createDirectories(outputDirectory);
         Map<String, SickLeaveWorklogSimulator.ReplayResult> replayResults        = new LinkedHashMap<>();
 
+        // Recreate each sick-leave sprint without sickness; task keys align independently generated snapshots.
         for (SprintEvaluation sickEvaluation : sickLeaveEvaluations.values().stream()
                 .sorted(Comparator.comparing(evaluation -> evaluation.sprint().getName())).toList()) {
             String           sprintName          = sickEvaluation.sprint().getName();
@@ -102,6 +104,7 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
             replayResults.put(sprintName, replay);
         }
 
+        // Emit a paired per-sprint comparison, keeping task rows in the same stable-key order in both CSVs.
         for (String sprintName : sickLeaveEvaluations.keySet().stream().sorted().toList()) {
             SprintEvaluation referenceEvaluation = referenceEvaluations.get(sprintName);
             SprintEvaluation sickLeaveEvaluation = sickLeaveEvaluations.get(sprintName);
@@ -141,6 +144,7 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
             Files.createDirectories(sprintOutputDirectory);
             appendSprintSummaryRow(referenceCsv, referenceEvaluation.sprint(),
                     randomCase.getNow().toLocalDateTime());
+            // The summary reads derived sprint totals, so temporarily apply replay state and restore it immediately.
             try (SickLeaveWorklogSimulator.AppliedReplay ignored = SickLeaveWorklogSimulator.applyToSprint(
                     sickLeaveEvaluation.sprint(), replay, randomCase.getNow().toLocalDateTime())) {
                 appendSprintSummaryRow(simulationCsv, sickLeaveEvaluation.sprint(),
@@ -148,6 +152,7 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
             }
             Files.writeString(sprintOutputDirectory.resolve("reference.csv"), referenceCsv, StandardCharsets.UTF_8);
             Files.writeString(sprintOutputDirectory.resolve("simulation.csv"), simulationCsv, StandardCharsets.UTF_8);
+            // Keep individual comparisons limited to users whose sick leave overlaps this sprint.
             for (User user : sickLeaveEvaluation.sprint().getUserMap().values().stream()
                     .sorted(Comparator.comparing(User::getName)).toList()) {
                 if (SimulatorUtil.hasSickLeaveDuringSprint(user, sickLeaveEvaluation.sprint())) {
@@ -159,6 +164,7 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
         }
 
         GanttGenerator chartGenerator = new GanttGenerator(ganttBurndownChartService);
+        // Generate charts from the replayed state, with try-with-resources restoring the sick snapshot afterwards.
         for (Map.Entry<String, SickLeaveWorklogSimulator.ReplayResult> entry : replayResults.entrySet()) {
             SprintEvaluation evaluation = sickLeaveEvaluations.get(entry.getKey());
             Path sprintOutputDirectory = outputDirectory.resolve(safeFileName(entry.getKey()));
@@ -190,12 +196,14 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
         Map<String, SprintEvaluation> evaluations          = new HashMap<>();
         List<Sprint>                  sprints              = SimulatorUtil.loadSprints(SecurityContextHolder.getContext().getAuthentication(), peg.sprintApi, peg.userApi, peg.taskApi, peg.worklogApi);
         for (Sprint sprint : sprints) {
+            // Future sprints have not started by the comparison cutoff and therefore have no observed work to evaluate.
             if (sprint.getStart() == null || sprint.getStart().isAfter(randomCase.getNow().toLocalDateTime())) {
                 continue;
             }
-            SickLeaveImpactContributor.SprintImpact impact = sickLeaveImpactContributor.evaluate(sprint);
+            SprintImpact impact = sickLeaveImpactContributor.evaluate(sprint);
             assertEquals(snapshotLogGenerator.getSickDays(sprint.getName()), impact.sickDays(),
                     "Detected sick leave should match the snapshot log for sprint " + sprint.getName());
+            // Stable task keys allow reference and sick-leave runs to be compared despite different generated IDs.
             Map<String, Task> tasksByKey = new HashMap<>();
             for (Task task : sprint.getTasks()) {
                 tasksByKey.put(task.getKey(), task);
