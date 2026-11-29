@@ -37,6 +37,22 @@ public class ReportUtil {
         return "";
     }
 
+    /**
+     * Calculates working-time lateness after a sprint's planned end.
+     *
+     * @param plannedEnd  planned sprint end
+     * @param releaseDate actual release date, or {@code null} if the sprint has not been released
+     * @return positive delay after the planned end, zero for on-time or early completion, or {@code null} without a release date
+     */
+    public static Duration calculateCompletedSprintScheduleDelay(LocalDateTime plannedEnd, LocalDateTime releaseDate) {
+        if (releaseDate == null) {
+            return null;
+        }
+        int lateWorkingDays = DateUtil.calculateWorkingDaysIncluding(
+                plannedEnd.toLocalDate().plusDays(1), releaseDate.toLocalDate());
+        return Duration.ofMinutes((long) Math.max(0, lateWorkingDays) * ONE_WORKING_DAY_MINUTES);
+    }
+
     public static double calculateDelayFraction(LocalDateTime startDate, LocalDateTime now, LocalDateTime endDate, Duration worked, Duration estimated) {
         return (double) calculateManDelay(startDate, now, endDate, worked, estimated).getSeconds() / (double) (estimated.getSeconds());
     }
@@ -195,7 +211,7 @@ public class ReportUtil {
         long totalSprintWorkingDays = DateUtil.calculateWorkingDaysIncluding(start.toLocalDate(), end.toLocalDate());
         if (totalSprintWorkingDays != 0 && total != null) {
             double timeProgress;
-            if (now.isAfter(end)) {
+            if (now.isAfter(end) || total.minus(worked).isNegative() || total.minus(worked).isZero()) {
                 timeProgress = 1.0d;
             } else {
                 long workingDaysPast = DateUtil.calculateWorkingDaysIncluding(start.toLocalDate(), now.toLocalDate());
@@ -327,22 +343,6 @@ public class ReportUtil {
             return workDayMillisecondsDelay;
         }
         return null;
-    }
-
-    /**
-     * Calculates working-time lateness after a sprint's planned end.
-     *
-     * @param plannedEnd planned sprint end
-     * @param releaseDate actual release date, or {@code null} if the sprint has not been released
-     * @return positive delay after the planned end, zero for on-time or early completion, or {@code null} without a release date
-     */
-    public static Duration calculateCompletedSprintScheduleDelay(LocalDateTime plannedEnd, LocalDateTime releaseDate) {
-        if (releaseDate == null) {
-            return null;
-        }
-        int lateWorkingDays = DateUtil.calculateWorkingDaysIncluding(
-                plannedEnd.toLocalDate().plusDays(1), releaseDate.toLocalDate());
-        return Duration.ofMinutes((long) Math.max(0, lateWorkingDays) * ONE_WORKING_DAY_MINUTES);
     }
 
     public static String createPersonDayEfficiencyString(Double efficiency) {

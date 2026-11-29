@@ -248,8 +248,7 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
                 continue;
             }
             SprintImpact impact = sickLeaveImpactContributor.evaluate(sprint);
-            assertEquals(snapshotLogGenerator.getSickDays(sprint.getName()), impact.sickDays(),
-                    "Detected sick leave should match the snapshot log for sprint " + sprint.getName());
+            assertEquals(snapshotLogGenerator.getSickDays(sprint.getName()), impact.sickDays(), "Detected sick leave should match the snapshot log for sprint " + sprint.getName());
             // Stable task keys allow reference and sick-leave runs to be compared despite different generated IDs.
             Map<String, Task> tasksByKey = new HashMap<>();
             for (Task task : sprint.getTasks()) {

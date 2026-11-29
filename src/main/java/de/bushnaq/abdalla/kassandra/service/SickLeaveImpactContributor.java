@@ -50,11 +50,37 @@ import java.util.*;
 public class SickLeaveImpactContributor {
 
     /**
+     * Calculates effort delay and schedule delay for the sprint's current state.
+     *
+     * <p>Effort delay and ongoing-sprint schedule delay use the Quality Board formulas. Once work is complete or the
+     * sprint is closed, schedule delay is measured from the planned end to the actual release date instead; the
+     * ongoing formula cannot capture a late completion because it treats all work as expected after the sprint end.
+     *
+     * @param sprint sprint state to measure
+     * @param now    timestamp used by the Quality Board formulas
+     * @return effort and schedule delay durations; schedule delay is {@code null} when it cannot be calculated
+     */
+    private static QualityBoardDelayMetrics calculateQualityBoardDelayMetrics(Sprint sprint, LocalDateTime now) {
+        sprint.recalculate(now);
+        Duration estimation = DateUtil.add(sprint.getWorked(), sprint.getRemaining());
+        Duration effortDelay = ReportUtil.calculateManDelay(sprint.getStart(), now, sprint.getEnd(),
+                sprint.getWorked(), estimation);
+        Duration scheduleDelay;
+        if (sprint.isClosed() || (sprint.getRemaining() != null && sprint.getRemaining().isZero())) {
+            scheduleDelay = ReportUtil.calculateCompletedSprintScheduleDelay(sprint.getEnd(), sprint.getReleaseDate());
+        } else {
+            scheduleDelay = ReportUtil.calculateWorkDaysMillisecondsDelay(sprint.getStart(), now, sprint.getEnd(),
+                    sprint.getWorked(), sprint.getOriginalEstimation(), estimation, sprint.getRemaining());
+        }
+        return new QualityBoardDelayMetrics(effortDelay, scheduleDelay);
+    }
+
+    /**
      * Counts working dates in a closed date range.
      *
      * @param calendar calendar defining which dates are working dates
      * @param firstDay first date to consider, inclusive
-     * @param lastDay last date to consider, inclusive
+     * @param lastDay  last date to consider, inclusive
      * @return number of working dates in the range, or zero for an invalid range
      */
     private static int countWorkingDays(ProjectCalendar calendar, LocalDate firstDay, LocalDate lastDay) {
@@ -75,7 +101,7 @@ public class SickLeaveImpactContributor {
      *
      * @param calendar calendar defining which dates are working dates
      * @param firstDay first date to consider, inclusive
-     * @param finish exclusive upper time boundary
+     * @param finish   exclusive upper time boundary
      * @return number of working dates before the finish instant
      */
     private static int countWorkingDays(ProjectCalendar calendar, LocalDate firstDay, LocalDateTime finish) {
@@ -89,6 +115,17 @@ public class SickLeaveImpactContributor {
             }
         }
         return workingDays;
+    }
+
+    /**
+     * Calculates the sick-leave contribution while preserving an undefined report metric.
+     *
+     * @param withSickLeave    delay measured before replay
+     * @param withoutSickLeave delay measured after replay
+     * @return signed difference, or {@code null} when either input is undefined
+     */
+    private static Duration difference(Duration withSickLeave, Duration withoutSickLeave) {
+        return withSickLeave == null || withoutSickLeave == null ? null : withSickLeave.minus(withoutSickLeave);
     }
 
     /**
@@ -108,6 +145,7 @@ public class SickLeaveImpactContributor {
      * @return detected sick days, per-task delays, and the total schedule and effort impact
      * @throws IllegalStateException if the sprint contains a cycle in its in-sprint dependencies
      */
+    @Deprecated
     public SprintImpact evaluate(Sprint sprint) {
         Objects.requireNonNull(sprint, "sprint");
         // Keep task lookup local to this evaluation; all dependency traversal below is restricted to this sprint.
@@ -178,10 +216,10 @@ public class SickLeaveImpactContributor {
      * simulation a second time.
      *
      * @param sprint sprint with its original sick-day calendars and worklogs
-     * @param now timestamp at which Quality Board delay metrics should be evaluated
+     * @param now    timestamp at which Quality Board delay metrics should be evaluated
      * @return original and sickness-free delay metrics, their signed differences, and the replay output
      * @throws IllegalArgumentException if the sprint has no start or end date
-     * @throws IllegalStateException if a source worklog is invalid
+     * @throws IllegalStateException    if a source worklog is invalid
      */
     public SprintSimulationImpact evaluateWithSimulation(Sprint sprint, LocalDateTime now) {
         Objects.requireNonNull(sprint, "sprint");
@@ -208,43 +246,6 @@ public class SickLeaveImpactContributor {
                 withoutSickLeave.scheduleDelay(),
                 difference(withSickLeave.scheduleDelay(), withoutSickLeave.scheduleDelay()),
                 replay);
-    }
-
-    /**
-     * Calculates effort delay and schedule delay for the sprint's current state.
-     *
-     * <p>Effort delay and ongoing-sprint schedule delay use the Quality Board formulas. Once work is complete or the
-     * sprint is closed, schedule delay is measured from the planned end to the actual release date instead; the
-     * ongoing formula cannot capture a late completion because it treats all work as expected after the sprint end.
-     *
-     * @param sprint sprint state to measure
-     * @param now timestamp used by the Quality Board formulas
-     * @return effort and schedule delay durations; schedule delay is {@code null} when it cannot be calculated
-     */
-    private static QualityBoardDelayMetrics calculateQualityBoardDelayMetrics(Sprint sprint, LocalDateTime now) {
-        sprint.recalculate(now);
-        Duration estimation = DateUtil.add(sprint.getWorked(), sprint.getRemaining());
-        Duration effortDelay = ReportUtil.calculateManDelay(sprint.getStart(), now, sprint.getEnd(),
-                sprint.getWorked(), estimation);
-        Duration scheduleDelay;
-        if (sprint.isClosed() || (sprint.getRemaining() != null && sprint.getRemaining().isZero())) {
-            scheduleDelay = ReportUtil.calculateCompletedSprintScheduleDelay(sprint.getEnd(), sprint.getReleaseDate());
-        } else {
-            scheduleDelay = ReportUtil.calculateWorkDaysMillisecondsDelay(sprint.getStart(), now, sprint.getEnd(),
-                    sprint.getWorked(), sprint.getOriginalEstimation(), estimation, sprint.getRemaining());
-        }
-        return new QualityBoardDelayMetrics(effortDelay, scheduleDelay);
-    }
-
-    /**
-     * Calculates the sick-leave contribution while preserving an undefined report metric.
-     *
-     * @param withSickLeave delay measured before replay
-     * @param withoutSickLeave delay measured after replay
-     * @return signed difference, or {@code null} when either input is undefined
-     */
-    private static Duration difference(Duration withSickLeave, Duration withoutSickLeave) {
-        return withSickLeave == null || withoutSickLeave == null ? null : withSickLeave.minus(withoutSickLeave);
     }
 
     /**
@@ -283,8 +284,8 @@ public class SickLeaveImpactContributor {
      * <p>Assigned tasks use their assignee's sickness-free calendar. Unassigned tasks have no user calendar, so they
      * fall back to the sprint calendar and then the project default calendar.
      *
-     * @param sprint sprint providing fallback calendars
-     * @param task task whose resource determines the preferred calendar
+     * @param sprint        sprint providing fallback calendars
+     * @param task          task whose resource determines the preferred calendar
      * @param baseCalendars sickness-free calendars indexed by user ID
      * @return the most specific available calendar for the task
      */
@@ -318,7 +319,7 @@ public class SickLeaveImpactContributor {
      * <p>The finish is an exclusive instant: a task finishing exactly at midnight does not occupy the new date.
      *
      * @param task task whose planned interval is checked
-     * @param day date to test
+     * @param day  date to test
      * @return whether any part of the date falls within the task's planned interval
      */
     private static boolean isWithinTask(Task task, LocalDate day) {
@@ -340,12 +341,12 @@ public class SickLeaveImpactContributor {
      * qualifying dates may also delay work moved onto them by an upstream task. A cycle prevents a valid traversal and
      * is reported rather than silently producing incomplete results.
      *
-     * @param sprint sprint containing the tasks and fallback calendars
-     * @param tasksById all tasks being evaluated, keyed by ID
-     * @param baseCalendars sickness-free calendars indexed by user ID
-     * @param sickDaysByUser all recorded sick dates indexed by user ID
+     * @param sprint                  sprint containing the tasks and fallback calendars
+     * @param tasksById               all tasks being evaluated, keyed by ID
+     * @param baseCalendars           sickness-free calendars indexed by user ID
+     * @param sickDaysByUser          all recorded sick dates indexed by user ID
      * @param unplannedSickDaysByUser sick dates that qualified on the original critical-task schedule
-     * @param detectedSickDays mutable result set to which relevant sick dates are added
+     * @param detectedSickDays        mutable result set to which relevant sick dates are added
      * @return a delay value for every task ID in {@code tasksById}
      * @throws IllegalStateException if in-sprint dependencies contain a cycle
      */
@@ -420,13 +421,13 @@ public class SickLeaveImpactContributor {
      * date when the task is critical or its start has already shifted; this avoids attributing unrelated sickness to
      * unaffected non-critical work while still allowing an existing delay to propagate.
      *
-     * @param sprint sprint providing fallback calendars
-     * @param task task whose planned work is simulated
+     * @param sprint                  sprint providing fallback calendars
+     * @param task                    task whose planned work is simulated
      * @param latestPredecessorFinish latest actual finish date among simulated predecessors, or {@code null}
-     * @param baseCalendars sickness-free calendars indexed by user ID
-     * @param sickDaysByUser all recorded sick dates indexed by user ID
+     * @param baseCalendars           sickness-free calendars indexed by user ID
+     * @param sickDaysByUser          all recorded sick dates indexed by user ID
      * @param unplannedSickDaysByUser dates that qualified as initial critical-work absences
-     * @param detectedSickDays mutable set to which sick dates encountered during simulation are added
+     * @param detectedSickDays        mutable set to which sick dates encountered during simulation are added
      * @return the simulated finish date and number of delayed working days
      */
     private static SimulatedTask simulateTask(Sprint sprint, Task task, LocalDate latestPredecessorFinish,
@@ -489,16 +490,16 @@ public class SickLeaveImpactContributor {
         return new SimulatedTask(actualFinish, Math.addExact(startDelay, sickDaysAfterStart));
     }
 
+    private record QualityBoardDelayMetrics(Duration effortDelay, Duration scheduleDelay) {
+    }
+
     /**
      * Intermediate result needed to propagate one task's finish to its dependents.
      *
      * @param actualFinish simulated finish date, or {@code null} when no finish can be inferred
-     * @param delayDays simulated delay attributed to this task
+     * @param delayDays    simulated delay attributed to this task
      */
     private record SimulatedTask(LocalDate actualFinish, int delayDays) {
-    }
-
-    private record QualityBoardDelayMetrics(Duration effortDelay, Duration scheduleDelay) {
     }
 
 }

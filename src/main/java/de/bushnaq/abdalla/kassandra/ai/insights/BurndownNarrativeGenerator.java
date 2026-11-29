@@ -17,8 +17,8 @@
 
 package de.bushnaq.abdalla.kassandra.ai.insights;
 
-import de.bushnaq.abdalla.kassandra.service.BurndownExplanationService.Evaluation;
 import de.bushnaq.abdalla.kassandra.service.BurndownEvidenceService.Comparison;
+import de.bushnaq.abdalla.kassandra.service.BurndownExplanationService.Evaluation;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
@@ -60,21 +60,31 @@ public class BurndownNarrativeGenerator {
      */
     public String generate(Evaluation evaluation) {
         Objects.requireNonNull(evaluation, "evaluation");
-        ChatResponse response = chatModel.call(new Prompt(List.of(new SystemMessage(INSTRUCTIONS),
-                new UserMessage(toEvidence(evaluation)))));
-        String text = response.getResult() == null ? null : response.getResult().getOutput().getText();
+        ChatResponse response = chatModel.call(new Prompt(List.of(new SystemMessage(INSTRUCTIONS), new UserMessage(toEvidence(evaluation)))));
+        String       text     = response.getResult() == null ? null : response.getResult().getOutput().getText();
         if (text == null || text.isBlank())
             throw new IllegalStateException("The burn-down narrative model returned an empty response");
         return text.trim();
     }
 
+    private static String hours(Comparison comparison, ComparisonValue value) {
+        if (comparison == null)
+            return "unavailable";
+        long seconds = switch (value) {
+            case ACTUAL -> comparison.actualRemainingSeconds();
+            case GUIDE -> comparison.guideRemainingSeconds();
+            case GAP -> comparison.gapSeconds();
+        };
+        return String.format(Locale.ROOT, "%.1f hours", seconds / 3600.0);
+    }
+
     private static String toEvidence(Evaluation evaluation) {
-        var brief = evaluation.brief();
-        var chart = brief.chart();
+        var        brief      = evaluation.brief();
+        var        chart      = brief.chart();
         Comparison comparison = chart.comparison();
-        var capacity = brief.capacity();
-        var outlook = brief.outlook();
-        var sickLeave = evaluation.sickLeaveImpact();
+        var        capacity   = brief.capacity();
+        var        outlook    = brief.outlook();
+        var        sickLeave  = evaluation.sickLeaveImpact();
         return """
                 Sprint burn-down evaluation:
                 - Comparison through date: %s
@@ -100,17 +110,6 @@ public class BurndownNarrativeGenerator {
                 brief.taskCoverage().estimateCoverage(), capacity.coverage(), capacity.overlaps().size(),
                 outlook.direction(), outlook.linearRelease(), outlook.scheduledRelease(), sickLeave.sickDays().size(),
                 sickLeave.scheduleDelayDays(), sickLeave.effortDelayDays());
-    }
-
-    private static String hours(Comparison comparison, ComparisonValue value) {
-        if (comparison == null)
-            return "unavailable";
-        long seconds = switch (value) {
-            case ACTUAL -> comparison.actualRemainingSeconds();
-            case GUIDE -> comparison.guideRemainingSeconds();
-            case GAP -> comparison.gapSeconds();
-        };
-        return String.format(Locale.ROOT, "%.1f hours", seconds / 3600.0);
     }
 
     private enum ComparisonValue {

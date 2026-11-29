@@ -71,21 +71,21 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 @AutoConfigureTestRestTemplate
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 public class BurndownExplanationServiceIT extends AbstractKeycloakUiTestUtil {
-    private static final double CHART_VISUAL_SCALE = 2.0;
-    private static final ObjectMapper JSON_MAPPER = new ObjectMapper()
+    private static final double                     CHART_VISUAL_SCALE = 2.0;
+    private static final ObjectMapper               JSON_MAPPER        = new ObjectMapper()
             .registerModule(new JavaTimeModule())
             .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
             .disable(SerializationFeature.WRITE_DURATIONS_AS_TIMESTAMPS);
     @Autowired
-    private BurndownExplanationService burndownExplanationService;
+    private              BurndownExplanationService burndownExplanationService;
     @Autowired
-    private BurndownNarrativeGenerator burndownNarrativeGenerator;
+    private              BurndownNarrativeGenerator burndownNarrativeGenerator;
     @Autowired
-    private H2DatabaseStateManager     databaseStateManager;
+    private              H2DatabaseStateManager     databaseStateManager;
     @Autowired
-    private GanttBurndownChartService  ganttBurndownChartService;
+    private              GanttBurndownChartService  ganttBurndownChartService;
     @TempDir
-    private Path                       temporaryDirectory;
+    private              Path                       temporaryDirectory;
 
     /**
      * Generates and stores a narrative and its structured evidence for every simulated sprint.
@@ -106,8 +106,7 @@ public class BurndownExplanationServiceIT extends AbstractKeycloakUiTestUtil {
 
         Path outputDirectory = Path.of("test-results", getClass().getSimpleName(), safeFileName(testMethodName));
         Files.createDirectories(outputDirectory);
-        Path initialDatabaseSnapshot = SimulatorUtil.createInitialDatabaseSnapshot(databaseStateManager,
-                temporaryDirectory, "burndown-explanation-baseline-");
+        Path initialDatabaseSnapshot = SimulatorUtil.createInitialDatabaseSnapshot(databaseStateManager, temporaryDirectory, "burndown-explanation-baseline-");
         SimulatorUtil.restoreInitialDatabaseSnapshot(databaseStateManager, entityManager, initialDatabaseSnapshot);
 
         RandomCase simulationCase = randomCase.withProbabilities(builder -> builder
@@ -115,8 +114,7 @@ public class BurndownExplanationServiceIT extends AbstractKeycloakUiTestUtil {
                 .worklogDelayProbability(0f));
         generateProductsIfNeeded(testInfo, simulationCase, true);
 
-        List<Sprint> sprints = SimulatorUtil.loadSprints(SecurityContextHolder.getContext().getAuthentication(),
-                peg.sprintApi, peg.userApi, peg.taskApi, peg.worklogApi);
+        List<Sprint> sprints = SimulatorUtil.loadSprints(SecurityContextHolder.getContext().getAuthentication(), peg.sprintApi, peg.userApi, peg.taskApi, peg.worklogApi);
         assertFalse(sprints.isEmpty(), "The simulation should generate at least one sprint");
         for (Sprint sprint : sprints.stream().sorted(Comparator.comparing(Sprint::getName)).toList()) {
             // Future sprints have not started by the comparison cutoff and therefore have no observed work to evaluate.
@@ -124,13 +122,11 @@ public class BurndownExplanationServiceIT extends AbstractKeycloakUiTestUtil {
                 continue;
             Path sprintOutputDirectory = outputDirectory.resolve(safeFileName(sprint.getName()));
             Files.createDirectories(sprintOutputDirectory);
-            SimulatorUtil.generateScenarioCharts("50-percent-sick-leave", List.of(sprint),
-                    ganttBurndownChartService, sprintOutputDirectory, CHART_VISUAL_SCALE);
+            SimulatorUtil.generateScenarioCharts("50-percent-sick-leave", List.of(sprint), ganttBurndownChartService, sprintOutputDirectory, CHART_VISUAL_SCALE);
             var    chart      = ganttBurndownChartService.build(sprint, simulationCase.getNow().toLocalDateTime(), false);
             var    evaluation = burndownExplanationService.evaluate(sprint, chart);
             String narrative  = burndownNarrativeGenerator.generate(evaluation);
-            Files.writeString(sprintOutputDirectory.resolve("evaluation.json"),
-                    JSON_MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(evaluation), StandardCharsets.UTF_8);
+            Files.writeString(sprintOutputDirectory.resolve("evaluation.json"), JSON_MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(evaluation), StandardCharsets.UTF_8);
             Files.writeString(sprintOutputDirectory.resolve("explanation.md"), narrative, StandardCharsets.UTF_8);
         }
     }

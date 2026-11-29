@@ -16,8 +16,7 @@ limitations under the License.
 **Quality Board** summarizes a sprint's planning and progress. Use it to inspect
 the schedule and export information; use Backlog to change the underlying work.
 
-Open a chapter for the task you need. **Expand all** opens every chapter;
-**Collapse all** returns to the overview.
+Open a chapter for the task you need. **Expand all** opens every chapter; **Collapse all** returns to the overview.
 
 ## Select and inspect a sprint
 
@@ -45,205 +44,266 @@ horizontal axis counts working days; its vertical axis shows remaining effort in
 person-days (pd). The blue line is the upper edge of the remaining-effort graph.
 The grey dashed line is a conceptual constant-rate guide; the dotted red or green
 line extrapolates the observed efficiency. The purple line marks the observation
-day. Numbered measurements correspond to the descriptions below.
+day. Labels for measurements 1 and 2 are horizontal; measurements 3–8 are labeled
+vertically in the chart.
 
 ```vega-lite
 {
   "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
-  "description": "Illustrative burn-down schematic. Numbered measurements identify the eight Quality Board values described below.",
+  "name": "qualityBoardValues",
+  "description": "Illustrative burn-down schematic showing the remaining-effort history, progress guides, forecast, and Quality Board measurements.",
   "title": "Quality Board values: illustrative example",
-  "params": [
-    {"name": "total", "value": 10},
-    {"name": "spent", "value": 4},
-    {"name": "elapsed", "value": 5},
-    {"name": "planned", "value": 10}
-  ],
-  "data": {"values": [{}]},
-  "transform": [
-    {"calculate": "total - spent", "as": "remaining"},
-    {"calculate": "min(elapsed / planned, 1)", "as": "expectedProgress"},
-    {"calculate": "total * datum.expectedProgress", "as": "expectedWork"},
-    {"calculate": "datum.expectedWork - spent", "as": "effortDelay"},
-    {"calculate": "spent / elapsed", "as": "efficiency"},
-    {"calculate": "datum.effortDelay / datum.efficiency", "as": "scheduleDelay"},
-    {"calculate": "total / datum.efficiency", "as": "crossing"},
-    {"calculate": "ceil(datum.crossing)", "as": "release"},
-    {"calculate": "max(0, datum.release - planned)", "as": "forecastDelay"},
-    {"calculate": "max(planned, datum.release)", "as": "delayEnd"},
-    {"calculate": "total - datum.expectedWork", "as": "guideNow"},
-    {"calculate": "elapsed + datum.scheduleDelay", "as": "scheduleEnd"}
-  ],
-  "hconcat": [
-    {
-      "width": 580,
-      "height": 330,
-      "encoding": {
-        "x": {"type": "quantitative", "axis": {"title": "Working days elapsed", "tickMinStep": 1}},
-        "y": {"type": "quantitative", "axis": {"title": "Remaining effort (person-days)"}}
+  "usermeta": {
+    "maintenanceDescriptions": {
+      "parameters": {
+        "totalEffort_pd": "Illustrative total effort estimate, in person-days.",
+        "effortSpent_pd": "Illustrative effort already spent, in person-days.",
+        "elapsed_x": "Illustrative elapsed working-day position.",
+        "currentEffortDelay_x": "Horizontal coordinate of the current-effort-delay line; its label is 0.25 working days to the right.",
+        "plannedEnd_x": "Illustrative planned sprint-end working-day position.",
+        "totalEffortEstimate_x": "Horizontal coordinate of the total-effort estimate line; its label is 0.25 working days to the left.",
+        "effortSpent_x": "Horizontal coordinate of the effort-spent line; its label is 0.25 working days to the left.",
+        "remainingEffort_x": "Horizontal coordinate of the remaining-effort line; its label is 0.25 working days to the left.",
+        "expectedProgress_x": "Horizontal coordinate of the expected-progress line; its label is 0.25 working days to the right."
       },
-      "layer": [
+      "data": {
+        "calculationRow": "Single row used to calculate the schematic values.",
+        "illustrativeBurndownObservations": "Illustrative points tracing the upper edge of remaining effort."
+      },
+      "axes": {
+        "x": "Working-day position on the sprint schedule.",
+        "y": "Remaining effort, measured in person-days."
+      },
+      "calculatedFields": {
+        "remainingEffort_pd": "Effort estimate not yet spent.",
+        "expectedProgress_fraction": "Elapsed share of the plan, capped at 100%.",
+        "expectedEffort_pd": "Effort expected to be completed by the observation day.",
+        "currentEffortDelay_pd": "Expected completed effort minus actual effort spent.",
+        "observedEfficiency_pdPerDay": "Observed effort spent per working day.",
+        "currentScheduleDelay_days": "Current effort delay converted to working days at observed efficiency.",
+        "continuousRelease_x": "Continuous-efficiency forecast day when remaining effort reaches zero.",
+        "forecastRelease_x": "Forecast release rounded up to a working day.",
+        "extrapolatedScheduleDelay_days": "Working days forecast after the planned end, or zero if early.",
+        "extrapolatedScheduleEnd_x": "Later of planned end and forecast release.",
+        "constantRateRemainingEffort_pd": "Remaining effort on the constant-rate guide at the observation day.",
+        "currentScheduleEnd_x": "Observation day shifted by the current schedule delay.",
+        "currentEffortDelayMidpoint_y": "Vertical midpoint of the current effort-delay measurement.",
+        "currentScheduleDelayLabel_y": "Vertical position 0.25 person-days below the current schedule-delay line.",
+        "effortSpentMidpoint_y": "Vertical midpoint of the effort-spent measurement.",
+        "remainingEffortMidpoint_y": "Vertical midpoint of the remaining-effort measurement.",
+        "expectedProgressMidpoint_y": "Vertical midpoint of the expected-progress measurement.",
+        "currentScheduleDelayMidpoint_x": "Horizontal midpoint of the current schedule-delay measurement.",
+        "extrapolatedScheduleDelayMidpoint_x": "Horizontal midpoint of the extrapolated schedule-delay measurement.",
+        "extrapolatedScheduleDelayLabel_y": "Vertical position of the extrapolated schedule-delay label, 1.5 person-days above the lower-chart label position.",
+        "extrapolatedSprintReleaseDateLabel_y": "Vertical position of the release-date label, one person-day above the lower-chart label position.",
+        "lowerMeasurementLabel_y": "Offset above the horizontal axis for labels of lower-chart measurements.",
+        "currentEffortDelayLabel_x": "Horizontal position of the current-effort-delay label, 0.25 working days right of its line."
+      },
+      "dataFields": {
+        "observationDay_x": "Working-day x-coordinate of an illustrative burndown observation.",
+        "sampleRemainingEffort_pd": "Remaining-effort y-coordinate of an illustrative burndown observation."
+      },
+      "view": "Remove the outer border around the chart."
+    }
+  },
+  "params": [
+    {"name": "totalEffort_pd", "value": 10},
+    {"name": "effortSpent_pd", "value": 4},
+    {"name": "elapsed_x", "value": 5},
+    {"name": "currentEffortDelay_x", "expr": "elapsed_x + 2"},
+    {"name": "plannedEnd_x", "value": 10},
+    {"name": "totalEffortEstimate_x", "value": 1},
+    {"name": "effortSpent_x", "expr": "elapsed_x + 1"},
+    {"name": "remainingEffort_x", "expr": "elapsed_x - 1"},
+    {"name": "expectedProgress_x", "expr": "8"}
+  ],
+  "data": {"name": "calculationRow", "values": [{}]},
+  "transform": [
+    {"calculate": "totalEffort_pd - effortSpent_pd", "as": "remainingEffort_pd"},
+    {"calculate": "min(elapsed_x / plannedEnd_x, 1)", "as": "expectedProgress_fraction"},
+    {"calculate": "totalEffort_pd * datum.expectedProgress_fraction", "as": "expectedEffort_pd"},
+    {"calculate": "datum.expectedEffort_pd - effortSpent_pd", "as": "currentEffortDelay_pd"},
+    {"calculate": "effortSpent_pd / elapsed_x", "as": "observedEfficiency_pdPerDay"},
+    {"calculate": "datum.currentEffortDelay_pd / datum.observedEfficiency_pdPerDay", "as": "currentScheduleDelay_days"},
+    {"calculate": "totalEffort_pd / datum.observedEfficiency_pdPerDay", "as": "continuousRelease_x"},
+    {"calculate": "datum.continuousRelease_x", "as": "forecastRelease_x"},
+    {"calculate": "max(0, datum.forecastRelease_x - plannedEnd_x)", "as": "extrapolatedScheduleDelay_days"},
+    {"calculate": "max(plannedEnd_x, datum.forecastRelease_x)", "as": "extrapolatedScheduleEnd_x"},
+    {"calculate": "totalEffort_pd - datum.expectedEffort_pd", "as": "constantRateRemainingEffort_pd"},
+    {"calculate": "elapsed_x + datum.currentScheduleDelay_days", "as": "currentScheduleEnd_x"}
+  ],
+  "width": 580,
+  "height": 330,
+  "encoding": {
+    "x": {"type": "quantitative", "axis": {"title": "Working days elapsed", "tickMinStep": 1}},
+    "y": {"type": "quantitative", "axis": {"title": "Remaining effort (person-days)"}}
+  },
+  "layer": [
         {
-          "mark": {"type": "rule", "stroke": "#82919c", "strokeWidth": 3, "strokeDash": [8, 5]},
+          "name": "constantRateGuide",
+          "description": "Constant-rate guide from the initial estimate to zero at the planned end.",
+          "mark": {"type": "rule", "description": "Constant-rate guide.", "stroke": "#82919c", "strokeWidth": 3, "strokeDash": [8, 5]},
           "encoding": {
-            "x": {"datum": 0}, "x2": {"datum": {"expr": "planned"}},
-            "y": {"datum": {"expr": "total"}}, "y2": {"datum": 0}
+            "x": {"datum": 0}, "x2": {"datum": {"expr": "plannedEnd_x"}},
+            "y": {"datum": {"expr": "totalEffort_pd"}}, "y2": {"datum": 0}
           }
         },
         {
-          "mark": {"type": "rule", "strokeWidth": 3, "strokeDash": [3, 5]},
+          "name": "efficiencyForecastGuide",
+          "description": "Efficiency-based forecast from the initial estimate to the continuous zero-effort crossing.",
+          "mark": {"type": "rule", "description": "Efficiency-based forecast guide.", "strokeWidth": 3, "strokeDash": [3, 5]},
           "encoding": {
-            "x": {"datum": 0}, "x2": {"field": "crossing", "type": "quantitative"},
-            "y": {"datum": {"expr": "total"}}, "y2": {"datum": 0},
-            "color": {"condition": {"test": "datum.forecastDelay > 0", "value": "#c33c3c"}, "value": "#168046"}
+            "x": {"datum": 0}, "x2": {"field": "continuousRelease_x", "type": "quantitative"},
+            "y": {"datum": {"expr": "totalEffort_pd"}}, "y2": {"datum": 0},
+            "color": {"condition": {"test": "datum.extrapolatedScheduleDelay_days > 0", "value": "#c33c3c"}, "value": "#168046"}
           }
         },
         {
-          "data": {"values": [
-            {"fraction": 0, "workFraction": 0}, {"fraction": 0.2, "workFraction": 0.125},
-            {"fraction": 0.4, "workFraction": 0.375}, {"fraction": 0.6, "workFraction": 0.5},
-            {"fraction": 0.8, "workFraction": 0.8}, {"fraction": 1, "workFraction": 1}
+          "name": "illustrativeRemainingEffortHistory",
+          "description": "Illustrative remaining-effort observations over the elapsed working days.",
+          "data": {"name": "illustrativeBurndownObservations", "values": [
+            {"observationDay_x": 0, "sampleRemainingEffort_pd": 10},
+            {"observationDay_x": 1, "sampleRemainingEffort_pd": 9.5},
+            {"observationDay_x": 2, "sampleRemainingEffort_pd": 8.5},
+            {"observationDay_x": 3, "sampleRemainingEffort_pd": 8},
+            {"observationDay_x": 4, "sampleRemainingEffort_pd": 6.8},
+            {"observationDay_x": 5, "sampleRemainingEffort_pd": 6}
           ]},
-          "transform": [
-            {"calculate": "datum.fraction * elapsed", "as": "day"},
-            {"calculate": "total - datum.workFraction * spent", "as": "effort"}
-          ],
-          "mark": {"type": "line", "stroke": "#1973b8", "strokeWidth": 4, "point": true},
-          "encoding": {"x": {"field": "day"}, "y": {"field": "effort"}}
+          "mark": {"type": "line", "description": "Upper edge of the observed remaining-effort graph.", "stroke": "#1973b8", "strokeWidth": 4, "point": true},
+          "encoding": {"x": {"field": "observationDay_x"}, "y": {"field": "sampleRemainingEffort_pd"}}
         },
         {
-          "mark": {"type": "rule", "stroke": "#ab4cc2", "strokeWidth": 2, "strokeDash": [5, 5]},
+          "name": "observationDayMarker",
+          "description": "Observation-day marker separating past work from the forecast.",
+          "mark": {"type": "rule", "description": "Vertical observation-day marker.", "stroke": "#ab4cc2", "strokeWidth": 2, "strokeDash": [5, 5]},
           "encoding": {
-            "x": {"datum": {"expr": "elapsed"}},
-            "y": {"datum": 0}, "y2": {"datum": {"expr": "total"}}
+            "x": {"datum": {"expr": "elapsed_x"}},
+            "y": {"datum": 0}, "y2": {"datum": {"expr": "totalEffort_pd"}}
           }
         },
         {
-          "mark": {"type": "rule", "stroke": "#d08000", "strokeWidth": 2},
+          "name": "currentEffortDelay",
+          "description": "Current effort delay: the vertical difference between expected and remaining effort.",
+          "mark": {"type": "rule", "description": "Current effort delay measurement.", "stroke": "#d08000", "strokeWidth": 1},
           "encoding": {
-            "x": {"datum": {"expr": "elapsed"}},
-            "y": {"field": "guideNow"}, "y2": {"field": "remaining", "type": "quantitative"}
+            "x": {"datum": {"expr": "currentEffortDelay_x"}},
+            "y": {"field": "constantRateRemainingEffort_pd"}, "y2": {"field": "remainingEffort_pd", "type": "quantitative"}
           }
         },
         {
-          "mark": {"type": "rule", "stroke": "#d08000", "strokeWidth": 2},
+          "name": "currentScheduleDelay",
+          "description": "Current schedule delay: the horizontal distance from today to the shifted schedule guide.",
+          "mark": {"type": "rule", "description": "Current schedule delay measurement.", "stroke": "#d08000", "strokeWidth": 1},
           "encoding": {
-            "x": {"datum": {"expr": "elapsed"}}, "x2": {"field": "scheduleEnd", "type": "quantitative"},
-            "y": {"field": "guideNow"}
+            "x": {"datum": {"expr": "elapsed_x"}}, "x2": {"field": "currentScheduleEnd_x", "type": "quantitative"},
+            "y": {"field": "constantRateRemainingEffort_pd"}
           }
         },
         {
-          "mark": {"type": "rule", "stroke": "#d08000", "strokeWidth": 2},
+          "name": "extrapolatedScheduleDelay",
+          "description": "Extrapolated schedule delay, raised one person-day above the horizontal axis.",
+          "mark": {"type": "rule", "description": "Extrapolated schedule delay measurement.", "stroke": "#d08000", "strokeWidth": 1},
           "encoding": {
-            "x": {"datum": {"expr": "planned"}}, "x2": {"field": "delayEnd", "type": "quantitative"},
-            "y": {"datum": 0}
+            "x": {"datum": {"expr": "plannedEnd_x"}}, "x2": {"field": "extrapolatedScheduleEnd_x", "type": "quantitative"},
+            "y": {"datum": 1}
           }
         },
         {
-          "mark": {"type": "rule", "stroke": "#d08000", "strokeWidth": 2},
+          "name": "totalEffortEstimate",
+          "description": "Total effort estimate, shown as a vertical reference from zero to the initial estimate.",
+          "mark": {"type": "rule", "description": "Total effort estimate measurement.", "stroke": "#d08000", "strokeWidth": 1},
           "encoding": {
-            "x": {"datum": {"expr": "0.2"}},
-            "y": {"datum": 0}, "y2": {"datum": {"expr": "total"}}
+            "x": {"datum": {"expr": "totalEffortEstimate_x"}},
+            "y": {"datum": 0}, "y2": {"datum": {"expr": "totalEffort_pd"}}
           }
         },
         {
-          "mark": {"type": "rule", "stroke": "#d08000", "strokeWidth": 2},
+          "name": "effortSpent",
+          "description": "Effort spent, shown from the initial estimate down to the remaining estimate.",
+          "mark": {"type": "rule", "description": "Effort spent measurement.", "stroke": "#d08000", "strokeWidth": 1},
           "encoding": {
-            "x": {"datum": {"expr": "elapsed - 0.5"}},
-            "y": {"field": "remaining"}, "y2": {"datum": {"expr": "total"}}
+            "x": {"datum": {"expr": "effortSpent_x"}},
+            "y": {"field": "remainingEffort_pd"}, "y2": {"datum": {"expr": "totalEffort_pd"}}
           }
         },
         {
-          "mark": {"type": "rule", "stroke": "#d08000", "strokeWidth": 2},
+          "name": "remainingEffort",
+          "description": "Remaining effort estimate, shown from zero up to the current remaining effort.",
+          "mark": {"type": "rule", "description": "Remaining effort estimate measurement.", "stroke": "#d08000", "strokeWidth": 1},
           "encoding": {
-            "x": {"datum": {"expr": "elapsed - 0.5"}},
-            "y": {"datum": 0}, "y2": {"field": "remaining", "type": "quantitative"}
+            "x": {"datum": {"expr": "remainingEffort_x"}},
+            "y": {"datum": 0}, "y2": {"field": "remainingEffort_pd", "type": "quantitative"}
           }
         },
         {
-          "mark": {"type": "rule", "stroke": "#d08000", "strokeWidth": 2},
+          "name": "expectedProgress",
+          "description": "Expected progress, shown from the constant-rate guide to the initial estimate.",
+          "mark": {"type": "rule", "description": "Expected progress measurement.", "stroke": "#d08000", "strokeWidth": 1},
           "encoding": {
-            "x": {"datum": {"expr": "elapsed + 0.5"}},
-            "y": {"field": "guideNow"}, "y2": {"datum": {"expr": "total"}}
+            "x": {"datum": {"expr": "expectedProgress_x"}},
+            "y": {"field": "constantRateRemainingEffort_pd"}, "y2": {"datum": {"expr": "totalEffort_pd"}}
           }
         },
         {
-          "mark": {"type": "point", "filled": true, "size": 80},
+          "name": "forecastReleaseMarker",
+          "description": "Forecast release marker, colored red when later than planned and green otherwise.",
+          "mark": {"type": "point", "description": "Forecast release marker.", "filled": true, "size": 80},
           "encoding": {
-            "x": {"field": "release"}, "y": {"datum": 0},
-            "color": {"condition": {"test": "datum.forecastDelay > 0", "value": "#c33c3c"}, "value": "#168046"}
+            "x": {"field": "forecastRelease_x"}, "y": {"datum": 0},
+            "color": {"condition": {"test": "datum.extrapolatedScheduleDelay_days > 0", "value": "#c33c3c"}, "value": "#168046"}
           }
         },
         {
-          "mark": {"type": "tick", "color": "#82919c", "thickness": 2, "size": 14},
-          "encoding": {"x": {"datum": {"expr": "planned"}}, "y": {"datum": 0}}
+          "name": "plannedEndMarker",
+          "description": "Tick marking the planned sprint end.",
+          "mark": {"type": "tick", "description": "Planned sprint-end marker.", "color": "#82919c", "thickness": 2, "size": 14},
+          "encoding": {"x": {"datum": {"expr": "plannedEnd_x"}}, "y": {"datum": 0}}
         },
         {
-          "mark": {"type": "text", "fontSize": 12, "fontWeight": "bold", "dy": -18},
+          "name": "plannedEndLabel",
+          "description": "Text label for the sprint end date.",
+          "mark": {"type": "text", "description": "Planned end annotation.", "fontSize": 12, "fontWeight": "bold", "dy": -18},
           "encoding": {
-            "x": {"datum": {"expr": "planned"}}, "y": {"datum": 0},
-            "text": {"value": "Planned end"}
+            "x": {"datum": {"expr": "plannedEnd_x"}}, "y": {"datum": 1},
+            "text": {"value": "Sprint End Date"}
           }
         },
         {
-          "mark": {"type": "text", "fontSize": 12, "fontWeight": "bold", "dy": -9},
+          "name": "observationDayLabel",
+          "description": "Text label for the observation day.",
+          "mark": {"type": "text", "description": "Observation-day annotation.", "fontSize": 12, "fontWeight": "bold", "dy": -9},
           "encoding": {
-            "x": {"datum": {"expr": "elapsed"}}, "y": {"datum": {"expr": "total"}},
+            "x": {"datum": {"expr": "elapsed_x"}}, "y": {"datum": {"expr": "totalEffort_pd"}},
             "text": {"value": "Now"}
           }
         },
         {
-          "mark": {"type": "text", "fontSize": 12, "fontWeight": "bold", "dy": -9},
-          "encoding": {
-            "x": {"field": "release"}, "y": {"datum": 0},
-            "text": {"value": "Release"}
-          }
-        },
-        {
+          "name": "qualityBoardMeasurementLabels",
+          "description": "Direct labels for the Quality Board measurements, including the current-effort-delay label.",
           "transform": [
-            {"calculate": "total * 0.04", "as": "nearStart"},
-            {"calculate": "elapsed - 0.25", "as": "nearNow"},
-            {"calculate": "elapsed + 0.25", "as": "afterNow"},
-            {"calculate": "(datum.remaining + datum.guideNow) / 2", "as": "effortMid"},
-            {"calculate": "(total + datum.remaining) / 2", "as": "spentMid"},
-            {"calculate": "datum.remaining / 2", "as": "remainingMid"},
-            {"calculate": "(total + datum.guideNow) / 2", "as": "expectedMid"},
-            {"calculate": "(elapsed + datum.scheduleEnd) / 2", "as": "scheduleMid"},
-            {"calculate": "(planned + datum.delayEnd) / 2", "as": "forecastMid"}
+            {"calculate": "currentEffortDelay_x + 0.25", "as": "currentEffortDelayLabel_x"},
+            {"calculate": "(datum.remainingEffort_pd + datum.constantRateRemainingEffort_pd) / 2", "as": "currentEffortDelayMidpoint_y"},
+            {"calculate": "datum.constantRateRemainingEffort_pd - 0.5", "as": "currentScheduleDelayLabel_y"},
+            {"calculate": "(totalEffort_pd + datum.remainingEffort_pd) / 2", "as": "effortSpentMidpoint_y"},
+            {"calculate": "datum.remainingEffort_pd / 2", "as": "remainingEffortMidpoint_y"},
+            {"calculate": "(totalEffort_pd + datum.constantRateRemainingEffort_pd) / 2", "as": "expectedProgressMidpoint_y"},
+            {"calculate": "(elapsed_x + datum.currentScheduleEnd_x) / 2", "as": "currentScheduleDelayMidpoint_x"},
+            {"calculate": "(plannedEnd_x + datum.extrapolatedScheduleEnd_x) / 2", "as": "extrapolatedScheduleDelayMidpoint_x"},
+            {"calculate": "totalEffort_pd * 0.2", "as": "lowerMeasurementLabel_y"},
+            {"calculate": "datum.lowerMeasurementLabel_y + 1.5", "as": "extrapolatedScheduleDelayLabel_y"},
+            {"calculate": "datum.lowerMeasurementLabel_y + 1", "as": "extrapolatedSprintReleaseDateLabel_y"}
           ],
           "layer": [
-            {"mark": {"type": "text", "color": "#c27900", "fontWeight": "bold"}, "encoding": {"x": {"field": "afterNow"}, "y": {"field": "effortMid"}, "text": {"value": "1"}}},
-            {"mark": {"type": "text", "color": "#c27900", "fontWeight": "bold", "dy": -8}, "encoding": {"x": {"field": "scheduleMid"}, "y": {"field": "guideNow"}, "text": {"value": "2"}}},
-            {"mark": {"type": "text", "color": "#c27900", "fontWeight": "bold", "dy": -8}, "encoding": {"x": {"field": "forecastMid"}, "y": {"datum": 0}, "text": {"value": "3"}}},
-            {"mark": {"type": "text", "color": "#c27900", "fontWeight": "bold"}, "encoding": {"x": {"field": "nearStart"}, "y": {"datum": {"expr": "total / 2"}}, "text": {"value": "4"}}},
-            {"mark": {"type": "text", "color": "#c27900", "fontWeight": "bold", "dy": -24}, "encoding": {"x": {"field": "release"}, "y": {"datum": 0}, "text": {"value": "5"}}},
-            {"mark": {"type": "text", "color": "#c27900", "fontWeight": "bold"}, "encoding": {"x": {"field": "nearNow"}, "y": {"field": "spentMid"}, "text": {"value": "6"}}},
-            {"mark": {"type": "text", "color": "#c27900", "fontWeight": "bold"}, "encoding": {"x": {"field": "nearNow"}, "y": {"field": "remainingMid"}, "text": {"value": "7"}}},
-            {"mark": {"type": "text", "color": "#c27900", "fontWeight": "bold"}, "encoding": {"x": {"field": "afterNow"}, "y": {"field": "expectedMid"}, "text": {"value": "8"}}}
+            {"name": "currentEffortDelayLabel", "description": "Horizontal label for the current effort delay, placed 0.25 working days right of its measurement line.", "mark": {"type": "text", "description": "Current effort delay annotation.","angle": 270, "color": "#c27900", "fontSize": 11}, "encoding": {"x": {"field": "currentEffortDelayLabel_x"}, "y": {"field": "currentEffortDelayMidpoint_y"}, "text": {"value": "Current Effort Delay"}}},
+            {"name": "currentScheduleDelayLabel", "description": "Horizontal label 0.25 person-days below the current schedule-delay line.", "mark": {"type": "text", "description": "Current schedule-delay annotation.", "color": "#c27900", "fontSize": 11}, "encoding": {"x": {"field": "currentScheduleDelayMidpoint_x"}, "y": {"field": "currentScheduleDelayLabel_y"}, "text": {"value": "Current Schedule Delay"}}},
+            {"name": "extrapolatedScheduleDelayLabel", "description": "Vertical label 1.5 person-days above the lower-chart label position.", "mark": {"type": "text", "description": "Extrapolated schedule delay label.", "angle": 270, "align": "center", "color": "#c27900", "fontSize": 11}, "encoding": {"x": {"field": "extrapolatedScheduleDelayMidpoint_x"}, "y": {"field": "extrapolatedScheduleDelayLabel_y"}, "text": {"value": "Extrapolated Schedule Delay"}}},
+            {"name": "totalEffortEstimateLabel", "description": "Vertical label 0.25 working days left of the total-effort estimate line.", "mark": {"type": "text", "description": "Effort estimate label.", "angle": 270, "align": "center", "color": "#c27900", "fontSize": 11}, "encoding": {"x": {"datum": {"expr": "totalEffortEstimate_x - 0.25"}}, "y": {"datum": {"expr": "totalEffort_pd / 2"}}, "text": {"value": "Effort Estimate"}}},
+            {"name": "extrapolatedSprintReleaseDateLabel", "description": "Vertical label for the rounded extrapolated sprint release date, raised one person-day.", "mark": {"type": "text", "description": "Extrapolated sprint release date label.", "angle": 270, "align": "center", "color": "#c27900", "fontSize": 11, "dx": -8}, "encoding": {"x": {"field": "forecastRelease_x"}, "y": {"field": "extrapolatedSprintReleaseDateLabel_y"}, "text": {"value": "Extrapolated Sprint Release Date"}}},
+            {"name": "effortSpentLabel", "description": "Vertical label 0.25 working days left of the effort-spent measurement.", "mark": {"type": "text", "description": "Effort spent label.", "angle": 270, "align": "center", "color": "#c27900", "fontSize": 11}, "encoding": {"x": {"datum": {"expr": "effortSpent_x + 0.25"}}, "y": {"field": "effortSpentMidpoint_y"}, "text": {"value": "Effort Spent"}}},
+            {"name": "remainingEffortLabel", "description": "Vertical label 0.25 working days left of the remaining-effort measurement.", "mark": {"type": "text", "description": "Remaining effort label.", "angle": 270, "align": "center", "color": "#c27900", "fontSize": 11}, "encoding": {"x": {"datum": {"expr": "remainingEffort_x - 0.25"}}, "y": {"field": "remainingEffortMidpoint_y"}, "text": {"value": "Remaining Effort Estimate"}}},
+            {"name": "expectedProgressLabel", "description": "Vertical label 0.25 working days right of the expected-progress measurement.", "mark": {"type": "text", "description": "Expected progress label.", "angle": 270, "align": "center", "color": "#c27900", "fontSize": 11}, "encoding": {"x": {"datum": {"expr": "expectedProgress_x + 0.25"}}, "y": {"field": "expectedProgressMidpoint_y"}, "text": {"value": "Expected Progress"}}}
           ]
         }
-      ]
-    },
-    {
-      "width": 310,
-      "height": 330,
-      "transform": [
-        {"calculate": "'1  Current effort delay: ' + format(datum.effortDelay, '.2~f') + ' pd'", "as": "a"},
-        {"calculate": "'2  Current schedule delay: ' + format(datum.scheduleDelay, '.2~f') + ' days'", "as": "b"},
-        {"calculate": "'3  Extrapolated schedule delay: ' + datum.forecastDelay + ' days'", "as": "c"},
-        {"calculate": "'4  Effort estimate: ' + total + ' pd'", "as": "d"},
-        {"calculate": "'5  Extrapolated release: day ' + datum.release", "as": "e"},
-        {"calculate": "'6  Effort spent: ' + spent + ' pd'", "as": "f"},
-        {"calculate": "'7  Remaining effort estimate: ' + datum.remaining + ' pd'", "as": "g"},
-        {"calculate": "'8  Expected progress: ' + format(datum.expectedProgress, '.0%')", "as": "h"},
-        {"fold": ["a", "b", "c", "d", "e", "f", "g", "h"]}
-      ],
-      "mark": {"type": "text", "align": "left", "fontSize": 12},
-      "encoding": {
-        "x": {"value": 0},
-        "y": {"field": "key", "type": "ordinal", "sort": ["a", "b", "c", "d", "e", "f", "g", "h"], "axis": null},
-        "text": {"field": "value"}
-      }
-    }
   ],
   "config": {"view": {"stroke": null}}
 }
