@@ -23,13 +23,9 @@ import java.util.*;
 /**
  * Sick-leave observations and the resulting per-task and sprint-wide delays.
  *
- * @param sickDays          unique sick-leave dates detected on critical-path work
- * @param taskDelayDays     propagated delay per task ID, including zero-delay tasks
- * @param scheduleDelayDays sum of propagated delays for critical-path tasks
- * @param effortDelayDays   sum of propagated delays for all sprint tasks
  */
-public record SprintImpact(List<LocalDate> sickDays, Map<UUID, Integer> taskDelayDays,
-                           int scheduleDelayDays, int effortDelayDays) {
+public record SprintImpact(int effortDelayDays, int scheduleDelayDays, List<LocalDate> sickDays,
+                           Map<UUID, Integer> taskDelayDays) {
     /**
      * Freezes the observations derived from this sprint.
      *
@@ -38,8 +34,19 @@ public record SprintImpact(List<LocalDate> sickDays, Map<UUID, Integer> taskDela
      * @param scheduleDelayDays sum of propagated delays for critical-path tasks
      * @param effortDelayDays   sum of propagated delays for all sprint tasks
      */
-    public SprintImpact {
+    public SprintImpact(List<LocalDate> sickDays, Map<UUID, Integer> taskDelayDays, int scheduleDelayDays, int effortDelayDays) {
         sickDays      = List.copyOf(sickDays);
         taskDelayDays = Collections.unmodifiableMap(new LinkedHashMap<>(taskDelayDays));
+        this(effortDelayDays, scheduleDelayDays, sickDays, taskDelayDays);
     }
+
+    @Override
+    public String toString() {
+        return "SprintImpact[" +
+                "sickDays=" + sickDays + ", " +
+                "taskDelayDays=" + taskDelayDays + ", " +
+                "scheduleDelayDays=" + scheduleDelayDays + ", " +
+                "effortDelayDays=" + effortDelayDays + ']';
+    }
+
 }

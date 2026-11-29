@@ -18,8 +18,10 @@
 package de.bushnaq.abdalla.kassandra.ai.insights;
 
 import de.bushnaq.abdalla.kassandra.service.insights.BurndownEvidenceService.Comparison;
-import de.bushnaq.abdalla.kassandra.service.insights.BurndownExplanationService.Evaluation;
-import de.bushnaq.abdalla.kassandra.service.insights.SprintSimulationImpact;
+import de.bushnaq.abdalla.kassandra.service.insights.Evaluation;
+import de.bushnaq.abdalla.kassandra.service.insights.QualityBoardUtil;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintSimulationBrief;
+import de.bushnaq.abdalla.util.date.DateUtil;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
@@ -79,22 +81,22 @@ public class BurndownNarrativeGenerator {
     /**
      * Generates a narrative from the supplied sickness-free sprint simulation result.
      *
-     * @param simulationImpact server-computed original and sickness-free delay metrics
+     * @param simulationBrief Quality Board sprint details and server-computed simulation metrics
      * @return model-generated narrative based only on the supplied simulation metrics
      * @throws IllegalStateException if the model response is absent or empty
      */
-    public String generateWithSimulation(SprintSimulationImpact simulationImpact) {
-        Objects.requireNonNull(simulationImpact, "simulationImpact");
+    public String generateWithSimulation(SprintSimulationBrief simulationBrief) {
+        Objects.requireNonNull(simulationBrief, "simulationBrief");
         ChatResponse response = chatModel.call(new Prompt(List.of(new SystemMessage(SIMULATION_INSTRUCTIONS),
-                new UserMessage(toSimulationEvidence(simulationImpact)))));
+                new UserMessage(toSimulationEvidence(simulationBrief)))));
         String text = response.getResult() == null ? null : response.getResult().getOutput().getText();
         if (text == null || text.isBlank())
             throw new IllegalStateException("The burn-down simulation narrative model returned an empty response");
         return text.trim();
     }
 
-    private static String hours(Duration duration) {
-        return duration == null ? "unavailable" : String.format(Locale.ROOT, "%.1f hours", duration.toMillis() / 3_600_000.0);
+    private static String workDayDuration(Duration duration) {
+        return duration == null ? "unavailable" : DateUtil.createWorkDayDurationString(duration);
     }
 
     private static String hours(Comparison comparison, ComparisonValue value) {
@@ -142,18 +144,42 @@ public class BurndownNarrativeGenerator {
                 sickLeave.scheduleDelayDays(), sickLeave.effortDelayDays());
     }
 
-    private static String toSimulationEvidence(SprintSimulationImpact impact) {
+    private static String toSimulationEvidence(SprintSimulationBrief brief) {
+        QualityBoardUtil.SprintDetails details = brief.sprintDetails();
         return """
-                Sprint sick-leave simulation:
-                - Effort delay with sick leave: %s
+                Quality Board sprint details:
+                - Sprint name: %s
+                - Sprint start date: %s
+                - Total work days: %s
+                - Remaining work days: %s
+                - Current effort delay: %s
+                - Effort spent: %s
+                - Feature: %s
+                - Sprint end date: %s
+                - Expected progress: %s
+                - Progress: %s
+                - Current schedule delay: %s
+                - Effort estimate: %s
+                - Version: %s
+                - %s: %s
+                - Optimal efficiency: %s
+                - Efficiency: %s
+                - Extrapolated schedule delay: %s
+                - Remaining effort estimate: %s
+
+                Sick-leave simulation:
                 - Effort delay after sickness-free replay: %s
-                - Signed sick-leave effort-delay contribution: %s
-                - Schedule delay with sick leave: %s
                 - Schedule delay after sickness-free replay: %s
+                - Signed sick-leave effort-delay contribution: %s
                 - Signed sick-leave schedule-delay contribution: %s
-                """.formatted(hours(impact.effortDelayWithSickLeave()), hours(impact.effortDelayWithoutSickLeave()),
-                hours(impact.sickLeaveEffortDelay()), hours(impact.scheduleDelayWithSickLeave()),
-                hours(impact.scheduleDelayWithoutSickLeave()), hours(impact.sickLeaveScheduleDelay()));
+                """.formatted(details.sprintName(), details.sprintStartDate(), details.totalWorkDays(),
+                details.remainingWorkDays(), details.currentEffortDelay(), details.effortSpent(), details.featureName(),
+                details.sprintEndDate(), details.expectedProgress(), details.progress(), details.currentScheduleDelay(),
+                details.effortEstimate(), details.versionName(), details.releaseDateLabel(), details.releaseDate(),
+                details.optimalEfficiency(), details.efficiency(), details.extrapolatedScheduleDelay(),
+                details.remainingEffortEstimate(), workDayDuration(brief.effortDelayWithoutSickLeave()),
+                workDayDuration(brief.scheduleDelayWithoutSickLeave()), workDayDuration(brief.sickLeaveEffortDelay()),
+                workDayDuration(brief.sickLeaveScheduleDelay()));
     }
 
     private enum ComparisonValue {

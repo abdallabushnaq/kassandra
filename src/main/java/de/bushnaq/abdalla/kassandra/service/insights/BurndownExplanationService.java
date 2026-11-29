@@ -88,8 +88,11 @@ public class BurndownExplanationService {
      * @param now    timestamp at which Quality Board delay metrics should be evaluated
      * @return original and sickness-free delay metrics, their signed differences, and the replay output
      */
-    public SprintSimulationImpact explainWithSimulation(Sprint sprint, LocalDateTime now) {
-        return sickLeaveImpactContributor.evaluateWithSimulation(sprint, now);
+    public SprintSimulationBrief explainWithSimulation(Sprint sprint, LocalDateTime now) {
+        SprintSimulationImpact impact = sickLeaveImpactContributor.evaluateWithSimulation(sprint, now);
+        QualityBoardUtil.SprintDetails sprintDetails = QualityBoardUtil.calculateSprintDetails(sprint, now);
+        return new SprintSimulationBrief(sprintDetails, impact.effortDelayWithoutSickLeave(),
+                impact.scheduleDelayWithoutSickLeave(), impact.sickLeaveEffortDelay(), impact.sickLeaveScheduleDelay());
     }
 
     private static List<TaskGroup> group(List<DependencyBlockerContributor.Observation> blockers,
@@ -192,44 +195,6 @@ public class BurndownExplanationService {
          * A positive gap exists, but this brief does not attribute it to any evidence.
          */
         NOT_QUANTIFIED
-    }
-
-    /**
-     * Deterministic output combining chart comparison, task groups, aggregate capacity, and a separate forward outlook.
-     *
-     * @param chart          last-completed-day chart comparison, if available
-     * @param gapAttribution indicates whether a positive comparison gap exists without assigning its cause
-     * @param taskGroups     ranked task observations connected by explicit dependencies
-     * @param taskCoverage   coverage for the historical task comparisons
-     * @param capacity       aggregate sickness-overlap observation, independent of task groups
-     * @param outlook        comparison with a forward remaining-work schedule
-     */
-    public record Brief(BurndownEvidenceService.Evidence chart, GapAttribution gapAttribution,
-                        List<TaskGroup> taskGroups,
-                        TaskCoverage taskCoverage, CapacityOverlapContributor.Result capacity,
-                        ReleaseForecastContributor.ForecastComparison outlook) {
-        /**
-         * Freezes ranked task groups so downstream ranking or rendering cannot mutate the brief.
-         *
-         * @param chart          last-completed-day chart comparison, if available
-         * @param gapAttribution indicates whether a positive comparison gap exists without assigning its cause
-         * @param taskGroups     ranked task observations connected by explicit dependencies
-         * @param taskCoverage   coverage for the historical task comparisons
-         * @param capacity       aggregate sickness-overlap observation, independent of task groups
-         * @param outlook        comparison with a forward remaining-work schedule
-         */
-        public Brief {
-            taskGroups = List.copyOf(taskGroups);
-        }
-    }
-
-    /**
-     * Deterministic burn-down evidence combined with the sprint's simulated sick-leave impact.
-     *
-     * @param brief           chart and task observations used for the burn-down review
-     * @param sickLeaveImpact detected sick days and their propagated task delays
-     */
-    public record Evaluation(Brief brief, SprintImpact sickLeaveImpact) {
     }
 
     /**

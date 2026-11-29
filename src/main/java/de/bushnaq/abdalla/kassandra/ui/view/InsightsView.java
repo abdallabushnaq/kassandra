@@ -37,6 +37,7 @@ import de.bushnaq.abdalla.kassandra.ai.insights.SprintInsightsGenerator;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
 import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.rest.api.*;
+import de.bushnaq.abdalla.kassandra.service.insights.BurndownExplanationService;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.SmartHeader;
 import jakarta.annotation.security.PermitAll;
@@ -86,6 +87,8 @@ public class InsightsView extends Main implements AfterNavigationObserver {
     // AI Insights Components
     @Autowired
     private       SprintInsightsGenerator sprintInsightsGenerator;
+    @Autowired
+    private       BurndownExplanationService burndownExplanationService;
     List<SprintStatistics> sprintStatistics = new ArrayList<>();
     private final TaskApi    taskApi;
     private final UserApi    userApi;
@@ -300,6 +303,7 @@ public class InsightsView extends Main implements AfterNavigationObserver {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("context", label);
         data.put("statistics", statistics);
+        data.put("simulation", burndownExplanationService.explainWithSimulation(sprint, now));
         data.put("tasks", sprint.getTasks().stream().map(task -> {
             Map<String, Object> facts = new LinkedHashMap<>();
             facts.put("name", task.getName());
@@ -390,15 +394,19 @@ public class InsightsView extends Main implements AfterNavigationObserver {
         for (Sprint sprint : sprintIds) {
             if (!sprint.getName().equals(DefaultEntitiesInitializer.BACKLOG_SPRINT_NAME)) {
                 Sprint loaded = loadSprintData(authentication, sprint.getId());
+                loaded.setFeature(features.get(loaded.getFeatureId()));
                 SprintStatistics statistics = new SprintStatistics(loaded, now);
                 sprintStatistics.add(statistics);
                 if (isEligibleForSummary(loaded)) {
-                    Feature feature = features.get(loaded.getFeatureId());
-                    Version version = feature == null ? null : versions.get(feature.getVersionId());
-                    Product product = version == null ? null : products.get(version.getProductId());
+                    Feature feature = Objects.requireNonNull(features.get(loaded.getFeatureId()),
+                            "No feature found for sprint " + loaded.getName());
+                    Version version = Objects.requireNonNull(versions.get(feature.getVersionId()),
+                            "No version found for feature " + feature.getName());
+                    feature.setVersion(version);
+                    loaded.setFeature(feature);
+                    Product product = products.get(version.getProductId());
                     String label = (product == null ? "" : product.getName() + " / ")
-                            + (version == null ? "" : version.getName() + " / ")
-                            + (feature == null ? "" : feature.getName() + " / ") + loaded.getName();
+                            + version.getName() + " / " + feature.getName() + " / " + loaded.getName();
                     eligible.add(new SprintSelection(loaded, statistics, label));
                 }
             }

@@ -19,7 +19,7 @@ package de.bushnaq.abdalla.kassandra.ai.insights;
 
 import com.openai.errors.OpenAIException;
 import de.bushnaq.abdalla.kassandra.dto.TaskStatus;
-import de.bushnaq.abdalla.kassandra.service.insights.BurndownExplanationService.Brief;
+import de.bushnaq.abdalla.kassandra.service.insights.Brief;
 import de.bushnaq.abdalla.kassandra.service.insights.BurndownExplanationService.GapAttribution;
 import de.bushnaq.abdalla.kassandra.service.insights.BurndownExplanationService.TaskGroup;
 import lombok.extern.slf4j.Slf4j;
@@ -78,7 +78,7 @@ public class BurndownExplanationGenerator {
      */
     private static final String     MODEL           = "qwen/qwen3.8-27b";
     @Autowired
-    private ChatModel chatModel;
+    private              ChatModel  chatModel;
 
     private static List<Candidate> candidates(Brief brief) {
         List<Candidate> candidates = new ArrayList<>();

@@ -381,7 +381,7 @@ class BurndownEvidenceServiceTest {
     }
 
     private static BurndownExplanationGenerator.Result evaluateSelection(BurndownExplanationGenerator selector,
-                                                                         BurndownExplanationService.Brief brief, String model,
+                                                                         Brief brief, String model,
                                                                          boolean reverse) {
         return ReflectionTestUtils.invokeMethod(selector, "select", brief, model, reverse);
     }
@@ -545,10 +545,10 @@ class BurndownEvidenceServiceTest {
         assertEquals(-1800, service.capture(chart).comparison().gapSeconds());
     }
 
-    private static RankingCase rankingCase(String name, BurndownExplanationService.Brief template,
+    private static RankingCase rankingCase(String name, Brief template,
                                            List<BurndownExplanationService.TaskGroup> groups, CapacityOverlapContributor.Result capacity,
                                            BurndownExplanationService.TaskCoverage coverage, RankingLead expected) {
-        return new RankingCase(name, new BurndownExplanationService.Brief(template.chart(), template.gapAttribution(),
+        return new RankingCase(name, new Brief(template.chart(), template.gapAttribution(),
                 BurndownExplanationService.rankTaskGroups(groups), coverage, capacity, template.outlook()), expected);
     }
 
@@ -700,14 +700,14 @@ class BurndownEvidenceServiceTest {
         return task;
     }
 
-    private static BurndownExplanationService.Brief selectionFixture() {
+    private static Brief selectionFixture() {
         LocalDate day = LocalDate.of(2026, 11, 17);
         var chart = new BurndownEvidenceService.Evidence(day.plusDays(1).atStartOfDay(), day,
                 BurndownEvidenceService.Coverage.AVAILABLE, new BurndownEvidenceService.Comparison(72_000, 54_000, 18_000));
         var coverage = new BurndownExplanationService.TaskCoverage(DependencyBlockerContributor.Coverage.COMPARABLE_WINDOW, 0,
                 EstimateOverrunContributor.Coverage.COMPARABLE_WINDOW, 2, 0);
         var groups = List.of(overrunGroup(1, day, TaskStatus.DONE, 43_200), overrunGroup(2, day, TaskStatus.IN_PROGRESS, 10_800));
-        return new BurndownExplanationService.Brief(chart, BurndownExplanationService.GapAttribution.NOT_QUANTIFIED, groups, coverage,
+        return new Brief(chart, BurndownExplanationService.GapAttribution.NOT_QUANTIFIED, groups, coverage,
                 new CapacityOverlapContributor.Result(CapacityOverlapContributor.Coverage.AVAILABLE, day, 0, List.of()), null);
     }
 
@@ -760,7 +760,7 @@ class BurndownEvidenceServiceTest {
         var fixture  = selectionFixture();
         var model    = mock(ChatModel.class);
         var selector = selector(model);
-        var empty = new BurndownExplanationService.Brief(fixture.chart(), fixture.gapAttribution(), List.of(),
+        var empty = new Brief(fixture.chart(), fixture.gapAttribution(), List.of(),
                 fixture.taskCoverage(), fixture.capacity(), fixture.outlook());
         assertEquals(BurndownExplanationGenerator.Status.NOT_APPLICABLE, selector.select(empty).status());
         verifyNoInteractions(model);
@@ -768,7 +768,7 @@ class BurndownEvidenceServiceTest {
         var day = fixture.chart().throughDate();
         var capacity = new CapacityOverlapContributor.Result(CapacityOverlapContributor.Coverage.AVAILABLE, day, 0,
                 List.of(new CapacityOverlapContributor.DayOverlap(day, 2)));
-        var withCapacity = new BurndownExplanationService.Brief(fixture.chart(), fixture.gapAttribution(), fixture.taskGroups(),
+        var withCapacity = new Brief(fixture.chart(), fixture.gapAttribution(), fixture.taskGroups(),
                 fixture.taskCoverage(), capacity, fixture.outlook());
         when(model.call(any(Prompt.class))).thenReturn(selectionResponse("{\"orderedGroupIds\":[\"G3\"]}", FinishReasonCategory.COMPLETED));
         var result = selector.select(withCapacity);
@@ -807,7 +807,7 @@ class BurndownEvidenceServiceTest {
         return log;
     }
 
-    private record RankingCase(String name, BurndownExplanationService.Brief brief, RankingLead expected) {
+    private record RankingCase(String name, Brief brief, RankingLead expected) {
     }
 
     private record RankingDecision(BurndownExplanationGenerator.Status status, RankingLead lead) {

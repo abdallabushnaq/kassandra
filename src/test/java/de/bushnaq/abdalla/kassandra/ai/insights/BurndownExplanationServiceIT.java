@@ -20,10 +20,14 @@ package de.bushnaq.abdalla.kassandra.ai.insights;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import de.bushnaq.abdalla.kassandra.dto.Feature;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
+import de.bushnaq.abdalla.kassandra.dto.Version;
+import de.bushnaq.abdalla.kassandra.rest.api.FeatureApi;
+import de.bushnaq.abdalla.kassandra.rest.api.VersionApi;
 import de.bushnaq.abdalla.kassandra.service.GanttBurndownChartService;
 import de.bushnaq.abdalla.kassandra.service.insights.BurndownExplanationService;
-import de.bushnaq.abdalla.kassandra.service.insights.SprintSimulationImpact;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintSimulationBrief;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.util.H2DatabaseStateManager;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
@@ -50,9 +54,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import static de.bushnaq.abdalla.kassandra.util.SimulatorUtil.safeFileName;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * Generates explanations for each sprint in a seeded simulation with a 50% sick-sprint probability.
@@ -81,6 +90,10 @@ public class BurndownExplanationServiceIT extends AbstractKeycloakUiTestUtil {
     private              BurndownExplanationService burndownExplanationService;
     @Autowired
     private              BurndownNarrativeGenerator burndownNarrativeGenerator;
+    @Autowired
+    private              FeatureApi                 featureApi;
+    @Autowired
+    private              VersionApi                 versionApi;
     @Autowired
     private              H2DatabaseStateManager     databaseStateManager;
     @Autowired
@@ -116,17 +129,27 @@ public class BurndownExplanationServiceIT extends AbstractKeycloakUiTestUtil {
         generateProductsIfNeeded(testInfo, simulationCase, true);
 
         List<Sprint> sprints = SimulatorUtil.loadSprints(SecurityContextHolder.getContext().getAuthentication(), peg.sprintApi, peg.userApi, peg.taskApi, peg.worklogApi);
+        Map<UUID, Feature> featuresById = featureApi.getAll().stream()
+                .collect(Collectors.toMap(Feature::getId, Function.identity()));
+        Map<UUID, Version> versionsById = versionApi.getAll().stream()
+                .collect(Collectors.toMap(Version::getId, Function.identity()));
         assertFalse(sprints.isEmpty(), "The simulation should generate at least one sprint");
         for (Sprint sprint : sprints.stream().sorted(Comparator.comparing(Sprint::getName)).toList()) {
+            Feature feature = featuresById.get(sprint.getFeatureId());
+            assertNotNull(feature, "Each generated sprint should reference an existing feature");
+            Version version = versionsById.get(feature.getVersionId());
+            assertNotNull(version, "Each generated feature should reference an existing version");
+            feature.setVersion(version);
+            sprint.setFeature(feature);
             // Future sprints have not started by the comparison cutoff and therefore have no observed work to evaluate.
             if (sprint.getStart() == null || sprint.getStart().isAfter(simulationCase.getNow().toLocalDateTime()))
                 continue;
             Path sprintOutputDirectory = outputDirectory.resolve(safeFileName(sprint.getName()));
             Files.createDirectories(sprintOutputDirectory);
             SimulatorUtil.generateScenarioCharts("50-percent-sick-leave", List.of(sprint), ganttBurndownChartService, sprintOutputDirectory, CHART_VISUAL_SCALE);
-            SprintSimulationImpact simulationImpact = burndownExplanationService.explainWithSimulation(sprint, simulationCase.getNow().toLocalDateTime());
-            String                 narrative        = burndownNarrativeGenerator.generateWithSimulation(simulationImpact);
-            Files.writeString(sprintOutputDirectory.resolve("simulation-impact.json"), JSON_MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(simulationImpact), StandardCharsets.UTF_8);
+            SprintSimulationBrief simulationBrief = burndownExplanationService.explainWithSimulation(sprint, simulationCase.getNow().toLocalDateTime());
+            String                 narrative       = burndownNarrativeGenerator.generateWithSimulation(simulationBrief);
+            Files.writeString(sprintOutputDirectory.resolve("simulation-brief.json"), JSON_MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(simulationBrief), StandardCharsets.UTF_8);
             Files.writeString(sprintOutputDirectory.resolve("explanation.md"), narrative, StandardCharsets.UTF_8);
         }
     }

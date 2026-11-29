@@ -51,14 +51,13 @@ import de.bushnaq.abdalla.kassandra.rest.dto.gantt.GanttBurndownChartDto;
 import de.bushnaq.abdalla.kassandra.service.GanttBurndownChartService;
 import de.bushnaq.abdalla.kassandra.service.GanttBurndownExcelExportService;
 import de.bushnaq.abdalla.kassandra.service.SprintExportService;
-import de.bushnaq.abdalla.kassandra.ui.HtmlColor;
+import de.bushnaq.abdalla.kassandra.service.insights.QualityBoardUtil;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
 import de.bushnaq.abdalla.kassandra.ui.component.SmartHeader;
 import de.bushnaq.abdalla.kassandra.ui.component.ThemeChangedEvent;
 import de.bushnaq.abdalla.util.GanttErrorHandler;
 import de.bushnaq.abdalla.util.date.DateUtil;
-import de.bushnaq.abdalla.util.date.ReportUtil;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -71,7 +70,6 @@ import java.io.ByteArrayInputStream;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -452,7 +450,7 @@ public class QualityBoard extends Main implements AfterNavigationObserver {
     }
 
     private void createSprintDetailsLayout() {
-        final DateTimeFormatter dtfymd = DateTimeFormatter.ofPattern("yyyy.MM.dd");
+        QualityBoardUtil.SprintDetails details = QualityBoardUtil.calculateSprintDetails(sprint, now);
 
         // Create a container with CSS Grid layout
         Div gridContainer = new Div();
@@ -464,46 +462,30 @@ public class QualityBoard extends Main implements AfterNavigationObserver {
                 .set("width", "100%")
                 .set("height", "auto");
 
-        Duration estimation                      = DateUtil.add(sprint.getWorked(), sprint.getRemaining());
-        String   manDelayString                  = ReportUtil.calcualteManDelayString(sprint.getStart(), now, sprint.getEnd(), sprint.getWorked(), DateUtil.add(sprint.getWorked(), sprint.getRemaining()));
-        double   delayFraction                   = ReportUtil.calculateDelayFraction(sprint.getStart(), now, sprint.getEnd(), sprint.getWorked(), DateUtil.add(sprint.getWorked(), sprint.getRemaining()));
-        String   status                          = HtmlColor.calculateStatusColor(delayFraction);
-        Double   extrapolatedDelayFraction       = ReportUtil.calculateExtrapolatedScheduleDelayFraction(sprint.getStart(), sprint.getEnd(), sprint.getReleaseDate());
-        String   extrapolatedStatus              = HtmlColor.calculateStatusColor(extrapolatedDelayFraction);
-        String   extrapolatedScheduleDelayString = ReportUtil.calculateExtrapolatedScheduleDelayString(sprint.getStart(), sprint.getEnd(), sprint.getReleaseDate());// Delay
-
         // First row
-        gridContainer.add(createFieldDisplay("Sprint Name", sprint.getName()));//column 1
-        gridContainer.add(createFieldDisplay("Sprint Start Date", DateUtil.createDateString(sprint.getStart(), dtfymd)));//column 2
-        gridContainer.add(createFieldDisplay("Total Work Days", "" + DateUtil.calculateWorkingDaysIncluding(sprint.getStart().toLocalDate(), sprint.getEnd().toLocalDate())));//column 3
-        gridContainer.add(createFieldDisplay("Remaining Work Days", "" + DateUtil.calculateWorkingDaysIncluding(now, sprint.getEnd())));//column 4
-        gridContainer.add(createFieldDisplay("Current Effort Delay", String.format("%s (%.0f%%)", manDelayString, 100 * delayFraction), status));//column 6
-        gridContainer.add(createFieldDisplay("&Sigma; Effort Spent", DateUtil.createDurationString(sprint.getWorked(), false, true, false)));//column 7
+        gridContainer.add(createFieldDisplay("Sprint Name", details.sprintName()));//column 1
+        gridContainer.add(createFieldDisplay("Sprint Start Date", details.sprintStartDate()));//column 2
+        gridContainer.add(createFieldDisplay("Total Work Days", details.totalWorkDays()));//column 3
+        gridContainer.add(createFieldDisplay("Remaining Work Days", details.remainingWorkDays()));//column 4
+        gridContainer.add(createFieldDisplay("Current Effort Delay", details.currentEffortDelay(), details.status()));//column 6
+        gridContainer.add(createFieldDisplay("&Sigma; Effort Spent", details.effortSpent()));//column 7
 
         // Second row
-        gridContainer.add(createFieldDisplay("Feature", sprint.getFeature().getName()));//column 1
-        gridContainer.add(createFieldDisplay("Sprint End Date", DateUtil.createDateString(sprint.getEnd(), dtfymd)));//column 2
-        gridContainer.add(createFieldDisplay("Expected Progress", String.format("%.0f%%", 100 * ReportUtil.calculateExpectedProgress(sprint.getStart(), now, sprint.getEnd(), sprint.getWorked(), sprint.getOriginalEstimation(), estimation, sprint.getRemaining()))));//column 3
-        gridContainer.add(createFieldDisplay("Progress", String.format("%.0f%%", 100 * ReportUtil.calculateProgress(sprint.getWorked(), estimation)), status));//column 4
-        gridContainer.add(createFieldDisplay("Current Schedule Delay", DateUtil.createDurationString(ReportUtil.calculateWorkDaysMillisecondsDelay(sprint.getStart(), now, sprint.getEnd(), sprint.getWorked(), sprint.getOriginalEstimation(), estimation, sprint.getRemaining()), false, true, false), status));//column 6
-        gridContainer.add(createFieldDisplay("&Sigma; Effort Estimate", DateUtil.createWorkDayDurationString(DateUtil.add(sprint.getWorked(), sprint.getRemaining()), false, true, false)));//column 7
+        gridContainer.add(createFieldDisplay("Feature", details.featureName()));//column 1
+        gridContainer.add(createFieldDisplay("Sprint End Date", details.sprintEndDate()));//column 2
+        gridContainer.add(createFieldDisplay("Expected Progress", details.expectedProgress()));//column 3
+        gridContainer.add(createFieldDisplay("Progress", details.progress(), details.status()));//column 4
+        gridContainer.add(createFieldDisplay("Current Schedule Delay", details.currentScheduleDelay(), details.status()));//column 6
+        gridContainer.add(createFieldDisplay("&Sigma; Effort Estimate", details.effortEstimate()));//column 7
 
 
         // Third row
-        gridContainer.add(createFieldDisplay("Version", sprint.getFeature().getVersion().getName()));//column 1
-        if (sprint.getRemaining() == null || sprint.getRemaining().equals(Duration.ZERO)) {
-            gridContainer.add(createFieldDisplay("Actual Sprint Release Date", DateUtil.createDateString(sprint.getReleaseDate(), dtfymd), status));//column 2
-        } else {
-            gridContainer.add(createFieldDisplay("Extrapolated Sprint Release Date", DateUtil.createDateString(sprint.getReleaseDate(), dtfymd), extrapolatedStatus));//column 2
-        }
-        gridContainer.add(createFieldDisplay("Optimal Efficiency", ReportUtil.createPersonDayEfficiencyString(ReportUtil.calculateOptimalEfficiency(sprint.getStart(), sprint.getEnd(), DateUtil.add(sprint.getWorked(), sprint.getRemaining())))));//column 3
-        gridContainer.add(createFieldDisplay("Efficiency", ReportUtil.createPersonDayEfficiencyString(ReportUtil.calculateEfficiency(sprint.getStart(), now, sprint.getEnd(), sprint.getWorked(), sprint.getRemaining())), status));//column 4
-        if (extrapolatedDelayFraction != null) {
-            gridContainer.add(createFieldDisplay("Extrapolated Schedule Delay", String.format("%s (%.0f%%)", extrapolatedScheduleDelayString, 100 * extrapolatedDelayFraction), extrapolatedStatus));//column 6
-        } else {
-            gridContainer.add(createFieldDisplay("Extrapolated Schedule Delay", "NA", extrapolatedStatus));//column 6
-        }
-        gridContainer.add(createFieldDisplay("&Sigma; Remaining Effort Estimate", DateUtil.createDurationString(sprint.getRemaining(), false, true, false)));//column 7
+        gridContainer.add(createFieldDisplay("Version", details.versionName()));//column 1
+        gridContainer.add(createFieldDisplay(details.releaseDateLabel(), details.releaseDate(), details.releaseDateStatus()));//column 2
+        gridContainer.add(createFieldDisplay("Optimal Efficiency", details.optimalEfficiency()));//column 3
+        gridContainer.add(createFieldDisplay("Efficiency", details.efficiency(), details.status()));//column 4
+        gridContainer.add(createFieldDisplay("Extrapolated Schedule Delay", details.extrapolatedScheduleDelay(), details.extrapolatedStatus()));//column 6
+        gridContainer.add(createFieldDisplay("&Sigma; Remaining Effort Estimate", details.remainingEffortEstimate()));//column 7
 
 
         pageContent.add(gridContainer);

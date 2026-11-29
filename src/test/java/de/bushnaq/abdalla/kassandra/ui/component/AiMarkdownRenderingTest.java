@@ -38,6 +38,7 @@ import de.bushnaq.abdalla.kassandra.dto.Worklog;
 import de.bushnaq.abdalla.kassandra.dto.ServerSetting;
 import de.bushnaq.abdalla.kassandra.rest.api.ServerSettingsApi;
 import de.bushnaq.abdalla.kassandra.rest.api.UserApi;
+import de.bushnaq.abdalla.kassandra.service.insights.BurndownExplanationService;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsCatalogue;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsCatalogue.Keys;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
@@ -186,7 +187,8 @@ class AiMarkdownRenderingTest extends AbstractTestUtil {
         assertTrue(text.contains("someone unfamiliar"));
         assertTrue(text.contains("without enclosing the entire response"));
         assertTrue(text.contains("deliveryBuffer"));
-        assertTrue(text.contains("not work to be performed"));
+        assertTrue(text.contains("simulation.sickLeaveEffortDelay"));
+        assertTrue(text.contains("simulation.sickLeaveScheduleDelay"));
         assertTrue(text.contains("--lumo-error-text-color"));
         assertFalse(text.contains("Sprint Portfolio Analysis"));
     }
@@ -194,6 +196,8 @@ class AiMarkdownRenderingTest extends AbstractTestUtil {
     @Test
     void selectedSprintPayloadContainsItsTaskFacts() {
         InsightsView view = new InsightsView(null, null, null, null, null, null, null, Clock.systemUTC());
+        BurndownExplanationService explanationService = mock(BurndownExplanationService.class);
+        ReflectionTestUtils.setField(view, "burndownExplanationService", explanationService);
         LocalDateTime start = LocalDateTime.of(2026, 1, 5, 9, 0);
         Sprint sprint = new Sprint();
         sprint.setName("Selected");
@@ -218,6 +222,7 @@ class AiMarkdownRenderingTest extends AbstractTestUtil {
         assertTrue(json.contains("\"deliveryBuffer\" : false"));
         assertTrue(json.contains("\"deliveryBuffer\" : true"));
         assertTrue(json.contains("Product / Feature / Selected"));
+        verify(explanationService).explainWithSimulation(eq(sprint), any(LocalDateTime.class));
         Sprint other = new Sprint();
         other.setName("Other sprint");
         Task otherTask = new Task();
