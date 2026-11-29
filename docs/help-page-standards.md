@@ -25,7 +25,8 @@ changing their shared base class or the main navigation.
 |---------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------|
 | `ui\component\HelpDrawer.java`                                            | Owner-attached, non-modal Vaadin Dialog styled as a right-side drawer, with an accessible toggle. |
 | `ui\component\HelpMarkdown.java`                                          | UTF-8 classpath loading, shared chapter inclusion and Vaadin's native Markdown component.         |
-| `src\main\frontend\help\help-markdown.ts`                                 | Local, lazy Mermaid rendering and theme-paired screenshots.                                       |
+| `src\main\frontend\help\help-markdown.ts`                                 | Local, lazy diagram rendering and theme-paired screenshots.                                       |
+| `src\main\frontend\help\help-vega-lite.ts`                                | Offline Vega-Lite compilation and SVG rendering.                                                  |
 | `src\main\frontend\help\help.css`                                         | Scoped drawer, Markdown and diagram presentation.                                                 |
 | `src\main\resources\help\<route>.md`                                      | Version-controlled help content.                                                                  |
 | `src\main\resources\help\product-dialog.md`                               | Create/Edit Product dialog help, separate from the list page.                                     |
@@ -33,10 +34,10 @@ changing their shared base class or the main navigation.
 | `src\main\resources\META-INF\resources\ui\images\help\light\` and `dark\` | Bundled screenshot pairs, served through the existing UI image path.                              |
 
 No runtime connection to the wiki checkout, a CDN or a diagram service is needed.
-Mermaid is pinned with Vaadin's `@NpmPackage` annotation and recorded in the npm
-manifest/lockfile. Its JavaScript is dynamically imported only when a connected
-help page contains a Mermaid diagram. The small help integration module and styles
-are part of the normal Vaadin frontend.
+Mermaid, Vega, and Vega-Lite are pinned with Vaadin's `@NpmPackage` annotations
+and recorded in the npm manifest/lockfile. Each renderer is dynamically imported
+only when a connected help page contains a diagram of its type. The small help
+integration module and styles are part of the normal Vaadin frontend.
 
 The drawer overlays the right side rather than resizing the existing AI split
 layout. It uses up to 72rem and fits the viewport on narrow screens. Screenshots
@@ -443,6 +444,45 @@ installed. Rendering is scoped to the help element, serialized because Mermaid
 configuration is global, and repeated from preserved source when the UI theme
 changes. Observers disconnect when the help element leaves the DOM; outdated
 asynchronous results are not applied.
+
+## Vega-Lite diagrams
+
+Use a `vega-lite` fence for self-contained, locally rendered JSON specifications.
+Each specification must have a nonempty `title` and `description`, with an
+equivalent explanation in Markdown. The description becomes the diagram's
+accessible label. Source is preserved for theme changes and the renderer uses
+light or dark theme defaults; explicit diagram settings still take precedence.
+Wide diagrams scroll horizontally in narrow drawers.
+
+````markdown
+```vega-lite
+{
+  "title": "Example",
+  "description": "Two points connected by a line.",
+  "data": {"values": [{"day": 0, "work": 4}, {"day": 2, "work": 2}]},
+  "mark": "line",
+  "encoding": {
+    "x": {"field": "day", "type": "quantitative"},
+    "y": {"field": "work", "type": "quantitative"}
+  }
+}
+```
+
+The line shows work falling from four to two person-days.
+````
+
+Use inline data only. URL and href properties, CSS `url(...)` values and image
+marks are rejected, including inside inline values; external data, links, images
+and remote fonts are not supported. The loader also denies external resources.
+Invalid diagrams show an error instead of their source. Keep visual meaning
+available in text and do not rely on color alone.
+
+The Quality Board example uses source-editable Vega-Lite parameters and
+calculated fields. It assumes positive elapsed and planned working days, and
+positive spent effort no greater than the estimate, with the observation within
+the sprint. Its normalized actual-work points should start at zero and end at one.
+It is a teaching schematic, not a calendar-aware forecast or the live chart.
+Verify both themes and run `npm run test:help-diagrams` after changes.
 
 ## Review checklist
 

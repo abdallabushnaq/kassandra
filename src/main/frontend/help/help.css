@@ -110,12 +110,21 @@ kassandra-help-markdown .help-diagram {
     white-space: normal;
 }
 
+kassandra-help-markdown .help-vega-diagram {
+    background-color: transparent;
+}
+
 kassandra-help-markdown .help-diagram svg {
     display: block;
     width: 100%;
     height: auto;
     margin: auto;
     max-width: 32rem;
+}
+
+kassandra-help-markdown .help-vega-diagram svg {
+    min-width: 40rem;
+    max-width: 55rem;
 }
 
 kassandra-help-markdown .help-diagram-error {

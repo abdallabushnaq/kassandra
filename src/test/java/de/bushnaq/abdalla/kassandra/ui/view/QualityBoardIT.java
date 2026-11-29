@@ -19,6 +19,7 @@ package de.bushnaq.abdalla.kassandra.ui.view;
 
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.dto.*;
+import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
@@ -41,7 +42,11 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.openqa.selenium.By;
+import org.openqa.selenium.Dimension;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.time.Duration;
 import java.time.LocalDate;
@@ -49,6 +54,9 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("IntegrationUiTest")
 @ExtendWith(SpringExtension.class)
@@ -165,6 +173,61 @@ public class QualityBoardIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(By.id(QualityBoard.GANTT_BURNDOWN_CONTAINER_ID)));
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
         seleniumHandler.waitForChartRendered(ChartIds.BURNDOWN_CHART);
+
+        WebDriver          driver     = seleniumHandler.getDriver();
+        WebDriverWait      wait       = new WebDriverWait(driver, Duration.ofSeconds(30));
+        JavascriptExecutor javascript = (JavascriptExecutor) driver;
+        String             drawerId   = QualityBoard.HELP_BUTTON_ID + "-drawer";
+        By                 drawer     = By.id(drawerId);
+        By                 diagram    = By.cssSelector("#" + drawerId + " .help-vega-diagram svg");
+        driver.findElement(By.id(QualityBoard.HELP_BUTTON_ID)).click();
+        wait.until(ExpectedConditions.visibilityOfElementLocated(drawer));
+        driver.findElement(drawer).findElement(By.xpath(".//vaadin-button[normalize-space(.)='Expand all']")).click();
+        wait.until(ExpectedConditions.presenceOfElementLocated(diagram));
+        String text = driver.findElement(diagram).getDomProperty("textContent");
+        assertTrue(text.contains("Current effort delay: 1 pd"), text);
+        assertTrue(text.contains("Extrapolated release: day 13"), text);
+        assertTrue(text.contains("Planned end"), text);
+        assertEquals("img", driver.findElement(diagram).findElement(By.xpath("..")).getDomAttribute("role"));
+        assertTrue(Boolean.TRUE.equals(javascript.executeScript(
+                "return getComputedStyle(document.querySelector('#' + arguments[0] + ' .help-vega-diagram')).backgroundColor"
+                        + " === 'rgba(0, 0, 0, 0)'", drawerId)));
+
+        Dimension originalSize = driver.manage().window().getSize();
+        try {
+            driver.manage().window().setSize(new Dimension(650, 800));
+            wait.until(webDriver -> Boolean.TRUE.equals(javascript.executeScript(
+                    "const pre = document.querySelector('#' + arguments[0] + ' .help-vega-diagram');"
+                            + " if (!pre || pre.scrollWidth <= pre.clientWidth || pre.getBoundingClientRect().right > window.innerWidth) return false;"
+                            + " pre.scrollLeft = pre.scrollWidth; return pre.scrollLeft > 0;", drawerId)));
+        } finally {
+            driver.manage().window().setSize(originalSize);
+        }
+
+        javascript.executeScript(
+                "const host = document.getElementById(arguments[0]).querySelector('vaadin-markdown');"
+                        + " for (const [id, source] of [['help-test-valid', arguments[1]], ['help-test-invalid', arguments[2]]]) {"
+                        + " const pre = document.createElement('pre'); pre.id = id;"
+                        + " const code = document.createElement('code'); code.className = 'language-vega-lite';"
+                        + " code.textContent = source; pre.appendChild(code); host.appendChild(pre); }",
+                drawerId,
+                "{\"title\":\"Other diagram\",\"description\":\"A point\",\"data\":{\"values\":[{\"x\":1}]},\"mark\":\"point\",\"encoding\":{\"x\":{\"field\":\"x\",\"type\":\"quantitative\"}}}",
+                "{\"title\":\"Blocked\",\"description\":\"External data\",\"data\":{\"url\":\"https://example.invalid/data.json\"},\"mark\":\"point\"}");
+        wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("#help-test-valid svg")));
+        wait.until(ExpectedConditions.attributeToBe(By.id("help-test-invalid"), "role", "alert"));
+        assertTrue(driver.findElement(By.id("help-test-invalid")).getText().contains("could not be displayed"));
+
+        javascript.executeScript("document.getElementById(arguments[0]).click()", MainLayout.ID_THEME_TOGGLE);
+        wait.until(webDriver -> Boolean.TRUE.equals(javascript.executeScript(
+                "const dark = document.body.matches('[theme~=dark]') || document.documentElement.matches('[theme~=dark]');"
+                        + " const svg = document.querySelector('#' + arguments[0] + ' .help-vega-diagram svg');"
+                        + " return svg && svg.outerHTML.includes(dark ? '#e6edf3' : '#263746');", drawerId)));
+        javascript.executeScript("document.getElementById('help-test-valid').remove(); document.getElementById('help-test-invalid').remove();");
+        driver.findElement(drawer).findElement(By.cssSelector("vaadin-button[aria-label='Close help']")).click();
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(drawer));
+        driver.findElement(By.id(QualityBoard.HELP_BUTTON_ID)).click();
+        wait.until(ExpectedConditions.visibilityOfElementLocated(drawer));
+        wait.until(ExpectedConditions.presenceOfElementLocated(diagram));
     }
 
 }

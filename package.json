@@ -16,7 +16,9 @@
     "mermaid": "12.1.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-router": "8.5.1"
+    "react-router": "8.5.1",
+    "vega": "6.4.0",
+    "vega-lite": "6.5.0"
   },
   "scripts": {
     "build:static": "esbuild \"src/main/frontend/js/**/*.ts\" --format=esm --target=es2020 --outdir=target/classes/META-INF/resources/js/generated",
@@ -24,6 +26,7 @@
     "build:static:coverage": "node scripts/frontend-coverage-build.mjs",
     "coverage:frontend": "node scripts/frontend-coverage-report.mjs",
     "test:frontend-coverage": "node --test scripts/frontend-coverage.test.mjs",
+    "test:help-diagrams": "node --test scripts/help-vega-lite.test.mjs",
     "build:static:watch": "esbuild \"src/main/frontend/js/**/*.ts\" --format=esm --target=es2020 --outdir=target/classes/META-INF/resources/js/generated --watch",
     "build:static:prod": "esbuild src/main/frontend/js/sprints-overview/sprints-overview-bundle.ts src/main/frontend/js/gantt/gantt-bundle.ts src/main/frontend/js/burndown/gantt-burndown-bundle.ts --bundle --format=iife --platform=browser --target=es2020 --outdir=target/classes/META-INF/resources/js/generated --minify",
     "typecheck:static": "tsc -p tsconfig.static.json"
@@ -132,7 +135,9 @@
     "mermaid": "$mermaid",
     "react": "$react",
     "react-dom": "$react-dom",
-    "react-router": "$react-router"
+    "react-router": "$react-router",
+    "vega": "$vega",
+    "vega-lite": "$vega-lite"
   },
   "vaadin": {
     "dependencies": {
@@ -148,7 +153,9 @@
       "mermaid": "12.1.0",
       "react": "19.3.1",
       "react-dom": "19.3.1",
-      "react-router": "8.5.1"
+      "react-router": "8.5.1",
+      "vega": "6.4.0",
+      "vega-lite": "6.5.0"
     },
     "devDependencies": {
       "@babel/core": "7.29.7",
@@ -174,6 +181,6 @@
       "vite": "8.3.5",
       "vite-plugin-checker": "0.14.5"
     },
-    "hash": "160becba7e512b4bee69bbe141ad580f3b3bdb4328a2189c33afeb94a6814892"
+    "hash": "2be1c4896a34bd32e2827cd5800656c397afbcfe14f3fb246e03900d909a7bed"
   }
 }

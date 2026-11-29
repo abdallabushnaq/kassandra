@@ -41,12 +41,14 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Renders bundled help Markdown with locally rendered Mermaid diagrams.
+ * Renders bundled help Markdown with locally rendered Mermaid and Vega-Lite diagrams.
  */
 @Tag("kassandra-help-markdown")
 @JsModule("./help/help-markdown.ts")
 @CssImport("./help/help.css")
 @NpmPackage(value = "mermaid", version = "12.1.0")
+@NpmPackage(value = "vega", version = "6.4.0")
+@NpmPackage(value = "vega-lite", version = "6.5.0")
 @Slf4j
 public class HelpMarkdown extends Component {
     private static final Pattern CHAPTER_HEADING = Pattern.compile("^ {0,3}##[ \\t]+(.+?)(?:[ \\t]+#+)?[ \\t]*$");

@@ -14,6 +14,7 @@
  */
 
 type Mermaid = typeof import('mermaid')['default'];
+type DiagramSource = {kind: 'mermaid' | 'vega-lite'; source: string};
 let mermaidPromise: Promise<Mermaid> | undefined;
 let renderQueue: Promise<void> = Promise.resolve();
 let diagramId = 0;
@@ -26,7 +27,7 @@ function loadMermaid(): Promise<Mermaid> {
 }
 
 class HelpMarkdownElement extends HTMLElement {
-  private readonly sources = new Map<HTMLElement, string>();
+  private readonly sources = new Map<HTMLElement, DiagramSource>();
   private contentObserver?: MutationObserver;
   private themeObserver?: MutationObserver;
   private dark = false;
@@ -64,17 +65,20 @@ class HelpMarkdownElement extends HTMLElement {
 
   private discoverContent(): void {
     let discovered = false;
-    this.querySelectorAll<HTMLElement>('vaadin-markdown pre > code.language-mermaid').forEach((code) => {
+    this.querySelectorAll<HTMLElement>('vaadin-markdown pre > code.language-mermaid, vaadin-markdown pre > code.language-vega-lite').forEach((code) => {
       const pre = code.parentElement;
       if (pre && !this.sources.has(pre)) {
-        this.sources.set(pre, code.textContent || '');
+        const kind = code.classList.contains('language-vega-lite') ? 'vega-lite' : 'mermaid';
+        this.sources.set(pre, {kind, source: code.textContent || ''});
         pre.classList.add('help-diagram');
+        pre.classList.toggle('help-vega-diagram', kind === 'vega-lite');
         discovered = true;
       }
     });
     this.sources.forEach((_source, element) => {
       if (!this.contains(element)) {
         this.sources.delete(element);
+        discovered = true;
       }
     });
     this.updateImages();
@@ -100,12 +104,24 @@ class HelpMarkdownElement extends HTMLElement {
     const dark = this.dark;
     // Mermaid configuration is global: serialize initialization and rendering across drawers.
     renderQueue = renderQueue.then(async () => {
-      for (const [element, source] of this.sources) {
+      for (const [element, diagram] of this.sources) {
         if (!this.isConnected || generation !== this.generation) {
           return;
         }
         let id: string | undefined;
         try {
+          if (diagram.kind === 'vega-lite') {
+            const {renderVegaLite} = await import('./help-vega-lite.js');
+            const {svg, description} = await renderVegaLite(diagram.source, dark);
+            if (!this.isConnected || generation !== this.generation || !this.contains(element)) {
+              return;
+            }
+            element.innerHTML = svg;
+            element.setAttribute('role', 'img');
+            element.setAttribute('aria-label', description);
+            element.classList.remove('help-diagram-error');
+            continue;
+          }
           const mermaid = await loadMermaid();
           if (!this.isConnected || generation !== this.generation) {
             return;
@@ -118,13 +134,14 @@ class HelpMarkdownElement extends HTMLElement {
             flowchart: { htmlLabels: false },
           });
           id = `help-mermaid-${++diagramId}`;
-          const { svg } = await mermaid.render(id, source);
-          if (!this.isConnected || generation !== this.generation) {
+          const { svg } = await mermaid.render(id, diagram.source);
+          if (!this.isConnected || generation !== this.generation || !this.contains(element)) {
             return;
           }
           element.innerHTML = svg;
           element.classList.remove('help-diagram-error');
           element.removeAttribute('role');
+          element.removeAttribute('aria-label');
         } catch (error) {
           console.error('Unable to render help diagram', error);
           if (id) {
@@ -134,6 +151,7 @@ class HelpMarkdownElement extends HTMLElement {
             element.textContent = 'This diagram could not be displayed. Please use the explanation below.';
             element.classList.add('help-diagram-error');
             element.setAttribute('role', 'alert');
+            element.removeAttribute('aria-label');
           }
         }
       }
