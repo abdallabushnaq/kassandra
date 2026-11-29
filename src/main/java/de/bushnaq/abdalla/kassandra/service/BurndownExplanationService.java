@@ -114,6 +114,15 @@ public class BurndownExplanationService {
         }
     }
 
+    /**
+     * Deterministic burn-down evidence combined with the sprint's simulated sick-leave impact.
+     *
+     * @param brief chart and task observations used for the burn-down review
+     * @param sickLeaveImpact detected sick days and their propagated task delays
+     */
+    public record Evaluation(Brief brief, SprintImpact sickLeaveImpact) {
+    }
+
     @Autowired
     private BurndownEvidenceService evidenceService;
     @Autowired
@@ -124,6 +133,8 @@ public class BurndownExplanationService {
     private CapacityOverlapContributor capacityContributor;
     @Autowired
     private ReleaseForecastContributor forecastContributor;
+    @Autowired
+    private SickLeaveImpactContributor sickLeaveImpactContributor;
 
     /**
      * Builds a deterministic review brief from a live sprint and an optional earlier capture. Dependency links
@@ -150,6 +161,17 @@ public class BurndownExplanationService {
         // Keep capacity and forward outlook separate: neither is linked to historical task groups by date alone.
         return new Brief(current.chart(), attribution, group(dependencies.observations(), estimates.observations()), coverage,
                 capacityContributor.evaluate(sprint, chart), forecastContributor.evaluate(sprint, chart));
+    }
+
+    /**
+     * Evaluates a sprint's deterministic burn-down brief and simulated sick-leave impact for downstream explanation.
+     *
+     * @param sprint already authorized sprint used to build the chart
+     * @param chart live chart for that sprint
+     * @return the deterministic brief and sick-leave impact for the sprint
+     */
+    public Evaluation evaluate(Sprint sprint, GanttBurndownChartDto chart) {
+        return new Evaluation(explain(sprint, chart, null), sickLeaveImpactContributor.evaluate(sprint));
     }
 
     private static List<TaskGroup> group(List<DependencyBlockerContributor.Observation> blockers,

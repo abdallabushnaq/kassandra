@@ -1,0 +1,121 @@
+/*
+ *
+ * Copyright (C) 2025-2026 Abdalla Bushnaq
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *       http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *   Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ */
+
+package de.bushnaq.abdalla.kassandra.ai.insights;
+
+import de.bushnaq.abdalla.kassandra.service.BurndownExplanationService.Evaluation;
+import de.bushnaq.abdalla.kassandra.service.BurndownEvidenceService.Comparison;
+import org.springframework.ai.chat.messages.SystemMessage;
+import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+
+/**
+ * Turns server-computed burn-down and sick-leave evidence into a concise user-facing narrative.
+ *
+ * <p>The model receives only aggregate observations, not task names, user identities, or worklog details. The
+ * deterministic evaluation remains authoritative; the narrative must not infer that observed sickness caused a chart
+ * gap or claim that the gap has been quantified.
+ */
+@Component
+public class BurndownNarrativeGenerator {
+    private static final String INSTRUCTIONS = """
+            Explain the supplied sprint burn-down observations in concise, plain language for the project team.
+            State when a chart comparison or other evidence is unavailable. Describe sick-leave impact as a simulation
+            observation, not as proof that sickness caused a burn-down gap. Do not invent causes, values, names, or
+            recommendations unsupported by the supplied data. Do not claim that any observation quantifies the gap.
+            Return only the explanation, using a short heading and a few concise paragraphs or bullets.
+            """;
+
+    @Autowired
+    private ChatModel chatModel;
+
+    /**
+     * Generates a narrative from the supplied deterministic sprint evaluation.
+     *
+     * @param evaluation server-computed chart, task, capacity, outlook, and sick-leave observations
+     * @return model-generated narrative based only on the supplied observations
+     * @throws IllegalStateException if the model response is absent or empty
+     */
+    public String generate(Evaluation evaluation) {
+        Objects.requireNonNull(evaluation, "evaluation");
+        ChatResponse response = chatModel.call(new Prompt(List.of(new SystemMessage(INSTRUCTIONS),
+                new UserMessage(toEvidence(evaluation)))));
+        String text = response.getResult() == null ? null : response.getResult().getOutput().getText();
+        if (text == null || text.isBlank())
+            throw new IllegalStateException("The burn-down narrative model returned an empty response");
+        return text.trim();
+    }
+
+    private static String toEvidence(Evaluation evaluation) {
+        var brief = evaluation.brief();
+        var chart = brief.chart();
+        Comparison comparison = chart.comparison();
+        var capacity = brief.capacity();
+        var outlook = brief.outlook();
+        var sickLeave = evaluation.sickLeaveImpact();
+        return """
+                Sprint burn-down evaluation:
+                - Comparison through date: %s
+                - Chart comparison coverage: %s
+                - Actual remaining effort: %s
+                - Recalculated guide remaining effort: %s
+                - Actual-minus-guide gap: %s
+                - Gap attribution status: %s
+                - Task groups with review observations: %d
+                - Dependency observation coverage: %s
+                - Estimate observation coverage: %s
+                - Sick-leave capacity overlap coverage: %s
+                - Completed days with overlapping unplanned absences: %d
+                - Release outlook direction: %s
+                - Linear release date: %s
+                - Remaining-work release date: %s
+                - Sick days detected on critical-path work: %d
+                - Simulated schedule delay: %d working days
+                - Simulated effort delay: %d task-days
+                """.formatted(chart.throughDate(), chart.coverage(), hours(comparison, ComparisonValue.ACTUAL),
+                hours(comparison, ComparisonValue.GUIDE), hours(comparison, ComparisonValue.GAP),
+                brief.gapAttribution(), brief.taskGroups().size(), brief.taskCoverage().dependencyCoverage(),
+                brief.taskCoverage().estimateCoverage(), capacity.coverage(), capacity.overlaps().size(),
+                outlook.direction(), outlook.linearRelease(), outlook.scheduledRelease(), sickLeave.sickDays().size(),
+                sickLeave.scheduleDelayDays(), sickLeave.effortDelayDays());
+    }
+
+    private static String hours(Comparison comparison, ComparisonValue value) {
+        if (comparison == null)
+            return "unavailable";
+        long seconds = switch (value) {
+            case ACTUAL -> comparison.actualRemainingSeconds();
+            case GUIDE -> comparison.guideRemainingSeconds();
+            case GAP -> comparison.gapSeconds();
+        };
+        return String.format(Locale.ROOT, "%.1f hours", seconds / 3600.0);
+    }
+
+    private enum ComparisonValue {
+        ACTUAL,
+        GUIDE,
+        GAP
+    }
+}
