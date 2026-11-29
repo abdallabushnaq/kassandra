@@ -23,6 +23,7 @@ import de.bushnaq.abdalla.kassandra.rest.dto.gantt.GanttBurndownChartDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.*;
 
 /**
@@ -32,117 +33,48 @@ import java.util.*;
 @Service
 public class BurndownExplanationService {
 
-    /** Whether the chart supplies a positive gap that is still unquantified, or no applicable comparison. */
-    public enum GapAttribution {
-        /** No comparable actual and guide points were available. */
-        NO_COMPARISON,
-        /** A comparison exists, but actual remaining work is not above the guide. */
-        NO_POSITIVE_GAP,
-        /** A positive gap exists, but this brief does not attribute it to any evidence. */
-        NOT_QUANTIFIED
-    }
-
-    /** Suggested human review focus; not a claim that the listed evidence caused the chart result. */
-    public enum Action {
-        /** Review an observed chain of explicit unfinished prerequisites. */
-        REVIEW_BLOCKED_HANDOFF,
-        /** Review the recorded estimate and remaining work for an overrun-only group. */
-        REVIEW_ESTIMATE_AND_REMAINING_WORK
-    }
-
-    /**
-     * Task observations joined by explicit dependency links for one focused review.
-     *
-     * @param id stable representative task identifier used internally to order groups
-     * @param blockers observed blocked successors in this connected group
-     * @param overruns observed estimate crossings in this connected group
-     * @param suggestedAction human review focus derived from the observations present
-     */
-    public record TaskGroup(UUID id, List<DependencyBlockerContributor.Observation> blockers,
-                            List<EstimateOverrunContributor.Observation> overruns, Action suggestedAction) {
-        /**
-         * Freezes observations so the group remains a stable brief value.
-         * @param id stable representative task identifier used internally to order groups
-         * @param blockers observed blocked successors in this connected group
-         * @param overruns observed estimate crossings in this connected group
-         * @param suggestedAction human review focus derived from the observations present
-         */
-        public TaskGroup {
-            blockers = List.copyOf(blockers);
-            overruns = List.copyOf(overruns);
-        }
-    }
-
-    /**
-     * Reports how much task-level history could be compared without treating unavailable data as a negative finding.
-     *
-     * @param dependencyCoverage comparison window status for dependency evidence
-     * @param unavailableDependencyTasks candidate tasks with insufficient dependency history or inputs
-     * @param estimateCoverage comparison window status for estimate evidence
-     * @param comparedEstimateTasks tasks with comparable baseline and current work totals
-     * @param unavailableEstimateTasks effort tasks that could not be compared
-     */
-    public record TaskCoverage(DependencyBlockerContributor.Coverage dependencyCoverage, int unavailableDependencyTasks,
-                               EstimateOverrunContributor.Coverage estimateCoverage, int comparedEstimateTasks,
-                               int unavailableEstimateTasks) {
-    }
-
-    /**
-     * Deterministic output combining chart comparison, task groups, aggregate capacity, and a separate forward outlook.
-     *
-     * @param chart last-completed-day chart comparison, if available
-     * @param gapAttribution indicates whether a positive comparison gap exists without assigning its cause
-     * @param taskGroups ranked task observations connected by explicit dependencies
-     * @param taskCoverage coverage for the historical task comparisons
-     * @param capacity aggregate sickness-overlap observation, independent of task groups
-     * @param outlook comparison with a forward remaining-work schedule
-     */
-    public record Brief(BurndownEvidenceService.Evidence chart, GapAttribution gapAttribution, List<TaskGroup> taskGroups,
-                        TaskCoverage taskCoverage, CapacityOverlapContributor.Result capacity,
-                        ReleaseForecastContributor.ForecastComparison outlook) {
-        /**
-         * Freezes ranked task groups so downstream ranking or rendering cannot mutate the brief.
-         * @param chart last-completed-day chart comparison, if available
-         * @param gapAttribution indicates whether a positive comparison gap exists without assigning its cause
-         * @param taskGroups ranked task observations connected by explicit dependencies
-         * @param taskCoverage coverage for the historical task comparisons
-         * @param capacity aggregate sickness-overlap observation, independent of task groups
-         * @param outlook comparison with a forward remaining-work schedule
-         */
-        public Brief {
-            taskGroups = List.copyOf(taskGroups);
-        }
-    }
-
-    /**
-     * Deterministic burn-down evidence combined with the sprint's simulated sick-leave impact.
-     *
-     * @param brief chart and task observations used for the burn-down review
-     * @param sickLeaveImpact detected sick days and their propagated task delays
-     */
-    public record Evaluation(Brief brief, SprintImpact sickLeaveImpact) {
-    }
-
     @Autowired
-    private BurndownEvidenceService evidenceService;
-    @Autowired
-    private EstimateOverrunContributor estimateContributor;
+    private CapacityOverlapContributor   capacityContributor;
     @Autowired
     private DependencyBlockerContributor dependencyContributor;
     @Autowired
-    private CapacityOverlapContributor capacityContributor;
+    private EstimateOverrunContributor   estimateContributor;
     @Autowired
-    private ReleaseForecastContributor forecastContributor;
+    private BurndownEvidenceService      evidenceService;
     @Autowired
-    private SickLeaveImpactContributor sickLeaveImpactContributor;
+    private ReleaseForecastContributor   forecastContributor;
+    @Autowired
+    private SickLeaveImpactContributor   sickLeaveImpactContributor;
+
+    /**
+     * Evaluates a sprint's deterministic burn-down brief and simulated sick-leave impact for downstream explanation.
+     *
+     * @param sprint already authorized sprint used to build the chart
+     * @param chart  live chart for that sprint
+     * @return the deterministic brief and sick-leave impact for the sprint
+     */
+    public Evaluation evaluate(Sprint sprint, GanttBurndownChartDto chart) {
+        return new Evaluation(explain(sprint, chart, null), sickLeaveImpactContributor.evaluate(sprint));
+    }
+
+    /**
+     * Measures the sprint's sick-leave impact using the sickness-free worklog replay.
+     *
+     * @param sprint sprint whose sick-leave impact should be simulated
+     * @param now timestamp at which Quality Board delay metrics should be evaluated
+     * @return original and sickness-free delay metrics, their signed differences, and the replay output
+     */
+    public SprintSimulationImpact explainWithSimulation(Sprint sprint, LocalDateTime now) {
+        return sickLeaveImpactContributor.evaluateWithSimulation(sprint, now);
+    }
 
     /**
      * Builds a deterministic review brief from a live sprint and an optional earlier capture. Dependency links
      * connect observations for review; they do not establish that an overrun caused a blocker.
      *
      * @param sprint already authorized sprint used to build the chart
-     * @param chart live chart for that sprint
-     * @param prior earlier capture for the same sprint, or {@code null} when unavailable
+     * @param chart  live chart for that sprint
+     * @param prior  earlier capture for the same sprint, or {@code null} when unavailable
      * @return scoped observations, coverage and a separate release outlook
      * @throws IllegalArgumentException if the supplied chart or prior capture belongs to another sprint
      */
@@ -151,35 +83,21 @@ public class BurndownExplanationService {
         var current = evidenceService.capture(sprint, chart);
         // Historical comparisons require a prior capture; contributors report unavailable coverage when it is absent.
         var dependencies = dependencyContributor.evaluate(current, prior);
-        var estimates = estimateContributor.evaluate(current, prior);
-        var comparison = current.chart().comparison();
+        var estimates    = estimateContributor.evaluate(current, prior);
+        var comparison   = current.chart().comparison();
         // A positive gap is a review context, not a basis for attributing any portion to a contributor.
-        var attribution = comparison == null ? GapAttribution.NO_COMPARISON
-                : comparison.gapSeconds() > 0 ? GapAttribution.NOT_QUANTIFIED : GapAttribution.NO_POSITIVE_GAP;
-        var coverage = new TaskCoverage(dependencies.coverage(), dependencies.unavailableTasks(), estimates.coverage(),
-                estimates.comparedTasks(), estimates.unavailableTasks());
+        var attribution = comparison == null ? GapAttribution.NO_COMPARISON : comparison.gapSeconds() > 0 ? GapAttribution.NOT_QUANTIFIED : GapAttribution.NO_POSITIVE_GAP;
+        var coverage    = new TaskCoverage(dependencies.coverage(), dependencies.unavailableTasks(), estimates.coverage(), estimates.comparedTasks(), estimates.unavailableTasks());
         // Keep capacity and forward outlook separate: neither is linked to historical task groups by date alone.
-        return new Brief(current.chart(), attribution, group(dependencies.observations(), estimates.observations()), coverage,
-                capacityContributor.evaluate(sprint, chart), forecastContributor.evaluate(sprint, chart));
-    }
-
-    /**
-     * Evaluates a sprint's deterministic burn-down brief and simulated sick-leave impact for downstream explanation.
-     *
-     * @param sprint already authorized sprint used to build the chart
-     * @param chart live chart for that sprint
-     * @return the deterministic brief and sick-leave impact for the sprint
-     */
-    public Evaluation evaluate(Sprint sprint, GanttBurndownChartDto chart) {
-        return new Evaluation(explain(sprint, chart, null), sickLeaveImpactContributor.evaluate(sprint));
+        return new Brief(current.chart(), attribution, group(dependencies.observations(), estimates.observations()), coverage, capacityContributor.evaluate(sprint, chart), forecastContributor.evaluate(sprint, chart));
     }
 
     private static List<TaskGroup> group(List<DependencyBlockerContributor.Observation> blockers,
                                          List<EstimateOverrunContributor.Observation> overruns) {
         // Build an undirected graph only from observed explicit prerequisite links; resource-ordering edges are excluded.
-        Map<UUID, Set<UUID>> links = new TreeMap<>();
+        Map<UUID, Set<UUID>>                                links          = new TreeMap<>();
         Map<UUID, DependencyBlockerContributor.Observation> blockersByTask = new HashMap<>();
-        Map<UUID, EstimateOverrunContributor.Observation> overrunsByTask = new HashMap<>();
+        Map<UUID, EstimateOverrunContributor.Observation>   overrunsByTask = new HashMap<>();
         for (var blocker : blockers) {
             blockersByTask.put(blocker.taskId(), blocker);
             Set<UUID> prerequisites = links.computeIfAbsent(blocker.taskId(), ignored -> new HashSet<>());
@@ -193,15 +111,15 @@ public class BurndownExplanationService {
             links.computeIfAbsent(overrun.taskId(), ignored -> new HashSet<>());
         }
 
-        List<TaskGroup> groups = new ArrayList<>();
-        Set<UUID> visited = new HashSet<>();
+        List<TaskGroup> groups  = new ArrayList<>();
+        Set<UUID>       visited = new HashSet<>();
         // Each connected component is one review group; standalone overruns remain their own groups.
         for (UUID id : links.keySet()) {
             if (!visited.add(id))
                 continue;
             List<DependencyBlockerContributor.Observation> groupBlockers = new ArrayList<>();
-            List<EstimateOverrunContributor.Observation> groupOverruns = new ArrayList<>();
-            Deque<UUID> pending = new ArrayDeque<>();
+            List<EstimateOverrunContributor.Observation>   groupOverruns = new ArrayList<>();
+            Deque<UUID>                                    pending       = new ArrayDeque<>();
             pending.add(id);
             // Traverse the component iteratively so multi-step dependency chains are kept together.
             while (!pending.isEmpty()) {
@@ -226,7 +144,16 @@ public class BurndownExplanationService {
         return rankTaskGroups(groups);
     }
 
-    /** Orders groups by blocked handoffs, actionable unfinished overruns, then largest excess and stable ID. */
+    /**
+     * Returns the largest observed excess, or zero when this group contains no overrun.
+     */
+    private static long largestOverrun(TaskGroup group) {
+        return group.overruns().stream().mapToLong(EstimateOverrunContributor.Observation::excessSeconds).max().orElse(0);
+    }
+
+    /**
+     * Orders groups by blocked handoffs, actionable unfinished overruns, then largest excess and stable ID.
+     */
     static List<TaskGroup> rankTaskGroups(List<TaskGroup> groups) {
         return groups.stream().sorted(Comparator.<TaskGroup>comparingInt(value -> value.blockers().size()).reversed()
                 .thenComparing(group -> group.blockers().isEmpty() && group.overruns().stream().noneMatch(overrun ->
@@ -235,8 +162,111 @@ public class BurndownExplanationService {
                 .thenComparing(TaskGroup::id)).toList();
     }
 
-    /** Returns the largest observed excess, or zero when this group contains no overrun. */
-    private static long largestOverrun(TaskGroup group) {
-        return group.overruns().stream().mapToLong(EstimateOverrunContributor.Observation::excessSeconds).max().orElse(0);
+    /**
+     * Suggested human review focus; not a claim that the listed evidence caused the chart result.
+     */
+    public enum Action {
+        /**
+         * Review an observed chain of explicit unfinished prerequisites.
+         */
+        REVIEW_BLOCKED_HANDOFF,
+        /**
+         * Review the recorded estimate and remaining work for an overrun-only group.
+         */
+        REVIEW_ESTIMATE_AND_REMAINING_WORK
+    }
+
+    /**
+     * Whether the chart supplies a positive gap that is still unquantified, or no applicable comparison.
+     */
+    public enum GapAttribution {
+        /**
+         * No comparable actual and guide points were available.
+         */
+        NO_COMPARISON,
+        /**
+         * A comparison exists, but actual remaining work is not above the guide.
+         */
+        NO_POSITIVE_GAP,
+        /**
+         * A positive gap exists, but this brief does not attribute it to any evidence.
+         */
+        NOT_QUANTIFIED
+    }
+
+    /**
+     * Deterministic output combining chart comparison, task groups, aggregate capacity, and a separate forward outlook.
+     *
+     * @param chart          last-completed-day chart comparison, if available
+     * @param gapAttribution indicates whether a positive comparison gap exists without assigning its cause
+     * @param taskGroups     ranked task observations connected by explicit dependencies
+     * @param taskCoverage   coverage for the historical task comparisons
+     * @param capacity       aggregate sickness-overlap observation, independent of task groups
+     * @param outlook        comparison with a forward remaining-work schedule
+     */
+    public record Brief(BurndownEvidenceService.Evidence chart, GapAttribution gapAttribution,
+                        List<TaskGroup> taskGroups,
+                        TaskCoverage taskCoverage, CapacityOverlapContributor.Result capacity,
+                        ReleaseForecastContributor.ForecastComparison outlook) {
+        /**
+         * Freezes ranked task groups so downstream ranking or rendering cannot mutate the brief.
+         *
+         * @param chart          last-completed-day chart comparison, if available
+         * @param gapAttribution indicates whether a positive comparison gap exists without assigning its cause
+         * @param taskGroups     ranked task observations connected by explicit dependencies
+         * @param taskCoverage   coverage for the historical task comparisons
+         * @param capacity       aggregate sickness-overlap observation, independent of task groups
+         * @param outlook        comparison with a forward remaining-work schedule
+         */
+        public Brief {
+            taskGroups = List.copyOf(taskGroups);
+        }
+    }
+
+    /**
+     * Deterministic burn-down evidence combined with the sprint's simulated sick-leave impact.
+     *
+     * @param brief           chart and task observations used for the burn-down review
+     * @param sickLeaveImpact detected sick days and their propagated task delays
+     */
+    public record Evaluation(Brief brief, SprintImpact sickLeaveImpact) {
+    }
+
+    /**
+     * Reports how much task-level history could be compared without treating unavailable data as a negative finding.
+     *
+     * @param dependencyCoverage         comparison window status for dependency evidence
+     * @param unavailableDependencyTasks candidate tasks with insufficient dependency history or inputs
+     * @param estimateCoverage           comparison window status for estimate evidence
+     * @param comparedEstimateTasks      tasks with comparable baseline and current work totals
+     * @param unavailableEstimateTasks   effort tasks that could not be compared
+     */
+    public record TaskCoverage(DependencyBlockerContributor.Coverage dependencyCoverage, int unavailableDependencyTasks,
+                               EstimateOverrunContributor.Coverage estimateCoverage, int comparedEstimateTasks,
+                               int unavailableEstimateTasks) {
+    }
+
+    /**
+     * Task observations joined by explicit dependency links for one focused review.
+     *
+     * @param id              stable representative task identifier used internally to order groups
+     * @param blockers        observed blocked successors in this connected group
+     * @param overruns        observed estimate crossings in this connected group
+     * @param suggestedAction human review focus derived from the observations present
+     */
+    public record TaskGroup(UUID id, List<DependencyBlockerContributor.Observation> blockers,
+                            List<EstimateOverrunContributor.Observation> overruns, Action suggestedAction) {
+        /**
+         * Freezes observations so the group remains a stable brief value.
+         *
+         * @param id              stable representative task identifier used internally to order groups
+         * @param blockers        observed blocked successors in this connected group
+         * @param overruns        observed estimate crossings in this connected group
+         * @param suggestedAction human review focus derived from the observations present
+         */
+        public TaskGroup {
+            blockers = List.copyOf(blockers);
+            overruns = List.copyOf(overruns);
+        }
     }
 }

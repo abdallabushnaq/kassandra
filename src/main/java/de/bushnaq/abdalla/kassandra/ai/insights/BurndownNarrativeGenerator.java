@@ -19,6 +19,7 @@ package de.bushnaq.abdalla.kassandra.ai.insights;
 
 import de.bushnaq.abdalla.kassandra.service.BurndownEvidenceService.Comparison;
 import de.bushnaq.abdalla.kassandra.service.BurndownExplanationService.Evaluation;
+import de.bushnaq.abdalla.kassandra.service.SprintSimulationImpact;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
@@ -27,6 +28,7 @@ import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -47,6 +49,13 @@ public class BurndownNarrativeGenerator {
             recommendations unsupported by the supplied data. Do not claim that any observation quantifies the gap.
             Return only the explanation, using a short heading and a few concise paragraphs or bullets.
             """;
+    private static final String SIMULATION_INSTRUCTIONS = """
+            Explain the supplied sprint sick-leave simulation in concise, plain language for the project team.
+            Distinguish the observed delay from the sickness-free replay and explain the signed contribution carefully.
+            Treat the replay as a modeled comparison, not proof that sick leave caused every reported delay or chart gap.
+            Do not invent causes, values, names, or recommendations unsupported by the supplied data. Return only the
+            explanation, using a short heading and a few concise paragraphs or bullets.
+            """;
 
     @Autowired
     private ChatModel chatModel;
@@ -65,6 +74,41 @@ public class BurndownNarrativeGenerator {
         if (text == null || text.isBlank())
             throw new IllegalStateException("The burn-down narrative model returned an empty response");
         return text.trim();
+    }
+
+    /**
+     * Generates a narrative from the supplied sickness-free sprint simulation result.
+     *
+     * @param simulationImpact server-computed original and sickness-free delay metrics
+     * @return model-generated narrative based only on the supplied simulation metrics
+     * @throws IllegalStateException if the model response is absent or empty
+     */
+    public String generateWithSimulation(SprintSimulationImpact simulationImpact) {
+        Objects.requireNonNull(simulationImpact, "simulationImpact");
+        ChatResponse response = chatModel.call(new Prompt(List.of(new SystemMessage(SIMULATION_INSTRUCTIONS),
+                new UserMessage(toSimulationEvidence(simulationImpact)))));
+        String text = response.getResult() == null ? null : response.getResult().getOutput().getText();
+        if (text == null || text.isBlank())
+            throw new IllegalStateException("The burn-down simulation narrative model returned an empty response");
+        return text.trim();
+    }
+
+    private static String hours(Duration duration) {
+        return duration == null ? "unavailable" : String.format(Locale.ROOT, "%.1f hours", duration.toMillis() / 3_600_000.0);
+    }
+
+    private static String toSimulationEvidence(SprintSimulationImpact impact) {
+        return """
+                Sprint sick-leave simulation:
+                - Effort delay with sick leave: %s
+                - Effort delay after sickness-free replay: %s
+                - Signed sick-leave effort-delay contribution: %s
+                - Schedule delay with sick leave: %s
+                - Schedule delay after sickness-free replay: %s
+                - Signed sick-leave schedule-delay contribution: %s
+                """.formatted(hours(impact.effortDelayWithSickLeave()), hours(impact.effortDelayWithoutSickLeave()),
+                hours(impact.sickLeaveEffortDelay()), hours(impact.scheduleDelayWithSickLeave()),
+                hours(impact.scheduleDelayWithoutSickLeave()), hours(impact.sickLeaveScheduleDelay()));
     }
 
     private static String hours(Comparison comparison, ComparisonValue value) {

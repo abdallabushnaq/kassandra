@@ -23,6 +23,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.service.BurndownExplanationService;
 import de.bushnaq.abdalla.kassandra.service.GanttBurndownChartService;
+import de.bushnaq.abdalla.kassandra.service.SprintSimulationImpact;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.util.H2DatabaseStateManager;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
@@ -123,10 +124,9 @@ public class BurndownExplanationServiceIT extends AbstractKeycloakUiTestUtil {
             Path sprintOutputDirectory = outputDirectory.resolve(safeFileName(sprint.getName()));
             Files.createDirectories(sprintOutputDirectory);
             SimulatorUtil.generateScenarioCharts("50-percent-sick-leave", List.of(sprint), ganttBurndownChartService, sprintOutputDirectory, CHART_VISUAL_SCALE);
-            var    chart      = ganttBurndownChartService.build(sprint, simulationCase.getNow().toLocalDateTime(), false);
-            var    evaluation = burndownExplanationService.evaluate(sprint, chart);
-            String narrative  = burndownNarrativeGenerator.generate(evaluation);
-            Files.writeString(sprintOutputDirectory.resolve("evaluation.json"), JSON_MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(evaluation), StandardCharsets.UTF_8);
+            SprintSimulationImpact simulationImpact = burndownExplanationService.explainWithSimulation(sprint, simulationCase.getNow().toLocalDateTime());
+            String                 narrative        = burndownNarrativeGenerator.generateWithSimulation(simulationImpact);
+            Files.writeString(sprintOutputDirectory.resolve("simulation-impact.json"), JSON_MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(simulationImpact), StandardCharsets.UTF_8);
             Files.writeString(sprintOutputDirectory.resolve("explanation.md"), narrative, StandardCharsets.UTF_8);
         }
     }

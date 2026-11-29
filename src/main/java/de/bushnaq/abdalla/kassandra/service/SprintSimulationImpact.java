@@ -17,6 +17,10 @@
 
 package de.bushnaq.abdalla.kassandra.service;
 
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.ToString;
+
 import java.time.Duration;
 
 /**
@@ -26,17 +30,75 @@ import java.time.Duration;
  * A positive value therefore means sick leave increased the reported delay; a negative value means the counterfactual
  * replay produced a larger delay. Schedule values and their contribution may be {@code null} when the Quality Board
  * cannot calculate a schedule delay for the sprint.
- *
- * @param effortDelayWithSickLeave original effort delay reported for the sprint
- * @param effortDelayWithoutSickLeave effort delay after replaying work without sick leave
- * @param sickLeaveEffortDelay signed effort-delay contribution of sick leave
- * @param scheduleDelayWithSickLeave original schedule delay reported for the sprint
- * @param scheduleDelayWithoutSickLeave schedule delay after replaying work without sick leave
- * @param sickLeaveScheduleDelay signed schedule-delay contribution of sick leave
- * @param replayResult replay details available to callers such as tests and diagnostics
  */
-public record SprintSimulationImpact(Duration effortDelayWithSickLeave, Duration effortDelayWithoutSickLeave,
-                                     Duration sickLeaveEffortDelay, Duration scheduleDelayWithSickLeave,
-                                     Duration scheduleDelayWithoutSickLeave, Duration sickLeaveScheduleDelay,
-                                     SickLeaveWorklogSimulator.ReplayResult replayResult) {
+@Getter
+@EqualsAndHashCode
+@ToString
+public final class SprintSimulationImpact {
+    private final Duration effortDelayWithSickLeave;
+    private final Duration effortDelayWithoutSickLeave;
+    private final Duration sickLeaveEffortDelay;
+    private final Duration scheduleDelayWithSickLeave;
+    private final Duration scheduleDelayWithoutSickLeave;
+    private final Duration sickLeaveScheduleDelay;
+    private final SickLeaveWorklogSimulator.ReplayResult replayResult;
+
+    /**
+     * Creates the result of the original and sickness-free sprint delay calculations.
+     *
+     * @param effortDelayWithSickLeave original effort delay reported for the sprint
+     * @param effortDelayWithoutSickLeave effort delay after replaying work without sick leave
+     * @param sickLeaveEffortDelay signed effort-delay contribution of sick leave
+     * @param scheduleDelayWithSickLeave original schedule delay reported for the sprint
+     * @param scheduleDelayWithoutSickLeave schedule delay after replaying work without sick leave
+     * @param sickLeaveScheduleDelay signed schedule-delay contribution of sick leave
+     * @param replayResult replay details available to callers such as tests and diagnostics
+     */
+    public SprintSimulationImpact(Duration effortDelayWithSickLeave, Duration effortDelayWithoutSickLeave,
+                                  Duration sickLeaveEffortDelay, Duration scheduleDelayWithSickLeave,
+                                  Duration scheduleDelayWithoutSickLeave, Duration sickLeaveScheduleDelay,
+                                  SickLeaveWorklogSimulator.ReplayResult replayResult) {
+        this.effortDelayWithSickLeave = effortDelayWithSickLeave;
+        this.effortDelayWithoutSickLeave = effortDelayWithoutSickLeave;
+        this.sickLeaveEffortDelay = sickLeaveEffortDelay;
+        this.scheduleDelayWithSickLeave = scheduleDelayWithSickLeave;
+        this.scheduleDelayWithoutSickLeave = scheduleDelayWithoutSickLeave;
+        this.sickLeaveScheduleDelay = sickLeaveScheduleDelay;
+        this.replayResult = replayResult;
+    }
+
+    /** @return original effort delay reported for the sprint */
+    public Duration effortDelayWithSickLeave() {
+        return effortDelayWithSickLeave;
+    }
+
+    /** @return effort delay after replaying work without sick leave */
+    public Duration effortDelayWithoutSickLeave() {
+        return effortDelayWithoutSickLeave;
+    }
+
+    /** @return signed effort-delay contribution of sick leave */
+    public Duration sickLeaveEffortDelay() {
+        return sickLeaveEffortDelay;
+    }
+
+    /** @return original schedule delay reported for the sprint */
+    public Duration scheduleDelayWithSickLeave() {
+        return scheduleDelayWithSickLeave;
+    }
+
+    /** @return schedule delay after replaying work without sick leave */
+    public Duration scheduleDelayWithoutSickLeave() {
+        return scheduleDelayWithoutSickLeave;
+    }
+
+    /** @return signed schedule-delay contribution of sick leave */
+    public Duration sickLeaveScheduleDelay() {
+        return sickLeaveScheduleDelay;
+    }
+
+    /** @return replay details available to callers such as tests and diagnostics */
+    public SickLeaveWorklogSimulator.ReplayResult replayResult() {
+        return replayResult;
+    }
 }
