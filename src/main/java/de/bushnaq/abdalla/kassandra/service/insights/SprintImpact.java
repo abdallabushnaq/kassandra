@@ -15,14 +15,10 @@
  *
  */
 
-package de.bushnaq.abdalla.kassandra.service;
+package de.bushnaq.abdalla.kassandra.service.insights;
 
 import java.time.LocalDate;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * Sick-leave observations and the resulting per-task and sprint-wide delays.

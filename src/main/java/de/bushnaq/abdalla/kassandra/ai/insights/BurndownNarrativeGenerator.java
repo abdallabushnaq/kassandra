@@ -17,9 +17,9 @@
 
 package de.bushnaq.abdalla.kassandra.ai.insights;
 
-import de.bushnaq.abdalla.kassandra.service.BurndownEvidenceService.Comparison;
-import de.bushnaq.abdalla.kassandra.service.BurndownExplanationService.Evaluation;
-import de.bushnaq.abdalla.kassandra.service.SprintSimulationImpact;
+import de.bushnaq.abdalla.kassandra.service.insights.BurndownEvidenceService.Comparison;
+import de.bushnaq.abdalla.kassandra.service.insights.BurndownExplanationService.Evaluation;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintSimulationImpact;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
@@ -42,7 +42,7 @@ import java.util.Objects;
  */
 @Component
 public class BurndownNarrativeGenerator {
-    private static final String INSTRUCTIONS = """
+    private static final String INSTRUCTIONS            = """
             Explain the supplied sprint burn-down observations in concise, plain language for the project team.
             State when a chart comparison or other evidence is unavailable. Describe sick-leave impact as a simulation
             observation, not as proof that sickness caused a burn-down gap. Do not invent causes, values, names, or
@@ -97,20 +97,6 @@ public class BurndownNarrativeGenerator {
         return duration == null ? "unavailable" : String.format(Locale.ROOT, "%.1f hours", duration.toMillis() / 3_600_000.0);
     }
 
-    private static String toSimulationEvidence(SprintSimulationImpact impact) {
-        return """
-                Sprint sick-leave simulation:
-                - Effort delay with sick leave: %s
-                - Effort delay after sickness-free replay: %s
-                - Signed sick-leave effort-delay contribution: %s
-                - Schedule delay with sick leave: %s
-                - Schedule delay after sickness-free replay: %s
-                - Signed sick-leave schedule-delay contribution: %s
-                """.formatted(hours(impact.effortDelayWithSickLeave()), hours(impact.effortDelayWithoutSickLeave()),
-                hours(impact.sickLeaveEffortDelay()), hours(impact.scheduleDelayWithSickLeave()),
-                hours(impact.scheduleDelayWithoutSickLeave()), hours(impact.sickLeaveScheduleDelay()));
-    }
-
     private static String hours(Comparison comparison, ComparisonValue value) {
         if (comparison == null)
             return "unavailable";
@@ -154,6 +140,20 @@ public class BurndownNarrativeGenerator {
                 brief.taskCoverage().estimateCoverage(), capacity.coverage(), capacity.overlaps().size(),
                 outlook.direction(), outlook.linearRelease(), outlook.scheduledRelease(), sickLeave.sickDays().size(),
                 sickLeave.scheduleDelayDays(), sickLeave.effortDelayDays());
+    }
+
+    private static String toSimulationEvidence(SprintSimulationImpact impact) {
+        return """
+                Sprint sick-leave simulation:
+                - Effort delay with sick leave: %s
+                - Effort delay after sickness-free replay: %s
+                - Signed sick-leave effort-delay contribution: %s
+                - Schedule delay with sick leave: %s
+                - Schedule delay after sickness-free replay: %s
+                - Signed sick-leave schedule-delay contribution: %s
+                """.formatted(hours(impact.effortDelayWithSickLeave()), hours(impact.effortDelayWithoutSickLeave()),
+                hours(impact.sickLeaveEffortDelay()), hours(impact.scheduleDelayWithSickLeave()),
+                hours(impact.scheduleDelayWithoutSickLeave()), hours(impact.sickLeaveScheduleDelay()));
     }
 
     private enum ComparisonValue {

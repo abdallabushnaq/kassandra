@@ -7,15 +7,15 @@
  *
  *       http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ *   Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
  *
  */
 
-package de.bushnaq.abdalla.kassandra.service;
+package de.bushnaq.abdalla.kassandra.service.insights;
 
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.TaskStatus;
@@ -58,17 +58,6 @@ public class BurndownExplanationService {
     }
 
     /**
-     * Measures the sprint's sick-leave impact using the sickness-free worklog replay.
-     *
-     * @param sprint sprint whose sick-leave impact should be simulated
-     * @param now timestamp at which Quality Board delay metrics should be evaluated
-     * @return original and sickness-free delay metrics, their signed differences, and the replay output
-     */
-    public SprintSimulationImpact explainWithSimulation(Sprint sprint, LocalDateTime now) {
-        return sickLeaveImpactContributor.evaluateWithSimulation(sprint, now);
-    }
-
-    /**
      * Builds a deterministic review brief from a live sprint and an optional earlier capture. Dependency links
      * connect observations for review; they do not establish that an overrun caused a blocker.
      *
@@ -90,6 +79,17 @@ public class BurndownExplanationService {
         var coverage    = new TaskCoverage(dependencies.coverage(), dependencies.unavailableTasks(), estimates.coverage(), estimates.comparedTasks(), estimates.unavailableTasks());
         // Keep capacity and forward outlook separate: neither is linked to historical task groups by date alone.
         return new Brief(current.chart(), attribution, group(dependencies.observations(), estimates.observations()), coverage, capacityContributor.evaluate(sprint, chart), forecastContributor.evaluate(sprint, chart));
+    }
+
+    /**
+     * Measures the sprint's sick-leave impact using the sickness-free worklog replay.
+     *
+     * @param sprint sprint whose sick-leave impact should be simulated
+     * @param now    timestamp at which Quality Board delay metrics should be evaluated
+     * @return original and sickness-free delay metrics, their signed differences, and the replay output
+     */
+    public SprintSimulationImpact explainWithSimulation(Sprint sprint, LocalDateTime now) {
+        return sickLeaveImpactContributor.evaluateWithSimulation(sprint, now);
     }
 
     private static List<TaskGroup> group(List<DependencyBlockerContributor.Observation> blockers,
@@ -154,7 +154,7 @@ public class BurndownExplanationService {
     /**
      * Orders groups by blocked handoffs, actionable unfinished overruns, then largest excess and stable ID.
      */
-    static List<TaskGroup> rankTaskGroups(List<TaskGroup> groups) {
+    public static List<TaskGroup> rankTaskGroups(List<TaskGroup> groups) {
         return groups.stream().sorted(Comparator.<TaskGroup>comparingInt(value -> value.blockers().size()).reversed()
                 .thenComparing(group -> group.blockers().isEmpty() && group.overruns().stream().noneMatch(overrun ->
                         overrun.currentStatus() == TaskStatus.TODO || overrun.currentStatus() == TaskStatus.IN_PROGRESS))

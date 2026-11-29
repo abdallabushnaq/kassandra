@@ -28,11 +28,7 @@ import com.vaadin.flow.component.combobox.ComboBoxVariant;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.combobox.MultiSelectComboBoxVariant;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.Image;
-import com.vaadin.flow.component.html.Main;
-import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -50,9 +46,9 @@ import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.report.gantt.GanttUtil;
 import de.bushnaq.abdalla.kassandra.rest.api.*;
 import de.bushnaq.abdalla.kassandra.rest.dto.gantt.GanttBurndownChartDto;
-import de.bushnaq.abdalla.kassandra.service.BurndownExplanationService;
-import de.bushnaq.abdalla.kassandra.service.CapacityOverlapContributor;
 import de.bushnaq.abdalla.kassandra.service.GanttBurndownChartService;
+import de.bushnaq.abdalla.kassandra.service.insights.BurndownExplanationService;
+import de.bushnaq.abdalla.kassandra.service.insights.CapacityOverlapContributor;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
 import de.bushnaq.abdalla.kassandra.ui.component.MergedScrumBoard;
@@ -100,16 +96,16 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
     //    public static final String                      ACTIVE_SPRINTS_PAGE_TITLE_ID = "active-sprints-title";
     public static final String                      ROUTE                               = "active-sprints";
     private             List<Sprint>                allSprints                          = new ArrayList<>();
+    private             Button                      burndownBriefButton;
+    @Autowired
+    private             BurndownExplanationService  burndownExplanationService;
     private final       VerticalLayout              contentLayout;
     private final       Scroller                    contentScroller;
+    private             GanttBurndownChartDto       currentBurndownChart;
     //    private final       DateTimeFormatter           dateFormatter      = DateTimeFormatter.ofPattern("MMM dd, yyyy");
     private final       FeatureApi                  featureApi;
     private final       Map<UUID, Feature>          featureMap                          = new HashMap<>();
     private             Div                         ganttBurndownChartContainer;
-    private             Button                      burndownBriefButton;
-    private             GanttBurndownChartDto       currentBurndownChart;
-    @Autowired
-    private             BurndownExplanationService  burndownExplanationService;
     @Autowired
     private             GanttBurndownChartService   ganttBurndownChartService;
     private final       GanttErrorHandler           ganttErrorHandler                   = new GanttErrorHandler();
@@ -764,17 +760,24 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
         });
     }
 
+    private void refreshUndoRedoToolbar() {
+        MainLayout.findParent(this)
+                .filter(MainLayout.class::isInstance)
+                .map(MainLayout.class::cast)
+                .ifPresent(MainLayout::refreshUndoRedoToolbar);
+    }
+
     private void showBurndownBrief(Sprint sprint) {
         if (currentBurndownChart == null || selectedSprints.size() != 1 || !selectedSprints.contains(sprint))
             return;
-        var brief = burndownExplanationService.explain(sprint, currentBurndownChart, null);
-        var comparison = brief.chart().comparison();
-        Dialog dialog = new Dialog();
+        var    brief      = burndownExplanationService.explain(sprint, currentBurndownChart, null);
+        var    comparison = brief.chart().comparison();
+        Dialog dialog     = new Dialog();
         dialog.setHeaderTitle("Burn-down brief: " + sprint.getName());
         dialog.add(new Paragraph(comparison == null ? "No comparable actual and guide values are available."
                 : String.format(Locale.getDefault(), "Through %s: %.1f hours remaining vs. %.1f hours on the recalculated guide (%+.1f hours).",
-                        brief.chart().throughDate(), comparison.actualRemainingSeconds() / 3600.0,
-                        comparison.guideRemainingSeconds() / 3600.0, comparison.gapSeconds() / 3600.0)));
+                brief.chart().throughDate(), comparison.actualRemainingSeconds() / 3600.0,
+                comparison.guideRemainingSeconds() / 3600.0, comparison.gapSeconds() / 3600.0)));
         dialog.add(new Paragraph("Earlier snapshots are not available yet, so estimate overruns and dependency blockers cannot be assessed."));
         var capacity = brief.capacity();
         String capacitySummary = capacity.overlaps().isEmpty() ? "No overlapping unplanned absences observed."
@@ -785,17 +788,10 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
         var outlook = brief.outlook();
         dialog.add(new Paragraph(outlook.direction() == null ? "Release outlook comparison unavailable."
                 : "Release outlook: linear " + outlook.linearRelease().toLocalDate()
-                        + "; remaining-work scenario " + outlook.scheduledRelease().toLocalDate() + "."));
+                + "; remaining-work scenario " + outlook.scheduledRelease().toLocalDate() + "."));
         dialog.add(new Paragraph("Observations do not quantify how much of the gap they explain. No AI model was used."));
         dialog.getFooter().add(new Button("Close", event -> dialog.close()));
         dialog.open();
-    }
-
-    private void refreshUndoRedoToolbar() {
-        MainLayout.findParent(this)
-                .filter(MainLayout.class::isInstance)
-                .map(MainLayout.class::cast)
-                .ifPresent(MainLayout::refreshUndoRedoToolbar);
     }
 
     /**

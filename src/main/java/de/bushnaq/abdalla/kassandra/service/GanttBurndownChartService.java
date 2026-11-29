@@ -101,10 +101,10 @@ public class GanttBurndownChartService {
         Theme                 theme = dark ? darkTheme : lightTheme;
         GanttBurndownChartDto dto   = new GanttBurndownChartDto();
 
-        List<Worklog>          worklogs                   = sprint.getWorklogs() != null ? sprint.getWorklogs() : List.of();
-        List<WorklogRemaining> wlRemainingList            = sprint.getWorklogRemaining() != null ? sprint.getWorklogRemaining() : List.of();
-        AuthorsContribution    usersTotalContribution     = new AuthorsContribution();
-        Map<User, DayWork[]>   usersWorkPerDay            = new HashMap<>();
+        List<Worklog>          worklogs               = sprint.getWorklogs() != null ? sprint.getWorklogs() : List.of();
+        List<WorklogRemaining> wlRemainingList        = sprint.getWorklogRemaining() != null ? sprint.getWorklogRemaining() : List.of();
+        AuthorsContribution    usersTotalContribution = new AuthorsContribution();
+        Map<User, DayWork[]>   usersWorkPerDay        = new HashMap<>();
 
 
         createMilestones(sprint, now);
@@ -180,7 +180,7 @@ public class GanttBurndownChartService {
         if (!usersTotalContribution.isEmpty()) {
             for (User user : usersTotalContribution.getSortedKeyList()) {
                 AuthorSeriesDto a = new AuthorSeriesDto();
-                a.userId = user.getId();
+                a.userId   = user.getId();
                 a.userName = user.getName();
                 Color userColor = user.getColor();
                 if (userColor == null) {
@@ -201,15 +201,15 @@ public class GanttBurndownChartService {
         }
         for (Task task : sprint.getTasks()) {
             GanttBurndownChartDto.ReplayTask replayTask = new GanttBurndownChartDto.ReplayTask();
-            replayTask.taskId = task.getId();
-            replayTask.userId = task.getResourceId();
-            replayTask.impactOnCost = task.isImpactOnCost();
+            replayTask.taskId                 = task.getId();
+            replayTask.userId                 = task.getResourceId();
+            replayTask.impactOnCost           = task.isImpactOnCost();
             replayTask.initialEstimateSeconds = task.getMinEstimate().toSeconds();
             for (Worklog worklog : task.getWorklogs().stream().sorted(Comparator.comparing(Worklog::getStart)).toList()) {
                 GanttBurndownChartDto.ReplayWorklog snapshot = new GanttBurndownChartDto.ReplayWorklog();
-                snapshot.authorId = worklog.getAuthorId();
-                snapshot.start = worklog.getStart();
-                snapshot.timeSpentSeconds = worklog.getTimeSpent() == null ? 0 : worklog.getTimeSpent().toSeconds();
+                snapshot.authorId                 = worklog.getAuthorId();
+                snapshot.start                    = worklog.getStart();
+                snapshot.timeSpentSeconds         = worklog.getTimeSpent() == null ? 0 : worklog.getTimeSpent().toSeconds();
                 snapshot.remainingEstimateSeconds = worklog.getTimeRemainingEstimate() == null
                         ? null : worklog.getTimeRemainingEstimate().toSeconds();
                 replayTask.worklogs.add(snapshot);
@@ -669,7 +669,7 @@ public class GanttBurndownChartService {
         return isSicknessOnlyWorkingDay(sprint, task.getAssignedUser(), day);
     }
 
-    static boolean isSicknessOnlyWorkingDay(Sprint sprint, User user, LocalDate day) {
+    public static boolean isSicknessOnlyWorkingDay(Sprint sprint, User user, LocalDate day) {
         ProjectCalendar sprintCalendar = sprint.getCalendar();
         // An owned sprint uses its owner's calendar; check its parent so the owner's sickness is not treated as a sprint-wide holiday.
         if (sprint.getUserId() != null && sprintCalendar.getParent() != null)

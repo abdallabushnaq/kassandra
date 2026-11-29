@@ -7,29 +7,25 @@
  *
  *       http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ *   Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
  *
  */
 
-package de.bushnaq.abdalla.kassandra.service;
+package de.bushnaq.abdalla.kassandra.service.insights;
 
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Task;
 import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.rest.dto.gantt.GanttBurndownChartDto;
+import de.bushnaq.abdalla.kassandra.service.GanttBurndownChartService;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * Finds aggregate days when multiple scheduled sprint assignees were unavailable due only to sickness.
@@ -38,52 +34,12 @@ import java.util.UUID;
 @Component
 public class CapacityOverlapContributor {
 
-    /** Coverage distinguishes a real zero-overlap result from missing date or calendar inputs. */
-    public enum Coverage {
-        /** The completed-day window and sprint calendar were available, including when there was no overlap. */
-        AVAILABLE,
-        /** No completed sprint day exists at the chart cutoff. */
-        NO_COMPLETED_SPRINT_DAY,
-        /** The sprint calendar needed to interpret working days is missing. */
-        NO_SPRINT_CALENDAR
-    }
-
-    /**
-     * Count of distinct unavailable assignees on one completed sprint day.
-     *
-     * @param date completed sprint day on which overlap was observed
-     * @param unavailableAssignees distinct assigned people unavailable from sickness-only schedule changes
-     */
-    public record DayOverlap(LocalDate date, int unavailableAssignees) {
-    }
-
-    /**
-     * Aggregate result and its input-coverage indicators.
-     *
-     * @param coverage whether the requested window and sprint calendar were available
-     * @param throughDate last completed day considered, or {@code null} if there is no cutoff
-     * @param tasksWithMissingInputs scheduled tasks omitted because required schedule or person-calendar facts were missing
-     * @param overlaps days with at least two distinct unavailable assignees
-     */
-    public record Result(Coverage coverage, LocalDate throughDate, int tasksWithMissingInputs, List<DayOverlap> overlaps) {
-        /**
-         * Freezes the aggregate observations so callers cannot mutate the captured result.
-         * @param coverage whether the requested window and sprint calendar were available
-         * @param throughDate last completed day considered, or {@code null} if there is no cutoff
-         * @param tasksWithMissingInputs scheduled tasks omitted because required schedule or person-calendar facts were missing
-         * @param overlaps days with at least two distinct unavailable assignees
-         */
-        public Result {
-            overlaps = List.copyOf(overlaps);
-        }
-    }
-
     /**
      * Finds completed days on which at least two distinct scheduled assignees were unavailable due to sickness.
      * This compares against the chart's recalculated sickness-free schedule, not a historical baseline.
      *
      * @param sprint authorized sprint with the same leveled tasks and calendars used to build the chart
-     * @param chart current chart for that sprint
+     * @param chart  current chart for that sprint
      * @return aggregate counts only; no assignee or task identifiers
      * @throws IllegalArgumentException if the chart belongs to a different sprint
      */
@@ -99,9 +55,9 @@ public class CapacityOverlapContributor {
         if (sprint.getCalendar() == null)
             return new Result(Coverage.NO_SPRINT_CALENDAR, through, 0, List.of());
 
-        LocalDate first = sprint.getStart().toLocalDate();
+        LocalDate                 first            = sprint.getStart().toLocalDate();
         Map<LocalDate, Set<UUID>> unavailableByDay = new TreeMap<>();
-        int missing = 0;
+        int                       missing          = 0;
         for (Task task : sprint.getTasks()) {
             // Count only leaf effort tasks in this sprint that are assigned and can intersect the completed-day window.
             if (!task.isTask() || !task.getChildTasks().isEmpty() || task.getResourceId() == null
@@ -137,5 +93,55 @@ public class CapacityOverlapContributor {
                 .map(entry -> new DayOverlap(entry.getKey(), entry.getValue().size()))
                 .toList();
         return new Result(Coverage.AVAILABLE, through, missing, overlaps);
+    }
+
+    /**
+     * Coverage distinguishes a real zero-overlap result from missing date or calendar inputs.
+     */
+    public enum Coverage {
+        /**
+         * The completed-day window and sprint calendar were available, including when there was no overlap.
+         */
+        AVAILABLE,
+        /**
+         * No completed sprint day exists at the chart cutoff.
+         */
+        NO_COMPLETED_SPRINT_DAY,
+        /**
+         * The sprint calendar needed to interpret working days is missing.
+         */
+        NO_SPRINT_CALENDAR
+    }
+
+    /**
+     * Count of distinct unavailable assignees on one completed sprint day.
+     *
+     * @param date                 completed sprint day on which overlap was observed
+     * @param unavailableAssignees distinct assigned people unavailable from sickness-only schedule changes
+     */
+    public record DayOverlap(LocalDate date, int unavailableAssignees) {
+    }
+
+    /**
+     * Aggregate result and its input-coverage indicators.
+     *
+     * @param coverage               whether the requested window and sprint calendar were available
+     * @param throughDate            last completed day considered, or {@code null} if there is no cutoff
+     * @param tasksWithMissingInputs scheduled tasks omitted because required schedule or person-calendar facts were missing
+     * @param overlaps               days with at least two distinct unavailable assignees
+     */
+    public record Result(Coverage coverage, LocalDate throughDate, int tasksWithMissingInputs,
+                         List<DayOverlap> overlaps) {
+        /**
+         * Freezes the aggregate observations so callers cannot mutate the captured result.
+         *
+         * @param coverage               whether the requested window and sprint calendar were available
+         * @param throughDate            last completed day considered, or {@code null} if there is no cutoff
+         * @param tasksWithMissingInputs scheduled tasks omitted because required schedule or person-calendar facts were missing
+         * @param overlaps               days with at least two distinct unavailable assignees
+         */
+        public Result {
+            overlaps = List.copyOf(overlaps);
+        }
     }
 }

@@ -19,15 +19,15 @@ package de.bushnaq.abdalla.kassandra.ai.insights;
 
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Task;
-import de.bushnaq.abdalla.kassandra.service.SprintImpact;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintImpact;
 
 import java.util.Map;
 
 /**
  * Holds the sprint, its sick-leave impact, and tasks indexed by task key for simulation comparisons.
  *
- * @param sprint    evaluated sprint
- * @param impact    sick-leave impact calculated for the sprint
+ * @param sprint     evaluated sprint
+ * @param impact     sick-leave impact calculated for the sprint
  * @param tasksByKey sprint tasks indexed by their stable task keys
  */
 public record SprintEvaluation(Sprint sprint, SprintImpact impact,

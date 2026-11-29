@@ -6,30 +6,25 @@
  * You may obtain a copy of the License at
  *
  *       http://www.apache.org/licenses/LICENSE-2.0
- * 
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ *
+ *   Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
  *
  */
 
-package de.bushnaq.abdalla.kassandra.service;
+package de.bushnaq.abdalla.kassandra.service.insights;
 
 import de.bushnaq.abdalla.kassandra.dto.TaskStatus;
-import de.bushnaq.abdalla.kassandra.service.BurndownEvidenceService.TaskEvidence;
-import de.bushnaq.abdalla.kassandra.service.BurndownEvidenceService.TaskSnapshot;
+import de.bushnaq.abdalla.kassandra.service.insights.BurndownEvidenceService.TaskEvidence;
+import de.bushnaq.abdalla.kassandra.service.insights.BurndownEvidenceService.TaskSnapshot;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * Identifies cautiously observed blocked handoffs from two captures of the same sprint.
@@ -39,76 +34,19 @@ import java.util.UUID;
 @Component
 public class DependencyBlockerContributor {
 
-    /** Explains why the requested pair of snapshots could or could not be compared. */
-    public enum Coverage {
-        /** A prior capture and an advancing completed-day window were available. */
-        COMPARABLE_WINDOW,
-        /** No earlier capture was supplied. */
-        NO_PRIOR_SNAPSHOT,
-        /** Either capture lacks a usable completed-day cutoff. */
-        NO_COMPLETED_DAY_CUTOFF,
-        /** The later capture or cutoff did not advance beyond the earlier one. */
-        NON_ADVANCING_WINDOW
-    }
-
-    /**
-     * One observation per successor, regardless of the number of known unfinished prerequisites.
-     *
-     * @param taskId successor task identified as still blocked
-     * @param priorScheduledStart successor's scheduled start in the earlier capture
-     * @param unfinishedPredecessors explicit prerequisites observed unfinished in both captures
-     */
-    public record Observation(UUID taskId, LocalDateTime priorScheduledStart, List<UUID> unfinishedPredecessors) {
-        /**
-         * Freezes the prerequisite IDs.
-         * @param taskId successor task identified as still blocked
-         * @param priorScheduledStart successor's scheduled start in the earlier capture
-         * @param unfinishedPredecessors explicit prerequisites observed unfinished in both captures
-         */
-        public Observation {
-            // A blocker observation is a fixed capture result, not a live view of dependency state.
-            unfinishedPredecessors = List.copyOf(unfinishedPredecessors);
-        }
-    }
-
-    /**
-     * Unavailable tasks may also have observations if some, but not all, prerequisites could be evaluated.
-     *
-     * @param coverage whether the two captures define a comparable window
-     * @param throughDate last completed day included in the current capture
-     * @param observedAt current capture marker
-     * @param unavailableTasks candidate successors for which some required evidence was missing
-     * @param observations observed blocked successors and their known unfinished prerequisites
-     */
-    public record Result(Coverage coverage, LocalDate throughDate, LocalDateTime observedAt,
-                         int unavailableTasks, List<Observation> observations) {
-        /**
-         * Freezes observations for downstream consumers.
-         * @param coverage whether the two captures define a comparable window
-         * @param throughDate last completed day included in the current capture
-         * @param observedAt current capture marker
-         * @param unavailableTasks candidate successors for which some required evidence was missing
-         * @param observations observed blocked successors and their known unfinished prerequisites
-         */
-        public Result {
-            // Keep output stable if a downstream renderer or selector retains the result.
-            observations = List.copyOf(observations);
-        }
-    }
-
     /**
      * Finds tasks still marked TODO without logged work through the chart cutoff, whose previously scheduled
      * start has passed and whose explicit prerequisites were unfinished in both captures. This does not
      * establish a continuous wait, its duration, or how much of the chart gap the blocker explains.
      *
      * @param current current snapshot for the selected sprint
-     * @param prior earlier snapshot, or {@code null} if none is available
+     * @param prior   earlier snapshot, or {@code null} if none is available
      * @return observed blockers and coverage
      * @throws IllegalArgumentException if the snapshots are for different sprints
      */
     public Result evaluate(TaskSnapshot current, TaskSnapshot prior) {
-        LocalDate through = current.chart().throughDate();
-        LocalDateTime now = current.chart().capturedAt();
+        LocalDate     through = current.chart().throughDate();
+        LocalDateTime now     = current.chart().capturedAt();
         // No earlier state means there is no basis for a historical transition claim.
         if (prior == null)
             return new Result(Coverage.NO_PRIOR_SNAPSHOT, through, now, 0, List.of());
@@ -125,10 +63,10 @@ public class DependencyBlockerContributor {
         if (!now.isAfter(before) || !cutoff.isAfter(before))
             return new Result(Coverage.NON_ADVANCING_WINDOW, through, now, 0, List.of());
 
-        Map<UUID, TaskEvidence> latestById = index(current);
-        Map<UUID, TaskEvidence> earlierById = index(prior);
-        List<Observation> observations = new ArrayList<>();
-        int unavailable = 0;
+        Map<UUID, TaskEvidence> latestById   = index(current);
+        Map<UUID, TaskEvidence> earlierById  = index(prior);
+        List<Observation>       observations = new ArrayList<>();
+        int                     unavailable  = 0;
         for (TaskEvidence latest : current.tasks()) {
             // Only tasks that remain effort work, are still TODO (or have unknown status), have no logged burn,
             // and expose explicit or out-of-scope dependencies are candidates for a blocker observation.
@@ -149,10 +87,10 @@ public class DependencyBlockerContributor {
                 continue;
 
             // Missing/out-of-scope dependency history is tracked separately from known blockers.
-            boolean missing = latest.outOfScopePredecessors() > 0;
+            boolean    missing  = latest.outOfScopePredecessors() > 0;
             List<UUID> blockers = new ArrayList<>();
             for (UUID predecessorId : latest.explicitPredecessors()) {
-                TaskEvidence predecessor = latestById.get(predecessorId);
+                TaskEvidence predecessor        = latestById.get(predecessorId);
                 TaskEvidence earlierPredecessor = earlierById.get(predecessorId);
                 // A predecessor completed by the current capture is no longer an unfinished handoff.
                 if (predecessor != null && predecessor.status() == TaskStatus.DONE)
@@ -179,10 +117,81 @@ public class DependencyBlockerContributor {
         return new Result(Coverage.COMPARABLE_WINDOW, through, now, unavailable, observations);
     }
 
-    /** Indexes one capture by task ID for constant-time successor and predecessor lookups. */
+    /**
+     * Indexes one capture by task ID for constant-time successor and predecessor lookups.
+     */
     private static Map<UUID, TaskEvidence> index(TaskSnapshot snapshot) {
         Map<UUID, TaskEvidence> result = new HashMap<>();
         snapshot.tasks().forEach(task -> result.put(task.taskId(), task));
         return result;
+    }
+
+    /**
+     * Explains why the requested pair of snapshots could or could not be compared.
+     */
+    public enum Coverage {
+        /**
+         * A prior capture and an advancing completed-day window were available.
+         */
+        COMPARABLE_WINDOW,
+        /**
+         * No earlier capture was supplied.
+         */
+        NO_PRIOR_SNAPSHOT,
+        /**
+         * Either capture lacks a usable completed-day cutoff.
+         */
+        NO_COMPLETED_DAY_CUTOFF,
+        /**
+         * The later capture or cutoff did not advance beyond the earlier one.
+         */
+        NON_ADVANCING_WINDOW
+    }
+
+    /**
+     * One observation per successor, regardless of the number of known unfinished prerequisites.
+     *
+     * @param taskId                 successor task identified as still blocked
+     * @param priorScheduledStart    successor's scheduled start in the earlier capture
+     * @param unfinishedPredecessors explicit prerequisites observed unfinished in both captures
+     */
+    public record Observation(UUID taskId, LocalDateTime priorScheduledStart, List<UUID> unfinishedPredecessors) {
+        /**
+         * Freezes the prerequisite IDs.
+         *
+         * @param taskId                 successor task identified as still blocked
+         * @param priorScheduledStart    successor's scheduled start in the earlier capture
+         * @param unfinishedPredecessors explicit prerequisites observed unfinished in both captures
+         */
+        public Observation {
+            // A blocker observation is a fixed capture result, not a live view of dependency state.
+            unfinishedPredecessors = List.copyOf(unfinishedPredecessors);
+        }
+    }
+
+    /**
+     * Unavailable tasks may also have observations if some, but not all, prerequisites could be evaluated.
+     *
+     * @param coverage         whether the two captures define a comparable window
+     * @param throughDate      last completed day included in the current capture
+     * @param observedAt       current capture marker
+     * @param unavailableTasks candidate successors for which some required evidence was missing
+     * @param observations     observed blocked successors and their known unfinished prerequisites
+     */
+    public record Result(Coverage coverage, LocalDate throughDate, LocalDateTime observedAt,
+                         int unavailableTasks, List<Observation> observations) {
+        /**
+         * Freezes observations for downstream consumers.
+         *
+         * @param coverage         whether the two captures define a comparable window
+         * @param throughDate      last completed day included in the current capture
+         * @param observedAt       current capture marker
+         * @param unavailableTasks candidate successors for which some required evidence was missing
+         * @param observations     observed blocked successors and their known unfinished prerequisites
+         */
+        public Result {
+            // Keep output stable if a downstream renderer or selector retains the result.
+            observations = List.copyOf(observations);
+        }
     }
 }

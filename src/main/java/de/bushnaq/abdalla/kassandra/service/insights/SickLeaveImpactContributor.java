@@ -15,9 +15,12 @@
  *
  */
 
-package de.bushnaq.abdalla.kassandra.service;
+package de.bushnaq.abdalla.kassandra.service.insights;
 
 import de.bushnaq.abdalla.kassandra.dto.*;
+import de.bushnaq.abdalla.kassandra.service.insights.simulator.AppliedReplay;
+import de.bushnaq.abdalla.kassandra.service.insights.simulator.ReplayResult;
+import de.bushnaq.abdalla.kassandra.service.insights.simulator.SickLeaveWorklogSimulator;
 import de.bushnaq.abdalla.util.date.DateUtil;
 import de.bushnaq.abdalla.util.date.ReportUtil;
 import net.sf.mpxj.ProjectCalendar;
@@ -229,11 +232,11 @@ public class SickLeaveImpactContributor {
         }
 
         QualityBoardDelayMetrics withSickLeave = calculateQualityBoardDelayMetrics(sprint, now);
-        SickLeaveWorklogSimulator.ReplayResult replay =
+        ReplayResult replay =
                 SickLeaveWorklogSimulator.replayWithoutSickLeave(sprint, now);
 
         QualityBoardDelayMetrics withoutSickLeave;
-        try (SickLeaveWorklogSimulator.AppliedReplay ignored =
+        try (AppliedReplay ignored =
                      SickLeaveWorklogSimulator.applyToSprint(sprint, replay, now)) {
             withoutSickLeave = calculateQualityBoardDelayMetrics(sprint, now);
         }
@@ -241,11 +244,9 @@ public class SickLeaveImpactContributor {
         return new SprintSimulationImpact(
                 withSickLeave.effortDelay(),
                 withoutSickLeave.effortDelay(),
-                difference(withSickLeave.effortDelay(), withoutSickLeave.effortDelay()),
-                withSickLeave.scheduleDelay(),
+                difference(withSickLeave.effortDelay(), withoutSickLeave.effortDelay()), withSickLeave.scheduleDelay(),
                 withoutSickLeave.scheduleDelay(),
-                difference(withSickLeave.scheduleDelay(), withoutSickLeave.scheduleDelay()),
-                replay);
+                difference(withSickLeave.scheduleDelay(), withoutSickLeave.scheduleDelay()), replay);
     }
 
     /**

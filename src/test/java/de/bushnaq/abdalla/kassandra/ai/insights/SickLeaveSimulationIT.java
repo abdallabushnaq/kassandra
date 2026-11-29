@@ -24,7 +24,14 @@ import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Task;
 import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.dto.Worklog;
-import de.bushnaq.abdalla.kassandra.service.*;
+import de.bushnaq.abdalla.kassandra.service.GanttBurndownChartService;
+import de.bushnaq.abdalla.kassandra.service.insights.SickLeaveImpactContributor;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintImpact;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintSimulationImpact;
+import de.bushnaq.abdalla.kassandra.service.insights.simulator.AppliedReplay;
+import de.bushnaq.abdalla.kassandra.service.insights.simulator.ReplayResult;
+import de.bushnaq.abdalla.kassandra.service.insights.simulator.SickLeaveWorklogSimulator;
+import de.bushnaq.abdalla.kassandra.service.insights.simulator.TaskReplay;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.util.*;
 import de.bushnaq.abdalla.util.date.DateUtil;
@@ -58,7 +65,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * Validates sickness-free worklog replay against a seeded no-sickness sprint and measures the resulting delay impact.
  */
-@Tag("AiUnitTest")
+@Tag("UnitTest")
 @ExtendWith(SpringExtension.class)
 @ActiveProfiles("test")
 @SpringBootTest(
@@ -123,23 +130,23 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
 
         // Emit a paired per-sprint comparison, keeping task rows in the same stable-key order in both CSVs.
         for (String sprintName : sickLeaveEvaluations.keySet().stream().sorted().toList()) {
-            SprintEvaluation                       referenceEvaluation     = referenceEvaluations.get(sprintName);
-            SprintEvaluation                       sickLeaveEvaluation     = sickLeaveEvaluations.get(sprintName);
-            SprintSimulationImpact                 simulationImpact        = simulationImpacts.get(sprintName);
-            SickLeaveWorklogSimulator.ReplayResult replay                  = simulationImpact.replayResult();
-            StringBuilder                          referenceCsv            = new StringBuilder();
-            StringBuilder                          simulationCsv           = new StringBuilder();
-            Map<String, List<Worklog>>             replayWorklogsByTaskKey = new LinkedHashMap<>();
+            SprintEvaluation           referenceEvaluation     = referenceEvaluations.get(sprintName);
+            SprintEvaluation           sickLeaveEvaluation     = sickLeaveEvaluations.get(sprintName);
+            SprintSimulationImpact     simulationImpact        = simulationImpacts.get(sprintName);
+            ReplayResult               replay                  = simulationImpact.replayResult();
+            StringBuilder              referenceCsv            = new StringBuilder();
+            StringBuilder              simulationCsv           = new StringBuilder();
+            Map<String, List<Worklog>> replayWorklogsByTaskKey = new LinkedHashMap<>();
             appendCsvRow(referenceCsv, "sprint-id", "task-id", "start", "end", "progress",
                     "current-effort-delay", "current-schedule-delay");
             appendCsvRow(simulationCsv, "sprint-id", "task-id", "start", "end", "progress",
                     "current-effort-delay", "current-schedule-delay");
             for (Map.Entry<String, Task> entry : sickLeaveEvaluation.tasksByKey().entrySet().stream()
                     .sorted(Map.Entry.comparingByKey()).toList()) {
-                String                               taskKey       = entry.getKey();
-                Task                                 sickTask      = entry.getValue();
-                Task                                 referenceTask = referenceEvaluation.tasksByKey().get(taskKey);
-                SickLeaveWorklogSimulator.TaskReplay taskReplay    = replay.tasksById().get(sickTask.getId());
+                String     taskKey       = entry.getKey();
+                Task       sickTask      = entry.getValue();
+                Task       referenceTask = referenceEvaluation.tasksByKey().get(taskKey);
+                TaskReplay taskReplay    = replay.tasksById().get(sickTask.getId());
                 if (taskReplay == null) {
                     throw new IllegalStateException("Replay did not return task '" + taskKey + "' in sprint '"
                             + sprintName + "'.");
@@ -168,7 +175,7 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
             appendSprintSummaryRow(referenceCsv, referenceEvaluation.sprint(),
                     now);
             // The summary reads derived sprint totals, so temporarily apply replay state and restore it immediately.
-            try (SickLeaveWorklogSimulator.AppliedReplay ignored = SickLeaveWorklogSimulator.applyToSprint(
+            try (AppliedReplay ignored = SickLeaveWorklogSimulator.applyToSprint(
                     sickLeaveEvaluation.sprint(), replay, now)) {
                 DelayMetrics replayMetrics = delayMetrics(sickLeaveEvaluation.sprint(), now);
                 assertEquals(simulationImpact.effortDelayWithoutSickLeave(), replayMetrics.effortDelay(),
@@ -209,7 +216,7 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
             SprintEvaluation evaluation            = sickLeaveEvaluations.get(entry.getKey());
             Path             sprintOutputDirectory = outputDirectory.resolve(safeFileName(entry.getKey()));
             Files.createDirectories(sprintOutputDirectory);
-            try (SickLeaveWorklogSimulator.AppliedReplay ignored = SickLeaveWorklogSimulator.applyToSprint(
+            try (AppliedReplay ignored = SickLeaveWorklogSimulator.applyToSprint(
                     evaluation.sprint(), entry.getValue().replayResult(), randomCase.getNow().toLocalDateTime())) {
                 String chartName = safeFileName(entry.getKey()) + "-simulation";
                 chartGenerator.generateGanttBurndownChart(evaluation.sprint(), sprintOutputDirectory.toString(),

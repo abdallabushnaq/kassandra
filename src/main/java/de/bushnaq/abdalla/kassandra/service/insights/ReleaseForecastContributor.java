@@ -7,22 +7,17 @@
  *
  *       http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ *   Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
  *
  */
 
-package de.bushnaq.abdalla.kassandra.service;
+package de.bushnaq.abdalla.kassandra.service.insights;
 
-import de.bushnaq.abdalla.kassandra.dto.Relation;
-import de.bushnaq.abdalla.kassandra.dto.Sprint;
-import de.bushnaq.abdalla.kassandra.dto.Task;
-import de.bushnaq.abdalla.kassandra.dto.TaskMode;
-import de.bushnaq.abdalla.kassandra.dto.TaskStatus;
-import de.bushnaq.abdalla.kassandra.dto.User;
+import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.report.gantt.GanttUtil;
 import de.bushnaq.abdalla.kassandra.rest.dto.gantt.GanttBurndownChartDto;
 import de.bushnaq.abdalla.util.GanttErrorHandler;
@@ -41,49 +36,11 @@ import java.util.*;
 @Component
 public class ReleaseForecastContributor {
 
-    /** Coverage distinguishes a calculated forecast from each reason a reliable scenario could not be built. */
-    public enum Coverage {
-        /** Both the chart forecast and remaining-work scenario produced comparable release dates. */
-        AVAILABLE,
-        /** A current marker or linear chart release date was unavailable. */
-        NO_LINEAR_FORECAST,
-        /** No positive remaining effort was found in the selected sprint. */
-        NO_REMAINING_WORK,
-        /** Required task, calendar, dependency, or assignment inputs were incomplete. */
-        INCOMPLETE_SCHEDULE,
-        /** The scheduler could not produce a valid schedule for the constructed scenario. */
-        SCHEDULING_FAILED
-    }
-
-    /** Direction of the signed calendar-day difference relative to the chart's linear release date. */
-    public enum Direction {
-        /** The linear forecast date is earlier than the remaining-work scenario's finish date. */
-        LINEAR_EARLIER,
-        /** Both forecasts finish on the same calendar date. */
-        SAME_DAY,
-        /** The linear forecast date is later than the remaining-work scenario's finish date. */
-        LINEAR_LATER
-    }
-
-    /**
-     * A positive day difference means the remaining-work schedule finishes later than the linear forecast.
-     *
-     * @param coverage whether a comparison was calculated
-     * @param capturedAt current chart marker anchoring the scenario
-     * @param linearRelease chart's extrapolated linear release date
-     * @param scheduledRelease scenario's latest remaining-work finish
-     * @param differenceInCalendarDays scheduled finish date minus linear date, or {@code null} if unavailable
-     * @param direction relative ordering of the two dates, or {@code null} if unavailable
-     */
-    public record ForecastComparison(Coverage coverage, LocalDateTime capturedAt, LocalDateTime linearRelease,
-                                     LocalDateTime scheduledRelease, Long differenceInCalendarDays, Direction direction) {
-    }
-
     /**
      * Compares the chart's linear forecast with a scenario that schedules remaining work using the current calendars and assignments.
      *
      * @param sprint already authorized sprint used to build the chart
-     * @param chart live chart for that sprint
+     * @param chart  live chart for that sprint
      * @return comparison or a reason it could not be calculated
      * @throws IllegalArgumentException if the chart belongs to a different sprint
      */
@@ -91,7 +48,7 @@ public class ReleaseForecastContributor {
         // Guard against pairing chart metadata with tasks from another sprint.
         if (sprint.getId() == null || !sprint.getId().equals(chart.sprintId))
             throw new IllegalArgumentException("The burn-down chart does not belong to the supplied sprint");
-        LocalDateTime now = chart.meta.now;
+        LocalDateTime now    = chart.meta.now;
         LocalDateTime linear = chart.meta.releaseDate;
         // A closed sprint or missing chart markers has no meaningful remaining-work comparison.
         if (chart.meta.sprintClosed || sprint.isClosed())
@@ -100,7 +57,7 @@ public class ReleaseForecastContributor {
             return unavailable(Coverage.NO_LINEAR_FORECAST, now, linear);
 
         Map<UUID, Task> source = new LinkedHashMap<>();
-        Set<UUID> work = new LinkedHashSet<>();
+        Set<UUID>       work   = new LinkedHashSet<>();
         for (Task task : sprint.getTasks()) {
             // Ignore tasks explicitly assigned to another sprint before checking IDs or work.
             if (task.getSprintId() != null && !sprint.getId().equals(task.getSprintId()))
@@ -148,9 +105,24 @@ public class ReleaseForecastContributor {
                 finish = task.getFinish();
         }
         // Compare local calendar dates, not elapsed 24-hour periods; the result is a day-level outlook.
-        long days = ChronoUnit.DAYS.between(linear.toLocalDate(), finish.toLocalDate());
+        long      days      = ChronoUnit.DAYS.between(linear.toLocalDate(), finish.toLocalDate());
         Direction direction = days > 0 ? Direction.LINEAR_EARLIER : days < 0 ? Direction.LINEAR_LATER : Direction.SAME_DAY;
         return new ForecastComparison(Coverage.AVAILABLE, now, linear, finish, days, direction);
+    }
+
+    private static boolean hasCapacity(Sprint sprint, Task task, Sprint replay) {
+        // Unassigned work has no person-specific calendar to validate; the sprint calendar still schedules it.
+        if (task.getResourceId() == null)
+            return true;
+        User user = sprint.getUser(task.getResourceId());
+        // No user, calendar, availability record, or positive finite allocation means capacity is unknown.
+        if (user == null || user.getCalendar() == null || user.getAvailabilities().isEmpty())
+            return false;
+        float availability = user.getAvailabilities().getLast().getAvailability();
+        if (!Float.isFinite(availability) || availability <= 0)
+            return false;
+        replay.getUserMap().put(task.getResourceId(), user);
+        return true;
     }
 
     private static Sprint remainingSchedule(Sprint sprint, Map<UUID, Task> source, Set<UUID> work, LocalDateTime now) {
@@ -225,7 +197,7 @@ public class ReleaseForecastContributor {
         }
         for (Task copy : copies.values()) {
             Task original = source.get(copy.getId());
-            Task parent = copies.get(original.getParentTaskId());
+            Task parent   = copies.get(original.getParentTaskId());
             if (parent != null)
                 parent.addChildTask(copy);
             // Recreate only explicit unfinished dependency links among tasks retained in the scenario.
@@ -239,23 +211,69 @@ public class ReleaseForecastContributor {
         return replay;
     }
 
-    private static boolean hasCapacity(Sprint sprint, Task task, Sprint replay) {
-        // Unassigned work has no person-specific calendar to validate; the sprint calendar still schedules it.
-        if (task.getResourceId() == null)
-            return true;
-        User user = sprint.getUser(task.getResourceId());
-        // No user, calendar, availability record, or positive finite allocation means capacity is unknown.
-        if (user == null || user.getCalendar() == null || user.getAvailabilities().isEmpty())
-            return false;
-        float availability = user.getAvailabilities().getLast().getAvailability();
-        if (!Float.isFinite(availability) || availability <= 0)
-            return false;
-        replay.getUserMap().put(task.getResourceId(), user);
-        return true;
-    }
-
-    /** Returns a typed unavailable result without fabricating a scheduled finish or date difference. */
+    /**
+     * Returns a typed unavailable result without fabricating a scheduled finish or date difference.
+     */
     private static ForecastComparison unavailable(Coverage coverage, LocalDateTime now, LocalDateTime linear) {
         return new ForecastComparison(coverage, now, linear, null, null, null);
+    }
+
+    /**
+     * Coverage distinguishes a calculated forecast from each reason a reliable scenario could not be built.
+     */
+    public enum Coverage {
+        /**
+         * Both the chart forecast and remaining-work scenario produced comparable release dates.
+         */
+        AVAILABLE,
+        /**
+         * A current marker or linear chart release date was unavailable.
+         */
+        NO_LINEAR_FORECAST,
+        /**
+         * No positive remaining effort was found in the selected sprint.
+         */
+        NO_REMAINING_WORK,
+        /**
+         * Required task, calendar, dependency, or assignment inputs were incomplete.
+         */
+        INCOMPLETE_SCHEDULE,
+        /**
+         * The scheduler could not produce a valid schedule for the constructed scenario.
+         */
+        SCHEDULING_FAILED
+    }
+
+    /**
+     * Direction of the signed calendar-day difference relative to the chart's linear release date.
+     */
+    public enum Direction {
+        /**
+         * The linear forecast date is earlier than the remaining-work scenario's finish date.
+         */
+        LINEAR_EARLIER,
+        /**
+         * Both forecasts finish on the same calendar date.
+         */
+        SAME_DAY,
+        /**
+         * The linear forecast date is later than the remaining-work scenario's finish date.
+         */
+        LINEAR_LATER
+    }
+
+    /**
+     * A positive day difference means the remaining-work schedule finishes later than the linear forecast.
+     *
+     * @param coverage                 whether a comparison was calculated
+     * @param capturedAt               current chart marker anchoring the scenario
+     * @param linearRelease            chart's extrapolated linear release date
+     * @param scheduledRelease         scenario's latest remaining-work finish
+     * @param differenceInCalendarDays scheduled finish date minus linear date, or {@code null} if unavailable
+     * @param direction                relative ordering of the two dates, or {@code null} if unavailable
+     */
+    public record ForecastComparison(Coverage coverage, LocalDateTime capturedAt, LocalDateTime linearRelease,
+                                     LocalDateTime scheduledRelease, Long differenceInCalendarDays,
+                                     Direction direction) {
     }
 }
