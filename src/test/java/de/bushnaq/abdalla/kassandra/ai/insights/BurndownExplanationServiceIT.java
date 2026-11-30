@@ -125,7 +125,7 @@ public class BurndownExplanationServiceIT extends AbstractKeycloakUiTestUtil {
 
         RandomCase simulationCase = randomCase.withProbabilities(builder -> builder
                 .sickSprintProbability(0.5f)
-                .worklogDelayProbability(0f));
+                .overrunProbability(0f));
         generateProductsIfNeeded(testInfo, simulationCase, true);
 
         List<Sprint> sprints = SimulatorUtil.loadSprints(SecurityContextHolder.getContext().getAuthentication(), peg.sprintApi, peg.userApi, peg.taskApi, peg.worklogApi);

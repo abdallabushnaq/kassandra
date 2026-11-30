@@ -47,7 +47,7 @@ public class BurnDownUtil {
             log.info("Generating work logs start for {}", sprint.getName());
 //            sprint.initializeCalendars();//make sure the new exceptions are in the user calendars.
             // Apply the configured estimate-overrun probability while preserving the generator's seeded random sequence.
-            float delay = peg.random.nextFloat() >= (1f - randomCase.getWorklogDelayProbability())
+            float delay = peg.random.nextFloat() >= (1f - randomCase.getOverrunProbability())
                     ? peg.random.nextFloat() * MAX_DELAY_FACTOR : 0.0f;
             log.debug("Sprint '{}' delay factor: {}", sprint.getName(), delay);
             generateWorklogs(peg, sprint, delay, ParameterOptions.getLocalNow());

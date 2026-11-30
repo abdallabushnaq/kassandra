@@ -5,6 +5,40 @@
 Create as many insights as possible using java, then ask the model to summarize it focusing on the most important
 insights and describing it to someone missing context.
 
+# Work Overrun Detection and Evaluation
+
+Let's write a service that detects impact of work overrun to a given sprint.
+With overrun, we mean that the max-effort-estimation for a task was still too optimistic and was exceeded causing
+this task to delay. The delay will be propagated to all dependent tasks leading to a sprint delay.
+
+We measure sprint impact by 2 different values:
+
+1. Schedule-Delay caused by this factor (sum of delay of all tasks on the critical path).
+2. Effort-Delay caused by this factor (sum of delay of all tasks).
+
+It will need to replay all work using max maximum-estimated-effort (never more than the estimated maximum) and drop the
+rest of the logged work. Instead, the same user can start working on the next task. This will lead to a new schedule and
+we can compare the new schedule with the original schedule to find the delay caused by work overrun.
+
+## How to Test
+
+Take a look at SickLeaveImpactContributor.evaluateWithSimulation() is used by BurndownExplanationService to try to find
+the root cause of a delay in a sprint.
+
+SickLeaveSimulationIT tests accuracy of SickLeaveImpactContributor.evaluateWithSimulation().
+SickLeaveSimulationIT restores 2 synthetic data snapshots.
+A. sprints with 0% sick-leave-probability and 0% delay-probability.
+B. sprints with 100% sick-leave-probability and 0% delay-probability.
+
+Then we run our sick-leave simulation using db B. This tries to simulate what would have happened if nobody got sick.
+Then we compare the replay with the reference sprint and expect both to have same effort delay and schedule delay.
+
+We now want to add a new root cause finder: OverrunImpactContributor. It will use the same approach as
+SickLeaveImpactContributor but instead of sick-leave, it will use work-overrun as the root cause. It will replay the
+sprint using max maximum-estimated-effort and drop the rest of the logged work. Then we can compare the replay with the
+reference sprint (0% sick-leave-probability, 0% delay-probability) and expect both to have same effort-delay and
+schedule-delay.
+
 # Unplanned Sick-leave-Impact Detection and Evaluation
 
 Let's write a service that detects impact of unplanned-sick-leave to a given sprint.

@@ -304,7 +304,7 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
         SimulatorUtil.restoreInitialDatabaseSnapshot(databaseStateManager, entityManager, initialDatabaseSnapshot);
 
         // Generate the reference first without sick leave, keeping the original seed and all other data settings.
-        RandomCase reference = randomCase.withProbabilities(builder -> builder.sickSprintProbability(0f).worklogDelayProbability(0f));
+        RandomCase reference = randomCase.withProbabilities(builder -> builder.sickSprintProbability(0f).overrunProbability(0f));
         // Keep the actual sickness-free worklogs in memory as the expected replay result.
         generateProductsIfNeeded(testInfo, reference, true);
         Map<String, SprintEvaluation> referenceEvaluations = evaluateSprints(reference);
@@ -319,7 +319,7 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
         peg.getOffDays().clear();
 
         // Generate the same seeded data with sick leave on every eligible sprint.
-        RandomCase sickLeaveCase = randomCase.withProbabilities(builder -> builder.sickSprintProbability(1f).worklogDelayProbability(0f));
+        RandomCase sickLeaveCase = randomCase.withProbabilities(builder -> builder.sickSprintProbability(1f).overrunProbability(0f));
         generateProductsIfNeeded(testInfo, sickLeaveCase, true);
         Map<String, SprintEvaluation> sickLeaveEvaluations = evaluateSprints(sickLeaveCase);
         assertEquals(referenceEvaluations.keySet(), sickLeaveEvaluations.keySet(), "Both snapshots should contain the same sprints");

@@ -146,7 +146,7 @@ public class Demo extends AbstractKeycloakUiTestUtil {
     @MethodSource("de.bushnaq.abdalla.kassandra.ui.RandomCases#listRandomCases")
     @WithMockUser(username = "admin-user", roles = "ADMIN")
     public void testDemo(RandomCase randomCase, TestInfo testInfo) throws Exception {
-        randomCase = randomCase.withProbabilities(builder -> builder.sickSprintProbability(1f).worklogDelayProbability(0f));
+        randomCase = randomCase.withProbabilities(builder -> builder.sickSprintProbability(1f).overrunProbability(0f));
         TestInfoUtil.setTestMethod(testInfo, testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
         TestInfoUtil.setTestCaseIndex(testInfo, randomCase.getTestCaseIndex());
         setTestCaseName(this.getClass().getName(), testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());

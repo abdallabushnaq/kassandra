@@ -49,7 +49,7 @@ public class RandomGenerationDeterminismTest extends AbstractGanttTestUtil {
         assertEquals(generatedName, randomCase(1, 1, 7, OffsetDateTime.parse("2026-03-23T08:00:00.123456789+01:00")).generateName());
         assertEquals(generatedName, randomCase(1, 1, 7, OffsetDateTime.parse("2026-03-23T08:00:59.123456789+01:00")).generateName());
         assertTrue(RandomCase.builder().sickSprintProbability(0.5f).build().generateName().contains("_%050_"));
-        assertTrue(RandomCase.builder().worklogDelayProbability(0f).build().generateName().contains("_DLY000_"));
+        assertTrue(RandomCase.builder().overrunProbability(0f).build().generateName().contains("_DLY000_"));
         assertEquals(generatedName.length(), randomCase(10, 12, 42, OffsetDateTime.parse("2026-03-23T08:00:00+01:00")).generateName().length());
     }
 
@@ -58,8 +58,8 @@ public class RandomGenerationDeterminismTest extends AbstractGanttTestUtil {
         assertThrows(IllegalArgumentException.class, () -> new MinMaxNumber(0, 100));
         assertThrows(IllegalArgumentException.class, () -> RandomCase.builder().seed(100));
         assertThrows(IllegalArgumentException.class, () -> RandomCase.builder().seed(-1));
-        assertThrows(IllegalArgumentException.class, () -> RandomCase.builder().worklogDelayProbability(1.1f));
-        assertThrows(IllegalArgumentException.class, () -> RandomCase.builder().worklogDelayProbability(Float.NaN));
+        assertThrows(IllegalArgumentException.class, () -> RandomCase.builder().overrunProbability(1.1f));
+        assertThrows(IllegalArgumentException.class, () -> RandomCase.builder().overrunProbability(Float.NaN));
         assertThrows(IllegalArgumentException.class, () -> RandomCase.builder().startDate(LocalDate.of(10000, 1, 1)));
         assertThrows(IllegalArgumentException.class,
                 () -> RandomCase.builder().now(OffsetDateTime.parse("+10000-01-01T00:00:00Z")));
@@ -71,7 +71,7 @@ public class RandomGenerationDeterminismTest extends AbstractGanttTestUtil {
         RandomCase changed = original.withProbabilities(builder -> builder.sickSprintProbability(0.25f));
 
         assertEquals(0.25f, changed.getSickSprintProbability(), 0.0001f);
-        assertEquals(original.getWorklogDelayProbability(), changed.getWorklogDelayProbability());
+        assertEquals(original.getOverrunProbability(), changed.getOverrunProbability());
         assertEquals(original.generateName().replace("_%100_", "_%025_"), changed.generateName());
         assertEquals(1f, original.getSickSprintProbability(), 0.0001f);
     }
