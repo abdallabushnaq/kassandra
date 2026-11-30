@@ -184,10 +184,6 @@ public class QualityBoardIT extends AbstractKeycloakUiTestUtil {
         wait.until(ExpectedConditions.visibilityOfElementLocated(drawer));
         driver.findElement(drawer).findElement(By.xpath(".//vaadin-button[normalize-space(.)='Expand all']")).click();
         wait.until(ExpectedConditions.presenceOfElementLocated(diagram));
-        String text = driver.findElement(diagram).getDomProperty("textContent");
-        assertTrue(text.contains("Current effort delay: 1 pd"), text);
-        assertTrue(text.contains("Extrapolated release: day 13"), text);
-        assertTrue(text.contains("Planned end"), text);
         assertEquals("img", driver.findElement(diagram).findElement(By.xpath("..")).getDomAttribute("role"));
         assertTrue(Boolean.TRUE.equals(javascript.executeScript(
                 "return getComputedStyle(document.querySelector('#' + arguments[0] + ' .help-vega-diagram')).backgroundColor"

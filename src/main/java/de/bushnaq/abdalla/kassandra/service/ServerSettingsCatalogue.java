@@ -117,8 +117,8 @@ public class ServerSettingsCatalogue {
         // Per-request AI model options.
         add(result, text(Keys.AI_INSIGHTS_MODEL, AI_MODELS, "Insights model", "Model identifier used to generate sprint insights.")
 //                .defaultValue("qwen/qwen3.5-9b")
-                .defaultValue("essentialai/rnj-1")
-//                .defaultValue("google/gemma-4-12b-qat")
+//                .defaultValue("essentialai/rnj-1")
+                .defaultValue("google/gemma-4-12b-qat")
 //                .defaultValue("qwen/qwen3.8-27b")
                 .maximumLength(200)
                 .build());

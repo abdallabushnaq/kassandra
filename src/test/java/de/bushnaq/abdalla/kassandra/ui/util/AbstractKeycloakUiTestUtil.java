@@ -222,7 +222,12 @@ public class AbstractKeycloakUiTestUtil extends AbstractUiTestUtil {
         var provider = oidcProviderRepository.findAll().stream()
                 .filter(candidate -> KEYCLOAK_PROVIDER_NAME.equals(candidate.getDisplayName()))
                 .findFirst()
-                .orElseThrow(() -> new IllegalStateException("The Keycloak test provider was not restored"));
+                .orElseGet(() -> oidcProviderService.createProvider(
+                        KEYCLOAK_PROVIDER_NAME,
+                        issuerUri,
+                        KEYCLOAK_CLIENT_ID,
+                        KEYCLOAK_CLIENT_SECRET,
+                        List.of("openid", "profile", "email")));
         if (issuerUri.equals(provider.getIssuerUri())) {
             return;
         }
