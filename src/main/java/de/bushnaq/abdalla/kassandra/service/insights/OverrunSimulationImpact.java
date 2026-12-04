@@ -1,0 +1,66 @@
+/*
+ *
+ * Copyright (C) 2025-2026 Abdalla Bushnaq
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *       http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *   Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ */
+
+package de.bushnaq.abdalla.kassandra.service.insights;
+
+import de.bushnaq.abdalla.kassandra.service.insights.simulator.ReplayResult;
+
+import java.time.Duration;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Original and overrun-free Quality Board metrics and observed completed-task finish shifts.
+ *
+ * @param effortDelayWithOverrun original Quality Board effort delay
+ * @param effortDelayWithoutOverrun replayed Quality Board effort delay
+ * @param overrunEffortDelay signed difference of the Quality Board effort delays
+ * @param scheduleDelayWithOverrun original Quality Board schedule delay, possibly null
+ * @param scheduleDelayWithoutOverrun replayed Quality Board schedule delay, possibly null
+ * @param overrunScheduleDelay signed difference of the Quality Board schedule delays, possibly null
+ * @param taskDelayDays signed working-day finish shifts for comparable completed tasks
+ * @param taskEffortDelayDays sum of the comparable task finish shifts
+ * @param taskScheduleDelayDays sum of comparable critical-task finish shifts
+ * @param unavailableTasks cost-impacting tasks whose completion dates cannot be compared
+ * @param replayResult replayed worklogs and task states
+ */
+public record OverrunSimulationImpact(Duration effortDelayWithOverrun, Duration effortDelayWithoutOverrun,
+                                      Duration overrunEffortDelay, Duration scheduleDelayWithOverrun,
+                                      Duration scheduleDelayWithoutOverrun, Duration overrunScheduleDelay,
+                                      Map<UUID, Integer> taskDelayDays, int taskEffortDelayDays,
+                                      int taskScheduleDelayDays, int unavailableTasks, ReplayResult replayResult) {
+    /**
+     * Copies the task shifts to preserve the result.
+     *
+     * @param effortDelayWithOverrun original Quality Board effort delay
+     * @param effortDelayWithoutOverrun replayed Quality Board effort delay
+     * @param overrunEffortDelay signed difference of the Quality Board effort delays
+     * @param scheduleDelayWithOverrun original Quality Board schedule delay
+     * @param scheduleDelayWithoutOverrun replayed Quality Board schedule delay
+     * @param overrunScheduleDelay signed difference of the Quality Board schedule delays
+     * @param taskDelayDays signed working-day finish shifts for comparable completed tasks
+     * @param taskEffortDelayDays sum of comparable task finish shifts
+     * @param taskScheduleDelayDays sum of comparable critical-task finish shifts
+     * @param unavailableTasks cost-impacting tasks whose completion dates cannot be compared
+     * @param replayResult replayed worklogs and task states
+     */
+    public OverrunSimulationImpact {
+        taskDelayDays = Collections.unmodifiableMap(new LinkedHashMap<>(taskDelayDays));
+    }
+}

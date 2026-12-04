@@ -17,18 +17,13 @@
 
 package de.bushnaq.abdalla.kassandra.service.insights;
 
-import java.time.Duration;
-
 /**
- * Quality Board sprint details combined with the requested sickness-free simulation metrics.
+ * Quality Board sprint details combined with aggregate simulation summaries.
  *
  * @param sprintDetails formatted values displayed in the Quality Board sprint details layout
- * @param effortDelayWithoutSickLeave effort delay after replaying work without sick leave
- * @param scheduleDelayWithoutSickLeave schedule delay after replaying work without sick leave
- * @param sickLeaveEffortDelay signed effort-delay contribution of sick leave
- * @param sickLeaveScheduleDelay signed schedule-delay contribution of sick leave
+ * @param sickLeaveImpact aggregate sick-leave simulation metrics
+ * @param overrunImpact aggregate overrun-free simulation metrics
  */
-public record SprintSimulationBrief(QualityBoardUtil.SprintDetails sprintDetails, Duration effortDelayWithoutSickLeave,
-                                    Duration scheduleDelayWithoutSickLeave, Duration sickLeaveEffortDelay,
-                                    Duration sickLeaveScheduleDelay) {
+public record SprintSimulationBrief(QualityBoardUtil.SprintDetails sprintDetails, SickLeaveSummary sickLeaveImpact,
+                                    OverrunSummary overrunImpact) {
 }

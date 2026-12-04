@@ -44,6 +44,8 @@ public class BurndownExplanationService {
     @Autowired
     private ReleaseForecastContributor   forecastContributor;
     @Autowired
+    private OverrunImpactContributor     overrunImpactContributor;
+    @Autowired
     private SickLeaveImpactContributor   sickLeaveImpactContributor;
 
     /**
@@ -82,17 +84,32 @@ public class BurndownExplanationService {
     }
 
     /**
-     * Measures the sprint's sick-leave impact using the sickness-free worklog replay.
+     * Measures sick-leave and overrun impact using independent worklog replays.
      *
-     * @param sprint sprint whose sick-leave impact should be simulated
+     * @param sprint sprint whose impact should be simulated
      * @param now    timestamp at which Quality Board delay metrics should be evaluated
-     * @return original and sickness-free delay metrics, their signed differences, and the replay output
+     * @return original and counterfactual delay metrics and their signed differences
      */
     public SprintSimulationBrief explainWithSimulation(Sprint sprint, LocalDateTime now) {
-        SprintSimulationImpact impact = sickLeaveImpactContributor.evaluateWithSimulation(sprint, now);
+        SickLeaveSimulationImpact      impact        = sickLeaveImpactContributor.evaluateWithSimulation(sprint, now);
         QualityBoardUtil.SprintDetails sprintDetails = QualityBoardUtil.calculateSprintDetails(sprint, now);
-        return new SprintSimulationBrief(sprintDetails, impact.effortDelayWithoutSickLeave(),
-                impact.scheduleDelayWithoutSickLeave(), impact.sickLeaveEffortDelay(), impact.sickLeaveScheduleDelay());
+        boolean missingMaximum = sprint.getTasks().stream().anyMatch(task -> task.isTask() && task.isImpactOnCost()
+                && (task.getMaxEstimate() == null || !task.getMaxEstimate().isPositive()));
+        OverrunSummary overrunSummary;
+        if (missingMaximum) {
+            overrunSummary = new OverrunSummary(null, null, null, null, null, null, null,
+                    "One or more tasks lack a positive maximum estimate.");
+        } else {
+            OverrunSimulationImpact overrun = overrunImpactContributor.evaluateWithSimulation(sprint, now);
+            overrunSummary = new OverrunSummary(overrun.effortDelayWithoutOverrun(),
+                    overrun.scheduleDelayWithoutOverrun(), overrun.overrunEffortDelay(), overrun.overrunScheduleDelay(),
+                    overrun.taskEffortDelayDays(), overrun.taskScheduleDelayDays(), overrun.unavailableTasks(), null);
+        }
+        SickLeaveSummary sickLeaveSummary = new SickLeaveSummary(impact.effortDelayWithSickLeave(),
+                impact.effortDelayWithoutSickLeave(), impact.sickLeaveEffortDelay(),
+                impact.scheduleDelayWithSickLeave(), impact.scheduleDelayWithoutSickLeave(),
+                impact.sickLeaveScheduleDelay());
+        return new SprintSimulationBrief(sprintDetails, sickLeaveSummary, overrunSummary);
     }
 
     private static List<TaskGroup> group(List<DependencyBlockerContributor.Observation> blockers,

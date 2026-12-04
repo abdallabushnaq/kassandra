@@ -17,17 +17,19 @@
 
 package de.bushnaq.abdalla.kassandra.ai.insights;
 
+import de.bushnaq.abdalla.kassandra.service.insights.OverrunSummary;
 import de.bushnaq.abdalla.kassandra.service.insights.QualityBoardUtil;
+import de.bushnaq.abdalla.kassandra.service.insights.SickLeaveSummary;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintSimulationBrief;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.mockito.ArgumentCaptor;
 
 import java.time.Duration;
 import java.util.List;
@@ -35,9 +37,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @Tag("UnitTest")
 class BurndownNarrativeGeneratorTest {
@@ -51,9 +51,13 @@ class BurndownNarrativeGeneratorTest {
         QualityBoardUtil.SprintDetails details = new QualityBoardUtil.SprintDetails("Sprint", "start", "5", "2",
                 "1d", "2d", "Feature", "end", "80%", "50%", "0d", "5d", "Version", "Actual release date",
                 "release", "80%", "90%", "NA", "2d", "status", "status", "status");
-        SprintSimulationBrief brief = new SprintSimulationBrief(details, Duration.ofHours(23).plusMinutes(30),
-                Duration.ofHours(7).plusMinutes(15), Duration.ofHours(-1).minusMinutes(30),
-                Duration.ofHours(2).plusMinutes(45));
+        SprintSimulationBrief brief = new SprintSimulationBrief(details,
+                new SickLeaveSummary(Duration.ofHours(25), Duration.ofHours(23).plusMinutes(30),
+                        Duration.ofHours(-1).minusMinutes(30), Duration.ofHours(10),
+                        Duration.ofHours(7).plusMinutes(15), Duration.ofHours(2).plusMinutes(45)),
+                new OverrunSummary(
+                Duration.ofHours(15), Duration.ofHours(7).plusMinutes(30), Duration.ofHours(3),
+                Duration.ofHours(1), 5, 2, 1, null));
 
         generator.generateWithSimulation(brief);
 
@@ -65,5 +69,8 @@ class BurndownNarrativeGeneratorTest {
         assertTrue(evidence.contains("Schedule delay after sickness-free replay: 7h 15m"));
         assertTrue(evidence.contains("Signed sick-leave effort-delay contribution: -1h 30m"));
         assertTrue(evidence.contains("Signed sick-leave schedule-delay contribution: 2h 45m"));
+        assertTrue(evidence.contains("Effort delay after maximum-capped replay: 2d"));
+        assertTrue(evidence.contains("Comparable critical-task finish shifts: 2 task-days"));
+        assertTrue(evidence.contains("Tasks without comparable completion dates: 1"));
     }
 }

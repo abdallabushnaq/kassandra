@@ -23,7 +23,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Immutable results for all tasks processed by one sickness-free replay.
+ * Immutable results for all tasks processed by a worklog replay.
  *
  * @param tasksById task replay data indexed by task ID
  */

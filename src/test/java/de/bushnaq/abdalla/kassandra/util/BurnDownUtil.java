@@ -50,7 +50,7 @@ public class BurnDownUtil {
             float delay = peg.random.nextFloat() >= (1f - randomCase.getOverrunProbability())
                     ? peg.random.nextFloat() * MAX_DELAY_FACTOR : 0.0f;
             log.debug("Sprint '{}' delay factor: {}", sprint.getName(), delay);
-            generateWorklogs(peg, sprint, delay, ParameterOptions.getLocalNow());
+            generateWorklogs(peg, sprint, delay, ParameterOptions.getLocalNow(), randomCase);
             log.info("--------------------------");
         }
         log.info("Generating work logs end");
@@ -79,6 +79,10 @@ public class BurnDownUtil {
      */
 //    @Transactional
     public static void generateWorklogs(PersistingEntityGenerator peg, Sprint sprint, float delay, LocalDateTime now) {
+        generateWorklogs(peg, sprint, delay, now, null);
+    }
+
+    private static void generateWorklogs(PersistingEntityGenerator peg, Sprint sprint, float delay, LocalDateTime now, RandomCase randomCase) {
         try (Profiler pc = new Profiler(SampleType.CPU)) {
 
             final long SECONDS_PER_WORKING_DAY = 75 * 6 * 60;
@@ -90,7 +94,18 @@ public class BurnDownUtil {
                         Duration maxEstimate = task.getMaxEstimate();
                         if (maxEstimate != null && !maxEstimate.isZero()) {
                             long     extraSeconds = (long) (delay * maxEstimate.getSeconds() * peg.random.nextFloat());
-                            Duration inflated     = maxEstimate.plusSeconds(extraSeconds);
+                            boolean  capped       = randomCase != null && randomCase.isCapOverrunAtMaximum();
+                            Duration inflated;
+                            if (!capped) {
+                                // Keep the generated overrun above the maximum estimate.
+                                inflated = maxEstimate.plusSeconds(extraSeconds);
+                            } else if (randomCase.getMinimumEstimateTaskKeys().contains(task.getKey())) {
+                                // Preserve the minimum estimate for tasks that had not started in the overrun snapshot.
+                                inflated = task.getMinEstimate();
+                            } else {
+                                // Cap started tasks at their maximum estimate for the reference snapshot.
+                                inflated = maxEstimate;
+                            }
                             log.debug("Inflating task '{}': minEstimate={}, inflated remainingEstimate={} (delay={})", task.getName(), task.getMinEstimate(), inflated, delay);
                             task.setRemainingEstimate(inflated);
                         }

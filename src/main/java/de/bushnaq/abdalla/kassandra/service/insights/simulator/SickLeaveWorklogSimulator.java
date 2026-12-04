@@ -30,7 +30,7 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 /**
- * Replays worklogs without sick leave while keeping the loaded sprint available for later comparison.
+ * Replays worklogs under sickness-free or maximum-capped assumptions while restoring the loaded sprint.
  */
 public final class SickLeaveWorklogSimulator {
     private static final long SECONDS_PER_WORKING_DAY = 75L * 6L * 60L;
@@ -47,7 +47,7 @@ public final class SickLeaveWorklogSimulator {
      * @return an {@link AppliedReplay} that restores the sprint when closed
      */
     public static AppliedReplay applyToSprint(Sprint sprint, ReplayResult replay, LocalDateTime now) {
-        return AppliedReplay.create(sprint, replay, now);
+        return AppliedReplay.create(sprint, replay, now, true);
     }
 
     private static Duration minimum(Duration... durations) {
@@ -81,6 +81,35 @@ public final class SickLeaveWorklogSimulator {
      * @throws IllegalStateException    if a source worklog is invalid
      */
     public static ReplayResult replayWithoutSickLeave(Sprint sprint, LocalDateTime cutoff) {
+        return replay(sprint, cutoff, true, false);
+    }
+
+    /**
+     * Replays observed and remaining effort up to each task's maximum estimate, retaining all user calendars.
+     *
+     * @param sprint sprint containing source worklogs and estimates
+     * @param cutoff exclusive final date for replayed work
+     * @return replayed task worklogs and resulting task progress
+     * @throws IllegalArgumentException if the sprint has no start date
+     * @throws IllegalStateException if a worklog, remaining estimate, or maximum estimate is invalid
+     */
+    public static ReplayResult replayWithoutOverrun(Sprint sprint, LocalDateTime cutoff) {
+        return replay(sprint, cutoff, false, true);
+    }
+
+    /**
+     * Applies an overrun-free replay without removing sick leave from user calendars.
+     *
+     * @param sprint sprint to modify temporarily
+     * @param replay replay to apply
+     * @param now timestamp for recalculation
+     * @return a handle that restores the sprint when closed
+     */
+    public static AppliedReplay applyOverrunReplayToSprint(Sprint sprint, ReplayResult replay, LocalDateTime now) {
+        return AppliedReplay.create(sprint, replay, now, false);
+    }
+
+    private static ReplayResult replay(Sprint sprint, LocalDateTime cutoff, boolean removeSickLeave, boolean capOverrun) {
         Objects.requireNonNull(sprint, "sprint");
         Objects.requireNonNull(cutoff, "cutoff");
         if (sprint.getStart() == null) {
@@ -94,16 +123,19 @@ public final class SickLeaveWorklogSimulator {
         Map<UUID, LocalDate>           firstWorklogDates  = new HashMap<>();
         Map<UUID, LocalDate>           lastWorklogDates   = new HashMap<>();
         Map<UUID, List<ReplayWorklog>> replayWorklogs     = new LinkedHashMap<>();
+        boolean cappedAnyTask = false;
 
         try {
             // Calendar and task mutations below are temporary; retain their source state for the finally block.
             // Replace each user's calendar only for the replay so the original sick-day records remain untouched.
-            for (User user : sprint.getUserMap().values()) {
-                ProjectCalendar originalCalendar = user.getCalendar();
-                originalCalendars.put(user, originalCalendar);
-                ProjectCalendar calendarWithoutSickLeave = user.createCalendarWithoutSickDays(sprint);
-                temporaryCalendars.add(calendarWithoutSickLeave);
-                user.setCalendar(calendarWithoutSickLeave);
+            if (removeSickLeave) {
+                for (User user : sprint.getUserMap().values()) {
+                    ProjectCalendar originalCalendar = user.getCalendar();
+                    originalCalendars.put(user, originalCalendar);
+                    ProjectCalendar calendarWithoutSickLeave = user.createCalendarWithoutSickDays(sprint);
+                    temporaryCalendars.add(calendarWithoutSickLeave);
+                    user.setCalendar(calendarWithoutSickLeave);
+                }
             }
 
             // Preserve each source worklog's duration and order, then reset task progress for the replay.
@@ -129,8 +161,47 @@ public final class SickLeaveWorklogSimulator {
                 replayWorklogs.put(task.getId(), new ArrayList<>());
                 Duration remainingWork = task.getRemainingEstimate() == null
                         ? Duration.ZERO : task.getRemainingEstimate();
-                task.setRemainingEstimate(totalLoggedWork.plus(remainingWork));
+                Duration totalWork = totalLoggedWork.plus(remainingWork);
+                if (capOverrun && task.isTask() && task.isImpactOnCost()) {
+                    Duration maximum = task.getMaxEstimate();
+                    if (task.getRemainingEstimate() == null || remainingWork.isNegative() || maximum == null || maximum.isNegative()
+                            || (maximum.isZero() && totalWork.isPositive())) {
+                        throw new IllegalStateException("Invalid maximum estimate or remaining work for task '" + task.getKey() + "'.");
+                    }
+                    if (totalWork.compareTo(maximum) > 0) {
+                        totalWork = maximum;
+                        cappedAnyTask = true;
+                    }
+                    Duration retained = totalWork;
+                    Deque<Duration> cappedWorklogs = new ArrayDeque<>();
+                    for (Duration worklog : taskWorklogs) {
+                        Duration work = minimum(worklog, retained);
+                        if (work.isPositive()) {
+                            cappedWorklogs.addLast(work);
+                            retained = retained.minus(work);
+                        }
+                    }
+                    pendingWorklogs.put(task.getId(), cappedWorklogs);
+                }
+                task.setRemainingEstimate(totalWork);
                 task.setTimeSpent(Duration.ZERO);
+            }
+
+            if (capOverrun && !cappedAnyTask) {
+                Map<UUID, TaskReplay> unchanged = new LinkedHashMap<>();
+                for (Task task : sprint.getTasks()) {
+                    List<ReplayWorklog> logs = task.getWorklogs().stream()
+                            .sorted(Comparator.comparing(Worklog::getStart))
+                            .map(worklog -> new ReplayWorklog(worklog.getStart(), worklog.getTimeSpent(),
+                                    worklog.getTimeRemainingEstimate()))
+                            .toList();
+                    TaskState state = originalTaskStates.get(task);
+                    LocalDate first = logs.isEmpty() ? null : logs.getFirst().start().toLocalDate();
+                    LocalDate last = logs.isEmpty() ? null : logs.getLast().start().toLocalDate();
+                    unchanged.put(task.getId(), new TaskReplay(first, last, task.getProgress(), state.timeSpent(),
+                            state.remainingEstimate(), logs, Duration.ZERO));
+                }
+                return new ReplayResult(unchanged);
             }
 
             // Replay logged work, then use available capacity to finish remaining estimates through the cutoff.

@@ -26,6 +26,7 @@ import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -37,6 +38,10 @@ public class RandomCase {
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("uuuu-MM-dd", Locale.ROOT);
     private static final DateTimeFormatter NOW_FORMATTER  = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH-mm", Locale.ROOT);
 
+    private final boolean        capOverrunAtMaximum;
+    // Unstarted tasks load with their minimum as remaining work; keep those same tasks at minimum in the separately
+    // generated capped reference, rather than assigning them the maximum simply because earlier work finished sooner.
+    private final Set<String>    minimumEstimateTaskKeys;
     private final OffsetDateTime now;
     @Getter(AccessLevel.NONE)
     private final MinMaxNumber   numberOfFeatures;
@@ -63,6 +68,8 @@ public class RandomCase {
     private final int            testCaseIndex;
 
     private RandomCase(RandomCaseBuilder builder) {
+        capOverrunAtMaximum    = builder.capOverrunAtMaximum;
+        minimumEstimateTaskKeys = Set.copyOf(builder.minimumEstimateTaskKeys);
         numberOfFeatures       = builder.numberOfFeatures;
         numberOfProducts       = builder.numberOfProducts;
         numberOfSprints        = builder.numberOfSprints;
@@ -127,7 +134,9 @@ public class RandomCase {
                 .numberOfTasks(numberOfTasks.min(), numberOfTasks.max())
                 .seed(seed)
                 .sickSprintProbability(sickSprintProbability)
-                .overrunProbability(overrunProbability);
+                .overrunProbability(overrunProbability)
+                .capOverrunAtMaximum(capOverrunAtMaximum)
+                .minimumEstimateTaskKeys(minimumEstimateTaskKeys);
     }
 
     private String formatDate(LocalDate date) {
@@ -162,7 +171,9 @@ public class RandomCase {
                 "U" + formatRange(numberOfUsers),
                 "UpS" + formatRange(numberOfUsersPerSprint),
                 String.format(Locale.ROOT, "%%%03d", Math.round(sickSprintProbability * 100)),
-                String.format(Locale.ROOT, "DLY%03d", Math.round(overrunProbability * 100)),
+                String.format(Locale.ROOT, "DLY%03d", Math.round(overrunProbability * 100))
+                        + (capOverrunAtMaximum ? "CAP" : "")
+                        + (minimumEstimateTaskKeys.isEmpty() ? "" : String.format(Locale.ROOT, "MIN%08x", minimumEstimateTaskKeys.hashCode())),
                 "S{" + formatDate(startDate) + "}",
                 // Colons are invalid in Windows filenames; keep a fixed-width, minute-resolution time.
                 "N{" + formatNow(now) + "}",
@@ -245,6 +256,8 @@ public class RandomCase {
      * Builds {@link RandomCase} instances.
      */
     public static class RandomCaseBuilder {
+        private boolean        capOverrunAtMaximum;
+        private Set<String>    minimumEstimateTaskKeys = Set.of();
         private OffsetDateTime now;
         private MinMaxNumber   numberOfFeatures       = new MinMaxNumber(0, 0);
         private MinMaxNumber   numberOfProducts       = new MinMaxNumber(0, 0);
@@ -268,6 +281,29 @@ public class RandomCase {
          */
         public RandomCase build() {
             return new RandomCase(this);
+        }
+
+        /**
+         * Caps generated overrunning tasks at their maximum estimates while retaining the random sequence.
+         *
+         * @param cap whether generated overruns should be capped
+         * @return this builder
+         */
+        public RandomCaseBuilder capOverrunAtMaximum(boolean cap) {
+            capOverrunAtMaximum = cap;
+            return this;
+        }
+
+        /**
+         * Keeps tasks that were unstarted in the observed scenario at their minimum estimates in the capped reference.
+         * This matches the replay, which cannot infer a different remaining estimate for a task with no worklogs.
+         *
+         * @param taskKeys stable keys of tasks that have not started in the observed scenario
+         * @return this builder
+         */
+        public RandomCaseBuilder minimumEstimateTaskKeys(Set<String> taskKeys) {
+            minimumEstimateTaskKeys = Set.copyOf(taskKeys);
+            return this;
         }
 
         /**

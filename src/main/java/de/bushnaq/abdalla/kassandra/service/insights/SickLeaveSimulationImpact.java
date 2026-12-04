@@ -35,7 +35,7 @@ import java.time.Duration;
 @Getter
 @EqualsAndHashCode
 @ToString
-public final class SprintSimulationImpact {
+public final class SickLeaveSimulationImpact {
     private final Duration     effortDelayWithSickLeave;
     private final Duration     effortDelayWithoutSickLeave;
     private final ReplayResult replayResult;
@@ -55,10 +55,10 @@ public final class SprintSimulationImpact {
      * @param sickLeaveScheduleDelay        signed schedule-delay contribution of sick leave
      * @param replayResult                  replay details available to callers such as tests and diagnostics
      */
-    public SprintSimulationImpact(Duration effortDelayWithSickLeave, Duration effortDelayWithoutSickLeave,
-                                  Duration sickLeaveEffortDelay, Duration scheduleDelayWithSickLeave,
-                                  Duration scheduleDelayWithoutSickLeave, Duration sickLeaveScheduleDelay,
-                                  ReplayResult replayResult) {
+    public SickLeaveSimulationImpact(Duration effortDelayWithSickLeave, Duration effortDelayWithoutSickLeave,
+                                     Duration sickLeaveEffortDelay, Duration scheduleDelayWithSickLeave,
+                                     Duration scheduleDelayWithoutSickLeave, Duration sickLeaveScheduleDelay,
+                                     ReplayResult replayResult) {
         this.effortDelayWithSickLeave      = effortDelayWithSickLeave;
         this.effortDelayWithoutSickLeave   = effortDelayWithoutSickLeave;
         this.sickLeaveEffortDelay          = sickLeaveEffortDelay;

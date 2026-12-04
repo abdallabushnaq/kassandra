@@ -76,6 +76,14 @@ public class RandomGenerationDeterminismTest extends AbstractGanttTestUtil {
         assertEquals(1f, original.getSickSprintProbability(), 0.0001f);
     }
 
+    @Test
+    void cappedOverrunUsesDistinctSnapshotAndIsPreservedByCopies() {
+        RandomCase capped = randomCase().withProbabilities(builder -> builder.capOverrunAtMaximum(true));
+        assertTrue(capped.isCapOverrunAtMaximum());
+        assertTrue(capped.generateName().contains("_DLY050CAP_"));
+        assertTrue(capped.withProbabilities(builder -> builder.sickSprintProbability(0f)).isCapOverrunAtMaximum());
+    }
+
     @RepeatedTest(2)
     @WithMockUser(username = "admin-user", roles = "ADMIN")
     void generatedRandomValuesMatchAcrossRuns(TestInfo testInfo, RepetitionInfo repetitionInfo) throws Exception {

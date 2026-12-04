@@ -36,8 +36,21 @@ Then we compare the replay with the reference sprint and expect both to have sam
 We now want to add a new root cause finder: OverrunImpactContributor. It will use the same approach as
 SickLeaveImpactContributor but instead of sick-leave, it will use work-overrun as the root cause. It will replay the
 sprint using max maximum-estimated-effort and drop the rest of the logged work. Then we can compare the replay with the
-reference sprint (0% sick-leave-probability, 0% delay-probability) and expect both to have same effort-delay and
-schedule-delay.
+maximum-capped reference sprint and expect both to have the same effort-delay and schedule-delay.
+
+`OverrunImpactContributor` now compares the original sprint with a replay capped at each task's maximum, preserving
+the original calendars and never adding effort beyond the observed work plus remaining estimate. The replay follows
+the existing planned starts, task ordering, daily capacity and dependency rules; it is a counterfactual, not proof of
+causation. The result separates Quality Board delay differences from working-day finish shifts summed across comparable
+completed tasks (all tasks and critical tasks respectively). Unfinished tasks are reported as unavailable for those sums.
+The independent sick-leave and overrun contributions can overlap and should not be added together.
+
+`OverrunSimulationIT` uses the same seeded overrun generation for both snapshots and caps the reference at the maximum.
+Tasks without worklogs in the observed snapshot retain their minimum estimate in the reference: the real sprint has
+no information about their eventual workload. This makes the comparison possible without inventing work.
+Reports are written under `test-results/OverrunSimulationIT/<test-case>/<sprint>/`: each sprint has charts for the
+reference, original and replay, paired task-summary CSVs, an impact JSON file, and a worklog comparison CSV for
+every sprint user. User worklog files contain reference, simulation and original rows.
 
 # Unplanned Sick-leave-Impact Detection and Evaluation
 

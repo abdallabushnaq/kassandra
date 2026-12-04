@@ -63,7 +63,7 @@ public class SickLeaveImpactContributor {
      * @param now    timestamp used by the Quality Board formulas
      * @return effort and schedule delay durations; schedule delay is {@code null} when it cannot be calculated
      */
-    private static QualityBoardDelayMetrics calculateQualityBoardDelayMetrics(Sprint sprint, LocalDateTime now) {
+    static QualityBoardDelayMetrics calculateQualityBoardDelayMetrics(Sprint sprint, LocalDateTime now) {
         sprint.recalculate(now);
         Duration estimation = DateUtil.add(sprint.getWorked(), sprint.getRemaining());
         Duration effortDelay = ReportUtil.calculateManDelay(sprint.getStart(), now, sprint.getEnd(),
@@ -127,7 +127,7 @@ public class SickLeaveImpactContributor {
      * @param withoutSickLeave delay measured after replay
      * @return signed difference, or {@code null} when either input is undefined
      */
-    private static Duration difference(Duration withSickLeave, Duration withoutSickLeave) {
+    static Duration difference(Duration withSickLeave, Duration withoutSickLeave) {
         return withSickLeave == null || withoutSickLeave == null ? null : withSickLeave.minus(withoutSickLeave);
     }
 
@@ -224,7 +224,7 @@ public class SickLeaveImpactContributor {
      * @throws IllegalArgumentException if the sprint has no start or end date
      * @throws IllegalStateException    if a source worklog is invalid
      */
-    public SprintSimulationImpact evaluateWithSimulation(Sprint sprint, LocalDateTime now) {
+    public SickLeaveSimulationImpact evaluateWithSimulation(Sprint sprint, LocalDateTime now) {
         Objects.requireNonNull(sprint, "sprint");
         Objects.requireNonNull(now, "now");
         if (sprint.getStart() == null || sprint.getEnd() == null) {
@@ -241,7 +241,7 @@ public class SickLeaveImpactContributor {
             withoutSickLeave = calculateQualityBoardDelayMetrics(sprint, now);
         }
 
-        return new SprintSimulationImpact(
+        return new SickLeaveSimulationImpact(
                 withSickLeave.effortDelay(),
                 withoutSickLeave.effortDelay(),
                 difference(withSickLeave.effortDelay(), withoutSickLeave.effortDelay()), withSickLeave.scheduleDelay(),
@@ -491,7 +491,7 @@ public class SickLeaveImpactContributor {
         return new SimulatedTask(actualFinish, Math.addExact(startDelay, sickDaysAfterStart));
     }
 
-    private record QualityBoardDelayMetrics(Duration effortDelay, Duration scheduleDelay) {
+    record QualityBoardDelayMetrics(Duration effortDelay, Duration scheduleDelay) {
     }
 
     /**

@@ -43,14 +43,16 @@ public final class AppliedReplay implements AutoCloseable {
                 sprint.getOriginalEstimation(), sprint.getReleaseDate(), sprint.getStatus());
     }
 
-    private void apply(ReplayResult replay, LocalDateTime now) {
+    private void apply(ReplayResult replay, LocalDateTime now, boolean removeSickLeave) {
         // Use sickness-free calendars only for this view of the sprint.
-        for (User user : sprint.getUserMap().values()) {
-            ProjectCalendar originalCalendar = user.getCalendar();
-            originalCalendars.put(user, originalCalendar);
-            ProjectCalendar calendarWithoutSickLeave = user.createCalendarWithoutSickDays(sprint);
-            temporaryCalendars.add(calendarWithoutSickLeave);
-            user.setCalendar(calendarWithoutSickLeave);
+        if (removeSickLeave) {
+            for (User user : sprint.getUserMap().values()) {
+                ProjectCalendar originalCalendar = user.getCalendar();
+                originalCalendars.put(user, originalCalendar);
+                ProjectCalendar calendarWithoutSickLeave = user.createCalendarWithoutSickDays(sprint);
+                temporaryCalendars.add(calendarWithoutSickLeave);
+                user.setCalendar(calendarWithoutSickLeave);
+            }
         }
 
         // Replace task worklogs with synthetic replay rows while retaining each task's original state for close().
@@ -73,7 +75,7 @@ public final class AppliedReplay implements AutoCloseable {
                 worklog.setStart(replayWorklog.start());
                 worklog.setTimeSpent(replayWorklog.timeSpent());
                 worklog.setTimeRemainingEstimate(replayWorklog.remainingEstimate());
-                worklog.setComment("Sickness-free replay");
+                worklog.setComment(removeSickLeave ? "Sickness-free replay" : "Overrun-free replay");
                 taskWorklogs.add(worklog);
                 replayedWorklogs.add(worklog);
             }
@@ -118,10 +120,10 @@ public final class AppliedReplay implements AutoCloseable {
         sprint.setStatus(originalSprintState.status());
     }
 
-    static AppliedReplay create(Sprint sprint, ReplayResult replay, LocalDateTime now) {
+    static AppliedReplay create(Sprint sprint, ReplayResult replay, LocalDateTime now, boolean removeSickLeave) {
         AppliedReplay appliedReplay = new AppliedReplay(sprint);
         try {
-            appliedReplay.apply(replay, now);
+            appliedReplay.apply(replay, now, removeSickLeave);
             return appliedReplay;
         } catch (RuntimeException exception) {
             // Applying may fail partway through; close restores every state component already captured.

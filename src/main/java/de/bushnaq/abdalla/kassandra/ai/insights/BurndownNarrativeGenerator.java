@@ -52,9 +52,10 @@ public class BurndownNarrativeGenerator {
             Return only the explanation, using a short heading and a few concise paragraphs or bullets.
             """;
     private static final String SIMULATION_INSTRUCTIONS = """
-            Explain the supplied sprint sick-leave simulation in concise, plain language for the project team.
-            Distinguish the observed delay from the sickness-free replay and explain the signed contribution carefully.
-            Treat the replay as a modeled comparison, not proof that sick leave caused every reported delay or chart gap.
+            Explain the supplied sprint simulations in concise, plain language for the project team.
+            Distinguish the observed delay from each counterfactual replay and explain signed contributions carefully.
+            Treat each replay as a modeled comparison, not proof of causation. The independent contributions can overlap
+            and should not be added together. Task-day sums cover only tasks with comparable completion dates.
             Do not invent causes, values, names, or recommendations unsupported by the supplied data. Return only the
             explanation, using a short heading and a few concise paragraphs or bullets.
             """;
@@ -146,7 +147,8 @@ public class BurndownNarrativeGenerator {
 
     private static String toSimulationEvidence(SprintSimulationBrief brief) {
         QualityBoardUtil.SprintDetails details = brief.sprintDetails();
-        return """
+        var sickLeave = brief.sickLeaveImpact();
+        String evidence = """
                 Quality Board sprint details:
                 - Sprint name: %s
                 - Sprint start date: %s
@@ -177,9 +179,30 @@ public class BurndownNarrativeGenerator {
                 details.sprintEndDate(), details.expectedProgress(), details.progress(), details.currentScheduleDelay(),
                 details.effortEstimate(), details.versionName(), details.releaseDateLabel(), details.releaseDate(),
                 details.optimalEfficiency(), details.efficiency(), details.extrapolatedScheduleDelay(),
-                details.remainingEffortEstimate(), workDayDuration(brief.effortDelayWithoutSickLeave()),
-                workDayDuration(brief.scheduleDelayWithoutSickLeave()), workDayDuration(brief.sickLeaveEffortDelay()),
-                workDayDuration(brief.sickLeaveScheduleDelay()));
+                details.remainingEffortEstimate(), workDayDuration(sickLeave.effortDelayWithoutSickLeave()),
+                workDayDuration(sickLeave.scheduleDelayWithoutSickLeave()), workDayDuration(sickLeave.sickLeaveEffortDelay()),
+                workDayDuration(sickLeave.sickLeaveScheduleDelay()));
+        var overrun = brief.overrunImpact();
+        if (overrun == null) {
+            return evidence;
+        }
+        if (overrun.unavailableReason() != null) {
+            return evidence + "\nOverrun simulation unavailable: " + overrun.unavailableReason() + "\n";
+        }
+        return evidence + """
+
+                Overrun simulation:
+                - Effort delay after maximum-capped replay: %s
+                - Schedule delay after maximum-capped replay: %s
+                - Signed overrun effort-delay contribution: %s
+                - Signed overrun schedule-delay contribution: %s
+                - Comparable task finish shifts: %d task-days
+                - Comparable critical-task finish shifts: %d task-days
+                - Tasks without comparable completion dates: %d
+                """.formatted(workDayDuration(overrun.effortDelayWithoutOverrun()),
+                workDayDuration(overrun.scheduleDelayWithoutOverrun()), workDayDuration(overrun.overrunEffortDelay()),
+                workDayDuration(overrun.overrunScheduleDelay()), overrun.taskEffortDelayDays(),
+                overrun.taskScheduleDelayDays(), overrun.unavailableTasks());
     }
 
     private enum ComparisonValue {

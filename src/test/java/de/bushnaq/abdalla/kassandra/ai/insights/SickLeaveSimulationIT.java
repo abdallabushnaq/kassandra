@@ -26,8 +26,8 @@ import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.dto.Worklog;
 import de.bushnaq.abdalla.kassandra.service.GanttBurndownChartService;
 import de.bushnaq.abdalla.kassandra.service.insights.SickLeaveImpactContributor;
+import de.bushnaq.abdalla.kassandra.service.insights.SickLeaveSimulationImpact;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintImpact;
-import de.bushnaq.abdalla.kassandra.service.insights.SprintSimulationImpact;
 import de.bushnaq.abdalla.kassandra.service.insights.simulator.AppliedReplay;
 import de.bushnaq.abdalla.kassandra.service.insights.simulator.ReplayResult;
 import de.bushnaq.abdalla.kassandra.service.insights.simulator.SickLeaveWorklogSimulator;
@@ -100,7 +100,7 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
                                             Map<String, SprintEvaluation> sickLeaveEvaluations,
                                             Path outputDirectory) throws Exception {
         Files.createDirectories(outputDirectory);
-        Map<String, SprintSimulationImpact> simulationImpacts = new LinkedHashMap<>();
+        Map<String, SickLeaveSimulationImpact> simulationImpacts = new LinkedHashMap<>();
 
         // Recreate each sick-leave sprint without sickness; task keys align independently generated snapshots.
         for (SprintEvaluation sickEvaluation : sickLeaveEvaluations.values().stream()
@@ -110,9 +110,9 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
             assertEquals(referenceEvaluation.tasksByKey().keySet(), sickEvaluation.tasksByKey().keySet(),
                     "Task plans should match for sprint " + sprintName);
 
-            LocalDateTime          now              = randomCase.getNow().toLocalDateTime();
-            DelayMetrics           originalMetrics  = delayMetrics(sickEvaluation.sprint(), now);
-            SprintSimulationImpact simulationImpact = sickLeaveImpactContributor.evaluateWithSimulation(sickEvaluation.sprint(), now);
+            LocalDateTime             now              = randomCase.getNow().toLocalDateTime();
+            DelayMetrics              originalMetrics  = delayMetrics(sickEvaluation.sprint(), now);
+            SickLeaveSimulationImpact simulationImpact = sickLeaveImpactContributor.evaluateWithSimulation(sickEvaluation.sprint(), now);
             assertEquals(originalMetrics.effortDelay(), simulationImpact.effortDelayWithSickLeave(), "Original effort delay should use the Quality Board calculation for sprint " + sprintName);
             assertEquals(originalMetrics.scheduleDelay(), simulationImpact.scheduleDelayWithSickLeave(), "Original schedule delay should use the active or completed sprint calculation for sprint " + sprintName);
             if ("Berlin".equals(sprintName)) {
@@ -132,7 +132,7 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
         for (String sprintName : sickLeaveEvaluations.keySet().stream().sorted().toList()) {
             SprintEvaluation           referenceEvaluation     = referenceEvaluations.get(sprintName);
             SprintEvaluation           sickLeaveEvaluation     = sickLeaveEvaluations.get(sprintName);
-            SprintSimulationImpact     simulationImpact        = simulationImpacts.get(sprintName);
+            SickLeaveSimulationImpact  simulationImpact        = simulationImpacts.get(sprintName);
             ReplayResult               replay                  = simulationImpact.replayResult();
             StringBuilder              referenceCsv            = new StringBuilder();
             StringBuilder              simulationCsv           = new StringBuilder();
@@ -212,7 +212,7 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
 
         GanttGenerator chartGenerator = new GanttGenerator(ganttBurndownChartService);
         // Generate charts from the replayed state, with try-with-resources restoring the sick snapshot afterwards.
-        for (Map.Entry<String, SprintSimulationImpact> entry : simulationImpacts.entrySet()) {
+        for (Map.Entry<String, SickLeaveSimulationImpact> entry : simulationImpacts.entrySet()) {
             SprintEvaluation evaluation            = sickLeaveEvaluations.get(entry.getKey());
             Path             sprintOutputDirectory = outputDirectory.resolve(safeFileName(entry.getKey()));
             Files.createDirectories(sprintOutputDirectory);
