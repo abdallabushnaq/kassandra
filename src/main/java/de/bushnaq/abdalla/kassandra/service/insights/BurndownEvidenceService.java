@@ -33,6 +33,7 @@ import java.util.*;
  * Captures are immutable in-memory observations, not historical replay, persisted snapshots, or AI prompt payloads.
  */
 @Service
+@Deprecated
 public class BurndownEvidenceService {
 
     /**

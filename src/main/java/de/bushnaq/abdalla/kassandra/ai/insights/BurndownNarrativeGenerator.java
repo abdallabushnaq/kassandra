@@ -71,6 +71,7 @@ public class BurndownNarrativeGenerator {
      * @return model-generated narrative based only on the supplied observations
      * @throws IllegalStateException if the model response is absent or empty
      */
+    @Deprecated
     public String generate(Evaluation evaluation) {
         Objects.requireNonNull(evaluation, "evaluation");
         ChatResponse response = chatModel.call(new Prompt(List.of(new SystemMessage(INSTRUCTIONS), new UserMessage(toEvidence(evaluation)))));
@@ -97,10 +98,6 @@ public class BurndownNarrativeGenerator {
         return text.trim();
     }
 
-    private static String workDayDuration(Duration duration) {
-        return duration == null ? "unavailable" : DateUtil.createWorkDayDurationString(duration);
-    }
-
     private static String hours(Comparison comparison, ComparisonValue value) {
         if (comparison == null)
             return "unavailable";
@@ -112,6 +109,7 @@ public class BurndownNarrativeGenerator {
         return String.format(Locale.ROOT, "%.1f hours", seconds / 3600.0);
     }
 
+    @Deprecated
     private static String toEvidence(Evaluation evaluation) {
         var        brief      = evaluation.brief();
         var        chart      = brief.chart();
@@ -147,8 +145,8 @@ public class BurndownNarrativeGenerator {
     }
 
     private static String toSimulationEvidence(SprintSimulationBrief brief) {
-        QualityBoardUtil.SprintDetails details = brief.sprintDetails();
-        var sickLeave = brief.sickLeaveImpact();
+        QualityBoardUtil.SprintDetails details   = brief.sprintDetails();
+        var                            sickLeave = brief.sickLeaveImpact();
         String evidence = """
                 Quality Board sprint details:
                 - Sprint name: %s
@@ -169,7 +167,7 @@ public class BurndownNarrativeGenerator {
                 - Efficiency: %s
                 - Extrapolated schedule delay: %s
                 - Remaining effort estimate: %s
-
+                
                 Sick-leave simulation:
                 - Effort delay after sickness-free replay: %s
                 - Schedule delay after sickness-free replay: %s
@@ -188,24 +186,24 @@ public class BurndownNarrativeGenerator {
             evidence += "\nOverrun simulation unavailable: " + overrun.unavailableReason() + "\n";
         } else if (overrun != null) {
             evidence += """
-
-                Overrun simulation:
-                - Effort delay after maximum-capped replay: %s
-                - Schedule delay after maximum-capped replay: %s
-                - Signed overrun effort-delay contribution: %s
-                - Signed overrun schedule-delay contribution: %s
-                - Comparable task finish shifts: %d task-days
-                - Comparable critical-task finish shifts: %d task-days
-                - Tasks without comparable completion dates: %d
-                """.formatted(workDayDuration(overrun.effortDelayWithoutOverrun()),
-                workDayDuration(overrun.scheduleDelayWithoutOverrun()), workDayDuration(overrun.overrunEffortDelay()),
-                workDayDuration(overrun.overrunScheduleDelay()), overrun.taskEffortDelayDays(),
-                overrun.taskScheduleDelayDays(), overrun.unavailableTasks());
+                    
+                    Overrun simulation:
+                    - Effort delay after maximum-capped replay: %s
+                    - Schedule delay after maximum-capped replay: %s
+                    - Signed overrun effort-delay contribution: %s
+                    - Signed overrun schedule-delay contribution: %s
+                    - Comparable task finish shifts: %d task-days
+                    - Comparable critical-task finish shifts: %d task-days
+                    - Tasks without comparable completion dates: %d
+                    """.formatted(workDayDuration(overrun.effortDelayWithoutOverrun()),
+                    workDayDuration(overrun.scheduleDelayWithoutOverrun()), workDayDuration(overrun.overrunEffortDelay()),
+                    workDayDuration(overrun.overrunScheduleDelay()), overrun.taskEffortDelayDays(),
+                    overrun.taskScheduleDelayDays(), overrun.unavailableTasks());
         }
         var bottleneck = brief.bottleneckImpact();
         if (bottleneck != null) {
             evidence += """
-
+                    
                     Isolated-sprint simulation (not proof of external contention):
                     - Effort delay after isolated replay: %s
                     - Schedule delay after isolated replay: %s
@@ -220,6 +218,10 @@ public class BurndownNarrativeGenerator {
                     bottleneck.taskScheduleDelayDays(), bottleneck.unavailableTasks());
         }
         return evidence;
+    }
+
+    private static String workDayDuration(Duration duration) {
+        return duration == null ? "unavailable" : DateUtil.createWorkDayDurationString(duration);
     }
 
     private enum ComparisonValue {

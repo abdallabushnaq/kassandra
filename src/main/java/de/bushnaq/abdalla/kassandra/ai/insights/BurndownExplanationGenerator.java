@@ -47,6 +47,7 @@ import java.util.*;
  */
 @Component
 @Slf4j
+@Deprecated
 public class BurndownExplanationGenerator {
 
     private static final String     INSTRUCTIONS    = """

@@ -32,6 +32,7 @@ import java.util.*;
  * continuous waiting or quantify a contribution to the burn-down gap.
  */
 @Component
+@Deprecated
 public class DependencyBlockerContributor {
 
     /**

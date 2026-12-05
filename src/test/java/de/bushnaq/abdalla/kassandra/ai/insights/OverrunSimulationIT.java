@@ -21,8 +21,8 @@ import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Task;
 import de.bushnaq.abdalla.kassandra.service.GanttBurndownChartService;
 import de.bushnaq.abdalla.kassandra.service.insights.ContributorUtil;
-import de.bushnaq.abdalla.kassandra.service.insights.OverrunImpactContributor;
-import de.bushnaq.abdalla.kassandra.service.insights.OverrunSimulationImpact;
+import de.bushnaq.abdalla.kassandra.service.insights.overrun.OverrunImpactContributor;
+import de.bushnaq.abdalla.kassandra.service.insights.overrun.OverrunSimulationImpact;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.util.*;
 import de.bushnaq.abdalla.util.date.DateUtil;
@@ -71,13 +71,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 public class OverrunSimulationIT extends AbstractKeycloakUiTestUtil {
     @Autowired
-    private              H2DatabaseStateManager    databaseStateManager;
+    private H2DatabaseStateManager    databaseStateManager;
     @Autowired
-    private              GanttBurndownChartService ganttBurndownChartService;
+    private GanttBurndownChartService ganttBurndownChartService;
     @Autowired
-    private              OverrunImpactContributor  overrunImpactContributor;
+    private OverrunImpactContributor  overrunImpactContributor;
     @TempDir
-    private              Path                      temporaryDirectory;
+    private Path                      temporaryDirectory;
 
     private String describe(Sprint reference, Sprint actual, OverrunSimulationImpact impact) {
         Map<String, Task> referenceTasks = reference.getTasks().stream()

@@ -34,6 +34,7 @@ import java.util.*;
  * not a historical replay or an explanation of the burn-down gap.
  */
 @Component
+@Deprecated
 public class ReleaseForecastContributor {
 
     /**

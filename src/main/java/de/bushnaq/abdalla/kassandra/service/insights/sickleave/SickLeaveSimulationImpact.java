@@ -15,7 +15,7 @@
  *
  */
 
-package de.bushnaq.abdalla.kassandra.service.insights;
+package de.bushnaq.abdalla.kassandra.service.insights.sickleave;
 
 import de.bushnaq.abdalla.kassandra.service.insights.simulator.ReplayResult;
 import lombok.EqualsAndHashCode;

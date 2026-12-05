@@ -15,7 +15,7 @@
  *
  */
 
-package de.bushnaq.abdalla.kassandra.service.insights;
+package de.bushnaq.abdalla.kassandra.service.insights.overrun;
 
 import de.bushnaq.abdalla.kassandra.service.insights.simulator.ReplayResult;
 
@@ -32,17 +32,17 @@ import java.util.UUID;
  * each observed task calendar; their sums omit tasks without comparable completions and can therefore be partial.
  * Independent simulation contributions can overlap and should not be added as a breakdown of the sprint delay.
  *
- * @param effortDelayWithOverrun original Quality Board effort delay
- * @param effortDelayWithoutOverrun replayed Quality Board effort delay
- * @param overrunEffortDelay signed difference of the Quality Board effort delays
- * @param scheduleDelayWithOverrun original Quality Board schedule delay, possibly null
+ * @param effortDelayWithOverrun      original Quality Board effort delay
+ * @param effortDelayWithoutOverrun   replayed Quality Board effort delay
+ * @param overrunEffortDelay          signed difference of the Quality Board effort delays
+ * @param scheduleDelayWithOverrun    original Quality Board schedule delay, possibly null
  * @param scheduleDelayWithoutOverrun replayed Quality Board schedule delay, possibly null
- * @param overrunScheduleDelay signed difference of the Quality Board schedule delays, possibly null
- * @param taskDelayDays signed working-day finish shifts for comparable completed tasks
- * @param taskEffortDelayDays sum of the comparable task finish shifts
- * @param taskScheduleDelayDays sum of comparable critical-task finish shifts
- * @param unavailableTasks cost-impacting tasks whose completion dates cannot be compared
- * @param replayResult replayed worklogs and task states
+ * @param overrunScheduleDelay        signed difference of the Quality Board schedule delays, possibly null
+ * @param taskDelayDays               signed working-day finish shifts for comparable completed tasks
+ * @param taskEffortDelayDays         sum of the comparable task finish shifts
+ * @param taskScheduleDelayDays       sum of comparable critical-task finish shifts
+ * @param unavailableTasks            cost-impacting tasks whose completion dates cannot be compared
+ * @param replayResult                replayed worklogs and task states
  */
 public record OverrunSimulationImpact(Duration effortDelayWithOverrun, Duration effortDelayWithoutOverrun,
                                       Duration overrunEffortDelay, Duration scheduleDelayWithOverrun,
@@ -52,17 +52,17 @@ public record OverrunSimulationImpact(Duration effortDelayWithOverrun, Duration 
     /**
      * Copies the task shifts to preserve the result.
      *
-     * @param effortDelayWithOverrun original Quality Board effort delay
-     * @param effortDelayWithoutOverrun replayed Quality Board effort delay
-     * @param overrunEffortDelay signed difference of the Quality Board effort delays
-     * @param scheduleDelayWithOverrun original Quality Board schedule delay
+     * @param effortDelayWithOverrun      original Quality Board effort delay
+     * @param effortDelayWithoutOverrun   replayed Quality Board effort delay
+     * @param overrunEffortDelay          signed difference of the Quality Board effort delays
+     * @param scheduleDelayWithOverrun    original Quality Board schedule delay
      * @param scheduleDelayWithoutOverrun replayed Quality Board schedule delay
-     * @param overrunScheduleDelay signed difference of the Quality Board schedule delays
-     * @param taskDelayDays signed working-day finish shifts for comparable completed tasks
-     * @param taskEffortDelayDays sum of comparable task finish shifts
-     * @param taskScheduleDelayDays sum of comparable critical-task finish shifts
-     * @param unavailableTasks cost-impacting tasks whose completion dates cannot be compared
-     * @param replayResult replayed worklogs and task states
+     * @param overrunScheduleDelay        signed difference of the Quality Board schedule delays
+     * @param taskDelayDays               signed working-day finish shifts for comparable completed tasks
+     * @param taskEffortDelayDays         sum of comparable task finish shifts
+     * @param taskScheduleDelayDays       sum of comparable critical-task finish shifts
+     * @param unavailableTasks            cost-impacting tasks whose completion dates cannot be compared
+     * @param replayResult                replayed worklogs and task states
      */
     public OverrunSimulationImpact {
         taskDelayDays = Collections.unmodifiableMap(new LinkedHashMap<>(taskDelayDays));

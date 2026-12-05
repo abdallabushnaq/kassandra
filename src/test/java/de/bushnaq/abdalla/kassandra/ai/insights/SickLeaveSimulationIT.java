@@ -21,8 +21,8 @@ import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Task;
 import de.bushnaq.abdalla.kassandra.service.GanttBurndownChartService;
 import de.bushnaq.abdalla.kassandra.service.insights.ContributorUtil;
-import de.bushnaq.abdalla.kassandra.service.insights.SickLeaveImpactContributor;
-import de.bushnaq.abdalla.kassandra.service.insights.SickLeaveSimulationImpact;
+import de.bushnaq.abdalla.kassandra.service.insights.sickleave.SickLeaveImpactContributor;
+import de.bushnaq.abdalla.kassandra.service.insights.sickleave.SickLeaveSimulationImpact;
 import de.bushnaq.abdalla.kassandra.service.insights.simulator.AppliedReplay;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.util.*;
@@ -48,12 +48,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import static de.bushnaq.abdalla.kassandra.util.SimulatorUtil.safeFileName;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Compares a sickness-free replay with an independently generated no-sickness snapshot.
@@ -108,11 +109,11 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
         // Independently recalculate metrics instead of reusing the contributor's calculations as the test oracle.
         boolean observedShift = false;
         for (String sprintName : sickLeaveSprints.keySet().stream().sorted().toList()) {
-            Sprint                    reference           = referenceSprints.get(sprintName);
-            Sprint                    original            = sickLeaveSprints.get(sprintName);
-            SickLeaveSimulationImpact simulationImpact    = simulationImpacts.get(sprintName);
-            LocalDateTime             now                 = randomCase.getNow().toLocalDateTime();
-            Map<String, Task> referenceTasks = new HashMap<>();
+            Sprint                    reference        = referenceSprints.get(sprintName);
+            Sprint                    original         = sickLeaveSprints.get(sprintName);
+            SickLeaveSimulationImpact simulationImpact = simulationImpacts.get(sprintName);
+            LocalDateTime             now              = randomCase.getNow().toLocalDateTime();
+            Map<String, Task>         referenceTasks   = new HashMap<>();
             reference.getTasks().forEach(task -> referenceTasks.put(task.getKey(), task));
             for (Task task : original.getTasks()) {
                 if (!task.isTask() || !task.isImpactOnCost()) {

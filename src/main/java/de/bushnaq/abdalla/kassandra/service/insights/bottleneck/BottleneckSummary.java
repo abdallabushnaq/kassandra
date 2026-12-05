@@ -15,7 +15,7 @@
  *
  */
 
-package de.bushnaq.abdalla.kassandra.service.insights;
+package de.bushnaq.abdalla.kassandra.service.insights.bottleneck;
 
 import java.time.Duration;
 
@@ -31,13 +31,13 @@ import java.time.Duration;
  * finish shifts for comparable completed tasks; {@code unavailableTasks} identifies excluded work, so sums may be
  * partial. The summary excludes task identities and replay worklogs.
  *
- * @param isolatedEffortDelay replayed Quality Board effort delay
- * @param isolatedScheduleDelay replayed Quality Board schedule delay
- * @param effortDelayDifference original minus isolated effort delay
+ * @param isolatedEffortDelay     replayed Quality Board effort delay
+ * @param isolatedScheduleDelay   replayed Quality Board schedule delay
+ * @param effortDelayDifference   original minus isolated effort delay
  * @param scheduleDelayDifference original minus isolated schedule delay
- * @param taskEffortDelayDays sum of comparable task finish shifts
- * @param taskScheduleDelayDays sum of comparable critical-task finish shifts
- * @param unavailableTasks tasks without comparable completion dates
+ * @param taskEffortDelayDays     sum of comparable task finish shifts
+ * @param taskScheduleDelayDays   sum of comparable critical-task finish shifts
+ * @param unavailableTasks        tasks without comparable completion dates
  */
 public record BottleneckSummary(Duration isolatedEffortDelay, Duration isolatedScheduleDelay,
                                 Duration effortDelayDifference, Duration scheduleDelayDifference,

@@ -32,6 +32,7 @@ import java.util.*;
  * It reports counts, not identities or lost effort, and does not infer a cause for the burn-down gap.
  */
 @Component
+@Deprecated
 public class CapacityOverlapContributor {
 
     /**

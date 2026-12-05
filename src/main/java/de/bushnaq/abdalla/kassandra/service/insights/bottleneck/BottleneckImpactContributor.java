@@ -15,10 +15,12 @@
  *
  */
 
-package de.bushnaq.abdalla.kassandra.service.insights;
+package de.bushnaq.abdalla.kassandra.service.insights.bottleneck;
 
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
+import de.bushnaq.abdalla.kassandra.service.insights.ContributorUtil;
 import de.bushnaq.abdalla.kassandra.service.insights.ContributorUtil.QualityBoardDelayMetrics;
+import de.bushnaq.abdalla.kassandra.service.insights.TaskFinishShifts;
 import de.bushnaq.abdalla.kassandra.service.insights.simulator.AppliedReplay;
 import de.bushnaq.abdalla.kassandra.service.insights.simulator.ReplayResult;
 import de.bushnaq.abdalla.kassandra.service.insights.simulator.WorklogReplaySimulator;
@@ -28,36 +30,34 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDateTime;
 
 /**
- * Measures the counterfactual impact of work exceeding task maximum estimates.
+ * Compares a sprint with an isolated replay; differences do not prove external contention.
  */
 @Component
 @Slf4j
-public class OverrunImpactContributor {
+public class BottleneckImpactContributor {
     /**
-     * Replays work up to maximum estimates with the original calendars and compares sprint and task outcomes.
-     * Task shifts are comparable only where both runs completed the task; incomplete tasks are counted separately.
+     * Replays the sprint without external capacity competition while retaining its calendars and workload.
      *
-     * @param sprint sprint containing estimates, calendars and worklogs
+     * @param sprint sprint containing source worklogs and estimates
      * @param now    exclusive replay cutoff and Quality Board reporting time
-     * @return signed sprint metric differences, comparable task shifts and replay output
+     * @return sprint metric differences, comparable task shifts and replay output
      * @throws IllegalArgumentException if the sprint lacks a start or end date
-     * @throws IllegalStateException    if source worklogs or maximum estimates are invalid
+     * @throws IllegalStateException    if source worklogs are invalid
      */
-    public OverrunSimulationImpact evaluateWithSimulation(Sprint sprint, LocalDateTime now) {
-        ContributorUtil.validateSprintForSimulation(sprint, now, "overrun");
-
-        log.debug("Evaluating overrun replay for sprint {} at {}", sprint.getId(), now);
-        // Capture the observed state before replay caps the work at each task's maximum estimate.
+    public BottleneckSimulationImpact evaluateWithSimulation(Sprint sprint, LocalDateTime now) {
+        ContributorUtil.validateSprintForSimulation(sprint, now, "bottleneck");
+        log.debug("Evaluating bottleneck replay for sprint {} at {}", sprint.getId(), now);
+        // Measure the observed state before replay removes modeled external capacity competition.
         QualityBoardDelayMetrics original = ContributorUtil.calculateQualityBoardDelayMetrics(sprint, now);
-        ReplayResult replay = WorklogReplaySimulator.replayWithoutOverrun(sprint, now);
-        TaskFinishShifts shifts = TaskFinishShifts.calculate(sprint, replay);
+        ReplayResult             replay   = WorklogReplaySimulator.replayWithoutExternalContention(sprint, now);
+        TaskFinishShifts         shifts   = TaskFinishShifts.calculate(sprint, replay);
         // Recalculate with the same formulas and restore the original sprint on leaving the scope.
         QualityBoardDelayMetrics counterfactual;
-        try (AppliedReplay ignored = ContributorUtil.applyOverrunReplayToSprint(sprint, replay, now)) {
+        try (AppliedReplay ignored = ContributorUtil.applyBottleneckReplayToSprint(sprint, replay, now)) {
             counterfactual = ContributorUtil.calculateQualityBoardDelayMetrics(sprint, now);
         }
-        log.debug("Completed overrun replay for sprint {}", sprint.getId());
-        return new OverrunSimulationImpact(original.effortDelay(), counterfactual.effortDelay(),
+        log.debug("Completed bottleneck replay for sprint {}", sprint.getId());
+        return new BottleneckSimulationImpact(original.effortDelay(), counterfactual.effortDelay(),
                 ContributorUtil.difference(original.effortDelay(), counterfactual.effortDelay()),
                 original.scheduleDelay(), counterfactual.scheduleDelay(),
                 ContributorUtil.difference(original.scheduleDelay(), counterfactual.scheduleDelay()),

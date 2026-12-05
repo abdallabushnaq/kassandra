@@ -40,12 +40,12 @@ import java.util.UUID;
  * the original critical tasks yields schedule task-days. These sums are not elapsed sprint delay and can be partial.
  * A task is unavailable when either run is unfinished or a finish date, replay result or calendar is missing.
  *
- * @param taskDays signed working-day shifts keyed by comparable task ID
- * @param effortDays sum of comparable task shifts
- * @param scheduleDays sum of comparable shifts for tasks on the original critical path
+ * @param taskDays         signed working-day shifts keyed by comparable task ID
+ * @param effortDays       sum of comparable task shifts
+ * @param scheduleDays     sum of comparable shifts for tasks on the original critical path
  * @param unavailableTasks cost-impacting tasks that cannot be compared
  */
-record TaskFinishShifts(Map<UUID, Integer> taskDays, int effortDays, int scheduleDays, int unavailableTasks) {
+public record TaskFinishShifts(Map<UUID, Integer> taskDays, int effortDays, int scheduleDays, int unavailableTasks) {
     /**
      * Compares the still-original sprint with its replay before the replay is applied to the sprint.
      *
@@ -54,11 +54,11 @@ record TaskFinishShifts(Map<UUID, Integer> taskDays, int effortDays, int schedul
      * @return comparable shifts and the number of tasks excluded from the sums
      * @throws ArithmeticException if a sum exceeds the integer range
      */
-    static TaskFinishShifts calculate(Sprint sprint, ReplayResult replay) {
-        Map<UUID, Integer> taskDays = new LinkedHashMap<>();
-        int effortDays = 0;
-        int scheduleDays = 0;
-        int unavailable = 0;
+    public static TaskFinishShifts calculate(Sprint sprint, ReplayResult replay) {
+        Map<UUID, Integer> taskDays     = new LinkedHashMap<>();
+        int                effortDays   = 0;
+        int                scheduleDays = 0;
+        int                unavailable  = 0;
         for (Task task : sprint.getTasks()) {
             if (!task.isTask() || !task.isImpactOnCost()) {
                 continue;

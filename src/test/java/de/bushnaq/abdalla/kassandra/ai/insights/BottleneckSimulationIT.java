@@ -20,9 +20,9 @@ package de.bushnaq.abdalla.kassandra.ai.insights;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Task;
 import de.bushnaq.abdalla.kassandra.service.GanttBurndownChartService;
-import de.bushnaq.abdalla.kassandra.service.insights.BottleneckImpactContributor;
-import de.bushnaq.abdalla.kassandra.service.insights.BottleneckSimulationImpact;
 import de.bushnaq.abdalla.kassandra.service.insights.ContributorUtil;
+import de.bushnaq.abdalla.kassandra.service.insights.bottleneck.BottleneckImpactContributor;
+import de.bushnaq.abdalla.kassandra.service.insights.bottleneck.BottleneckSimulationImpact;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.util.*;
 import net.sf.mpxj.ProjectCalendar;
@@ -83,7 +83,7 @@ public class BottleneckSimulationIT extends AbstractKeycloakUiTestUtil {
      * Checks replay worklogs and delay metrics against the independent reference snapshot.
      *
      * @param randomCase shared synthetic generation settings
-     * @param testInfo current test metadata
+     * @param testInfo   current test metadata
      * @throws Exception if snapshot creation or data loading fails
      */
     @ParameterizedTest
@@ -145,8 +145,8 @@ public class BottleneckSimulationIT extends AbstractKeycloakUiTestUtil {
             }
             Map<String, Task> expectedTasks = expected.getTasks().stream()
                     .collect(Collectors.toMap(Task::getKey, Function.identity()));
-            int effortDays   = 0;
-            int scheduleDays = 0;
+            int effortDays       = 0;
+            int scheduleDays     = 0;
             int unavailableTasks = 0;
             for (Task task : observed.getTasks()) {
                 if (!task.isTask() || !task.isImpactOnCost()) {

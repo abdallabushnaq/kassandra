@@ -21,6 +21,7 @@ package de.bushnaq.abdalla.kassandra.service.insights;
  * Deterministic burn-down evidence combined with the sprint's simulated sick-leave impact.
  *
  */
+@Deprecated
 public record Evaluation(Brief brief, SprintImpact sickLeaveImpact) {
     /**
      * @param brief           chart and task observations used for the burn-down review

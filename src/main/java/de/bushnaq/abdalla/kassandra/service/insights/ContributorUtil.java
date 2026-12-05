@@ -38,21 +38,39 @@ public final class ContributorUtil {
     }
 
     /**
-     * Checks inputs shared by all three simulations before any sprint state is changed.
+     * Applies an isolated-sprint replay with the original calendars until the returned handle is closed.
      *
-     * @param sprint sprint to simulate
-     * @param now reporting timestamp and exclusive replay cutoff
-     * @param scenario scenario name used in the error message
-     * @throws NullPointerException if the sprint or timestamp is null
-     * @throws IllegalArgumentException if either sprint date is missing
+     * @param sprint sprint to modify temporarily
+     * @param replay replayed worklogs and task state
+     * @param now    reporting timestamp used to recalculate the sprint
+     * @return handle that restores the original state when closed
      */
-    static void validateSprintForSimulation(Sprint sprint, LocalDateTime now, String scenario) {
-        Objects.requireNonNull(sprint, "sprint");
-        Objects.requireNonNull(now, "now");
-        if (sprint.getStart() == null || sprint.getEnd() == null) {
-            throw new IllegalArgumentException("Cannot simulate " + scenario
-                    + " impact for a sprint without start and end dates.");
-        }
+    public static AppliedReplay applyBottleneckReplayToSprint(Sprint sprint, ReplayResult replay, LocalDateTime now) {
+        return AppliedReplay.create(sprint, replay, now, false, "Isolated-sprint replay");
+    }
+
+    /**
+     * Applies an overrun-free replay with the original calendars until the returned handle is closed.
+     *
+     * @param sprint sprint to modify temporarily
+     * @param replay replayed worklogs and task state
+     * @param now    reporting timestamp used to recalculate the sprint
+     * @return handle that restores the original state when closed
+     */
+    public static AppliedReplay applyOverrunReplayToSprint(Sprint sprint, ReplayResult replay, LocalDateTime now) {
+        return AppliedReplay.create(sprint, replay, now, false, "Overrun-free replay");
+    }
+
+    /**
+     * Applies a sickness-free replay with sickness-free calendars until the returned handle is closed.
+     *
+     * @param sprint sprint to modify temporarily
+     * @param replay replayed worklogs and task state
+     * @param now    reporting timestamp used to recalculate the sprint
+     * @return handle that restores the original state when closed
+     */
+    public static AppliedReplay applySickLeaveReplayToSprint(Sprint sprint, ReplayResult replay, LocalDateTime now) {
+        return AppliedReplay.create(sprint, replay, now, true, "Sickness-free replay");
     }
 
     /**
@@ -62,7 +80,7 @@ public final class ContributorUtil {
      * Quality Board's progress-based calculation. Both original and replayed states must use this same distinction.
      *
      * @param sprint sprint state to measure; its derived totals are recalculated
-     * @param now reporting timestamp
+     * @param now    reporting timestamp
      * @return effort and schedule delays; schedule delay can be {@code null}
      */
     public static QualityBoardDelayMetrics calculateQualityBoardDelayMetrics(Sprint sprint, LocalDateTime now) {
@@ -83,7 +101,7 @@ public final class ContributorUtil {
     /**
      * Subtracts the counterfactual delay from the original without inventing a value for an unavailable metric.
      *
-     * @param original delay before replay
+     * @param original       delay before replay
      * @param counterfactual delay after replay
      * @return signed original-minus-counterfactual difference, or {@code null} if either value is unavailable
      */
@@ -92,45 +110,27 @@ public final class ContributorUtil {
     }
 
     /**
-     * Applies a sickness-free replay with sickness-free calendars until the returned handle is closed.
+     * Checks inputs shared by all three simulations before any sprint state is changed.
      *
-     * @param sprint sprint to modify temporarily
-     * @param replay replayed worklogs and task state
-     * @param now reporting timestamp used to recalculate the sprint
-     * @return handle that restores the original state when closed
+     * @param sprint   sprint to simulate
+     * @param now      reporting timestamp and exclusive replay cutoff
+     * @param scenario scenario name used in the error message
+     * @throws NullPointerException     if the sprint or timestamp is null
+     * @throws IllegalArgumentException if either sprint date is missing
      */
-    public static AppliedReplay applySickLeaveReplayToSprint(Sprint sprint, ReplayResult replay, LocalDateTime now) {
-        return AppliedReplay.create(sprint, replay, now, true, "Sickness-free replay");
-    }
-
-    /**
-     * Applies an overrun-free replay with the original calendars until the returned handle is closed.
-     *
-     * @param sprint sprint to modify temporarily
-     * @param replay replayed worklogs and task state
-     * @param now reporting timestamp used to recalculate the sprint
-     * @return handle that restores the original state when closed
-     */
-    public static AppliedReplay applyOverrunReplayToSprint(Sprint sprint, ReplayResult replay, LocalDateTime now) {
-        return AppliedReplay.create(sprint, replay, now, false, "Overrun-free replay");
-    }
-
-    /**
-     * Applies an isolated-sprint replay with the original calendars until the returned handle is closed.
-     *
-     * @param sprint sprint to modify temporarily
-     * @param replay replayed worklogs and task state
-     * @param now reporting timestamp used to recalculate the sprint
-     * @return handle that restores the original state when closed
-     */
-    public static AppliedReplay applyBottleneckReplayToSprint(Sprint sprint, ReplayResult replay, LocalDateTime now) {
-        return AppliedReplay.create(sprint, replay, now, false, "Isolated-sprint replay");
+    public static void validateSprintForSimulation(Sprint sprint, LocalDateTime now, String scenario) {
+        Objects.requireNonNull(sprint, "sprint");
+        Objects.requireNonNull(now, "now");
+        if (sprint.getStart() == null || sprint.getEnd() == null) {
+            throw new IllegalArgumentException("Cannot simulate " + scenario
+                    + " impact for a sprint without start and end dates.");
+        }
     }
 
     /**
      * Delay metrics for one measured sprint state.
      *
-     * @param effortDelay effort delay calculated from the reporting state
+     * @param effortDelay   effort delay calculated from the reporting state
      * @param scheduleDelay schedule delay, or {@code null} if it cannot be calculated
      */
     public record QualityBoardDelayMetrics(Duration effortDelay, Duration scheduleDelay) {

@@ -20,6 +20,15 @@ package de.bushnaq.abdalla.kassandra.service.insights;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.TaskStatus;
 import de.bushnaq.abdalla.kassandra.rest.dto.gantt.GanttBurndownChartDto;
+import de.bushnaq.abdalla.kassandra.service.insights.bottleneck.BottleneckImpactContributor;
+import de.bushnaq.abdalla.kassandra.service.insights.bottleneck.BottleneckSimulationImpact;
+import de.bushnaq.abdalla.kassandra.service.insights.bottleneck.BottleneckSummary;
+import de.bushnaq.abdalla.kassandra.service.insights.overrun.OverrunImpactContributor;
+import de.bushnaq.abdalla.kassandra.service.insights.overrun.OverrunSimulationImpact;
+import de.bushnaq.abdalla.kassandra.service.insights.overrun.OverrunSummary;
+import de.bushnaq.abdalla.kassandra.service.insights.sickleave.SickLeaveImpactContributor;
+import de.bushnaq.abdalla.kassandra.service.insights.sickleave.SickLeaveSimulationImpact;
+import de.bushnaq.abdalla.kassandra.service.insights.sickleave.SickLeaveSummary;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -71,6 +80,7 @@ public class BurndownExplanationService {
      * @return scoped observations, coverage and a separate release outlook
      * @throws IllegalArgumentException if the supplied chart or prior capture belongs to another sprint
      */
+    @Deprecated
     public Brief explain(Sprint sprint, GanttBurndownChartDto chart, BurndownEvidenceService.TaskSnapshot prior) {
         // Capture chart and task facts together so every contributor observes the same selected-sprint cutoff.
         var current = evidenceService.capture(sprint, chart);

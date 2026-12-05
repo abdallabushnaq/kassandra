@@ -17,17 +17,22 @@
 
 package de.bushnaq.abdalla.kassandra.service.insights;
 
+import de.bushnaq.abdalla.kassandra.service.insights.bottleneck.BottleneckSummary;
+import de.bushnaq.abdalla.kassandra.service.insights.overrun.OverrunSummary;
+import de.bushnaq.abdalla.kassandra.service.insights.sickleave.SickLeaveSummary;
+
 /**
  * Quality Board sprint details combined with privacy-preserving aggregate simulation summaries.
  *
  * <p>Each summary compares the same observed sprint against a different counterfactual; their differences can
  * overlap. The bottleneck scenario is an isolated-sprint comparison, not proof of another sprint's responsibility.
  *
- * @param sprintDetails formatted values displayed in the Quality Board sprint details layout
- * @param sickLeaveImpact aggregate sick-leave simulation metrics
- * @param overrunImpact aggregate overrun-free simulation metrics
+ * @param sprintDetails    formatted values displayed in the Quality Board sprint details layout
+ * @param sickLeaveImpact  aggregate sick-leave simulation metrics
+ * @param overrunImpact    aggregate overrun-free simulation metrics
  * @param bottleneckImpact aggregate isolated-sprint simulation metrics
  */
+@Deprecated
 public record SprintSimulationBrief(QualityBoardUtil.SprintDetails sprintDetails, SickLeaveSummary sickLeaveImpact,
                                     OverrunSummary overrunImpact, BottleneckSummary bottleneckImpact) {
 }

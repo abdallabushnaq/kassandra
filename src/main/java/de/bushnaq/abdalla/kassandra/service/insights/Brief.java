@@ -23,6 +23,7 @@ import java.util.List;
  * Deterministic output combining chart comparison, task groups, aggregate capacity, and a separate forward outlook.
  *
  */
+@Deprecated
 public record Brief(CapacityOverlapContributor.Result capacity, BurndownEvidenceService.Evidence chart,
                     BurndownExplanationService.GapAttribution gapAttribution,
                     ReleaseForecastContributor.ForecastComparison outlook,

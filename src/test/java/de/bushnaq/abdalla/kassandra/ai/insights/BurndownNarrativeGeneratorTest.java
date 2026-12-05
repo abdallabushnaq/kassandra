@@ -17,11 +17,11 @@
 
 package de.bushnaq.abdalla.kassandra.ai.insights;
 
-import de.bushnaq.abdalla.kassandra.service.insights.BottleneckSummary;
-import de.bushnaq.abdalla.kassandra.service.insights.OverrunSummary;
 import de.bushnaq.abdalla.kassandra.service.insights.QualityBoardUtil;
-import de.bushnaq.abdalla.kassandra.service.insights.SickLeaveSummary;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintSimulationBrief;
+import de.bushnaq.abdalla.kassandra.service.insights.bottleneck.BottleneckSummary;
+import de.bushnaq.abdalla.kassandra.service.insights.overrun.OverrunSummary;
+import de.bushnaq.abdalla.kassandra.service.insights.sickleave.SickLeaveSummary;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -57,8 +57,8 @@ class BurndownNarrativeGeneratorTest {
                         Duration.ofHours(-1).minusMinutes(30), Duration.ofHours(10),
                         Duration.ofHours(7).plusMinutes(15), Duration.ofHours(2).plusMinutes(45)),
                 new OverrunSummary(
-                Duration.ofHours(15), Duration.ofHours(7).plusMinutes(30), Duration.ofHours(3),
-                Duration.ofHours(1), 5, 2, 1, null),
+                        Duration.ofHours(15), Duration.ofHours(7).plusMinutes(30), Duration.ofHours(3),
+                        Duration.ofHours(1), 5, 2, 1, null),
                 new BottleneckSummary(Duration.ofHours(15), Duration.ofHours(3), Duration.ofHours(4),
                         Duration.ofHours(1), 6, 3, 2));
 

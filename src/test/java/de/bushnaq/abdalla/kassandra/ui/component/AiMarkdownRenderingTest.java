@@ -187,8 +187,8 @@ class AiMarkdownRenderingTest extends AbstractTestUtil {
         assertTrue(text.contains("someone unfamiliar"));
         assertTrue(text.contains("without enclosing the entire response"));
         assertTrue(text.contains("deliveryBuffer"));
-        assertTrue(text.contains("simulation.sickLeaveEffortDelay"));
-        assertTrue(text.contains("simulation.sickLeaveScheduleDelay"));
+        assertTrue(text.contains("simulation.sickLeaveImpact.sickLeaveEffortDelay"));
+        assertTrue(text.contains("simulation.sickLeaveImpact.sickLeaveScheduleDelay"));
         assertTrue(text.contains("--lumo-error-text-color"));
         assertFalse(text.contains("Sprint Portfolio Analysis"));
     }

@@ -32,6 +32,7 @@ import java.util.*;
  * A later estimate change cannot erase the earlier recorded limit, but worklog edits can affect observed totals.
  */
 @Component
+@Deprecated
 public class EstimateOverrunContributor {
 
     /**

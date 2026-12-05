@@ -48,6 +48,7 @@ import static org.mockito.Mockito.*;
 
 @Tag("UnitTest")
 @Slf4j
+@Deprecated
 class BurndownEvidenceServiceTest {
 
     private final BurndownEvidenceService service = new BurndownEvidenceService();

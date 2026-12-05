@@ -15,7 +15,7 @@
  *
  */
 
-package de.bushnaq.abdalla.kassandra.service.insights;
+package de.bushnaq.abdalla.kassandra.service.insights.overrun;
 
 import java.time.Duration;
 
