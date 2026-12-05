@@ -27,6 +27,7 @@ import de.bushnaq.abdalla.kassandra.service.GanttBurndownChartService;
 import de.bushnaq.abdalla.kassandra.util.AbstractGanttTestUtil;
 import de.bushnaq.abdalla.kassandra.util.BurnDownUtil;
 import de.bushnaq.abdalla.kassandra.util.PersistingEntityGenerator;
+import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
 import de.bushnaq.abdalla.util.date.DateUtil;
 import de.bushnaq.abdalla.util.TaskUtil;
@@ -422,6 +423,95 @@ public class BurnDownUtilTest extends AbstractGanttTestUtil {
                 .filter(worklog -> worklog.getStart().toLocalDate().equals(day.plusDays(2)))
                 .filter(worklog -> worklog.getTimeSpent().compareTo(Duration.ofHours(1)) < 0)
                 .map(Worklog::getTimeSpent).reduce(Duration.ZERO, Duration::plus));
+    }
+
+    /**
+     * Compares the same planned workload with and without cross-sprint capacity sharing.
+     *
+     * @throws Exception if worklog generation fails
+     */
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    public void crossSprintCapacityIsOptional() throws Exception {
+        LocalDate day = LocalDate.of(2026, 3, 2);
+        ParameterOptions.setNow(OffsetDateTime.parse("2026-03-07T08:00:00+01:00"));
+        List<Worklog> independent = generateCrossSprintWorklogs(day, false);
+        List<Worklog> shared      = generateCrossSprintWorklogs(day, true);
+
+        assertEquals(Duration.ofMinutes(450), workOn(independent, "Later", day.plusDays(1)));
+        assertEquals(Duration.ofHours(4), workOn(shared, "Later", day.plusDays(1)));
+        assertEquals(Duration.ofHours(3).plusMinutes(30), workOn(shared, "Later", day.plusDays(2)));
+        assertEquals(Duration.ofMinutes(450), workOn(shared, "Other", day.plusDays(1)));
+    }
+
+    private Duration workOn(List<Worklog> worklogs, String taskName, LocalDate day) {
+        return worklogs.stream().filter(worklog -> taskName.equals(worklog.getComment()))
+                .filter(worklog -> worklog.getStart().toLocalDate().equals(day))
+                .map(Worklog::getTimeSpent).reduce(Duration.ZERO, Duration::plus);
+    }
+
+    private List<Worklog> generateCrossSprintWorklogs(LocalDate day, boolean shared) throws Exception {
+        List<Worklog> generated = new ArrayList<>();
+        PersistingEntityGenerator generator = new PersistingEntityGenerator() {
+            @Override
+            protected Worklog addWorklogToBuffer(Task task, User author, LocalDateTime start, Duration spent, String comment) {
+                Worklog worklog = new Worklog();
+                worklog.setStart(start);
+                worklog.setTimeSpent(spent);
+                worklog.setTimeRemainingEstimate(task.getRemainingEstimate().minus(spent));
+                worklog.setComment(comment);
+                task.addWorklog(worklog);
+                generated.add(worklog);
+                return worklog;
+            }
+
+            @Override
+            protected void flushWorklogBuffer(Sprint sprint) {
+            }
+
+            @Override
+            public void persistTasksAndSprint(Sprint sprint) {
+            }
+        };
+        User user = new User();
+        user.setName("Shared");
+        user.addAvailability(new Availability(1f, day));
+        User other = new User();
+        other.setName("Other");
+        other.addAvailability(new Availability(1f, day));
+        Sprint earlier = capacitySprint("Earlier", day, user, other);
+        Sprint later   = capacitySprint("Later", day.plusDays(1), user, other);
+        capacityTask(earlier, user, "Earlier", day, Duration.ofHours(11));
+        capacityTask(later, user, "Later", day.plusDays(1), Duration.ofMinutes(450));
+        capacityTask(later, other, "Other", day.plusDays(1), Duration.ofMinutes(450));
+        generator.getSprints().add(earlier);
+        generator.getSprints().add(later);
+        generator.random.setSeed(7);
+        BurnDownUtil.generateWorkLogs(generator, RandomCase.builder().overrunProbability(0f)
+                .resourceBottlenecks(shared).build());
+        return generated;
+    }
+
+    private Sprint capacitySprint(String name, LocalDate start, User user, User other) {
+        Sprint result = new Sprint();
+        result.setName(name);
+        result.setStart(start.atTime(8, 0));
+        result.setEnd(start.plusDays(5).atTime(16, 30));
+        result.initialize();
+        result.initUserMap(List.of(user, other));
+        return result;
+    }
+
+    private void capacityTask(Sprint sprint, User user, String name, LocalDate start, Duration effort) {
+        Task task = new Task();
+        task.setName(name);
+        task.setSprint(sprint);
+        task.setResourceId(user.getId());
+        task.setStart(start.atTime(8, 0));
+        task.setFinish(start.atTime(16, 30));
+        task.setMinEstimate(effort);
+        task.setRemainingEstimate(effort);
+        sprint.addTask(task);
     }
 
     private Duration calculateWorkFraction(String workAsString, float availability) {

@@ -19,5 +19,11 @@ package de.bushnaq.abdalla.kassandra.service.insights.simulator;
 
 import java.time.Duration;
 
+/**
+ * Original mutable task totals saved while the scheduling engine replays work.
+ *
+ * @param remainingEstimate original remaining estimate, restored after replay
+ * @param timeSpent original spent effort, restored after replay
+ */
 record TaskState(Duration remainingEstimate, Duration timeSpent) {
 }

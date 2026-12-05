@@ -28,6 +28,10 @@ import java.util.*;
 
 /**
  * Applies replay state for a bounded operation and restores the original sprint state when closed.
+ *
+ * <p>This is a temporary in-memory reporting view, not a persisted update. It captures the original task data,
+ * calendars and sprint aggregates before replacing them, and also restores partial changes if application fails.
+ * Always use it in a try-with-resources scope so exceptions during metric or chart generation cannot leak replay state.
  */
 public final class AppliedReplay implements AutoCloseable {
     private final Map<User, ProjectCalendar> originalCalendars  = new LinkedHashMap<>();
@@ -43,7 +47,7 @@ public final class AppliedReplay implements AutoCloseable {
                 sprint.getOriginalEstimation(), sprint.getReleaseDate(), sprint.getStatus());
     }
 
-    private void apply(ReplayResult replay, LocalDateTime now, boolean removeSickLeave) {
+    private void apply(ReplayResult replay, LocalDateTime now, boolean removeSickLeave, String comment) {
         // Use sickness-free calendars only for this view of the sprint.
         if (removeSickLeave) {
             for (User user : sprint.getUserMap().values()) {
@@ -75,7 +79,7 @@ public final class AppliedReplay implements AutoCloseable {
                 worklog.setStart(replayWorklog.start());
                 worklog.setTimeSpent(replayWorklog.timeSpent());
                 worklog.setTimeRemainingEstimate(replayWorklog.remainingEstimate());
-                worklog.setComment(removeSickLeave ? "Sickness-free replay" : "Overrun-free replay");
+                worklog.setComment(comment);
                 taskWorklogs.add(worklog);
                 replayedWorklogs.add(worklog);
             }
@@ -120,10 +124,21 @@ public final class AppliedReplay implements AutoCloseable {
         sprint.setStatus(originalSprintState.status());
     }
 
-    static AppliedReplay create(Sprint sprint, ReplayResult replay, LocalDateTime now, boolean removeSickLeave) {
+    /**
+     * Applies a replay, restoring any partially changed state if application fails.
+     *
+     * @param sprint sprint to modify temporarily
+     * @param replay replay state to apply
+     * @param now reporting timestamp used to recalculate the sprint
+     * @param removeSickLeave whether to use calendars with sick days removed
+     * @param comment description assigned to generated worklogs
+     * @return handle that restores the original sprint state when closed
+     * @throws IllegalStateException if replay data is missing for a task
+     */
+    public static AppliedReplay create(Sprint sprint, ReplayResult replay, LocalDateTime now, boolean removeSickLeave, String comment) {
         AppliedReplay appliedReplay = new AppliedReplay(sprint);
         try {
-            appliedReplay.apply(replay, now, removeSickLeave);
+            appliedReplay.apply(replay, now, removeSickLeave, comment);
             return appliedReplay;
         } catch (RuntimeException exception) {
             // Applying may fail partway through; close restores every state component already captured.

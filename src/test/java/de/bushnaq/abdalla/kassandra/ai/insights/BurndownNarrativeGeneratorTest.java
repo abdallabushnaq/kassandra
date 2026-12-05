@@ -17,6 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.ai.insights;
 
+import de.bushnaq.abdalla.kassandra.service.insights.BottleneckSummary;
 import de.bushnaq.abdalla.kassandra.service.insights.OverrunSummary;
 import de.bushnaq.abdalla.kassandra.service.insights.QualityBoardUtil;
 import de.bushnaq.abdalla.kassandra.service.insights.SickLeaveSummary;
@@ -57,7 +58,9 @@ class BurndownNarrativeGeneratorTest {
                         Duration.ofHours(7).plusMinutes(15), Duration.ofHours(2).plusMinutes(45)),
                 new OverrunSummary(
                 Duration.ofHours(15), Duration.ofHours(7).plusMinutes(30), Duration.ofHours(3),
-                Duration.ofHours(1), 5, 2, 1, null));
+                Duration.ofHours(1), 5, 2, 1, null),
+                new BottleneckSummary(Duration.ofHours(15), Duration.ofHours(3), Duration.ofHours(4),
+                        Duration.ofHours(1), 6, 3, 2));
 
         generator.generateWithSimulation(brief);
 
@@ -72,5 +75,8 @@ class BurndownNarrativeGeneratorTest {
         assertTrue(evidence.contains("Effort delay after maximum-capped replay: 2d"));
         assertTrue(evidence.contains("Comparable critical-task finish shifts: 2 task-days"));
         assertTrue(evidence.contains("Tasks without comparable completion dates: 1"));
+        assertTrue(evidence.contains("Isolated-sprint simulation (not proof of external contention)"));
+        assertTrue(evidence.contains("Comparable critical-task finish shifts: 3 task-days"));
+        assertTrue(evidence.contains("Tasks without comparable completion dates: 2"));
     }
 }

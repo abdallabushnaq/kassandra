@@ -22,7 +22,10 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Replayed work and final task state for one task.
+ * Replayed work and final task state for one task at the exclusive replay cutoff.
+ *
+ * <p>First and last worklog dates describe scheduled work, but the last date represents completion only when the
+ * remaining estimate is zero. Unreplayed source work is kept separately so a truncated replay is visible to reviewers.
  *
  * @param firstWorklogDate  first date with replayed work, or {@code null} if none was scheduled
  * @param lastWorklogDate   last date with replayed work, or {@code null} if none was scheduled

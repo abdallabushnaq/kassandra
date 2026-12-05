@@ -91,15 +91,15 @@ public class BurndownExplanationServiceIT extends AbstractKeycloakUiTestUtil {
     @Autowired
     private              BurndownNarrativeGenerator burndownNarrativeGenerator;
     @Autowired
-    private              FeatureApi                 featureApi;
-    @Autowired
-    private              VersionApi                 versionApi;
-    @Autowired
     private              H2DatabaseStateManager     databaseStateManager;
+    @Autowired
+    private              FeatureApi                 featureApi;
     @Autowired
     private              GanttBurndownChartService  ganttBurndownChartService;
     @TempDir
     private              Path                       temporaryDirectory;
+    @Autowired
+    private              VersionApi                 versionApi;
 
     /**
      * Generates and stores a narrative and its structured evidence for every simulated sprint.
@@ -125,7 +125,9 @@ public class BurndownExplanationServiceIT extends AbstractKeycloakUiTestUtil {
 
         RandomCase simulationCase = randomCase.withProbabilities(builder -> builder
                 .sickSprintProbability(0.5f)
-                .overrunProbability(0f));
+                .overrunProbability(0.5f)
+                .resourceBottlenecks(true)
+        );
         generateProductsIfNeeded(testInfo, simulationCase, true);
 
         List<Sprint> sprints = SimulatorUtil.loadSprints(SecurityContextHolder.getContext().getAuthentication(), peg.sprintApi, peg.userApi, peg.taskApi, peg.worklogApi);
@@ -148,7 +150,7 @@ public class BurndownExplanationServiceIT extends AbstractKeycloakUiTestUtil {
             Files.createDirectories(sprintOutputDirectory);
             SimulatorUtil.generateScenarioCharts("50-percent-sick-leave", List.of(sprint), ganttBurndownChartService, sprintOutputDirectory, CHART_VISUAL_SCALE);
             SprintSimulationBrief simulationBrief = burndownExplanationService.explainWithSimulation(sprint, simulationCase.getNow().toLocalDateTime());
-            String                 narrative       = burndownNarrativeGenerator.generateWithSimulation(simulationBrief);
+            String                narrative       = burndownNarrativeGenerator.generateWithSimulation(simulationBrief);
             Files.writeString(sprintOutputDirectory.resolve("simulation-brief.json"), JSON_MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(simulationBrief), StandardCharsets.UTF_8);
             Files.writeString(sprintOutputDirectory.resolve("explanation.md"), narrative, StandardCharsets.UTF_8);
         }

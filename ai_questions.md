@@ -1,6 +1,46 @@
 # AI Questions
 
-# Insights
+# Document our insights design
+
+## ai-insights-design.md
+
+document the overall insights using an LLM to summarize the impact summary of the 3 contributors.
+
+## bottleneck-contributor-design.md
+
+explains what it is and how we try to evaluate it using a simulation.
+explain the result and the summary result we pass to the LLM.
+Use mermaid to showcase Gantt chart with and without bottleneck.
+We want to explain the design and simulation idea to an audience that knows Gantt charts, but not the details and
+implications.
+How we try to replay the sprint without the impact of the bottleneck.
+Why do we use a simulation? why not just mathematics?
+
+Use mermaid to explain other details if it helps to showcase it.
+
+## overrun-contributor-design.md
+
+explains what it is and how we try to evaluate it using a simulation.
+explain the result and the summary result we pass to the LLM.
+Use mermaid to showcase Gantt chart with and without overrun.
+We want to explain the design and simulation idea to an audience that knows Gantt charts, but not the details and
+implications.
+How we try to replay the sprint without the impact of the overrun.
+Why do we use a simulation? why not just mathematics?
+
+Use mermaid to explain other details if it helps to showcase it.
+
+## sick-leave-contributor-design.md
+
+explains what it is and how we try to evaluate it using a simulation.
+explain the result and the summary result we pass to the LLM.
+Use mermaid to showcase Gantt chart with and without sick-leave.
+We want to explain the design and simulation idea to an audience that knows Gantt charts, but not the details and
+implications.
+How we try to replay the sprint without the impact of the sick-leave.
+Why do we use a simulation? why not just mathematics?
+
+Use mermaid to explain other details if it helps to showcase it.
 
 # Create Introduction Video for our Interactive Charts
 

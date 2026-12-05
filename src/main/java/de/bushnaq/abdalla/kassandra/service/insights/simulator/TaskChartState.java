@@ -23,6 +23,15 @@ import de.bushnaq.abdalla.kassandra.dto.Worklog;
 import java.time.Duration;
 import java.util.List;
 
+/**
+ * Original task data replaced while a replay is applied for metrics or chart generation.
+ *
+ * @param worklogs original task worklog list
+ * @param timeSpent original spent effort
+ * @param remainingEstimate original remaining estimate
+ * @param progress original task progress
+ * @param taskStatus original derived task status
+ */
 record TaskChartState(List<Worklog> worklogs, Duration timeSpent, Duration remainingEstimate,
                       Float progress, TaskStatus taskStatus) {
 }

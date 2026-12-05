@@ -26,7 +26,11 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Original and overrun-free Quality Board metrics and observed completed-task finish shifts.
+ * Original and maximum-capped replay metrics, completed-task finish shifts, and the replay itself.
+ *
+ * <p>Duration differences are original minus replayed delay. Task shifts instead count signed working dates on
+ * each observed task calendar; their sums omit tasks without comparable completions and can therefore be partial.
+ * Independent simulation contributions can overlap and should not be added as a breakdown of the sprint delay.
  *
  * @param effortDelayWithOverrun original Quality Board effort delay
  * @param effortDelayWithoutOverrun replayed Quality Board effort delay

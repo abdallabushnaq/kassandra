@@ -25,6 +25,9 @@ import java.util.UUID;
 /**
  * Immutable results for all tasks processed by a worklog replay.
  *
+ * <p>Task IDs refer to the observed sprint; independently generated reference snapshots must instead be matched by
+ * stable task key. The replay is a counterfactual calculation and is not written back to the database.
+ *
  * @param tasksById task replay data indexed by task ID
  */
 public record ReplayResult(Map<UUID, TaskReplay> tasksById) {

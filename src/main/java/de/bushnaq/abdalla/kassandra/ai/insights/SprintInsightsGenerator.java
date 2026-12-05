@@ -127,14 +127,20 @@ public class SprintInsightsGenerator {
             Gantt chart, and burndown chart; use only the facts provided in the supplied data.
 
             The data includes a counterfactual simulation of the sprint with no sick leave. Compare the current delays
-            with the sickness-free values in simulation.effortDelayWithoutSickLeave and
-            simulation.scheduleDelayWithoutSickLeave. The signed differences are in simulation.sickLeaveEffortDelay
-            and simulation.sickLeaveScheduleDelay; a positive contribution means the corresponding current delay was
+            with the sickness-free values in simulation.sickLeaveImpact.effortDelayWithoutSickLeave and
+            simulation.sickLeaveImpact.scheduleDelayWithoutSickLeave. The signed differences are in
+            simulation.sickLeaveImpact.sickLeaveEffortDelay and simulation.sickLeaveImpact.sickLeaveScheduleDelay;
+            a positive contribution means the corresponding current delay was
             higher than in the no-sick-leave simulation. Effort impact can reflect sickness affecting any team member;
             schedule impact should be tied to sick leave on critical-path work as represented by the simulation.
             The simulation estimates a modeled contribution; it cannot establish that sick leave was the only cause of
             a delay or rule out other factors. Never claim that sick leave was the sole cause. If a simulation metric is
             null or unavailable, say that its contribution cannot be determined from the supplied data.
+
+            simulation.bottleneckImpact compares the sprint with an isolated replay, not with observed work in
+            other sprints. It does not prove that another sprint caused a delay. Task-day sums include only tasks
+            with comparable completion dates and are partial when unavailableTasks is greater than zero. The
+            sick-leave, overrun and isolated-sprint comparisons can overlap and must not be added together.
 
             Write a concise Markdown brief with a "# Sprint Brief" heading. Identify the sprint, feature, and project
             only when their names are supplied. Explain current effort delay, schedule delay, progress, and relevant

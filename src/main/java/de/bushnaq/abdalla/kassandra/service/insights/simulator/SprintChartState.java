@@ -25,6 +25,19 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Sprint-level aggregates saved before temporarily applying replay worklogs for reporting.
+ *
+ * <p>These are restored after task and calendar state so the caller sees the exact pre-application sprint state.
+ *
+ * @param worklogs original sprint worklogs
+ * @param worklogRemaining original remaining-effort history
+ * @param worked original spent effort
+ * @param remaining original remaining effort
+ * @param originalEstimation original sprint estimation
+ * @param releaseDate original actual or extrapolated release date
+ * @param status original sprint status
+ */
 record SprintChartState(List<Worklog> worklogs, List<WorklogRemaining> worklogRemaining,
                         Duration worked, Duration remaining, Duration originalEstimation,
                         LocalDateTime releaseDate, Status status) {

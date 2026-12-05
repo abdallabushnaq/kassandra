@@ -39,8 +39,9 @@ public class RandomCase {
     private static final DateTimeFormatter NOW_FORMATTER  = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH-mm", Locale.ROOT);
 
     private final boolean        capOverrunAtMaximum;
+    private final boolean        resourceBottlenecks;
     // Unstarted tasks load with their minimum as remaining work; keep those same tasks at minimum in the separately
-    // generated capped reference, rather than assigning them the maximum simply because earlier work finished sooner.
+    // generated reference, rather than assigning them additional work simply because earlier work finished sooner.
     private final Set<String>    minimumEstimateTaskKeys;
     private final OffsetDateTime now;
     @Getter(AccessLevel.NONE)
@@ -69,6 +70,7 @@ public class RandomCase {
 
     private RandomCase(RandomCaseBuilder builder) {
         capOverrunAtMaximum    = builder.capOverrunAtMaximum;
+        resourceBottlenecks     = builder.resourceBottlenecks;
         minimumEstimateTaskKeys = Set.copyOf(builder.minimumEstimateTaskKeys);
         numberOfFeatures       = builder.numberOfFeatures;
         numberOfProducts       = builder.numberOfProducts;
@@ -135,6 +137,7 @@ public class RandomCase {
                 .seed(seed)
                 .sickSprintProbability(sickSprintProbability)
                 .overrunProbability(overrunProbability)
+                .resourceBottlenecks(resourceBottlenecks)
                 .capOverrunAtMaximum(capOverrunAtMaximum)
                 .minimumEstimateTaskKeys(minimumEstimateTaskKeys);
     }
@@ -173,6 +176,7 @@ public class RandomCase {
                 String.format(Locale.ROOT, "%%%03d", Math.round(sickSprintProbability * 100)),
                 String.format(Locale.ROOT, "DLY%03d", Math.round(overrunProbability * 100))
                         + (capOverrunAtMaximum ? "CAP" : "")
+                        + (resourceBottlenecks ? "BOTTLENECK" : "")
                         + (minimumEstimateTaskKeys.isEmpty() ? "" : String.format(Locale.ROOT, "MIN%08x", minimumEstimateTaskKeys.hashCode())),
                 "S{" + formatDate(startDate) + "}",
                 // Colons are invalid in Windows filenames; keep a fixed-width, minute-resolution time.
@@ -257,6 +261,7 @@ public class RandomCase {
      */
     public static class RandomCaseBuilder {
         private boolean        capOverrunAtMaximum;
+        private boolean        resourceBottlenecks;
         private Set<String>    minimumEstimateTaskKeys = Set.of();
         private OffsetDateTime now;
         private MinMaxNumber   numberOfFeatures       = new MinMaxNumber(0, 0);
@@ -295,7 +300,7 @@ public class RandomCase {
         }
 
         /**
-         * Keeps tasks that were unstarted in the observed scenario at their minimum estimates in the capped reference.
+         * Keeps tasks that were unstarted in the observed scenario at their minimum estimates in the reference.
          * This matches the replay, which cannot infer a different remaining estimate for a task with no worklogs.
          *
          * @param taskKeys stable keys of tasks that have not started in the observed scenario
@@ -457,6 +462,17 @@ public class RandomCase {
                 throw new IllegalArgumentException("Overrun probability must be between 0 and 1");
             }
             overrunProbability = probability;
+            return this;
+        }
+
+        /**
+         * Enables shared user capacity across sprints during worklog generation.
+         *
+         * @param enabled whether to simulate cross-sprint contention
+         * @return this builder
+         */
+        public RandomCaseBuilder resourceBottlenecks(boolean enabled) {
+            resourceBottlenecks = enabled;
             return this;
         }
 

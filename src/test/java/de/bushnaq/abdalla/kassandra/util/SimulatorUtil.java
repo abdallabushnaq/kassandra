@@ -17,18 +17,20 @@
 
 package de.bushnaq.abdalla.kassandra.util;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
-import de.bushnaq.abdalla.kassandra.dto.OffDayType;
-import de.bushnaq.abdalla.kassandra.dto.Sprint;
-import de.bushnaq.abdalla.kassandra.dto.Task;
-import de.bushnaq.abdalla.kassandra.dto.User;
-import de.bushnaq.abdalla.kassandra.dto.Worklog;
+import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.rest.api.SprintApi;
 import de.bushnaq.abdalla.kassandra.rest.api.TaskApi;
 import de.bushnaq.abdalla.kassandra.rest.api.UserApi;
 import de.bushnaq.abdalla.kassandra.rest.api.WorklogApi;
 import de.bushnaq.abdalla.kassandra.service.GanttBurndownChartService;
+import de.bushnaq.abdalla.kassandra.service.insights.simulator.AppliedReplay;
+import de.bushnaq.abdalla.kassandra.service.insights.simulator.ReplayResult;
+import de.bushnaq.abdalla.kassandra.service.insights.simulator.TaskReplay;
 import de.bushnaq.abdalla.util.date.DateUtil;
 import de.bushnaq.abdalla.util.date.ReportUtil;
 import jakarta.persistence.EntityManager;
@@ -42,16 +44,25 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 @Slf4j
 public final class SimulatorUtil {
+    private static final double       CHART_VISUAL_SCALE = 2.0;
+    private static final ObjectMapper JSON_MAPPER        = new ObjectMapper()
+            .registerModule(new JavaTimeModule())
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+            .disable(SerializationFeature.WRITE_DURATIONS_AS_TIMESTAMPS);
+
     private SimulatorUtil() {
     }
 
@@ -173,6 +184,98 @@ public final class SimulatorUtil {
     }
 
     /**
+     * Writes the same per-sprint diagnostics for each counterfactual simulation.
+     *
+     * <p>Independently generated snapshots have different IDs, so stable task keys align reference and replay rows.
+     * Charts and the replay summary temporarily apply the replay; closing the handle restores the observed sprint.
+     * The original, reference and replay worklogs remain separate to reveal where the schedules diverge.
+     *
+     * @param reference         independently generated reference sprint
+     * @param original          observed sprint used as replay input
+     * @param impact            scenario-specific result to serialize
+     * @param replay            replay worklogs and task states
+     * @param now               reporting timestamp
+     * @param outputDirectory   parent directory containing one directory per sprint
+     * @param chartService      service used to generate Gantt/burndown charts
+     * @param referenceScenario reference chart filename suffix
+     * @param originalScenario  observed chart filename suffix
+     * @param applyReplay       applies the scenario's replay and returns its restoration handle
+     * @throws Exception if the plans differ, replay data is missing, or a report cannot be generated
+     */
+    public static void writeSimulationReport(Sprint reference, Sprint original, Object impact, ReplayResult replay,
+                                             LocalDateTime now, Path outputDirectory,
+                                             GanttBurndownChartService chartService, String referenceScenario,
+                                             String originalScenario, Supplier<AppliedReplay> applyReplay) throws Exception {
+        String sprintName      = original.getName();
+        Path   sprintDirectory = outputDirectory.resolve(safeFileName(sprintName));
+        Files.createDirectories(sprintDirectory);
+        Map<String, Task> referenceTasks = reference.getTasks().stream()
+                .collect(Collectors.toMap(Task::getKey, Function.identity()));
+        Map<String, Task> originalTasks = original.getTasks().stream()
+                .collect(Collectors.toMap(Task::getKey, Function.identity()));
+        if (!referenceTasks.keySet().equals(originalTasks.keySet())) {
+            throw new IllegalStateException("Task plans differ for sprint '" + sprintName + "'.");
+        }
+
+        StringBuilder              referenceCsv            = new StringBuilder();
+        StringBuilder              simulationCsv           = new StringBuilder();
+        Map<String, List<Worklog>> replayWorklogsByTaskKey = new LinkedHashMap<>();
+        appendCsvRow(referenceCsv, "sprint-id", "task-id", "start", "end", "progress",
+                "current-effort-delay", "current-schedule-delay");
+        appendCsvRow(simulationCsv, "sprint-id", "task-id", "start", "end", "progress",
+                "current-effort-delay", "current-schedule-delay");
+        for (String key : originalTasks.keySet().stream().sorted().toList()) {
+            Task       referenceTask = referenceTasks.get(key);
+            TaskReplay taskReplay    = replay.tasksById().get(originalTasks.get(key).getId());
+            if (taskReplay == null) {
+                throw new IllegalStateException("Replay did not return task '" + key + "' in sprint '" + sprintName + "'.");
+            }
+            appendCsvRow(referenceCsv, sprintName, key, firstWorklogDate(referenceTask),
+                    lastWorklogDate(referenceTask), progressPercent(referenceTask.getProgress()), "", "");
+            appendCsvRow(simulationCsv, sprintName, key, taskReplay.firstWorklogDate(),
+                    taskReplay.lastWorklogDate(), progressPercent(taskReplay.progress()), "", "");
+            replayWorklogsByTaskKey.put(key, taskReplay.worklogs().stream().map(row -> {
+                Worklog worklog = new Worklog();
+                worklog.setStart(row.start());
+                worklog.setTimeSpent(row.timeSpent());
+                worklog.setTimeRemainingEstimate(row.remainingEstimate());
+                return worklog;
+            }).toList());
+        }
+
+        Files.writeString(sprintDirectory.resolve("sprint-simulation-impact.json"),
+                JSON_MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(impact), StandardCharsets.UTF_8);
+        appendSprintSummaryRow(referenceCsv, reference, now);
+        generateScenarioCharts(referenceScenario, List.of(reference), chartService, sprintDirectory, CHART_VISUAL_SCALE);
+        generateScenarioCharts(originalScenario, List.of(original), chartService, sprintDirectory, CHART_VISUAL_SCALE);
+        try (AppliedReplay ignored = applyReplay.get()) {
+            appendSprintSummaryRow(simulationCsv, original, now);
+            generateScenarioCharts("simulation", List.of(original), chartService, sprintDirectory, CHART_VISUAL_SCALE);
+        }
+        Files.writeString(sprintDirectory.resolve("reference.csv"), referenceCsv, StandardCharsets.UTF_8);
+        Files.writeString(sprintDirectory.resolve("simulation.csv"), simulationCsv, StandardCharsets.UTF_8);
+
+        for (User user : original.getUserMap().values().stream().sorted(Comparator.comparing(User::getName)).toList()) {
+            writeUserWorklogComparison(user, reference, original, replayWorklogsByTaskKey, sprintDirectory);
+            StringBuilder originalCsv = new StringBuilder();
+            original.getTasks().stream().filter(task -> isAssignedTo(task, user.getName()))
+                    .sorted(Comparator.comparing(Task::getKey))
+                    .forEach(task -> task.getWorklogs().stream().sorted(Comparator.comparing(Worklog::getStart))
+                            .forEach(worklog -> appendCsvRow(originalCsv, "original", sprintName, user.getName(),
+                                    task.getKey(), worklog.getStart(), worklog.getTimeSpent(),
+                                    worklog.getTimeRemainingEstimate())));
+            Path userFile = sprintDirectory.resolve(safeFileName(sprintName) + "-" + safeFileName(user.getName())
+                    + "-worklogs.csv");
+            Files.writeString(userFile, originalCsv, StandardCharsets.UTF_8, StandardOpenOption.APPEND);
+        }
+        log.info("Wrote simulation diagnostics for sprint '{}' to {}", sprintName, sprintDirectory.toAbsolutePath());
+    }
+
+    private static String progressPercent(Float progress) {
+        return progress == null ? null : String.format(Locale.ROOT, "%.0f%%", progress * 100);
+    }
+
+    /**
      * Returns the last non-null worklog date for a task.
      *
      * @param task task whose worklogs are inspected
@@ -214,20 +317,20 @@ public final class SimulatorUtil {
     /**
      * Writes a reference-versus-replay worklog CSV for one user in one sprint.
      *
-     * @param user                         user whose worklogs are written
-     * @param referenceSprint              sickness-free reference sprint
-     * @param sickLeaveSprint              sprint generated with sick leave
-     * @param replayWorklogsByTaskKey      sickness-free replay worklogs keyed by task key
-     * @param outputDirectory              destination directory
-     * @throws IOException if the output directory or CSV file cannot be written
+     * @param user                    user whose worklogs are written
+     * @param referenceSprint         independently generated reference sprint
+     * @param originalSprint          sprint used as replay input
+     * @param replayWorklogsByTaskKey replay worklogs keyed by task key
+     * @param outputDirectory         destination directory
+     * @throws IOException           if the output directory or CSV file cannot be written
      * @throws IllegalStateException if replay data is missing for a matching task
      */
-    public static void writeUserWorklogComparison(User user, Sprint referenceSprint, Sprint sickLeaveSprint,
+    public static void writeUserWorklogComparison(User user, Sprint referenceSprint, Sprint originalSprint,
                                                   Map<String, List<Worklog>> replayWorklogsByTaskKey,
                                                   Path outputDirectory) throws IOException {
-        String userName = user.getName();
-        String sprintName = sickLeaveSprint.getName();
-        StringBuilder csv = new StringBuilder();
+        String        userName   = user.getName();
+        String        sprintName = originalSprint.getName();
+        StringBuilder csv        = new StringBuilder();
         appendCsvRow(csv, "version", "sprint-id", "user", "task-id", "worklog-start", "time-spent",
                 "remaining-estimate");
 
@@ -239,7 +342,7 @@ public final class SimulatorUtil {
                         .forEach(worklog -> appendCsvRow(csv, "reference", sprintName, userName, task.getKey(),
                                 worklog.getStart(), worklog.getTimeSpent(), worklog.getTimeRemainingEstimate())));
 
-        for (Task task : sickLeaveSprint.getTasks().stream()
+        for (Task task : originalSprint.getTasks().stream()
                 .filter(candidate -> isAssignedTo(candidate, userName))
                 .sorted(Comparator.comparing(Task::getKey)).toList()) {
             List<Worklog> replayWorklogs = replayWorklogsByTaskKey.get(task.getKey());
@@ -322,6 +425,32 @@ public final class SimulatorUtil {
             }
         }
         return sprints;
+    }
+
+    /**
+     * Loads initialized non-backlog sprints that have started by the comparison cutoff, indexed by name.
+     *
+     * @param authentication authentication propagated to asynchronous API requests
+     * @param now comparison cutoff
+     * @param sprintApi API used to list sprints
+     * @param userApi API used to load sprint users
+     * @param taskApi API used to load sprint tasks
+     * @param worklogApi API used to load sprint worklogs
+     * @return started sprints indexed by name
+     * @throws InterruptedException if loading is interrupted
+     * @throws ExecutionException if an asynchronous API request fails
+     */
+    public static Map<String, Sprint> loadStartedSprints(Authentication authentication, LocalDateTime now,
+                                                          SprintApi sprintApi, UserApi userApi, TaskApi taskApi,
+                                                          WorklogApi worklogApi)
+            throws InterruptedException, ExecutionException {
+        Map<String, Sprint> result = new LinkedHashMap<>();
+        for (Sprint sprint : loadSprints(authentication, sprintApi, userApi, taskApi, worklogApi)) {
+            if (sprint.getStart() != null && !sprint.getStart().isAfter(now)) {
+                result.put(sprint.getName(), sprint);
+            }
+        }
+        return result;
     }
 
     /**

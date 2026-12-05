@@ -56,6 +56,7 @@ public class BurndownNarrativeGenerator {
             Distinguish the observed delay from each counterfactual replay and explain signed contributions carefully.
             Treat each replay as a modeled comparison, not proof of causation. The independent contributions can overlap
             and should not be added together. Task-day sums cover only tasks with comparable completion dates.
+            The isolated-sprint replay does not establish that another sprint occupied a resource.
             Do not invent causes, values, names, or recommendations unsupported by the supplied data. Return only the
             explanation, using a short heading and a few concise paragraphs or bullets.
             """;
@@ -183,13 +184,10 @@ public class BurndownNarrativeGenerator {
                 workDayDuration(sickLeave.scheduleDelayWithoutSickLeave()), workDayDuration(sickLeave.sickLeaveEffortDelay()),
                 workDayDuration(sickLeave.sickLeaveScheduleDelay()));
         var overrun = brief.overrunImpact();
-        if (overrun == null) {
-            return evidence;
-        }
-        if (overrun.unavailableReason() != null) {
-            return evidence + "\nOverrun simulation unavailable: " + overrun.unavailableReason() + "\n";
-        }
-        return evidence + """
+        if (overrun != null && overrun.unavailableReason() != null) {
+            evidence += "\nOverrun simulation unavailable: " + overrun.unavailableReason() + "\n";
+        } else if (overrun != null) {
+            evidence += """
 
                 Overrun simulation:
                 - Effort delay after maximum-capped replay: %s
@@ -203,6 +201,25 @@ public class BurndownNarrativeGenerator {
                 workDayDuration(overrun.scheduleDelayWithoutOverrun()), workDayDuration(overrun.overrunEffortDelay()),
                 workDayDuration(overrun.overrunScheduleDelay()), overrun.taskEffortDelayDays(),
                 overrun.taskScheduleDelayDays(), overrun.unavailableTasks());
+        }
+        var bottleneck = brief.bottleneckImpact();
+        if (bottleneck != null) {
+            evidence += """
+
+                    Isolated-sprint simulation (not proof of external contention):
+                    - Effort delay after isolated replay: %s
+                    - Schedule delay after isolated replay: %s
+                    - Signed effort-delay difference: %s
+                    - Signed schedule-delay difference: %s
+                    - Comparable task finish shifts: %d task-days
+                    - Comparable critical-task finish shifts: %d task-days
+                    - Tasks without comparable completion dates: %d
+                    """.formatted(workDayDuration(bottleneck.isolatedEffortDelay()),
+                    workDayDuration(bottleneck.isolatedScheduleDelay()), workDayDuration(bottleneck.effortDelayDifference()),
+                    workDayDuration(bottleneck.scheduleDelayDifference()), bottleneck.taskEffortDelayDays(),
+                    bottleneck.taskScheduleDelayDays(), bottleneck.unavailableTasks());
+        }
+        return evidence;
     }
 
     private enum ComparisonValue {

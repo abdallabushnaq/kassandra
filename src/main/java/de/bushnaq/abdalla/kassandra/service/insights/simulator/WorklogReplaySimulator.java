@@ -30,83 +30,19 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 /**
- * Replays worklogs under sickness-free or maximum-capped assumptions while restoring the loaded sprint.
+ * Replays worklogs under sickness-free, maximum-capped or isolated-sprint assumptions.
+ *
+ * <p>All scenarios share the same scheduling engine. They differ in which calendars and workloads are used, and the
+ * original sprint state is restored after the replay; callers can apply the result separately for measurement.
  */
-public final class SickLeaveWorklogSimulator {
+public final class WorklogReplaySimulator {
     private static final long SECONDS_PER_WORKING_DAY = 75L * 6L * 60L;
 
-    private SickLeaveWorklogSimulator() {
-    }
-
-    /**
-     * Temporarily applies a replay so sprint-derived chart data can be recalculated from replayed worklogs.
-     *
-     * @param sprint sprint to modify temporarily
-     * @param replay replay to apply to the sprint
-     * @param now    timestamp used to recalculate sprint-derived values
-     * @return an {@link AppliedReplay} that restores the sprint when closed
-     */
-    public static AppliedReplay applyToSprint(Sprint sprint, ReplayResult replay, LocalDateTime now) {
-        return AppliedReplay.create(sprint, replay, now, true);
+    private WorklogReplaySimulator() {
     }
 
     private static Duration minimum(Duration... durations) {
         return Arrays.stream(durations).min(Duration::compareTo).orElse(Duration.ZERO);
-    }
-
-    private static float replayProgress(Task task) {
-        Duration timeSpent         = task.getTimeSpent();
-        Duration remainingEstimate = task.getRemainingEstimate();
-        if (timeSpent == null || remainingEstimate == null) {
-            return task.getProgress();
-        }
-        Duration totalWork = timeSpent.plus(remainingEstimate);
-        if (totalWork.isZero()) {
-            return task.getProgress();
-        }
-        return (float) timeSpent.toSeconds() / totalWork.toSeconds();
-    }
-
-    /**
-     * Replays a sprint's logged effort on sickness-free calendars through the supplied cutoff.
-     *
-     * <p>Source worklog durations and their chronological order are retained, but their dates are recalculated using
-     * available task/user capacity and predecessor constraints. Remaining estimates are then worked down through the
-     * cutoff. The loaded sprint is restored before this method returns.
-     *
-     * @param sprint sprint containing the sick-day records and source worklogs
-     * @param cutoff final date through which replay work can be scheduled
-     * @return replayed task worklogs and resulting task progress, indexed by task ID
-     * @throws IllegalArgumentException if the sprint has no start date
-     * @throws IllegalStateException    if a source worklog is invalid
-     */
-    public static ReplayResult replayWithoutSickLeave(Sprint sprint, LocalDateTime cutoff) {
-        return replay(sprint, cutoff, true, false);
-    }
-
-    /**
-     * Replays observed and remaining effort up to each task's maximum estimate, retaining all user calendars.
-     *
-     * @param sprint sprint containing source worklogs and estimates
-     * @param cutoff exclusive final date for replayed work
-     * @return replayed task worklogs and resulting task progress
-     * @throws IllegalArgumentException if the sprint has no start date
-     * @throws IllegalStateException if a worklog, remaining estimate, or maximum estimate is invalid
-     */
-    public static ReplayResult replayWithoutOverrun(Sprint sprint, LocalDateTime cutoff) {
-        return replay(sprint, cutoff, false, true);
-    }
-
-    /**
-     * Applies an overrun-free replay without removing sick leave from user calendars.
-     *
-     * @param sprint sprint to modify temporarily
-     * @param replay replay to apply
-     * @param now timestamp for recalculation
-     * @return a handle that restores the sprint when closed
-     */
-    public static AppliedReplay applyOverrunReplayToSprint(Sprint sprint, ReplayResult replay, LocalDateTime now) {
-        return AppliedReplay.create(sprint, replay, now, false);
     }
 
     private static ReplayResult replay(Sprint sprint, LocalDateTime cutoff, boolean removeSickLeave, boolean capOverrun) {
@@ -123,7 +59,7 @@ public final class SickLeaveWorklogSimulator {
         Map<UUID, LocalDate>           firstWorklogDates  = new HashMap<>();
         Map<UUID, LocalDate>           lastWorklogDates   = new HashMap<>();
         Map<UUID, List<ReplayWorklog>> replayWorklogs     = new LinkedHashMap<>();
-        boolean cappedAnyTask = false;
+        boolean                        cappedAnyTask      = false;
 
         try {
             // Calendar and task mutations below are temporary; retain their source state for the finally block.
@@ -169,10 +105,10 @@ public final class SickLeaveWorklogSimulator {
                         throw new IllegalStateException("Invalid maximum estimate or remaining work for task '" + task.getKey() + "'.");
                     }
                     if (totalWork.compareTo(maximum) > 0) {
-                        totalWork = maximum;
+                        totalWork     = maximum;
                         cappedAnyTask = true;
                     }
-                    Duration retained = totalWork;
+                    Duration        retained       = totalWork;
                     Deque<Duration> cappedWorklogs = new ArrayDeque<>();
                     for (Duration worklog : taskWorklogs) {
                         Duration work = minimum(worklog, retained);
@@ -187,6 +123,7 @@ public final class SickLeaveWorklogSimulator {
                 task.setTimeSpent(Duration.ZERO);
             }
 
+            // If no workload exceeds its maximum, changing work dates would invent an overrun contribution.
             if (capOverrun && !cappedAnyTask) {
                 Map<UUID, TaskReplay> unchanged = new LinkedHashMap<>();
                 for (Task task : sprint.getTasks()) {
@@ -197,7 +134,7 @@ public final class SickLeaveWorklogSimulator {
                             .toList();
                     TaskState state = originalTaskStates.get(task);
                     LocalDate first = logs.isEmpty() ? null : logs.getFirst().start().toLocalDate();
-                    LocalDate last = logs.isEmpty() ? null : logs.getLast().start().toLocalDate();
+                    LocalDate last  = logs.isEmpty() ? null : logs.getLast().start().toLocalDate();
                     unchanged.put(task.getId(), new TaskReplay(first, last, task.getProgress(), state.timeSpent(),
                             state.remainingEstimate(), logs, Duration.ZERO));
                 }
@@ -298,6 +235,65 @@ public final class SickLeaveWorklogSimulator {
                 sprint.getProjectFile().getCalendars().remove(calendar);
             }
         }
+    }
+
+    private static float replayProgress(Task task) {
+        Duration timeSpent         = task.getTimeSpent();
+        Duration remainingEstimate = task.getRemainingEstimate();
+        if (timeSpent == null || remainingEstimate == null) {
+            return task.getProgress();
+        }
+        Duration totalWork = timeSpent.plus(remainingEstimate);
+        if (totalWork.isZero()) {
+            return task.getProgress();
+        }
+        return (float) timeSpent.toSeconds() / totalWork.toSeconds();
+    }
+
+    /**
+     * Replays a sprint in isolation while retaining its original calendars and workload.
+     *
+     * <p>Only in-sprint work competes for resource capacity. No external worklogs are loaded, so a changed result
+     * alone does not establish that another sprint blocked this one.
+     *
+     * @param sprint sprint containing source worklogs and estimates
+     * @param cutoff exclusive final date for replayed work
+     * @return replayed task worklogs and resulting progress
+     * @throws IllegalArgumentException if the sprint has no start date
+     * @throws IllegalStateException    if a source worklog is invalid
+     */
+    public static ReplayResult replayWithoutExternalContention(Sprint sprint, LocalDateTime cutoff) {
+        return replay(sprint, cutoff, false, false);
+    }
+
+    /**
+     * Replays observed and remaining effort up to each task's maximum estimate, retaining all user calendars.
+     *
+     * @param sprint sprint containing source worklogs and estimates
+     * @param cutoff exclusive final date for replayed work
+     * @return replayed task worklogs and resulting task progress
+     * @throws IllegalArgumentException if the sprint has no start date
+     * @throws IllegalStateException    if a worklog, remaining estimate, or maximum estimate is invalid
+     */
+    public static ReplayResult replayWithoutOverrun(Sprint sprint, LocalDateTime cutoff) {
+        return replay(sprint, cutoff, false, true);
+    }
+
+    /**
+     * Replays a sprint's logged effort on sickness-free calendars through the supplied cutoff.
+     *
+     * <p>Source worklog durations and their chronological order are retained, but their dates are recalculated using
+     * available task/user capacity and predecessor constraints. Remaining estimates are then worked down through the
+     * cutoff. The loaded sprint is restored before this method returns.
+     *
+     * @param sprint sprint containing the sick-day records and source worklogs
+     * @param cutoff exclusive date boundary for replayed work
+     * @return replayed task worklogs and resulting task progress, indexed by task ID
+     * @throws IllegalArgumentException if the sprint has no start date
+     * @throws IllegalStateException    if a source worklog is invalid
+     */
+    public static ReplayResult replayWithoutSickLeave(Sprint sprint, LocalDateTime cutoff) {
+        return replay(sprint, cutoff, true, false);
     }
 
 }

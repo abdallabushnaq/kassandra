@@ -21,7 +21,10 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 
 /**
- * One synthetic worklog emitted by the replay for a task on a given date.
+ * One worklog returned by a replay for a task.
+ *
+ * <p>Rescheduled rows aggregate work by date. When overrun capping changes no task, the replay instead retains the
+ * original rows unchanged. In either case these values describe an in-memory result, not a persisted update.
  *
  * @param start             timestamp assigned to the replayed work
  * @param timeSpent         effort scheduled for that worklog

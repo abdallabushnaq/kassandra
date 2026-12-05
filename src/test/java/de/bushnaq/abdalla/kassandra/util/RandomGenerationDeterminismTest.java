@@ -84,6 +84,15 @@ public class RandomGenerationDeterminismTest extends AbstractGanttTestUtil {
         assertTrue(capped.withProbabilities(builder -> builder.sickSprintProbability(0f)).isCapOverrunAtMaximum());
     }
 
+    @Test
+    void resourceBottleneckSettingUsesDistinctSnapshotAndSurvivesCopies() {
+        RandomCase original = randomCase();
+        RandomCase enabled = original.withProbabilities(builder -> builder.resourceBottlenecks(true));
+        assertFalse(original.isResourceBottlenecks());
+        assertNotEquals(original.generateName(), enabled.generateName());
+        assertTrue(enabled.withProbabilities(builder -> builder.sickSprintProbability(0f)).isResourceBottlenecks());
+    }
+
     @RepeatedTest(2)
     @WithMockUser(username = "admin-user", roles = "ADMIN")
     void generatedRandomValuesMatchAcrossRuns(TestInfo testInfo, RepetitionInfo repetitionInfo) throws Exception {

@@ -34,6 +34,8 @@ import java.util.*;
 public class BurndownExplanationService {
 
     @Autowired
+    private BottleneckImpactContributor  bottleneckImpactContributor;
+    @Autowired
     private CapacityOverlapContributor   capacityContributor;
     @Autowired
     private DependencyBlockerContributor dependencyContributor;
@@ -48,16 +50,16 @@ public class BurndownExplanationService {
     @Autowired
     private SickLeaveImpactContributor   sickLeaveImpactContributor;
 
-    /**
-     * Evaluates a sprint's deterministic burn-down brief and simulated sick-leave impact for downstream explanation.
-     *
-     * @param sprint already authorized sprint used to build the chart
-     * @param chart  live chart for that sprint
-     * @return the deterministic brief and sick-leave impact for the sprint
-     */
-    public Evaluation evaluate(Sprint sprint, GanttBurndownChartDto chart) {
-        return new Evaluation(explain(sprint, chart, null), sickLeaveImpactContributor.evaluate(sprint));
-    }
+//    /**
+//     * Evaluates a sprint's deterministic burn-down brief and simulated sick-leave impact for downstream explanation.
+//     *
+//     * @param sprint already authorized sprint used to build the chart
+//     * @param chart  live chart for that sprint
+//     * @return the deterministic brief and sick-leave impact for the sprint
+//     */
+//    public Evaluation evaluate(Sprint sprint, GanttBurndownChartDto chart) {
+//        return new Evaluation(explain(sprint, chart, null), sickLeaveImpactContributor.evaluate(sprint));
+//    }
 
     /**
      * Builds a deterministic review brief from a live sprint and an optional earlier capture. Dependency links
@@ -84,7 +86,7 @@ public class BurndownExplanationService {
     }
 
     /**
-     * Measures sick-leave and overrun impact using independent worklog replays.
+     * Measures sick-leave, overrun and isolated-sprint impacts using independent worklog replays.
      *
      * @param sprint sprint whose impact should be simulated
      * @param now    timestamp at which Quality Board delay metrics should be evaluated
@@ -109,7 +111,11 @@ public class BurndownExplanationService {
                 impact.effortDelayWithoutSickLeave(), impact.sickLeaveEffortDelay(),
                 impact.scheduleDelayWithSickLeave(), impact.scheduleDelayWithoutSickLeave(),
                 impact.sickLeaveScheduleDelay());
-        return new SprintSimulationBrief(sprintDetails, sickLeaveSummary, overrunSummary);
+        BottleneckSimulationImpact bottleneck = bottleneckImpactContributor.evaluateWithSimulation(sprint, now);
+        BottleneckSummary bottleneckSummary = new BottleneckSummary(bottleneck.isolatedEffortDelay(),
+                bottleneck.isolatedScheduleDelay(), bottleneck.effortDelayDifference(), bottleneck.scheduleDelayDifference(),
+                bottleneck.taskEffortDelayDays(), bottleneck.taskScheduleDelayDays(), bottleneck.unavailableTasks());
+        return new SprintSimulationBrief(sprintDetails, sickLeaveSummary, overrunSummary, bottleneckSummary);
     }
 
     private static List<TaskGroup> group(List<DependencyBlockerContributor.Observation> blockers,

@@ -20,7 +20,7 @@ package de.bushnaq.abdalla.kassandra.service;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Task;
 import de.bushnaq.abdalla.kassandra.dto.Worklog;
-import de.bushnaq.abdalla.kassandra.service.insights.simulator.SickLeaveWorklogSimulator;
+import de.bushnaq.abdalla.kassandra.service.insights.simulator.WorklogReplaySimulator;
 import de.bushnaq.abdalla.kassandra.util.AbstractTestUtil;
 import net.sf.mpxj.ProjectCalendar;
 import net.sf.mpxj.ProjectFile;
@@ -37,7 +37,8 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * Verifies maximum-capped replay and restoration independently of external services.
@@ -48,24 +49,24 @@ import static org.mockito.Mockito.*;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class OverrunReplayTest extends AbstractTestUtil {
-    private static final Duration DAY = Duration.ofMinutes(450);
+    private static final Duration  DAY    = Duration.ofMinutes(450);
     private static final LocalDate MONDAY = LocalDate.of(2026, 3, 2);
 
     @Test
     void capsOverrunAndReusesCapacityForDependentWork() {
-        Sprint sprint = mock(Sprint.class);
+        Sprint          sprint   = mock(Sprint.class);
         ProjectCalendar calendar = new ProjectFile().addDefaultBaseCalendar();
         when(sprint.getStart()).thenReturn(MONDAY.atTime(8, 0));
         when(sprint.getCalendar()).thenReturn(calendar);
         when(sprint.getUserMap()).thenReturn(Map.of());
-        Task first = task(sprint, "first", Duration.ofHours(3), Duration.ofHours(6), Duration.ZERO, MONDAY);
+        Task first  = task(sprint, "first", Duration.ofHours(3), Duration.ofHours(6), Duration.ZERO, MONDAY);
         Task second = task(sprint, "second", Duration.ofHours(4), Duration.ofHours(4), Duration.ZERO, MONDAY);
         second.addPredecessor(first, true);
         when(sprint.getTasks()).thenReturn(List.of(first, second));
         when(sprint.getTaskById(first.getId())).thenReturn(first);
         when(sprint.getTaskById(second.getId())).thenReturn(second);
 
-        var result = SickLeaveWorklogSimulator.replayWithoutOverrun(sprint, MONDAY.plusDays(4).atStartOfDay());
+        var result = WorklogReplaySimulator.replayWithoutOverrun(sprint, MONDAY.plusDays(4).atStartOfDay());
 
         assertEquals(Duration.ofHours(3), result.tasksById().get(first.getId()).timeSpent());
         assertEquals(MONDAY, result.tasksById().get(first.getId()).lastWorklogDate());
@@ -78,8 +79,49 @@ class OverrunReplayTest extends AbstractTestUtil {
     }
 
     @Test
-    void retainsCalendarAbsences() {
+    void isolatedReplayRetainsAbsencesAndUncappedEffort() {
+        Sprint          sprint   = mock(Sprint.class);
+        ProjectCalendar calendar = new ProjectFile().addDefaultBaseCalendar();
+        calendar.addCalendarException(MONDAY, MONDAY);
+        when(sprint.getStart()).thenReturn(MONDAY.atTime(8, 0));
+        when(sprint.getCalendar()).thenReturn(calendar);
+        when(sprint.getUserMap()).thenReturn(Map.of());
+        Task task = task(sprint, "task", Duration.ofHours(3), Duration.ofHours(6), Duration.ZERO, MONDAY);
+        when(sprint.getTasks()).thenReturn(List.of(task));
+        when(sprint.getTaskById(task.getId())).thenReturn(task);
+
+        var result = WorklogReplaySimulator.replayWithoutExternalContention(sprint, MONDAY.plusDays(3).atStartOfDay());
+        assertEquals(MONDAY.plusDays(1), result.tasksById().get(task.getId()).firstWorklogDate());
+        assertEquals(Duration.ofHours(6), result.tasksById().get(task.getId()).timeSpent());
+        assertEquals(Duration.ofHours(6), task.getTimeSpent());
+        assertEquals(Duration.ZERO, task.getRemainingEstimate());
+        assertSame(calendar, sprint.getCalendar());
+    }
+
+    @Test
+    void retainsBelowMaximumAndRejectsMissingMaximum() {
         Sprint sprint = mock(Sprint.class);
+        when(sprint.getStart()).thenReturn(MONDAY.atTime(8, 0));
+        when(sprint.getCalendar()).thenReturn(new ProjectFile().addDefaultBaseCalendar());
+        when(sprint.getUserMap()).thenReturn(Map.of());
+        Task task = task(sprint, "task", DAY.multipliedBy(2), DAY, Duration.ZERO, MONDAY);
+        task.getWorklogs().getFirst().setStart(MONDAY.plusDays(1).atTime(8, 0));
+        when(sprint.getTasks()).thenReturn(List.of(task));
+        when(sprint.getTaskById(task.getId())).thenReturn(task);
+
+        var result = WorklogReplaySimulator.replayWithoutOverrun(sprint, MONDAY.plusDays(2).atStartOfDay());
+        assertEquals(DAY, result.tasksById().get(task.getId()).timeSpent());
+        assertEquals(MONDAY.plusDays(1), result.tasksById().get(task.getId()).lastWorklogDate());
+        task.setMaxEstimate(Duration.ZERO);
+        assertThrows(IllegalStateException.class,
+                () -> WorklogReplaySimulator.replayWithoutOverrun(sprint, MONDAY.plusDays(2).atStartOfDay()));
+        assertEquals(DAY, task.getTimeSpent());
+        assertEquals(Duration.ZERO, task.getRemainingEstimate());
+    }
+
+    @Test
+    void retainsCalendarAbsences() {
+        Sprint          sprint   = mock(Sprint.class);
         ProjectCalendar calendar = new ProjectFile().addDefaultBaseCalendar();
         calendar.addCalendarException(MONDAY, MONDAY);
         when(sprint.getStart()).thenReturn(MONDAY.atTime(8, 0));
@@ -89,7 +131,7 @@ class OverrunReplayTest extends AbstractTestUtil {
         when(sprint.getTasks()).thenReturn(List.of(task));
         when(sprint.getTaskById(task.getId())).thenReturn(task);
 
-        var result = SickLeaveWorklogSimulator.replayWithoutOverrun(sprint, MONDAY.plusDays(3).atStartOfDay());
+        var result = WorklogReplaySimulator.replayWithoutOverrun(sprint, MONDAY.plusDays(3).atStartOfDay());
         assertEquals(MONDAY.plusDays(1), result.tasksById().get(task.getId()).firstWorklogDate());
         assertSame(calendar, sprint.getCalendar());
     }
@@ -104,30 +146,9 @@ class OverrunReplayTest extends AbstractTestUtil {
         when(sprint.getTasks()).thenReturn(List.of(task));
         when(sprint.getTaskById(task.getId())).thenReturn(task);
 
-        var result = SickLeaveWorklogSimulator.replayWithoutSickLeave(sprint, MONDAY.plusDays(2).atStartOfDay());
+        var result = WorklogReplaySimulator.replayWithoutSickLeave(sprint, MONDAY.plusDays(2).atStartOfDay());
         assertEquals(Duration.ofHours(6), result.tasksById().get(task.getId()).timeSpent());
         assertEquals(Duration.ofHours(6), task.getTimeSpent());
-    }
-
-    @Test
-    void retainsBelowMaximumAndRejectsMissingMaximum() {
-        Sprint sprint = mock(Sprint.class);
-        when(sprint.getStart()).thenReturn(MONDAY.atTime(8, 0));
-        when(sprint.getCalendar()).thenReturn(new ProjectFile().addDefaultBaseCalendar());
-        when(sprint.getUserMap()).thenReturn(Map.of());
-        Task task = task(sprint, "task", DAY.multipliedBy(2), DAY, Duration.ZERO, MONDAY);
-        task.getWorklogs().getFirst().setStart(MONDAY.plusDays(1).atTime(8, 0));
-        when(sprint.getTasks()).thenReturn(List.of(task));
-        when(sprint.getTaskById(task.getId())).thenReturn(task);
-
-        var result = SickLeaveWorklogSimulator.replayWithoutOverrun(sprint, MONDAY.plusDays(2).atStartOfDay());
-        assertEquals(DAY, result.tasksById().get(task.getId()).timeSpent());
-        assertEquals(MONDAY.plusDays(1), result.tasksById().get(task.getId()).lastWorklogDate());
-        task.setMaxEstimate(Duration.ZERO);
-        assertThrows(IllegalStateException.class,
-                () -> SickLeaveWorklogSimulator.replayWithoutOverrun(sprint, MONDAY.plusDays(2).atStartOfDay()));
-        assertEquals(DAY, task.getTimeSpent());
-        assertEquals(Duration.ZERO, task.getRemainingEstimate());
     }
 
     private Task task(Sprint sprint, String key, Duration maximum, Duration spent, Duration remaining, LocalDate start) {
