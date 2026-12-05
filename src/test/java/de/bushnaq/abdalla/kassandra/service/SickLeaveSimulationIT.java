@@ -15,11 +15,10 @@
  *
  */
 
-package de.bushnaq.abdalla.kassandra.ai.insights;
+package de.bushnaq.abdalla.kassandra.service;
 
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Task;
-import de.bushnaq.abdalla.kassandra.service.GanttBurndownChartService;
 import de.bushnaq.abdalla.kassandra.service.insights.ContributorUtil;
 import de.bushnaq.abdalla.kassandra.service.insights.sickleave.SickLeaveImpactContributor;
 import de.bushnaq.abdalla.kassandra.service.insights.sickleave.SickLeaveSimulationImpact;

@@ -32,7 +32,6 @@ import de.bushnaq.abdalla.kassandra.service.insights.sickleave.SickLeaveSummary;
  * @param overrunImpact    aggregate overrun-free simulation metrics
  * @param bottleneckImpact aggregate isolated-sprint simulation metrics
  */
-@Deprecated
 public record SprintSimulationBrief(QualityBoardUtil.SprintDetails sprintDetails, SickLeaveSummary sickLeaveImpact,
                                     OverrunSummary overrunImpact, BottleneckSummary bottleneckImpact) {
 }

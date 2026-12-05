@@ -20,16 +20,26 @@ package de.bushnaq.abdalla.kassandra.service;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Task;
 import de.bushnaq.abdalla.kassandra.dto.Worklog;
+import de.bushnaq.abdalla.kassandra.service.insights.BurndownExplanationService;
+import de.bushnaq.abdalla.kassandra.service.insights.QualityBoardUtil;
+import de.bushnaq.abdalla.kassandra.service.insights.bottleneck.BottleneckImpactContributor;
+import de.bushnaq.abdalla.kassandra.service.insights.bottleneck.BottleneckSimulationImpact;
+import de.bushnaq.abdalla.kassandra.service.insights.overrun.OverrunImpactContributor;
+import de.bushnaq.abdalla.kassandra.service.insights.overrun.OverrunSimulationImpact;
+import de.bushnaq.abdalla.kassandra.service.insights.sickleave.SickLeaveImpactContributor;
+import de.bushnaq.abdalla.kassandra.service.insights.sickleave.SickLeaveSimulationImpact;
 import de.bushnaq.abdalla.kassandra.service.insights.simulator.WorklogReplaySimulator;
 import de.bushnaq.abdalla.kassandra.util.AbstractTestUtil;
 import net.sf.mpxj.ProjectCalendar;
 import net.sf.mpxj.ProjectFile;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Duration;
 import java.time.LocalDate;
@@ -38,6 +48,8 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -149,6 +161,51 @@ class OverrunReplayTest extends AbstractTestUtil {
         var result = WorklogReplaySimulator.replayWithoutSickLeave(sprint, MONDAY.plusDays(2).atStartOfDay());
         assertEquals(Duration.ofHours(6), result.tasksById().get(task.getId()).timeSpent());
         assertEquals(Duration.ofHours(6), task.getTimeSpent());
+    }
+
+    @Test
+    void explanationKeepsAllSimulationSummariesAndHandlesMissingMaximum() {
+        Sprint sprint = mock(Sprint.class);
+        Task task = mock(Task.class);
+        when(task.isTask()).thenReturn(true);
+        when(task.isImpactOnCost()).thenReturn(true);
+        when(task.getMaxEstimate()).thenReturn(DAY);
+        when(sprint.getTasks()).thenReturn(List.of(task));
+
+        var now = MONDAY.plusDays(2).atStartOfDay();
+        var sickLeave = mock(SickLeaveImpactContributor.class);
+        var overrun = mock(OverrunImpactContributor.class);
+        var bottleneck = mock(BottleneckImpactContributor.class);
+        var service = new BurndownExplanationService();
+        ReflectionTestUtils.setField(service, "sickLeaveImpactContributor", sickLeave);
+        ReflectionTestUtils.setField(service, "overrunImpactContributor", overrun);
+        ReflectionTestUtils.setField(service, "bottleneckImpactContributor", bottleneck);
+        var sickImpact = new SickLeaveSimulationImpact(DAY, Duration.ZERO, DAY, DAY, Duration.ZERO, DAY, null);
+        var overrunImpact = new OverrunSimulationImpact(DAY, Duration.ZERO, DAY, DAY, Duration.ZERO, DAY,
+                Map.of(), 2, 1, 3, null);
+        var bottleneckImpact = new BottleneckSimulationImpact(DAY, Duration.ZERO, DAY, DAY, Duration.ZERO, DAY,
+                Map.of(), 4, 2, 5, null);
+        when(sickLeave.evaluateWithSimulation(sprint, now)).thenReturn(sickImpact);
+        when(overrun.evaluateWithSimulation(sprint, now)).thenReturn(overrunImpact);
+        when(bottleneck.evaluateWithSimulation(sprint, now)).thenReturn(bottleneckImpact);
+        var details = mock(QualityBoardUtil.SprintDetails.class);
+
+        try (MockedStatic<QualityBoardUtil> qualityBoard = mockStatic(QualityBoardUtil.class)) {
+            qualityBoard.when(() -> QualityBoardUtil.calculateSprintDetails(sprint, now)).thenReturn(details);
+            var result = service.explainWithSimulation(sprint, now);
+            assertSame(details, result.sprintDetails());
+            assertEquals(DAY, result.sickLeaveImpact().sickLeaveEffortDelay());
+            assertEquals(2, result.overrunImpact().taskEffortDelayDays());
+            assertEquals(4, result.bottleneckImpact().taskEffortDelayDays());
+            verify(overrun).evaluateWithSimulation(sprint, now);
+
+            when(task.getMaxEstimate()).thenReturn(Duration.ZERO);
+            var missingMaximum = service.explainWithSimulation(sprint, now);
+            assertNotNull(missingMaximum.overrunImpact().unavailableReason());
+            assertEquals(DAY, missingMaximum.sickLeaveImpact().sickLeaveEffortDelay());
+            assertEquals(4, missingMaximum.bottleneckImpact().taskEffortDelayDays());
+            verify(overrun).evaluateWithSimulation(sprint, now);
+        }
     }
 
     private Task task(Sprint sprint, String key, Duration maximum, Duration spent, Duration remaining, LocalDate start) {
