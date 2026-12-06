@@ -15,7 +15,7 @@
  *
  */
 
-package de.bushnaq.abdalla.kassandra.service.insights.bottleneck;
+package de.bushnaq.abdalla.kassandra.service.insights.cascadingdelay;
 
 import java.time.Duration;
 
@@ -39,7 +39,7 @@ import java.time.Duration;
  * @param taskScheduleDelayDays   sum of comparable critical-task finish shifts
  * @param unavailableTasks        tasks without comparable completion dates
  */
-public record BottleneckSummary(Duration isolatedEffortDelay, Duration isolatedScheduleDelay,
-                                Duration effortDelayDifference, Duration scheduleDelayDifference,
-                                int taskEffortDelayDays, int taskScheduleDelayDays, int unavailableTasks) {
+public record CascadingDelaySummary(Duration isolatedEffortDelay, Duration isolatedScheduleDelay,
+                                    Duration effortDelayDifference, Duration scheduleDelayDifference,
+                                    int taskEffortDelayDays, int taskScheduleDelayDays, int unavailableTasks) {
 }

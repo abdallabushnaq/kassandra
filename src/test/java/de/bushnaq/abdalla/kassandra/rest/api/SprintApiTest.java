@@ -114,7 +114,7 @@ public class SprintApiTest extends AbstractTestUtil {
         String evidence = sprintTools.explainSprintSimulation(sprint.getId());
         assertTrue(evidence.contains(sprint.getName()));
         assertTrue(evidence.contains("Sick-leave simulation:"));
-        assertTrue(evidence.contains("Isolated-sprint simulation"));
+        assertTrue(evidence.contains("Cascading Delays: isolated-sprint simulation"));
 
         PersistingEntityGenerator.setUser("user", "ROLE_USER");
         assertThrows(AccessDeniedException.class, () -> sprintTools.explainSprintSimulation(sprint.getId()));

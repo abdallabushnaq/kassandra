@@ -18,9 +18,9 @@
 package de.bushnaq.abdalla.kassandra.service.insights;
 
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
-import de.bushnaq.abdalla.kassandra.service.insights.bottleneck.BottleneckImpactContributor;
-import de.bushnaq.abdalla.kassandra.service.insights.bottleneck.BottleneckSimulationImpact;
-import de.bushnaq.abdalla.kassandra.service.insights.bottleneck.BottleneckSummary;
+import de.bushnaq.abdalla.kassandra.service.insights.cascadingdelay.CascadingDelayImpactContributor;
+import de.bushnaq.abdalla.kassandra.service.insights.cascadingdelay.CascadingDelaySimulationImpact;
+import de.bushnaq.abdalla.kassandra.service.insights.cascadingdelay.CascadingDelaySummary;
 import de.bushnaq.abdalla.kassandra.service.insights.overrun.OverrunImpactContributor;
 import de.bushnaq.abdalla.kassandra.service.insights.overrun.OverrunSimulationImpact;
 import de.bushnaq.abdalla.kassandra.service.insights.overrun.OverrunSummary;
@@ -39,11 +39,11 @@ import java.time.LocalDateTime;
 public class SprintExplanationService {
 
     @Autowired
-    private BottleneckImpactContributor bottleneckImpactContributor;
+    private CascadingDelayImpactContributor cascadingDelayImpactContributor;
     @Autowired
-    private OverrunImpactContributor    overrunImpactContributor;
+    private OverrunImpactContributor        overrunImpactContributor;
     @Autowired
-    private SickLeaveImpactContributor  sickLeaveImpactContributor;
+    private SickLeaveImpactContributor      sickLeaveImpactContributor;
 
     /**
      * Measures sick-leave, overrun and isolated-sprint impacts using independent worklog replays.
@@ -71,11 +71,11 @@ public class SprintExplanationService {
                 impact.effortDelayWithoutSickLeave(), impact.sickLeaveEffortDelay(),
                 impact.scheduleDelayWithSickLeave(), impact.scheduleDelayWithoutSickLeave(),
                 impact.sickLeaveScheduleDelay());
-        BottleneckSimulationImpact bottleneck = bottleneckImpactContributor.evaluateWithSimulation(sprint, now);
-        BottleneckSummary bottleneckSummary = new BottleneckSummary(bottleneck.isolatedEffortDelay(),
-                bottleneck.isolatedScheduleDelay(), bottleneck.effortDelayDifference(), bottleneck.scheduleDelayDifference(),
-                bottleneck.taskEffortDelayDays(), bottleneck.taskScheduleDelayDays(), bottleneck.unavailableTasks());
-        return new SprintSimulationBrief(sprintDetails, sickLeaveSummary, overrunSummary, bottleneckSummary);
+        CascadingDelaySimulationImpact cascadingDelay = cascadingDelayImpactContributor.evaluateWithSimulation(sprint, now);
+        CascadingDelaySummary cascadingDelaySummary = new CascadingDelaySummary(cascadingDelay.isolatedEffortDelay(),
+                cascadingDelay.isolatedScheduleDelay(), cascadingDelay.effortDelayDifference(), cascadingDelay.scheduleDelayDifference(),
+                cascadingDelay.taskEffortDelayDays(), cascadingDelay.taskScheduleDelayDays(), cascadingDelay.unavailableTasks());
+        return new SprintSimulationBrief(sprintDetails, sickLeaveSummary, overrunSummary, cascadingDelaySummary);
     }
 
 }

@@ -85,12 +85,13 @@ public class RandomGenerationDeterminismTest extends AbstractGanttTestUtil {
     }
 
     @Test
-    void resourceBottleneckSettingUsesDistinctSnapshotAndSurvivesCopies() {
+    void resourceContentionSettingUsesDistinctSnapshotAndSurvivesCopies() {
         RandomCase original = randomCase();
-        RandomCase enabled = original.withProbabilities(builder -> builder.resourceBottlenecks(true));
-        assertFalse(original.isResourceBottlenecks());
+        RandomCase enabled = original.withProbabilities(builder -> builder.resourceContention(true));
+        assertFalse(original.isResourceContention());
         assertNotEquals(original.generateName(), enabled.generateName());
-        assertTrue(enabled.withProbabilities(builder -> builder.sickSprintProbability(0f)).isResourceBottlenecks());
+        assertEquals(original.generateName().replace("_DLY050_", "_DLY050BOTTLENECK_"), enabled.generateName());
+        assertTrue(enabled.withProbabilities(builder -> builder.sickSprintProbability(0f)).isResourceContention());
     }
 
     @RepeatedTest(2)

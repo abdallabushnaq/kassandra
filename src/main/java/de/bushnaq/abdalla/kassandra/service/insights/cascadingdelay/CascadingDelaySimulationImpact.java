@@ -15,7 +15,7 @@
  *
  */
 
-package de.bushnaq.abdalla.kassandra.service.insights.bottleneck;
+package de.bushnaq.abdalla.kassandra.service.insights.cascadingdelay;
 
 import de.bushnaq.abdalla.kassandra.service.insights.simulator.ReplayResult;
 
@@ -29,7 +29,7 @@ import java.util.UUID;
  * Original and isolated-sprint metrics, comparable task finish shifts, and the replay used to calculate them.
  *
  * <p>The isolated replay retains calendars, work and in-sprint constraints, but does not model competing work in
- * other sprints. A difference is therefore evidence of a scheduling gap, not proof of an external bottleneck.
+ * other sprints. A difference is therefore evidence of a scheduling gap, not proof of external contention.
  * Duration differences are original minus replay; task-day sums use only comparable completed tasks and can be
  * partial. These independent measurements should not be added to other scenario impacts.
  *
@@ -45,11 +45,12 @@ import java.util.UUID;
  * @param unavailableTasks        tasks without comparable completion dates
  * @param replayResult            replayed worklogs and task states
  */
-public record BottleneckSimulationImpact(Duration originalEffortDelay, Duration isolatedEffortDelay,
-                                         Duration effortDelayDifference, Duration originalScheduleDelay,
-                                         Duration isolatedScheduleDelay, Duration scheduleDelayDifference,
-                                         Map<UUID, Integer> taskDelayDays, int taskEffortDelayDays,
-                                         int taskScheduleDelayDays, int unavailableTasks, ReplayResult replayResult) {
+public record CascadingDelaySimulationImpact(Duration originalEffortDelay, Duration isolatedEffortDelay,
+                                             Duration effortDelayDifference, Duration originalScheduleDelay,
+                                             Duration isolatedScheduleDelay, Duration scheduleDelayDifference,
+                                             Map<UUID, Integer> taskDelayDays, int taskEffortDelayDays,
+                                             int taskScheduleDelayDays, int unavailableTasks,
+                                             ReplayResult replayResult) {
     /**
      * Copies the task shifts.
      *
@@ -65,7 +66,7 @@ public record BottleneckSimulationImpact(Duration originalEffortDelay, Duration 
      * @param unavailableTasks        tasks without comparable completion dates
      * @param replayResult            replayed worklogs and task states
      */
-    public BottleneckSimulationImpact {
+    public CascadingDelaySimulationImpact {
         taskDelayDays = Collections.unmodifiableMap(new LinkedHashMap<>(taskDelayDays));
     }
 }

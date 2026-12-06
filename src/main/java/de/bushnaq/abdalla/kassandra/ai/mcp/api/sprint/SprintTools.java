@@ -94,7 +94,7 @@ public class SprintTools {
      * @throws IllegalArgumentException if the sprint does not exist
      * @throws IllegalStateException if its feature or version is missing
      */
-    @Tool(description = "Explain a sprint's delays using sick-leave, estimate-overrun and isolated-sprint simulations. Use a known sprintId and summarize the returned evidence.", resultConverter = KassandraToolCallResultConverter.class)
+    @Tool(description = "Explain a sprint's delays using sick-leave, estimate-overrun and Cascading Delays simulations. Use a known sprintId and summarize the returned evidence.", resultConverter = KassandraToolCallResultConverter.class)
     public String explainSprintSimulation(@ToolParam(description = "The sprintId") UUID sprintId) {
         var now = ParameterOptions.getLocalNow();
         ToolActivityContextHolder.reportActivity("Simulating sprint " + sprintId);

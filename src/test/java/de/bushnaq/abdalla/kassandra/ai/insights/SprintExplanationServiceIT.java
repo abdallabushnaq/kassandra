@@ -126,7 +126,7 @@ public class SprintExplanationServiceIT extends AbstractKeycloakUiTestUtil {
         RandomCase simulationCase = randomCase.withProbabilities(builder -> builder
                 .sickSprintProbability(0.5f)
                 .overrunProbability(0.5f)
-                .resourceBottlenecks(true)
+                .resourceContention(true)
         );
         generateProductsIfNeeded(testInfo, simulationCase, true);
 

@@ -15,7 +15,7 @@
  *
  */
 
-package de.bushnaq.abdalla.kassandra.service.insights.bottleneck;
+package de.bushnaq.abdalla.kassandra.service.insights.cascadingdelay;
 
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.service.insights.ContributorUtil;
@@ -34,7 +34,7 @@ import java.time.LocalDateTime;
  */
 @Component
 @Slf4j
-public class BottleneckImpactContributor {
+public class CascadingDelayImpactContributor {
     /**
      * Replays the sprint without external capacity competition while retaining its calendars and workload.
      *
@@ -44,20 +44,20 @@ public class BottleneckImpactContributor {
      * @throws IllegalArgumentException if the sprint lacks a start or end date
      * @throws IllegalStateException    if source worklogs are invalid
      */
-    public BottleneckSimulationImpact evaluateWithSimulation(Sprint sprint, LocalDateTime now) {
-        ContributorUtil.validateSprintForSimulation(sprint, now, "bottleneck");
-        log.debug("Evaluating bottleneck replay for sprint {} at {}", sprint.getId(), now);
+    public CascadingDelaySimulationImpact evaluateWithSimulation(Sprint sprint, LocalDateTime now) {
+        ContributorUtil.validateSprintForSimulation(sprint, now, "cascading delay");
+        log.debug("Evaluating cascading-delay replay for sprint {} at {}", sprint.getId(), now);
         // Measure the observed state before replay removes modeled external capacity competition.
         QualityBoardDelayMetrics original = ContributorUtil.calculateQualityBoardDelayMetrics(sprint, now);
         ReplayResult             replay   = WorklogReplaySimulator.replayWithoutExternalContention(sprint, now);
         TaskFinishShifts         shifts   = TaskFinishShifts.calculate(sprint, replay);
         // Recalculate with the same formulas and restore the original sprint on leaving the scope.
         QualityBoardDelayMetrics counterfactual;
-        try (AppliedReplay ignored = ContributorUtil.applyBottleneckReplayToSprint(sprint, replay, now)) {
+        try (AppliedReplay ignored = ContributorUtil.applyCascadingDelayReplayToSprint(sprint, replay, now)) {
             counterfactual = ContributorUtil.calculateQualityBoardDelayMetrics(sprint, now);
         }
-        log.debug("Completed bottleneck replay for sprint {}", sprint.getId());
-        return new BottleneckSimulationImpact(original.effortDelay(), counterfactual.effortDelay(),
+        log.debug("Completed cascading-delay replay for sprint {}", sprint.getId());
+        return new CascadingDelaySimulationImpact(original.effortDelay(), counterfactual.effortDelay(),
                 ContributorUtil.difference(original.effortDelay(), counterfactual.effortDelay()),
                 original.scheduleDelay(), counterfactual.scheduleDelay(),
                 ContributorUtil.difference(original.scheduleDelay(), counterfactual.scheduleDelay()),

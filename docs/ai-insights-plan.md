@@ -11,11 +11,10 @@ Can you think of other mermaid charts that you can use to illustrate the current
 Create as many insights as possible using java, then ask the model to summarize it focusing on the most important
 insights and describing it to someone missing context.
 
-# Resource Bottleneck Detection and Evaluation
+# Cascading Delays Detection and Evaluation
 
-Let's write a service that detects impact of resources bottlenecks to a given sprint.
-With resource bottlenecks, we mean that a resource cannot start to work on task B of sprint B because it is still
-busy working on task A in sprint A.
+The cascading-delays simulation compares a sprint with an isolated replay. One possible reason for a delay is that a
+resource cannot start task B of sprint B because it is still busy working on task A in sprint A.
 
 We measure sprint impact by 2 different values:
 
@@ -23,8 +22,7 @@ We measure sprint impact by 2 different values:
 2. Effort-Delay caused by this factor (sum of delay of all tasks).
 
 It will need to replay all work simulating a scenario where the resource can start immediately. This will lead to a new
-schedule, and we can compare the new schedule with the resource bottleneck schedule to find the delay caused by resource
-bottleneck.
+schedule, and we can compare the new schedule with the observed schedule to estimate the difference.
 
 ## How to Test
 
@@ -39,20 +37,20 @@ B. sprints with 100% sick-leave-probability and 0% delay-probability.
 Then we run our sick-leave simulation using db B. This tries to simulate what would have happened if nobody got sick.
 Then we compare the replay with the reference sprint and expect both to have same effort delay and schedule delay.
 
-We now want to add a new root cause finder: BottleneckImpactContributor. It will use the same approach as
-SickLeaveImpactContributor but instead of sick-leave, it will use resource-bottleneck as the root cause.
+`CascadingDelayImpactContributor` uses an approach similar to `SickLeaveImpactContributor`, but compares the
+observed sprint with an isolated replay. The comparison cannot establish the cause of the difference.
 
-We need a new RandomCase field that enabes/disables resource bottleneck simulation. This will be used to generate 2
+We need a new RandomCase field that enables/disables resource contention simulation. This will be used to generate 2
 different snapshots.
 
 We need to adapt our worklog simulator to allow overrunning sprints to have an impact on next sprints.
 Currently, we keep track of user workload in userWorkToday in BurnDownUtil, but only per sprint.
 So, if a resource has to work longer on sprint A, but was planned to work immediately after that on sprint B, we
-currently do not take this bottleneck into consideration in our simulation.
+currently do not take this resource contention into consideration in our simulation.
 If we disable this mode, everything should work as before. All existing tests related to insights should still work.
 If we enable this mode, we need to keep track of user workload across sprints.
 
-`BottleneckImpactContributor` compares the original sprint with an isolated-sprint replay that retains its
+`CascadingDelayImpactContributor` compares the original sprint with an isolated-sprint replay that retains its
 calendars, workload, planned starts and within-sprint dependencies. It reports Quality Board metric differences
 separately from working-day finish shifts summed across comparable completed tasks and critical tasks. Unfinished
 tasks are counted as unavailable, so the task-day sums can be partial.
@@ -60,7 +58,7 @@ tasks are counted as unavailable, so the task-day sums can be partial.
 This replay does not inspect other sprints and cannot establish that external work caused a delay. Other reasons for
 work starting late can also produce a difference. The independent sick-leave, overrun and isolated-sprint comparisons
 can overlap and must not be added together. Synthetic worklog generation can enable shared daily capacity across
-sprints with `RandomCase.resourceBottlenecks`; it remains disabled by default.
+sprints with `RandomCase.resourceContention`; it remains disabled by default.
 
 # Work Overrun Detection and Evaluation
 

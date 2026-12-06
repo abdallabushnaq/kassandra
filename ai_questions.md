@@ -6,14 +6,14 @@
 
 document the overall insights using an LLM to summarize the impact summary of the 3 contributors.
 
-## bottleneck-contributor-design.md
+## cascading-delay-contributor-design.md
 
 explains what it is and how we try to evaluate it using a simulation.
 explain the result and the summary result we pass to the LLM.
-Use mermaid to showcase Gantt chart with and without bottleneck.
+Use mermaid to showcase a Gantt chart with observed and isolated-sprint schedules.
 We want to explain the design and simulation idea to an audience that knows Gantt charts, but not the details and
 implications.
-How we try to replay the sprint without the impact of the bottleneck.
+How we replay the sprint without modeled external resource contention.
 Why do we use a simulation? why not just mathematics?
 
 Use mermaid to explain other details if it helps to showcase it.
@@ -247,5 +247,4 @@ time. E.g. adding a task with a manual date might change the sprint start time. 
 sprint end time. But all these changes are calculated every time we draw the sprint. They are not destructive.
 
 Can you suggest a better design for our undo/redo architecture that is more practical for our users?
-
 

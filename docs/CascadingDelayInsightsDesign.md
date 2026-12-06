@@ -1,4 +1,4 @@
-# Resource Bottleneck Insights: Proposed Design
+# Cascading Delays Insights: Proposed Design
 
 **Status:** Implemented.
 
@@ -34,7 +34,7 @@ sums and the Quality Board metric differences are different measures and must no
 
 ### Configuration
 
-Add a boolean `resourceBottlenecks` field to `RandomCase`, defaulting to `false`. Its builder and `copyBuilder()`
+Add a boolean `resourceContention` field to `RandomCase`, defaulting to `false`. Its builder and `copyBuilder()`
 must preserve the value. The enabled setting must distinguish the generated snapshot name from the disabled one;
 the disabled name should remain unchanged so existing cached snapshots and tests keep their current behavior.
 
@@ -69,14 +69,14 @@ sprint's work may continue after a later sprint has started. It must also avoid 
 random draws, or leaking shared capacity into the disabled mode. Draw randomized workloads before the daily loop;
 equal task traversal alone would not ensure matching random values if future draws depended on task eligibility.
 
-## Bottleneck-free replay
+## Isolated-sprint replay
 
 ### API and inputs
 
 Introduce a Spring component with the same entry-point shape as the existing contributors:
 
 ```java
-BottleneckSimulationImpact evaluateWithSimulation(Sprint sprint, LocalDateTime now)
+CascadingDelaySimulationImpact evaluateWithSimulation(Sprint sprint, LocalDateTime now)
 ```
 
 The input is the already loaded selected sprint, including its tasks, worklogs, user calendars and dependencies.
@@ -104,12 +104,12 @@ The replay follows this sequence:
 Because this input does not include other sprints' worklogs, the replay cannot identify which sprint occupied a
 person or prove that any occupation occurred. It may also move work earlier when the observed gap had another
 cause, such as an unrecorded interruption. The result is therefore an **isolated-sprint counterfactual**, not a
-confirmed bottleneck attribution. A future evidence-based detector would need appropriately authorized,
+confirmed attribution of cascading delays to external contention. A future evidence-based detector would need appropriately authorized,
 cross-sprint allocation and worklog data; it is not part of this proposal.
 
 ### Results and units
 
-`BottleneckSimulationImpact` should carry the replay result and two separately labeled sets of comparisons:
+`CascadingDelaySimulationImpact` should carry the replay result and two separately labeled sets of comparisons:
 
 | Result                                  | Calculation                                         | Meaning                                                             |
 |-----------------------------------------|-----------------------------------------------------|---------------------------------------------------------------------|
@@ -145,7 +145,7 @@ available.
 ## Integration and presentation
 
 `SprintExplanationService.explainWithSimulation()` will call the new contributor independently from the existing
-sick-leave and overrun simulations. Add an aggregate bottleneck summary to `SprintSimulationBrief`, and include it
+sick-leave and overrun simulations. Add an aggregate cascading-delay summary to `SprintSimulationBrief`, and include it
 in the `BurndownNarrativeGenerator` evidence and selected-sprint summary used by `InsightsView`.
 
 The summary must identify this as an isolated-sprint scenario and include unavailable coverage. It must not claim
@@ -157,10 +157,10 @@ or other cross-project information are loaded or sent to the model.
 
 ## Validation
 
-Add a `BottleneckSimulationIT` following the paired-snapshot approach in `SickLeaveSimulationIT`:
+Add a `CascadingDelaySimulationIT` following the paired-snapshot approach in `SickLeaveSimulationIT`:
 
 1. Restore the same clean database before each scenario.
-2. Generate a reference with `resourceBottlenecks=false` and an observed scenario with it enabled. Use the same
+2. Generate a reference with `resourceContention=false` and an observed scenario with it enabled. Use the same
    seed, plans, sickness settings, overrun settings and cutoff.
 3. Ensure the fixture includes a real earlier-sprint overrun that overlaps a later sprint's work for the same
    user. Assert that the enabled scenario actually changes work timing; otherwise a passing comparison could be

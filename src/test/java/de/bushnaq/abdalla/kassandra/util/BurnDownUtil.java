@@ -54,7 +54,7 @@ public class BurnDownUtil {
                     ? peg.random.nextFloat() * MAX_DELAY_FACTOR : 0.0f;
             initializeWork(peg, sprint, delay, randomCase);
         }
-        generateWorklogs(peg, sprints, ParameterOptions.getLocalNow(), randomCase.isResourceBottlenecks());
+        generateWorklogs(peg, sprints, ParameterOptions.getLocalNow(), randomCase.isResourceContention());
     }
 
     /**

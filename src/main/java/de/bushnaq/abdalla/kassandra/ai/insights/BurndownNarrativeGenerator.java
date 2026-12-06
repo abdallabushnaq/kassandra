@@ -137,11 +137,11 @@ public class BurndownNarrativeGenerator {
                     workDayDuration(overrun.overrunScheduleDelay()), overrun.taskEffortDelayDays(),
                     overrun.taskScheduleDelayDays(), overrun.unavailableTasks());
         }
-        var bottleneck = brief.bottleneckImpact();
-        if (bottleneck != null) {
+        var cascadingDelay = brief.cascadingDelayImpact();
+        if (cascadingDelay != null) {
             evidence += """
                     
-                    Isolated-sprint simulation (not proof of external contention):
+                    Cascading Delays: isolated-sprint simulation (not proof of external contention):
                     - Effort delay after isolated replay: %s
                     - Schedule delay after isolated replay: %s
                     - Signed effort-delay difference: %s
@@ -149,10 +149,10 @@ public class BurndownNarrativeGenerator {
                     - Comparable task finish shifts: %d task-days
                     - Comparable critical-task finish shifts: %d task-days
                     - Tasks without comparable completion dates: %d
-                    """.formatted(workDayDuration(bottleneck.isolatedEffortDelay()),
-                    workDayDuration(bottleneck.isolatedScheduleDelay()), workDayDuration(bottleneck.effortDelayDifference()),
-                    workDayDuration(bottleneck.scheduleDelayDifference()), bottleneck.taskEffortDelayDays(),
-                    bottleneck.taskScheduleDelayDays(), bottleneck.unavailableTasks());
+                    """.formatted(workDayDuration(cascadingDelay.isolatedEffortDelay()),
+                    workDayDuration(cascadingDelay.isolatedScheduleDelay()), workDayDuration(cascadingDelay.effortDelayDifference()),
+                    workDayDuration(cascadingDelay.scheduleDelayDifference()), cascadingDelay.taskEffortDelayDays(),
+                    cascadingDelay.taskScheduleDelayDays(), cascadingDelay.unavailableTasks());
         }
         String visualAid = """
                 

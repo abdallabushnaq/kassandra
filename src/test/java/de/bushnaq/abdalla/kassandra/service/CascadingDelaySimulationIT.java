@@ -20,8 +20,8 @@ package de.bushnaq.abdalla.kassandra.service;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Task;
 import de.bushnaq.abdalla.kassandra.service.insights.ContributorUtil;
-import de.bushnaq.abdalla.kassandra.service.insights.bottleneck.BottleneckImpactContributor;
-import de.bushnaq.abdalla.kassandra.service.insights.bottleneck.BottleneckSimulationImpact;
+import de.bushnaq.abdalla.kassandra.service.insights.cascadingdelay.CascadingDelayImpactContributor;
+import de.bushnaq.abdalla.kassandra.service.insights.cascadingdelay.CascadingDelaySimulationImpact;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.util.*;
 import net.sf.mpxj.ProjectCalendar;
@@ -68,15 +68,15 @@ import static org.junit.jupiter.api.Assertions.*;
 @AutoConfigureMockMvc
 @AutoConfigureTestRestTemplate
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
-public class BottleneckSimulationIT extends AbstractKeycloakUiTestUtil {
+public class CascadingDelaySimulationIT extends AbstractKeycloakUiTestUtil {
     @Autowired
-    private BottleneckImpactContributor bottleneckImpactContributor;
+    private CascadingDelayImpactContributor cascadingDelayImpactContributor;
     @Autowired
-    private H2DatabaseStateManager      databaseStateManager;
+    private H2DatabaseStateManager          databaseStateManager;
     @Autowired
-    private GanttBurndownChartService   ganttBurndownChartService;
+    private GanttBurndownChartService       ganttBurndownChartService;
     @TempDir
-    private Path                        temporaryDirectory;
+    private Path                            temporaryDirectory;
 
     /**
      * Checks replay worklogs and delay metrics against the independent reference snapshot.
@@ -89,15 +89,15 @@ public class BottleneckSimulationIT extends AbstractKeycloakUiTestUtil {
     @MethodSource("de.bushnaq.abdalla.kassandra.ui.RandomCases#listRandomCases")
     @WithMockUser(username = "admin-user", roles = "ADMIN")
     public void replayMatchesUncontendedSnapshot(RandomCase randomCase, TestInfo testInfo) throws Exception {
-        String methodName = testInfo.getTestMethod().orElseThrow().getName() + "-bottleneck-" + randomCase.getTestCaseIndex();
+        String methodName = testInfo.getTestMethod().orElseThrow().getName() + "-cascading-delay-" + randomCase.getTestCaseIndex();
         TestInfoUtil.setTestMethod(testInfo, methodName);
         TestInfoUtil.setTestCaseIndex(testInfo, randomCase.getTestCaseIndex());
         setTestCaseName(getClass().getName(), methodName);
         // Generate the observed scenario first so the reference can use the estimates available to the replay.
-        Path initial = SimulatorUtil.createInitialDatabaseSnapshot(databaseStateManager, temporaryDirectory, "bottleneck-baseline-");
+        Path initial = SimulatorUtil.createInitialDatabaseSnapshot(databaseStateManager, temporaryDirectory, "cascading-delay-baseline-");
         SimulatorUtil.restoreInitialDatabaseSnapshot(databaseStateManager, entityManager, initial);
         RandomCase contention = randomCase.withProbabilities(builder -> builder.sickSprintProbability(0f)
-                .overrunProbability(1f).capOverrunAtMaximum(false).resourceBottlenecks(true));
+                .overrunProbability(1f).capOverrunAtMaximum(false).resourceContention(true));
         generateProductsIfNeeded(testInfo, contention, true);
         Map<String, Sprint> actual = SimulatorUtil.loadStartedSprints(SecurityContextHolder.getContext().getAuthentication(),
                 contention.getNow().toLocalDateTime(), peg.sprintApi, peg.userApi, peg.taskApi, peg.worklogApi);
@@ -110,30 +110,30 @@ public class BottleneckSimulationIT extends AbstractKeycloakUiTestUtil {
         peg.eg.init();
         peg.nameGenerator = new NameGenerator();
         peg.getOffDays().clear();
-        RandomCase referenceSettings = contention.withProbabilities(builder -> builder.resourceBottlenecks(false)
+        RandomCase referenceSettings = contention.withProbabilities(builder -> builder.resourceContention(false)
                 .minimumEstimateTaskKeys(unstarted));
         generateProductsIfNeeded(testInfo, referenceSettings, true);
         Map<String, Sprint> reference = SimulatorUtil.loadStartedSprints(SecurityContextHolder.getContext().getAuthentication(),
                 referenceSettings.getNow().toLocalDateTime(), peg.sprintApi, peg.userApi, peg.taskApi, peg.worklogApi);
         assertEquals(reference.keySet(), actual.keySet());
-        LocalDateTime                           now             = contention.getNow().toLocalDateTime();
-        Path                                    outputDirectory = Path.of("test-results", getClass().getSimpleName(), SimulatorUtil.safeFileName(methodName));
-        Map<String, BottleneckSimulationImpact> impacts         = new LinkedHashMap<>();
+        LocalDateTime                               now             = contention.getNow().toLocalDateTime();
+        Path                                        outputDirectory = Path.of("test-results", getClass().getSimpleName(), SimulatorUtil.safeFileName(methodName));
+        Map<String, CascadingDelaySimulationImpact> impacts         = new LinkedHashMap<>();
         // Preserve diagnostic artifacts for every sprint before the metric and task comparisons.
         for (String name : reference.keySet().stream().sorted().toList()) {
-            BottleneckSimulationImpact impact = bottleneckImpactContributor.evaluateWithSimulation(actual.get(name), now);
+            CascadingDelaySimulationImpact impact = cascadingDelayImpactContributor.evaluateWithSimulation(actual.get(name), now);
             impacts.put(name, impact);
             Sprint original = actual.get(name);
             SimulatorUtil.writeSimulationReport(reference.get(name), original, impact, impact.replayResult(),
                     now, outputDirectory, ganttBurndownChartService, "uncontended-reference", "original-contention",
-                    () -> ContributorUtil.applyBottleneckReplayToSprint(original, impact.replayResult(), now));
+                    () -> ContributorUtil.applyCascadingDelayReplayToSprint(original, impact.replayResult(), now));
         }
         boolean observedShift = false;
         for (String name : reference.keySet()) {
-            Sprint                     expected = reference.get(name);
-            Sprint                     observed = actual.get(name);
-            BottleneckSimulationImpact baseline = bottleneckImpactContributor.evaluateWithSimulation(expected, now);
-            BottleneckSimulationImpact impact   = impacts.get(name);
+            Sprint                         expected = reference.get(name);
+            Sprint                         observed = actual.get(name);
+            CascadingDelaySimulationImpact baseline = cascadingDelayImpactContributor.evaluateWithSimulation(expected, now);
+            CascadingDelaySimulationImpact impact   = impacts.get(name);
             assertEquals(baseline.originalEffortDelay(), impact.isolatedEffortDelay(), name + " effort delay");
             assertEquals(baseline.originalScheduleDelay(), impact.isolatedScheduleDelay(), name + " schedule delay");
             assertEquals(impact.originalEffortDelay().minus(impact.isolatedEffortDelay()),
@@ -189,9 +189,9 @@ public class BottleneckSimulationIT extends AbstractKeycloakUiTestUtil {
         Task incomplete = incompleteSprint.getTasks().stream()
                 .filter(task -> task.isTask() && task.isImpactOnCost()).findFirst().orElseThrow();
         incomplete.setRemainingEstimate(Duration.ofMinutes(1));
-        Duration                   originalSpent    = incomplete.getTimeSpent();
-        var                        originalWorklogs = new ArrayList<>(incomplete.getWorklogs());
-        BottleneckSimulationImpact incompleteImpact = bottleneckImpactContributor.evaluateWithSimulation(incompleteSprint, now);
+        Duration                       originalSpent    = incomplete.getTimeSpent();
+        var                            originalWorklogs = new ArrayList<>(incomplete.getWorklogs());
+        CascadingDelaySimulationImpact incompleteImpact = cascadingDelayImpactContributor.evaluateWithSimulation(incompleteSprint, now);
         assertTrue(incompleteImpact.unavailableTasks() > 0);
         assertFalse(incompleteImpact.taskDelayDays().containsKey(incomplete.getId()));
         assertEquals(Duration.ofMinutes(1), incomplete.getRemainingEstimate());

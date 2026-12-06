@@ -25,8 +25,8 @@ import de.bushnaq.abdalla.kassandra.service.insights.QualityBoardUtil;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintDataLoader;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintExplanationService;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintSimulationBrief;
-import de.bushnaq.abdalla.kassandra.service.insights.bottleneck.BottleneckImpactContributor;
-import de.bushnaq.abdalla.kassandra.service.insights.bottleneck.BottleneckSimulationImpact;
+import de.bushnaq.abdalla.kassandra.service.insights.cascadingdelay.CascadingDelayImpactContributor;
+import de.bushnaq.abdalla.kassandra.service.insights.cascadingdelay.CascadingDelaySimulationImpact;
 import de.bushnaq.abdalla.kassandra.service.insights.overrun.OverrunImpactContributor;
 import de.bushnaq.abdalla.kassandra.service.insights.overrun.OverrunSimulationImpact;
 import de.bushnaq.abdalla.kassandra.service.insights.overrun.OverrunSummary;
@@ -202,19 +202,19 @@ class OverrunReplayTest extends AbstractTestUtil {
         var now        = MONDAY.plusDays(2).atStartOfDay();
         var sickLeave  = mock(SickLeaveImpactContributor.class);
         var overrun    = mock(OverrunImpactContributor.class);
-        var bottleneck = mock(BottleneckImpactContributor.class);
+        var cascadingDelay = mock(CascadingDelayImpactContributor.class);
         var service    = new SprintExplanationService();
         ReflectionTestUtils.setField(service, "sickLeaveImpactContributor", sickLeave);
         ReflectionTestUtils.setField(service, "overrunImpactContributor", overrun);
-        ReflectionTestUtils.setField(service, "bottleneckImpactContributor", bottleneck);
+        ReflectionTestUtils.setField(service, "cascadingDelayImpactContributor", cascadingDelay);
         var sickImpact = new SickLeaveSimulationImpact(DAY, Duration.ZERO, DAY, DAY, Duration.ZERO, DAY, null);
         var overrunImpact = new OverrunSimulationImpact(DAY, Duration.ZERO, DAY, DAY, Duration.ZERO, DAY,
                 Map.of(), 2, 1, 3, null);
-        var bottleneckImpact = new BottleneckSimulationImpact(DAY, Duration.ZERO, DAY, DAY, Duration.ZERO, DAY,
+        var cascadingDelayImpact = new CascadingDelaySimulationImpact(DAY, Duration.ZERO, DAY, DAY, Duration.ZERO, DAY,
                 Map.of(), 4, 2, 5, null);
         when(sickLeave.evaluateWithSimulation(sprint, now)).thenReturn(sickImpact);
         when(overrun.evaluateWithSimulation(sprint, now)).thenReturn(overrunImpact);
-        when(bottleneck.evaluateWithSimulation(sprint, now)).thenReturn(bottleneckImpact);
+        when(cascadingDelay.evaluateWithSimulation(sprint, now)).thenReturn(cascadingDelayImpact);
         var details = mock(QualityBoardUtil.SprintDetails.class);
 
         try (MockedStatic<QualityBoardUtil> qualityBoard = mockStatic(QualityBoardUtil.class)) {
@@ -223,14 +223,14 @@ class OverrunReplayTest extends AbstractTestUtil {
             assertSame(details, result.sprintDetails());
             assertEquals(DAY, result.sickLeaveImpact().sickLeaveEffortDelay());
             assertEquals(2, result.overrunImpact().taskEffortDelayDays());
-            assertEquals(4, result.bottleneckImpact().taskEffortDelayDays());
+            assertEquals(4, result.cascadingDelayImpact().taskEffortDelayDays());
             verify(overrun).evaluateWithSimulation(sprint, now);
 
             when(task.getMaxEstimate()).thenReturn(Duration.ZERO);
             var missingMaximum = service.explainWithSimulation(sprint, now);
             assertNotNull(missingMaximum.overrunImpact().unavailableReason());
             assertEquals(DAY, missingMaximum.sickLeaveImpact().sickLeaveEffortDelay());
-            assertEquals(4, missingMaximum.bottleneckImpact().taskEffortDelayDays());
+            assertEquals(4, missingMaximum.cascadingDelayImpact().taskEffortDelayDays());
             verify(overrun).evaluateWithSimulation(sprint, now);
         }
     }

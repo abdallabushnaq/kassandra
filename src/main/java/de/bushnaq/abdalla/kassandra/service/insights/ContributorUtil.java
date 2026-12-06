@@ -45,7 +45,7 @@ public final class ContributorUtil {
      * @param now    reporting timestamp used to recalculate the sprint
      * @return handle that restores the original state when closed
      */
-    public static AppliedReplay applyBottleneckReplayToSprint(Sprint sprint, ReplayResult replay, LocalDateTime now) {
+    public static AppliedReplay applyCascadingDelayReplayToSprint(Sprint sprint, ReplayResult replay, LocalDateTime now) {
         return AppliedReplay.create(sprint, replay, now, false, "Isolated-sprint replay");
     }
 

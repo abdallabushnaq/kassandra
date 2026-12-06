@@ -136,8 +136,8 @@ public class SprintInsightsGenerator {
             a delay or rule out other factors. Never claim that sick leave was the sole cause. If a simulation metric is
             null or unavailable, say that its contribution cannot be determined from the supplied data.
 
-            simulation.bottleneckImpact compares the sprint with an isolated replay, not with observed work in
-            other sprints. It does not prove that another sprint caused a delay. Task-day sums include only tasks
+            simulation.cascadingDelayImpact describes Cascading Delays by comparing the sprint with an isolated replay,
+            not with observed work in other sprints. It does not prove that another sprint caused a delay. Task-day sums include only tasks
             with comparable completion dates and are partial when unavailableTasks is greater than zero. The
             sick-leave, overrun and isolated-sprint comparisons can overlap and must not be added together.
 

@@ -488,7 +488,7 @@ public class BurnDownUtilTest extends AbstractGanttTestUtil {
         generator.getSprints().add(later);
         generator.random.setSeed(7);
         BurnDownUtil.generateWorkLogs(generator, RandomCase.builder().overrunProbability(0f)
-                .resourceBottlenecks(shared).build());
+                .resourceContention(shared).build());
         return generated;
     }
 
