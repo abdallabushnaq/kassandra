@@ -126,6 +126,7 @@ public class FeatureListView extends AbstractMainGrid<Feature> implements AfterN
                 updateHeaderForSelection();
                 updateUrlParameters();
                 applyFeatureFilter();
+                updateAgentContext();
             }
         });
         getSmartHeader().addFilters(versionSelector);
@@ -200,11 +201,6 @@ public class FeatureListView extends AbstractMainGrid<Feature> implements AfterN
                             mainLayout.getBreadcrumbs().addItem("Features", FeatureListView.class, params);
                         }
 
-                        // Pass navigation context to the AI panel so the LLM knows which product
-                        // and version are selected and can supply the correct IDs to FeatureTools without asking.
-                        mainLayout.getChatAgentPanel().setViewContext(
-                                "You are viewing the feature list of version '" + version.getName() + "' (versionId=" + versionId + ") of product '" + product.getName() + "' (productId=" + productId + "). " +
-                                        "Use versionId=" + versionId + " when calling createFeature, updateFeature or any other feature tool that requires a versionId.");
                     }
                 });
 
@@ -420,6 +416,7 @@ public class FeatureListView extends AbstractMainGrid<Feature> implements AfterN
 
         // Sync header title to the current version selection
         updateHeaderForSelection();
+        updateAgentContext();
     }
 
     /**
@@ -448,6 +445,34 @@ public class FeatureListView extends AbstractMainGrid<Feature> implements AfterN
             getHeaderPageTitle().setText("Features");
             setSmartHeaderBackgroundUrls(null, null);
         }
+    }
+
+    private void updateAgentContext() {
+        // Describe only the live selector state; the navigation versionId/productId from the URL may be stale.
+        String context = "The user is viewing the feature list";
+        if (selectedVersions.isEmpty()) {
+            context += ". The visible features are not restricted by the version selector (features of all versions are shown).";
+        } else {
+            String selectedVersionNames = selectedVersions.stream()
+                    .map(version -> {
+                        Product product = productMap.get(version.getProductId());
+                        String productName = product == null ? "unknown product" : product.getName();
+                        return productName + " / " + version.getName() + " (versionId=" + version.getId() + ")";
+                    })
+                    .sorted(String.CASE_INSENSITIVE_ORDER)
+                    .collect(Collectors.joining(", "));
+            context += ". The visible features are filtered to these versions: " + selectedVersionNames + ".";
+        }
+        if (selectedVersions.size() == 1) {
+            context += " Use versionId=" + selectedVersions.iterator().next().getId() + " when calling createFeature, updateFeature, or another feature tool that requires a versionId.";
+        } else {
+            context += " If a feature tool requires a versionId, ask the user which version to use unless it is clear from the request.";
+        }
+        String viewContext = context;
+        MainLayout.findParent(this)
+                .filter(MainLayout.class::isInstance)
+                .map(MainLayout.class::cast)
+                .ifPresent(mainLayout -> mainLayout.setViewContext(viewContext));
     }
 
     /**

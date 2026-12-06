@@ -429,6 +429,7 @@ public class Backlog extends Main implements AfterNavigationObserver, BeforeEnte
      * Filters the displayed tasks based on search text and selected users.
      */
     private void applyFilters() {
+        updateAgentContext();
         // Apply filters to sprint grid
         if (sprint != null) {
             List<Task> sprintTasks = filterTasks(sprint.getTasks());
@@ -440,6 +441,27 @@ public class Backlog extends Main implements AfterNavigationObserver, BeforeEnte
             List<Task> backlogTasks = filterTasks(backlogSprint.getTasks());
             backlogGrid.updateData(backlogSprint, backlogTasks, users);
         }
+    }
+
+    private void updateAgentContext() {
+        String context = "The user is viewing the backlog";
+        if (sprint != null) {
+            context += " for sprint '" + sprint.getName() + "' (sprintId=" + sprint.getId() + ")";
+        }
+        if (backlogSprint != null) {
+            context += " alongside backlog sprint '" + backlogSprint.getName() + "' (sprintId=" + backlogSprint.getId() + ")";
+        }
+        context += ". The user filter is " + (selectedUsers.isEmpty()
+                ? "all users" : selectedUsers.stream().map(User::getName).sorted(String.CASE_INSENSITIVE_ORDER).collect(java.util.stream.Collectors.joining(", ")));
+        if (!searchText.isBlank()) {
+            context += ". The visible tasks are also filtered by search text '" + searchText + "'.";
+        }
+        context += expandAllStories ? " All stories are expanded." : " Stories are collapsed.";
+        String viewContext = context;
+        MainLayout.findParent(this)
+                .filter(MainLayout.class::isInstance)
+                .map(MainLayout.class::cast)
+                .ifPresent(mainLayout -> mainLayout.setViewContext(viewContext));
     }
 
     @Override
@@ -572,6 +594,7 @@ public class Backlog extends Main implements AfterNavigationObserver, BeforeEnte
             if (e.isFromClient()) {
                 expandAllStories = e.getValue();
                 toggleStoryExpansion();
+                updateAgentContext();
             }
         });
 

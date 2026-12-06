@@ -266,6 +266,7 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
      * Apply filters to the displayed sprints and tasks
      */
     private void applyFilters() {
+        updateAgentContext();
         try {
             // Clear previous content
             contentLayout.removeAll();
@@ -314,6 +315,28 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
                     .set("color", "var(--lumo-error-text-color)");
             contentLayout.add(errorMessage);
         }
+    }
+
+    private void updateAgentContext() {
+        String sprints = selectedSprints.isEmpty()
+                ? "all active sprints"
+                : selectedSprints.stream().map(sprint -> sprint.getName() + " (sprintId=" + sprint.getId() + ")")
+                        .sorted(String.CASE_INSENSITIVE_ORDER).collect(Collectors.joining(", "));
+        String users = selectedUsers.isEmpty()
+                ? "all users"
+                : selectedUsers.stream().map(User::getName).sorted(String.CASE_INSENSITIVE_ORDER).collect(Collectors.joining(", "));
+        GroupingMode groupingMode = groupingModeSelector == null || groupingModeSelector.getValue() == null
+                ? GroupingMode.FEATURES : groupingModeSelector.getValue();
+        String context = "The user is viewing Active Sprints grouped by " + groupingMode.getDisplayName()
+                + ". The visible sprints are " + sprints + "; the user filter is " + users + ".";
+        if (!searchText.isBlank()) {
+            context += " The visible board is also filtered by search text '" + searchText + "'.";
+        }
+        String viewContext = context;
+        MainLayout.findParent(this)
+                .filter(MainLayout.class::isInstance)
+                .map(MainLayout.class::cast)
+                .ifPresent(mainLayout -> mainLayout.setViewContext(viewContext));
     }
 
     private void clearDetachedChart() {

@@ -187,6 +187,7 @@ public abstract class AbstractMainGrid<T> extends Main {
                             mapper,
                             entityType
                     );
+            smartFilter.setContextChangedListener(query -> updateGlobalFilterContext(entityType, query));
             headerLayout.setSearch(smartFilter);
         }
 
@@ -311,6 +312,16 @@ public abstract class AbstractMainGrid<T> extends Main {
     }
 
     protected abstract void initGrid(Clock clock);
+
+    private void updateGlobalFilterContext(String entityType, String query) {
+        String context = query == null || query.isBlank()
+                ? null
+                : "The visible " + entityType.toLowerCase() + " rows are filtered by the applied search query '" + query + "'.";
+        MainLayout.findParent(this)
+                .filter(MainLayout.class::isInstance)
+                .map(MainLayout.class::cast)
+                .ifPresent(mainLayout -> mainLayout.setFilterContext(context));
+    }
 
     /**
      * Subscribes to {@link ThemeChangedEvent} so that the grid's component renderers

@@ -126,7 +126,9 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     @Getter
     private final Breadcrumbs                 breadcrumbs               = new Breadcrumbs();
     private       SplitLayout                 contentSplit;
+    private       Class<? extends Component>  currentViewClass;
     private       String                      darkHeaderBackgroundUrl;
+    private       String                      filterContext;
     private       Button                      historyButton;
     private final Div                         historyPane;
     private       boolean                     historyPaneOpen;
@@ -137,6 +139,8 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     private final HorizontalLayout            navbarLayout;
     private final Div                         pageHeaderBackground;
     private final ProductApi                  productApi;
+    private       String                      routeContext;
+    private       String                      routeParameterContext;
     private final Map<Tab, String>            tabToPathMap              = new HashMap<>();
     private       Tabs                        tabs;
     private final ThemeSessionState           themeSessionState;
@@ -148,6 +152,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     private       Image                       userAvatarImage;
     private       MenuBar                     userMenu;
     private final Map<String, Optional<User>> usersByEmail              = new HashMap<>();
+    private       String                      viewContext;
 
     MainLayout(ProductApi productApi, UserApi userApi, ThemeSessionState themeSessionState, UndoRedoApi undoRedoApi,
                KassandraProperties kassandraProperties,
@@ -310,7 +315,6 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
      */
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
-        chatAgentPanel.setViewContext(null);
         chatAgentPanel.setOnAiReply(null);
         String email = SecurityUtils.getUserEmail();
         if (email != null && !SecurityUtils.GUEST.equals(email)) {
@@ -323,8 +327,28 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         setBreadcrumbsVisible(true);
         Class<? extends Component> view      = event.getNavigationTarget().asSubclass(Component.class);
         PageTitle                  pageTitle = view.getAnnotation(PageTitle.class);
+        String                     title     = pageTitle == null ? view.getSimpleName() : pageTitle.value();
+        if (!view.equals(currentViewClass)) {
+            filterContext = null;
+        }
+        currentViewClass = view;
+        routeContext     = "The user is viewing the " + title + " page.";
+        routeParameterContext = null;
+        Map<String, List<String>> parameters = event.getLocation().getQueryParameters().getParameters();
+        if (!parameters.isEmpty()) {
+            StringBuilder parameterContext = new StringBuilder(" Current screen parameters: ");
+            parameters.forEach((name, values) -> {
+                if (parameterContext.charAt(parameterContext.length() - 1) != ' ') {
+                    parameterContext.append(", ");
+                }
+                parameterContext.append(name).append('=').append(String.join(",", values));
+            });
+            routeParameterContext = parameterContext.toString().trim() + ".";
+        }
+        viewContext = null;
+        updateChatAgentContext();
         breadcrumbs.clear();
-        breadcrumbs.addItem(pageTitle == null ? view.getSimpleName() : pageTitle.value(), view);
+        breadcrumbs.addItem(title, view);
         final String pathToMatch = event.getLocation().getPath();
         updatingTabFromNavigation = true;
         try {
@@ -842,6 +866,16 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     }
 
     /**
+     * Sets context describing the currently applied filters on the page.
+     *
+     * @param context active filter context, or {@code null} when no filters are applied
+     */
+    public void setFilterContext(String context) {
+        filterContext = context;
+        updateChatAgentContext();
+    }
+
+    /**
      * Sets the themed hero background shown directly below the breadcrumbs.
      *
      * @param lightUrl URL for the light theme image, or {@code null} to clear it
@@ -886,6 +920,16 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     public void setHistoryProductIds(Collection<UUID> productIds) {
         historyProductIds.clear();
         historyProductIds.addAll(productIds);
+    }
+
+    /**
+     * Sets additional context describing the content and selection on the current page.
+     *
+     * @param context page-specific context, or {@code null} to retain only the route context
+     */
+    public void setViewContext(String context) {
+        viewContext = context;
+        updateChatAgentContext();
     }
 
     /**
@@ -946,6 +990,28 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         } else {
             openHistoryDrawer();
         }
+    }
+
+    private void updateChatAgentContext() {
+        StringBuilder context = new StringBuilder();
+        appendContext(context, routeContext);
+        // Raw URL parameters may describe navigation state rather than what is visible; a view-supplied context wins.
+        if (viewContext == null || viewContext.isBlank()) {
+            appendContext(context, routeParameterContext);
+        }
+        appendContext(context, viewContext);
+        appendContext(context, filterContext);
+        chatAgentPanel.setViewContext(context.length() == 0 ? null : context.toString());
+    }
+
+    private static void appendContext(StringBuilder target, String value) {
+        if (value == null || value.isBlank()) {
+            return;
+        }
+        if (target.length() > 0) {
+            target.append(' ');
+        }
+        target.append(value);
     }
 
     /**

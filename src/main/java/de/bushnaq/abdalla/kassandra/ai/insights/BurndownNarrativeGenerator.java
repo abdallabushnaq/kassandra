@@ -157,8 +157,9 @@ public class BurndownNarrativeGenerator {
         String visualAid = """
                 
                 You have 3 contributing factors to find the root cause of a sprint delay.
-                Use a mermaid pie chart to show which one is contributing how much to the total effort delay.
-                Use a mermaid pie chart to show which one is contributing how much to the total schedule delay.
+                Each of them comes with effort-delay nad schedule-delay contribution.
+                Use a mermaid chart to show which one is contributing how much to the total effort delay compared to the current sprint.
+                Use a mermaid chart to show which one is contributing how much to the total schedule delay compared to the current sprint.
                 
                 Can you think of other mermaid charts that you can use to illustrate the current data to the user?
                 """;

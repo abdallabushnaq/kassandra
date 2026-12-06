@@ -185,6 +185,7 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
                 updateHeaderForSelection();
                 updateUrlParameters();
                 applyFeatureFilter();
+                updateAgentContext();
             }
         });
         getSmartHeader().addFilters(featureSelector);
@@ -288,10 +289,6 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
                             mainLayout.getBreadcrumbs().addItem("Sprints", SprintListView.class, params);
                         }
 
-                        // Pass navigation context to the AI panel
-                        mainLayout.getChatAgentPanel().setViewContext(
-                                "You are viewing the sprint list of feature '" + feature.getName() + "' (featureId=" + featureId + ") of version '" + version.getName() + "' (versionId=" + versionId + ") of product '" + product.getName() + "' (productId=" + productId + "). " +
-                                        "Use featureId=" + featureId + " when calling createSprint or any other sprint tool that requires a featureId.");
                     }
                 });
 
@@ -658,6 +655,7 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
 
         // Sync header title/avatar to the current feature selection
         updateHeaderForSelection();
+        updateAgentContext();
 
         // Trigger client-side chart refresh after the grid is updated
         refreshClientChart();
@@ -697,6 +695,36 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
             headerAvatar.setVisible(false);
             setSmartHeaderBackgroundUrls(null, null);
         }
+    }
+
+    private void updateAgentContext() {
+        // Describe only the live selector state; the navigation featureId/versionId/productId from the URL may be stale.
+        String context = "The user is viewing the sprint list";
+        if (selectedFeatures.isEmpty()) {
+            context += ". The visible sprints are not restricted by the feature selector (sprints of all features are shown).";
+        } else {
+            String selectedFeatureNames = selectedFeatures.stream()
+                    .map(feature -> {
+                        Version version = versionMap.get(feature.getVersionId());
+                        Product product = version == null ? null : productMap.get(version.getProductId());
+                        String hierarchy = (product == null ? "" : product.getName() + " / ")
+                                + (version == null ? "" : version.getName() + " / ");
+                        return hierarchy + feature.getName() + " (featureId=" + feature.getId() + ")";
+                    })
+                    .sorted(String.CASE_INSENSITIVE_ORDER)
+                    .collect(Collectors.joining(", "));
+            context += ". The visible sprints are filtered to these features: " + selectedFeatureNames + ".";
+        }
+        if (selectedFeatures.size() == 1) {
+            context += " Use featureId=" + selectedFeatures.iterator().next().getId() + " when calling createSprint or another sprint tool that requires a featureId.";
+        } else {
+            context += " If a sprint tool requires a featureId, ask the user which feature to use unless it is clear from the request.";
+        }
+        String viewContext = context;
+        MainLayout.findParent(this)
+                .filter(MainLayout.class::isInstance)
+                .map(MainLayout.class::cast)
+                .ifPresent(mainLayout -> mainLayout.setViewContext(viewContext));
     }
 
     /**

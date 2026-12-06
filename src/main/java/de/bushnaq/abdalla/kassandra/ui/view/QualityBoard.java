@@ -850,6 +850,26 @@ public class QualityBoard extends Main implements AfterNavigationObserver {
                     .map(MainLayout.class::cast)
                     .ifPresent(mainLayout -> mainLayout.setHeaderBackgroundUrls(null, null));
         }
+        updateAgentContext();
+    }
+
+    private void updateAgentContext() {
+        String context = "The user is viewing the Sprint Quality Board";
+        if (sprint != null) {
+            Feature feature = sprint.getFeature();
+            Version version = feature.getVersion();
+            Product product = version.getProduct();
+            context += " for sprint '" + sprint.getName() + "' (sprintId=" + sprint.getId() + ") of feature '" + feature.getName()
+                    + "' (featureId=" + feature.getId() + ") of version '" + version.getName() + "' (versionId=" + version.getId()
+                    + ") of product '" + product.getName() + "' (productId=" + product.getId() + ").";
+        } else {
+            context += " with no sprint selected.";
+        }
+        String viewContext = context;
+        MainLayout.findParent(this)
+                .filter(MainLayout.class::isInstance)
+                .map(MainLayout.class::cast)
+                .ifPresent(mainLayout -> mainLayout.setViewContext(viewContext));
     }
 
     /**

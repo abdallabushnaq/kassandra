@@ -206,6 +206,7 @@ public class AuditLogView extends VerticalLayout {
             if (expand) {
                 grid.scrollToItem(selected);
             }
+            updateAgentContext();
         });
         grid.addClassName("audit-log-grid");
         grid.setSizeFull();
@@ -254,5 +255,32 @@ public class AuditLogView extends VerticalLayout {
         pageNumber.setValue(page + 1);
         pageLabel.setText("Page " + (page + 1) + " of " + pageCount
                 + " (" + result.total() + " changes)");
+        updateAgentContext();
+    }
+
+    private void updateAgentContext() {
+        StringBuilder context = new StringBuilder("The user is viewing the audit log");
+        if (user.getValue() != null && !user.getValue().isBlank()) {
+            context.append(" filtered by user '").append(user.getValue()).append('\'');
+        }
+        if (action.getValue() != null && !"All".equals(action.getValue())) {
+            context.append(" and action '").append(action.getValue()).append('\'');
+        }
+        if (search.getValue() != null && !search.getValue().isBlank()) {
+            context.append(" and search text '").append(search.getValue()).append('\'');
+        }
+        if (from.getValue() != null || to.getValue() != null) {
+            context.append(" within ").append(from.getValue() == null ? "the beginning of history" : "'" + from.getValue() + "'")
+                    .append(" to ").append(to.getValue() == null ? "the present" : "'" + to.getValue() + "' (exclusive)");
+        }
+        context.append(". The visible page is ").append(page + 1).append(" of ").append(pageCount).append('.');
+        if (openDetails != null) {
+            context.append(" Expanded details are visible for revision ").append(openDetails.revision()).append(".");
+        }
+        String viewContext = context.toString();
+        MainLayout.findParent(this)
+                .filter(MainLayout.class::isInstance)
+                .map(MainLayout.class::cast)
+                .ifPresent(mainLayout -> mainLayout.setViewContext(viewContext));
     }
 }

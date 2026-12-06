@@ -1,5 +1,14 @@
 # AI Questions
 
+# Insights Improvements
+
+# Sprint info should not show
+
+"originalEstimation":266400.000000000
+"remaining":0.0
+"worked":266400.000000000
+but use wx dx hx mx
+
 # Create Introduction Video for our Interactive Charts
 
 Take a look at RearrangeStoriesAndTasksIntroductionVideo11IT as a good example for how to create an introduction video.

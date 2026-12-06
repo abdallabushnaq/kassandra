@@ -52,6 +52,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import java.util.stream.Collectors;
+import java.util.function.Consumer;
 
 /**
  * Enhanced global filter component that supports both simple text search and natural language queries.
@@ -66,6 +67,7 @@ public class GlobalAiFilter<T> extends HorizontalLayout {
     private final        Grid<T>         grid;
     private final        TextField       searchField;
     private final        Span            statusSpan;
+    private              Consumer<String> contextChangedListener = ignored -> { };
 
     public GlobalAiFilter(String fieldId,
                           Grid<T> grid,
@@ -154,6 +156,7 @@ public class GlobalAiFilter<T> extends HorizontalLayout {
         ListDataProvider<T> dataProvider = (ListDataProvider<T>) grid.getDataProvider();
         dataProvider.clearFilters();
         statusSpan.setVisible(false);
+        contextChangedListener.accept(null);
     }
 
     private String getEntitySpecificHelpText() {
@@ -196,6 +199,15 @@ public class GlobalAiFilter<T> extends HorizontalLayout {
 
     public TextField getSearchField() {
         return searchField;
+    }
+
+    /**
+     * Registers a callback for changes to the applied global-search filter.
+     *
+     * @param listener receives the active search query, or {@code null} when cleared
+     */
+    public void setContextChangedListener(Consumer<String> listener) {
+        contextChangedListener = listener == null ? ignored -> { } : listener;
     }
 
     private void performSearch() {
@@ -261,6 +273,7 @@ public class GlobalAiFilter<T> extends HorizontalLayout {
 
         // Show feedback to user about what was understood
         showSearchFeedback(regexString, searchValue);
+        contextChangedListener.accept(searchValue.trim());
     }
 
     private void showErrorFeedback() {

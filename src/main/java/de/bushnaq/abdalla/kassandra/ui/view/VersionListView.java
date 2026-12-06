@@ -184,6 +184,7 @@ public class VersionListView extends AbstractMainGrid<Version> implements AfterN
                                 updateHeaderForSelection();
                                 updateUrlParameters();
                                 applyVersionFilter();
+                                updateAgentContext();
                             }
                         });
                         getSmartHeader().addFilters(productSelector);
@@ -191,11 +192,6 @@ public class VersionListView extends AbstractMainGrid<Version> implements AfterN
                         getSmartHeader().setHelpButton(helpButton);
                         add(gridPanel);
 
-                        // Pass navigation context to the AI panel so the LLM knows which product
-                        // is selected and can supply the correct productId to VersionTools without asking.
-                        mainLayout.getChatAgentPanel().setViewContext(
-                                "You are viewing the version list of product '" + product.getName() + "' (productId=" + productId + "). " +
-                                        "Use productId=" + productId + " when calling createVersion or any other version tool that requires a productId.");
                     }
                 });
 
@@ -417,6 +413,7 @@ public class VersionListView extends AbstractMainGrid<Version> implements AfterN
 
         // Sync header title/avatar to the current selection (also covers re-navigation via updateUrlParameters)
         updateHeaderForSelection();
+        updateAgentContext();
     }
 
     /**
@@ -450,6 +447,30 @@ public class VersionListView extends AbstractMainGrid<Version> implements AfterN
             headerAvatar.setVisible(false);
             setSmartHeaderBackgroundUrls(null, null);
         }
+    }
+
+    private void updateAgentContext() {
+        // Describe only the live selector state; the navigation productId from the URL may be stale.
+        String context = "The user is viewing the version list";
+        if (selectedProducts.isEmpty()) {
+            context += ". The visible versions are not restricted by the product selector (versions of all products are shown).";
+        } else {
+            String selectedProductNames = selectedProducts.stream()
+                    .map(product -> product.getName() + " (productId=" + product.getId() + ")")
+                    .sorted(String.CASE_INSENSITIVE_ORDER)
+                    .collect(Collectors.joining(", "));
+            context += ". The visible versions are filtered to these products: " + selectedProductNames + ".";
+        }
+        if (selectedProducts.size() == 1) {
+            context += " Use productId=" + selectedProducts.iterator().next().getId() + " when calling createVersion or another version tool that requires a productId.";
+        } else {
+            context += " If a version tool requires a productId, ask the user which product to use unless it is clear from the request.";
+        }
+        String viewContext = context;
+        MainLayout.findParent(this)
+                .filter(MainLayout.class::isInstance)
+                .map(MainLayout.class::cast)
+                .ifPresent(mainLayout -> mainLayout.setViewContext(viewContext));
     }
 
     /**

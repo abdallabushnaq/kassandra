@@ -264,6 +264,20 @@ public class ServerSettingsView extends VerticalLayout {
         settings.stream()
                 .filter(setting -> selectedCategory.equals(setting.getCategoryKey()))
                 .forEach(setting -> detail.add(createSetting(setting, setting.isCategoryEnabled())));
+        updateAgentContext();
+    }
+
+    private void updateAgentContext() {
+        String category = settings.stream()
+                .filter(setting -> selectedCategory.equals(setting.getCategoryKey()))
+                .map(ServerSetting::getCategoryLabel)
+                .findFirst()
+                .orElse(selectedCategory);
+        MainLayout.findParent(this)
+                .filter(MainLayout.class::isInstance)
+                .map(MainLayout.class::cast)
+                .ifPresent(mainLayout -> mainLayout.setViewContext(
+                        "The user is viewing the server settings category '" + category + "'. Secret setting values are not included in this context."));
     }
 
     private Component saveRow(ServerSetting setting, Component field, java.util.function.Supplier<String> value, boolean categoryEnabled) {
