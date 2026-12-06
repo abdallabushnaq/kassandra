@@ -90,9 +90,7 @@ selected for comparison. Return to **Products** to find another product's histor
 
 ## Work with the AI assistant
 
-![Version assistant](images/help/light/VersionListView/version-ai-panel-button.png)
-
-**AI** toggles the assistant alongside the list. Its context is the product you
+**AI** in the main toolbar toggles the shared assistant. Its context is the product you
 entered through, not a replacement context from the product selector. State the
 intended product and version explicitly when comparing releases.
 

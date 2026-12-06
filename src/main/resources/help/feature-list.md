@@ -162,9 +162,7 @@ help; the separate question mark beside the filter opens search examples.
 
 ## Work with the AI assistant
 
-![AI assistant button](images/help/light/FeatureListView/feature-ai-panel-button.png)
-
-The **AI** button opens or closes the assistant alongside the list. It receives
+The **AI** button in the main toolbar opens or closes the shared assistant. It receives
 your navigation-context product and version, not a new creation context from
 the version selector. When comparing versions, name the intended product and
 version explicitly in requests to create or change work.

@@ -19,7 +19,6 @@ package de.bushnaq.abdalla.kassandra.ui.view;
 
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.combobox.MultiSelectComboBoxVariant;
 import com.vaadin.flow.component.grid.Grid;
@@ -27,28 +26,20 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.splitlayout.SplitLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
 import com.vaadin.flow.router.*;
 import com.vaadin.flow.theme.lumo.Lumo;
 import de.bushnaq.abdalla.kassandra.ai.filter.AiFilterService;
-import de.bushnaq.abdalla.kassandra.ai.lmstudio.LmStudioService;
-import de.bushnaq.abdalla.kassandra.ai.mcp.AiAssistantService;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
 import de.bushnaq.abdalla.kassandra.dto.Product;
-import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.dto.Version;
 import de.bushnaq.abdalla.kassandra.rest.api.ProductApi;
-import de.bushnaq.abdalla.kassandra.rest.api.UserApi;
 import de.bushnaq.abdalla.kassandra.rest.api.VersionApi;
-import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
-import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
-import de.bushnaq.abdalla.kassandra.ui.component.SmartHeader;
 import de.bushnaq.abdalla.kassandra.ui.component.AbstractMainGrid;
 import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
-import de.bushnaq.abdalla.kassandra.ui.component.ChatAgentPanel;
-import de.bushnaq.abdalla.kassandra.ui.component.ChatPanelSessionState;
+import de.bushnaq.abdalla.kassandra.ui.component.SmartHeader;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.VersionDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
@@ -68,84 +59,49 @@ import java.util.stream.Collectors;
 @PermitAll // When security is enabled, allow all authenticated users
 @Slf4j
 public class VersionListView extends AbstractMainGrid<Version> implements AfterNavigationObserver {
-    /** Identifier of the page help button. */
-    public static final String HELP_BUTTON_ID = "version-help-button";
-    private final HelpDrawer helpDrawer = new HelpDrawer("Versions", "help/version-list.md", true);
-    private final Button helpButton = helpDrawer.createToggleButton(HELP_BUTTON_ID);
-    public static final  String                              CREATE_VERSION_BUTTON             = "create-version-button";
-    public static final  String                              PRODUCT_SELECTOR                  = "product-selector";
-    public static final  String                              ROUTE                             = "version-list";
-    private static final String                              ROUTE_KEY_PREFIX                  = "version-list:";
-    public static final  String                              VERSION_AI_PANEL_BUTTON           = "version-ai-panel-button";
-    public static final  String                              VERSION_GLOBAL_FILTER             = "version-global-filter";
-    public static final  String                              VERSION_GRID                      = "version-grid";
-    public static final  String                              VERSION_GRID_DELETE_BUTTON_PREFIX = "version-grid-delete-button-prefix-";
-    public static final  String                              VERSION_GRID_EDIT_BUTTON_PREFIX   = "version-grid-edit-button-prefix-";
-    public static final  String                              VERSION_GRID_NAME_PREFIX          = "version-grid-name-";
-    public static final  String                              VERSION_LIST_PAGE_TITLE           = "version-list-page-title";
-    public static final  String                              VERSION_ROW_COUNTER               = "version-row-counter";
-    private final        AiAssistantService                  aiAssistantService;
-    private final        AiFilterService                     aiFilterService;
-    private final        Button                              aiToggleButton;
-    private              List<Version>                       allVersions                       = new ArrayList<>();
-    private final        SplitLayout                         bodySplit;
-    private final        ChatAgentPanel                      chatAgentPanel;
-    private final        Div                                 chatPane;
-    private              com.vaadin.flow.component.Component headerComponent;
-    private              Image                               headerAvatar;
-    private              Product                             headerAvatarProduct;
-    private              boolean                             isRestoringFromUrl                = false;
-    private final        JsonMapper                          mapper;
-    private final        ProductApi                          productApi;
-    private              UUID                                productId;
-    private final        Map<UUID, Product>                  productMap                        = new HashMap<>();
-    private              MultiSelectComboBox<Product>        productSelector;
-    private              String                              requestedProductIds;
-    private              Set<Product>                        selectedProducts                  = new HashSet<>();
-    private final        ChatPanelSessionState               sessionState;
-    private final        UserApi                             userApi;
-    private final        VersionApi                          versionApi;
+    public static final String                              CREATE_VERSION_BUTTON             = "create-version-button";
+    /**
+     * Identifier of the page help button.
+     */
+    public static final String                              HELP_BUTTON_ID                    = "version-help-button";
+    public static final String                              PRODUCT_SELECTOR                  = "product-selector";
+    public static final String                              ROUTE                             = "version-list";
+    public static final String                              VERSION_AI_PANEL_BUTTON           = MainLayout.ID_AI_PANEL_BUTTON;
+    public static final String                              VERSION_GLOBAL_FILTER             = "version-global-filter";
+    public static final String                              VERSION_GRID                      = "version-grid";
+    public static final String                              VERSION_GRID_DELETE_BUTTON_PREFIX = "version-grid-delete-button-prefix-";
+    public static final String                              VERSION_GRID_EDIT_BUTTON_PREFIX   = "version-grid-edit-button-prefix-";
+    public static final String                              VERSION_GRID_NAME_PREFIX          = "version-grid-name-";
+    public static final String                              VERSION_LIST_PAGE_TITLE           = "version-list-page-title";
+    public static final String                              VERSION_ROW_COUNTER               = "version-row-counter";
+    private final       AiFilterService                     aiFilterService;
+    private             List<Version>                       allVersions                       = new ArrayList<>();
+    private final       VerticalLayout                      gridPanel;
+    private             Image                               headerAvatar;
+    private             Product                             headerAvatarProduct;
+    private             com.vaadin.flow.component.Component headerComponent;
+    private final       HelpDrawer                          helpDrawer                        = new HelpDrawer("Versions", "help/version-list.md", true);
+    private final       Button                              helpButton                        = helpDrawer.createToggleButton(HELP_BUTTON_ID);
+    private             boolean                             isRestoringFromUrl                = false;
+    private final       JsonMapper                          mapper;
+    private final       ProductApi                          productApi;
+    private             UUID                                productId;
+    private final       Map<UUID, Product>                  productMap                        = new HashMap<>();
+    private             MultiSelectComboBox<Product>        productSelector;
+    private             String                              requestedProductIds;
+    private             Set<Product>                        selectedProducts                  = new HashSet<>();
+    private final       VersionApi                          versionApi;
 
-    public VersionListView(VersionApi versionApi, ProductApi productApi, UserApi userApi, Clock clock,
-                           AiFilterService aiFilterService, JsonMapper mapper,
-                           AiAssistantService aiAssistantService,
-                           ChatPanelSessionState chatPanelSessionState,
-                           ServerSettingsService serverSettingsService,
-                           LmStudioService lmStudioService) {
+    public VersionListView(VersionApi versionApi, ProductApi productApi, Clock clock,
+                           AiFilterService aiFilterService, JsonMapper mapper) {
         super(clock);
-        this.versionApi         = versionApi;
-        this.productApi         = productApi;
-        this.userApi            = userApi;
-        this.aiFilterService    = aiFilterService;
-        this.mapper             = mapper;
-        this.aiAssistantService = aiAssistantService;
-        this.sessionState       = chatPanelSessionState;
+        this.versionApi      = versionApi;
+        this.productApi      = productApi;
+        this.aiFilterService = aiFilterService;
+        this.mapper          = mapper;
         add(helpDrawer);
 
-        // AI toggle button — added to header later in addHeader() once we have the product
-        aiToggleButton = new Button("AI");
-        aiToggleButton.setId(VERSION_AI_PANEL_BUTTON);
-        aiToggleButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
-        aiToggleButton.getElement().setAttribute("title", "AI Assistant");
-
-        chatAgentPanel = new ChatAgentPanel(aiAssistantService, userApi, chatPanelSessionState, serverSettingsService, lmStudioService);
-        chatAgentPanel.setSizeFull();
-
-        chatPane = new Div(chatAgentPanel);
-        chatPane.getStyle()
-                .set("height", "100%").set("overflow", "hidden")
-                .set("transition", "width 0.3s ease, opacity 0.3s ease")
-                .set("width", "0").set("opacity", "0").set("min-width", "0");
-
-        bodySplit = new SplitLayout(getGridPanelWrapper(), chatPane);
-        bodySplit.setOrientation(SplitLayout.Orientation.HORIZONTAL);
-        bodySplit.setSizeFull();
-        bodySplit.setSplitterPosition(100);
-
-        aiToggleButton.addClickListener(e -> {
-            sessionState.setPanelOpen(!sessionState.isPanelOpen());
-            applyChatPaneState(sessionState.isPanelOpen());
-        });
+        gridPanel = getGridPanelWrapper();
     }
 
     @Override
@@ -174,18 +130,17 @@ public class VersionListView extends AbstractMainGrid<Version> implements AfterN
             requestedProductIds = queryParameters.getParameters().get("products").getFirst();
         }
 
-        chatAgentPanel.restoreOrStart(ROUTE_KEY_PREFIX + productId);
-
         MainLayout.findParent(this)
                 .ifPresent(component -> {
                     if (component instanceof MainLayout mainLayout) {
+                        mainLayout.getChatAgentPanel().setOnAiReply(this::refreshGrid);
                         mainLayout.setActiveProductId(productId);
                         if (productId == null) {
                             if (headerComponent == null) {
                                 SmartHeader header = new SmartHeader("Versions", VERSION_LIST_PAGE_TITLE, VaadinIcon.ARCHIVE.create());
                                 header.setHelpButton(helpButton);
                                 headerComponent = header;
-                                add(headerComponent, bodySplit);
+                                add(headerComponent, gridPanel);
                             }
                             return;
                         }
@@ -198,7 +153,7 @@ public class VersionListView extends AbstractMainGrid<Version> implements AfterN
 
                         // Build header now that we have the product — remove previous one if navigating back
                         if (headerComponent != null) remove(headerComponent);
-                        remove(bodySplit);
+                        remove(gridPanel);
 
                         Image avatar = new Image();
                         headerAvatar        = avatar;
@@ -233,44 +188,18 @@ public class VersionListView extends AbstractMainGrid<Version> implements AfterN
                         });
                         getSmartHeader().addFilters(productSelector);
 
-                        getSmartHeader().addActions(aiToggleButton);
                         getSmartHeader().setHelpButton(helpButton);
-                        add(bodySplit);
+                        add(gridPanel);
 
                         // Pass navigation context to the AI panel so the LLM knows which product
                         // is selected and can supply the correct productId to VersionTools without asking.
-                        chatAgentPanel.setViewContext(
+                        mainLayout.getChatAgentPanel().setViewContext(
                                 "You are viewing the version list of product '" + product.getName() + "' (productId=" + productId + "). " +
                                         "Use productId=" + productId + " when calling createVersion or any other version tool that requires a productId.");
                     }
                 });
 
-        applyChatPaneState(sessionState.isPanelOpen());
-
-        final String userEmail  = SecurityUtils.getUserEmail();
-        User         userFromDb = null;
-        if (!userEmail.equals(SecurityUtils.GUEST)) {
-            try {
-                userFromDb = userApi.getByEmail(userEmail).get();
-            } catch (Exception ignored) {
-            }
-        }
-        chatAgentPanel.setCurrentUser(userFromDb);
-        chatAgentPanel.setOnAiReply(this::refreshGrid);
-
         refreshGrid();
-    }
-
-    private void applyChatPaneState(boolean open) {
-        if (open) {
-            chatPane.getStyle().set("width", "35%").set("opacity", "1").set("min-width", "280px");
-            bodySplit.setSplitterPosition(65);
-            aiToggleButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        } else {
-            chatPane.getStyle().set("width", "0").set("opacity", "0").set("min-width", "0");
-            bodySplit.setSplitterPosition(100);
-            aiToggleButton.removeThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        }
     }
 
     /**

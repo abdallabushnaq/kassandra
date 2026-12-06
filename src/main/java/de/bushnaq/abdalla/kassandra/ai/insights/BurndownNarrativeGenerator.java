@@ -54,6 +54,17 @@ public class BurndownNarrativeGenerator {
     private ChatModel chatModel;
 
     /**
+     * Formats simulation results and interpretation guidance for a conversational tool response.
+     *
+     * @param simulationBrief Quality Board sprint details and server-computed simulation metrics
+     * @return instructions and evidence for the assistant to explain
+     * @throws NullPointerException if the simulation brief is null
+     */
+    public static String describeSimulation(SprintSimulationBrief simulationBrief) {
+        return SIMULATION_INSTRUCTIONS + "\n" + toSimulationEvidence(Objects.requireNonNull(simulationBrief, "simulationBrief"));
+    }
+
+    /**
      * Generates a narrative from the supplied sickness-free sprint simulation result.
      *
      * @param simulationBrief Quality Board sprint details and server-computed simulation metrics
@@ -143,6 +154,16 @@ public class BurndownNarrativeGenerator {
                     workDayDuration(bottleneck.scheduleDelayDifference()), bottleneck.taskEffortDelayDays(),
                     bottleneck.taskScheduleDelayDays(), bottleneck.unavailableTasks());
         }
+        String visualAid = """
+                
+                You have 3 contributing factors to find the root cause of a sprint delay.
+                Use a mermaid pie chart to show which one is contributing how much to the total effort delay.
+                Use a mermaid pie chart to show which one is contributing how much to the total schedule delay.
+                
+                Can you think of other mermaid charts that you can use to illustrate the current data to the user?
+                """;
+        evidence += visualAid;
+
         return evidence;
     }
 

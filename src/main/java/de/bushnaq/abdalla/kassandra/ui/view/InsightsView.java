@@ -19,10 +19,13 @@ package de.bushnaq.abdalla.kassandra.ui.view;
 
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.html.*;
+import com.vaadin.flow.component.contextmenu.MenuItem;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.Main;
+import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.markdown.Markdown;
-import com.vaadin.flow.component.contextmenu.MenuItem;
 import com.vaadin.flow.component.menubar.MenuBar;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -37,16 +40,14 @@ import de.bushnaq.abdalla.kassandra.ai.insights.SprintInsightsGenerator;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
 import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.rest.api.*;
-import de.bushnaq.abdalla.kassandra.service.insights.BurndownExplanationService;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintDataLoader;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintExplanationService;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.SmartHeader;
 import jakarta.annotation.security.PermitAll;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
 import reactor.core.Disposable;
 import reactor.core.publisher.Flux;
 import reactor.core.scheduler.Schedulers;
@@ -55,8 +56,6 @@ import tools.jackson.databind.json.JsonMapper;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -67,43 +66,39 @@ import java.util.regex.Pattern;
 public class InsightsView extends Main implements AfterNavigationObserver {
 
     @Autowired
-    protected Context context;
-    private   Button  generateInsightsButton;
-    private   Button  generateQuickSummaryButton;
-    private   MenuItem sprintSummaryMenu;
-    private   Disposable insightsSubscription;
-    private   long        insightsRequestId;
-    private final SmartHeader             header;
-    private   Div     insightsContent;
+    protected     Context     context;
+    private final FeatureApi               featureApi;
+    private       Button      generateInsightsButton;
+    private       Button      generateQuickSummaryButton;
+    private final SmartHeader header;
+    private       Div         insightsContent;
+    private       long        insightsRequestId;
+    private       Disposable  insightsSubscription;
     String jsonString = "";
-    private       ProgressBar             loadingIndicator;
-    final         Logger                  logger = LoggerFactory.getLogger(this.getClass());
-    private       VerticalLayout          mainLayout;
-    private final LocalDateTime           now;
-    private       TextField               questionField;
-    private final SprintApi               sprintApi;
-    private final ProductApi              productApi;
-    private final FeatureApi              featureApi;
+    private       ProgressBar              loadingIndicator;
+    final         Logger                   logger = LoggerFactory.getLogger(this.getClass());
+    private       VerticalLayout           mainLayout;
+    private final LocalDateTime            now;
+    private final ProductApi               productApi;
+    private       TextField                questionField;
+    private final SprintApi                sprintApi;
+    @Autowired
+    private       SprintExplanationService sprintExplanationService;
     // AI Insights Components
     @Autowired
-    private       SprintInsightsGenerator sprintInsightsGenerator;
-    @Autowired
-    private       BurndownExplanationService burndownExplanationService;
+    private       SprintInsightsGenerator  sprintInsightsGenerator;
     List<SprintStatistics> sprintStatistics = new ArrayList<>();
-    private final TaskApi    taskApi;
-    private final UserApi    userApi;
+    private       MenuItem    sprintSummaryMenu;
     private final VersionApi versionApi;
-    private final WorklogApi worklogApi;
+    @Autowired
+    private SprintDataLoader sprintDataLoader;
 
     public InsightsView(WorklogApi worklogApi, TaskApi taskApi, SprintApi sprintApi, ProductApi productApi, VersionApi versionApi, FeatureApi featureApi, UserApi userApi, Clock clock) {
-        this.worklogApi = worklogApi;
-        this.taskApi    = taskApi;
         this.sprintApi  = sprintApi;
         this.productApi = productApi;
         this.versionApi = versionApi;
         this.featureApi = featureApi;
-        this.userApi = userApi;
-        this.now     = ParameterOptions.getLocalNow();
+        this.now        = ParameterOptions.getLocalNow();
 
         header = new SmartHeader("Sprint Insights", null, VaadinIcon.LIGHTBULB.create());
 
@@ -209,6 +204,26 @@ public class InsightsView extends Main implements AfterNavigationObserver {
         mainLayout.add(insightsContainer);
     }
 
+    private String createSprintSummaryJson(Sprint sprint, SprintStatistics statistics, String label) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("context", label);
+        data.put("statistics", statistics);
+        data.put("simulation", sprintExplanationService.explainWithSimulation(sprint, now));
+        data.put("tasks", sprint.getTasks().stream().map(task -> {
+            Map<String, Object> facts = new LinkedHashMap<>();
+            facts.put("name", task.getName());
+            facts.put("deliveryBuffer", task.getName() != null && task.isDeliveryBufferTask());
+            facts.put("status", task.getTaskStatus());
+            facts.put("timeSpentSeconds", task.getTimeSpent() == null ? null : task.getTimeSpent().getSeconds());
+            facts.put("remainingEstimateSeconds", task.getRemainingEstimate() == null ? null : task.getRemainingEstimate().getSeconds());
+            facts.put("maximumEstimateSeconds", task.getMaxEstimate() == null ? null : task.getMaxEstimate().getSeconds());
+            facts.put("start", task.getStart());
+            facts.put("finish", task.getFinish());
+            return facts;
+        }).toList());
+        return new JsonMapper().writerWithDefaultPrettyPrinter().writeValueAsString(data);
+    }
+
     private void displayInsights(String insights) {
         insightsContent.removeAll();
 
@@ -232,33 +247,6 @@ public class InsightsView extends Main implements AfterNavigationObserver {
                 LumoUtility.Margin.Top.MEDIUM
         );
         insightsContent.add(timestamp);
-    }
-
-    private String unwrapMarkdownReport(String insights) {
-        Matcher opening = Pattern.compile("\\A[ \\t]*```(?:markdown|md)[ \\t]*\\r?\\n", Pattern.CASE_INSENSITIVE).matcher(insights);
-        if (!opening.find()) {
-            return insights;
-        }
-
-        String report = insights.substring(opening.end());
-        Matcher fences = Pattern.compile("(?m)^ {0,3}(`{3,}|~{3,})([^\\r\\n]*)").matcher(report);
-        String innerFence = null;
-        while (fences.find()) {
-            String marker = fences.group(1);
-            String suffix = fences.group(2);
-            if (innerFence == null) {
-                if (marker.equals("```") && suffix.isBlank() && report.substring(fences.end()).isBlank()) {
-                    return report.substring(0, fences.start());
-                }
-                if (marker.charAt(0) != '`' || !suffix.contains("`")) {
-                    innerFence = marker;
-                }
-            } else if (marker.charAt(0) == innerFence.charAt(0)
-                    && marker.length() >= innerFence.length() && suffix.isBlank()) {
-                innerFence = null;
-            }
-        }
-        return report;
     }
 
     private void generateInsights() {
@@ -299,24 +287,76 @@ public class InsightsView extends Main implements AfterNavigationObserver {
         streamInsights(sprintInsightsGenerator.streamSprintSummary(sprintJson));
     }
 
-    private String createSprintSummaryJson(Sprint sprint, SprintStatistics statistics, String label) {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("context", label);
-        data.put("statistics", statistics);
-        data.put("simulation", burndownExplanationService.explainWithSimulation(sprint, now));
-        data.put("tasks", sprint.getTasks().stream().map(task -> {
-            Map<String, Object> facts = new LinkedHashMap<>();
-            facts.put("name", task.getName());
-            facts.put("deliveryBuffer", task.getName() != null && task.isDeliveryBufferTask());
-            facts.put("status", task.getTaskStatus());
-            facts.put("timeSpentSeconds", task.getTimeSpent() == null ? null : task.getTimeSpent().getSeconds());
-            facts.put("remainingEstimateSeconds", task.getRemainingEstimate() == null ? null : task.getRemainingEstimate().getSeconds());
-            facts.put("maximumEstimateSeconds", task.getMaxEstimate() == null ? null : task.getMaxEstimate().getSeconds());
-            facts.put("start", task.getStart());
-            facts.put("finish", task.getFinish());
-            return facts;
-        }).toList());
-        return new JsonMapper().writerWithDefaultPrettyPrinter().writeValueAsString(data);
+    private void initializeUI() {
+        mainLayout = new VerticalLayout();
+        mainLayout.setSizeFull();
+        mainLayout.setPadding(false);
+        mainLayout.setSpacing(true);
+        mainLayout.getStyle().set("flex", "1 1 0").set("min-height", "0");
+
+        add(header);
+        add(mainLayout);
+
+        createControlsSection();
+        createInsightsSection();
+    }
+
+    private boolean isEligibleForSummary(Sprint sprint) {
+        return sprint.getStatus() == Status.STARTED && sprint.getWorklogs().stream()
+                .anyMatch(worklog -> worklog.getTimeSpent() != null && !worklog.getTimeSpent().isZero()
+                        && !worklog.getTimeSpent().isNegative());
+    }
+
+    private void loadData() {
+        // Capture the security context from the current thread
+        List<Sprint>       sprintIds = sprintApi.getAll();
+        Map<UUID, Feature> features  = new HashMap<>();
+        featureApi.getAll().forEach(feature -> features.put(feature.getId(), feature));
+        Map<UUID, Version> versions = new HashMap<>();
+        versionApi.getAll().forEach(version -> versions.put(version.getId(), version));
+        Map<UUID, Product> products = new HashMap<>();
+        productApi.getAll().forEach(product -> products.put(product.getId(), product));
+        List<SprintSelection> eligible = new ArrayList<>();
+        sprintStatistics.clear();
+        sprintSummaryMenu.getSubMenu().removeAll();
+
+        for (Sprint sprint : sprintIds) {
+            if (!sprint.getName().equals(DefaultEntitiesInitializer.BACKLOG_SPRINT_NAME)) {
+                Sprint loaded = sprintDataLoader.load(sprint.getId(), now);
+                loaded.setFeature(features.get(loaded.getFeatureId()));
+                SprintStatistics statistics = new SprintStatistics(loaded, now);
+                sprintStatistics.add(statistics);
+                if (isEligibleForSummary(loaded)) {
+                    Feature feature = Objects.requireNonNull(features.get(loaded.getFeatureId()),
+                            "No feature found for sprint " + loaded.getName());
+                    Version version = Objects.requireNonNull(versions.get(feature.getVersionId()),
+                            "No version found for feature " + feature.getName());
+                    feature.setVersion(version);
+                    loaded.setFeature(feature);
+                    Product product = products.get(version.getProductId());
+                    String label = (product == null ? "" : product.getName() + " / ")
+                            + version.getName() + " / " + feature.getName() + " / " + loaded.getName();
+                    eligible.add(new SprintSelection(loaded, statistics, label));
+                }
+            }
+        }
+        eligible.sort(Comparator.comparing(SprintSelection::label, String.CASE_INSENSITIVE_ORDER));
+        eligible.forEach(item -> sprintSummaryMenu.getSubMenu().addItem(item.label(),
+                event -> generateSprintSummary(item.sprint(), item.statistics(), item.label())));
+        sprintSummaryMenu.setEnabled(!eligible.isEmpty());
+    }
+
+    private void setLoadingState(boolean loading) {
+        loadingIndicator.setVisible(loading);
+        generateInsightsButton.setEnabled(!loading);
+        generateQuickSummaryButton.setEnabled(!loading);
+        sprintSummaryMenu.setEnabled(!loading && !sprintSummaryMenu.getSubMenu().getItems().isEmpty());
+
+        if (loading) {
+            generateInsightsButton.setText("Generating Insights...");
+        } else {
+            generateInsightsButton.setText("Generate Comprehensive Insights");
+        }
     }
 
     private void streamInsights(Flux<String> response) {
@@ -362,152 +402,33 @@ public class InsightsView extends Main implements AfterNavigationObserver {
         });
     }
 
-    private void initializeUI() {
-        mainLayout = new VerticalLayout();
-        mainLayout.setSizeFull();
-        mainLayout.setPadding(false);
-        mainLayout.setSpacing(true);
-        mainLayout.getStyle().set("flex", "1 1 0").set("min-height", "0");
+    private String unwrapMarkdownReport(String insights) {
+        Matcher opening = Pattern.compile("\\A[ \\t]*```(?:markdown|md)[ \\t]*\\r?\\n", Pattern.CASE_INSENSITIVE).matcher(insights);
+        if (!opening.find()) {
+            return insights;
+        }
 
-        add(header);
-        add(mainLayout);
-
-        createControlsSection();
-        createInsightsSection();
-    }
-
-    private void loadData() {
-        // Capture the security context from the current thread
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-
-        List<Sprint> sprintIds = sprintApi.getAll();
-        Map<UUID, Feature> features = new HashMap<>();
-        featureApi.getAll().forEach(feature -> features.put(feature.getId(), feature));
-        Map<UUID, Version> versions = new HashMap<>();
-        versionApi.getAll().forEach(version -> versions.put(version.getId(), version));
-        Map<UUID, Product> products = new HashMap<>();
-        productApi.getAll().forEach(product -> products.put(product.getId(), product));
-        List<SprintSelection> eligible = new ArrayList<>();
-        sprintStatistics.clear();
-        sprintSummaryMenu.getSubMenu().removeAll();
-
-        for (Sprint sprint : sprintIds) {
-            if (!sprint.getName().equals(DefaultEntitiesInitializer.BACKLOG_SPRINT_NAME)) {
-                Sprint loaded = loadSprintData(authentication, sprint.getId());
-                loaded.setFeature(features.get(loaded.getFeatureId()));
-                SprintStatistics statistics = new SprintStatistics(loaded, now);
-                sprintStatistics.add(statistics);
-                if (isEligibleForSummary(loaded)) {
-                    Feature feature = Objects.requireNonNull(features.get(loaded.getFeatureId()),
-                            "No feature found for sprint " + loaded.getName());
-                    Version version = Objects.requireNonNull(versions.get(feature.getVersionId()),
-                            "No version found for feature " + feature.getName());
-                    feature.setVersion(version);
-                    loaded.setFeature(feature);
-                    Product product = products.get(version.getProductId());
-                    String label = (product == null ? "" : product.getName() + " / ")
-                            + version.getName() + " / " + feature.getName() + " / " + loaded.getName();
-                    eligible.add(new SprintSelection(loaded, statistics, label));
+        String  report     = insights.substring(opening.end());
+        Matcher fences     = Pattern.compile("(?m)^ {0,3}(`{3,}|~{3,})([^\\r\\n]*)").matcher(report);
+        String  innerFence = null;
+        while (fences.find()) {
+            String marker = fences.group(1);
+            String suffix = fences.group(2);
+            if (innerFence == null) {
+                if (marker.equals("```") && suffix.isBlank() && report.substring(fences.end()).isBlank()) {
+                    return report.substring(0, fences.start());
                 }
+                if (marker.charAt(0) != '`' || !suffix.contains("`")) {
+                    innerFence = marker;
+                }
+            } else if (marker.charAt(0) == innerFence.charAt(0)
+                    && marker.length() >= innerFence.length() && suffix.isBlank()) {
+                innerFence = null;
             }
         }
-        eligible.sort(Comparator.comparing(SprintSelection::label, String.CASE_INSENSITIVE_ORDER));
-        eligible.forEach(item -> sprintSummaryMenu.getSubMenu().addItem(item.label(),
-                event -> generateSprintSummary(item.sprint(), item.statistics(), item.label())));
-        sprintSummaryMenu.setEnabled(!eligible.isEmpty());
-    }
-
-    private boolean isEligibleForSummary(Sprint sprint) {
-        return sprint.getStatus() == Status.STARTED && sprint.getWorklogs().stream()
-                .anyMatch(worklog -> worklog.getTimeSpent() != null && !worklog.getTimeSpent().isZero()
-                        && !worklog.getTimeSpent().isNegative());
+        return report;
     }
 
     private record SprintSelection(Sprint sprint, SprintStatistics statistics, String label) {
-    }
-
-    private Sprint loadSprintData(Authentication authentication, UUID sprintId) {
-        Sprint sprint = null;
-        long   time   = System.currentTimeMillis();
-        // Load in parallel with security context propagation
-        CompletableFuture<Sprint> sprintFuture = CompletableFuture.supplyAsync(() -> {
-            // Set security context in this thread
-            SecurityContext context = SecurityContextHolder.createEmptyContext();
-            context.setAuthentication(authentication);
-            SecurityContextHolder.setContext(context);
-            try {
-                Sprint s = sprintApi.getById(sprintId);
-                s.initialize();
-                return s;
-            } finally {
-                SecurityContextHolder.clearContext();// Clear the security context after execution
-            }
-        });
-
-        CompletableFuture<List<User>> usersFuture = CompletableFuture.supplyAsync(() -> {
-            // Set security context in this thread
-            SecurityContext context = SecurityContextHolder.createEmptyContext();
-            context.setAuthentication(authentication);
-            SecurityContextHolder.setContext(context);
-            try {
-                return userApi.getAll(sprintId);
-            } finally {
-                SecurityContextHolder.clearContext();// Clear the security context after execution
-            }
-        });
-
-        CompletableFuture<List<Task>> tasksFuture = CompletableFuture.supplyAsync(() -> {
-            // Set security context in this thread
-            SecurityContext context = SecurityContextHolder.createEmptyContext();
-            context.setAuthentication(authentication);
-            SecurityContextHolder.setContext(context);
-            try {
-                return taskApi.getAll(sprintId);
-            } finally {
-                SecurityContextHolder.clearContext();// Clear the security context after execution
-            }
-        });
-
-        CompletableFuture<List<Worklog>> worklogsFuture = CompletableFuture.supplyAsync(() -> {
-            // Set security context in this thread
-            SecurityContext context = SecurityContextHolder.createEmptyContext();
-            context.setAuthentication(authentication);
-            SecurityContextHolder.setContext(context);
-            try {
-                return worklogApi.getAll(sprintId);
-            } finally {
-                SecurityContextHolder.clearContext();// Clear the security context after execution
-            }
-        });
-
-        // Wait for all futures and combine results
-        try {
-            sprint = sprintFuture.get();
-            logger.info("sprint loaded and initialized in {} ms", System.currentTimeMillis() - time);
-            time = System.currentTimeMillis();
-            sprint.initUserMap(usersFuture.get());
-            sprint.initTaskMap(tasksFuture.get(), worklogsFuture.get());
-            logger.info("sprint user, task and worklog maps initialized in {} ms", System.currentTimeMillis() - time);
-            sprint.recalculate(ParameterOptions.getLocalNow());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted while loading sprint " + sprintId, e);
-        } catch (ExecutionException e) {
-            throw new IllegalStateException("Failed to load sprint " + sprintId, e.getCause());
-        }
-        return sprint;
-    }
-
-    private void setLoadingState(boolean loading) {
-        loadingIndicator.setVisible(loading);
-        generateInsightsButton.setEnabled(!loading);
-        generateQuickSummaryButton.setEnabled(!loading);
-        sprintSummaryMenu.setEnabled(!loading && !sprintSummaryMenu.getSubMenu().getItems().isEmpty());
-
-        if (loading) {
-            generateInsightsButton.setText("Generating Insights...");
-        } else {
-            generateInsightsButton.setText("Generate Comprehensive Insights");
-        }
     }
 }

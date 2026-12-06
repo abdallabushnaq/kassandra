@@ -84,8 +84,8 @@ The input is the already loaded selected sprint, including its tasks, worklogs, 
 does not load other sprints or persist changes.
 
 Reuse or carefully extend the existing worklog replay machinery instead of duplicating its scheduling rules. The
-new replay retains sickness and planned leave, keeps observed work and remaining estimates, and removes only
-*modeled external-sprint capacity competition*. It continues to enforce competition among tasks within the selected
+new replay retains sickness and planned leave, keeps observed work and remaining estimates, and removes only *modeled
+external-sprint capacity competition*. It continues to enforce competition among tasks within the selected
 sprint, as well as planned task starts, predecessor completion and daily task and resource limits.
 
 In practice, the existing replay already schedules the selected sprint in isolation. Expose that scenario
@@ -111,12 +111,12 @@ cross-sprint allocation and worklog data; it is not part of this proposal.
 
 `BottleneckSimulationImpact` should carry the replay result and two separately labeled sets of comparisons:
 
-| Result | Calculation | Meaning |
-|---|---|---|
-| Quality Board effort-delay difference | Original effort delay minus replay effort delay | Change in the existing sprint-level effort-delay metric |
-| Quality Board schedule-delay difference | Original schedule delay minus replay schedule delay | Change in the existing sprint-level schedule-delay metric |
-| Task effort-delay sum | Sum of comparable task finish shifts | Accumulated working-day shifts across cost-impacting tasks |
-| Task schedule-delay sum | Sum of comparable critical-task finish shifts | Accumulated working-day shifts across critical cost-impacting tasks |
+| Result                                  | Calculation                                         | Meaning                                                             |
+|-----------------------------------------|-----------------------------------------------------|---------------------------------------------------------------------|
+| Quality Board effort-delay difference   | Original effort delay minus replay effort delay     | Change in the existing sprint-level effort-delay metric             |
+| Quality Board schedule-delay difference | Original schedule delay minus replay schedule delay | Change in the existing sprint-level schedule-delay metric           |
+| Task effort-delay sum                   | Sum of comparable task finish shifts                | Accumulated working-day shifts across cost-impacting tasks          |
+| Task schedule-delay sum                 | Sum of comparable critical-task finish shifts       | Accumulated working-day shifts across critical cost-impacting tasks |
 
 The Quality Board calculations retain the existing completed-versus-ongoing sprint rules. They are reported in
 `Duration`; a schedule value can be unavailable if the existing formula cannot calculate it.
@@ -144,7 +144,7 @@ available.
 
 ## Integration and presentation
 
-`BurndownExplanationService.explainWithSimulation()` will call the new contributor independently from the existing
+`SprintExplanationService.explainWithSimulation()` will call the new contributor independently from the existing
 sick-leave and overrun simulations. Add an aggregate bottleneck summary to `SprintSimulationBrief`, and include it
 in the `BurndownNarrativeGenerator` evidence and selected-sprint summary used by `InsightsView`.
 

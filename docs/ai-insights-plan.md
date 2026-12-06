@@ -1,5 +1,11 @@
 # Ai Insights
 
+You have 3 contributing factors to find the root cause of a sprint delay.
+Use a mermaid pie chart to show which one is contributing how much to the total effort delay.
+Use a mermaid pie chart to show which one is contributing how much to the total schedule delay.
+
+Can you think of other mermaid charts that you can use to illustrate the current data to the user?
+
 ## New Direction
 
 Create as many insights as possible using java, then ask the model to summarize it focusing on the most important
@@ -162,7 +168,7 @@ We now want to try to use a little bit different strategy.
 
 ## Selected-sprint simulation
 
-`BurndownExplanationService.explainWithSimulation` combines Quality Board details with independent
+`SprintExplanationService.explainWithSimulation` combines Quality Board details with independent
 sick-leave, overrun and isolated-sprint replay summaries. These modeled comparisons may overlap
 and should not be added together or treated as proof of causation.
 

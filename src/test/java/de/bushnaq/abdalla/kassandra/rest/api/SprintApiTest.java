@@ -17,6 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.rest.api;
 
+import de.bushnaq.abdalla.kassandra.ai.mcp.api.sprint.SprintTools;
 import de.bushnaq.abdalla.kassandra.dto.Feature;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.util.AbstractTestUtil;
@@ -56,6 +57,8 @@ public class SprintApiTest extends AbstractTestUtil {
     private static final String                    SECOND_NAME = "SECOND_NAME";
     @Autowired
     protected            PersistingEntityGenerator peg;
+    @Autowired
+    private SprintTools sprintTools;
 
     @Test
     public void anonymousSecurity() {
@@ -101,6 +104,20 @@ public class SprintApiTest extends AbstractTestUtil {
     @WithMockUser(username = "admin-user", roles = "ADMIN")
     public void create() throws Exception {
         peg.addRandomProducts(1);
+    }
+
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    void simulationToolLoadsAndExplainsAnAuthorizedSprint() {
+        peg.addRandomProducts(1);
+        Sprint sprint = peg.getSprints().getFirst();
+        String evidence = sprintTools.explainSprintSimulation(sprint.getId());
+        assertTrue(evidence.contains(sprint.getName()));
+        assertTrue(evidence.contains("Sick-leave simulation:"));
+        assertTrue(evidence.contains("Isolated-sprint simulation"));
+
+        PersistingEntityGenerator.setUser("user", "ROLE_USER");
+        assertThrows(AccessDeniedException.class, () -> sprintTools.explainSprintSimulation(sprint.getId()));
     }
 
     @Test

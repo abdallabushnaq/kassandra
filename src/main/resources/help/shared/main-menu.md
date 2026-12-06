@@ -24,6 +24,9 @@ The **Kassandra logo** identifies the application; use the menu entries to navig
 The **main menu across the top** switches between the pages available to you.
 Optional prototype pages can also appear when enabled by your administrator.
 
+The **AI** button in the main toolbar opens the assistant on any page. Its
+conversation continues as you navigate; the current page can supply additional context.
+
 ![Products menu entry](images/help/light/MainLayout/main-layout-tab-product-list.png)
 
 **Products** is the starting point for finding a product and managing its access.

@@ -17,6 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.rest.api;
 
+import com.sun.net.httpserver.HttpServer;
 import de.bushnaq.abdalla.kassandra.dto.ServerSetting;
 import de.bushnaq.abdalla.kassandra.dto.ServerSettingTestResult;
 import de.bushnaq.abdalla.kassandra.dto.ServerSettingUpdateRequest;
@@ -37,6 +38,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.util.List;
+import java.net.InetSocketAddress;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -88,6 +91,70 @@ public class ServerSettingsApiTest extends AbstractUiTestUtil {
 
         assertEquals("http://localhost:1234", baseUrl.getValue());
         assertTrue(baseUrl.isRestartRequired());
+    }
+
+    /**
+     * Exposes a separate Unsloth connection and an explicit, restart-bound provider choice.
+     */
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    public void administratorConfiguresUnslothProvider() {
+        List<ServerSetting> settings = serverSettingsApi.getAll();
+        ServerSetting provider = settings.stream().filter(setting -> Keys.AI_PROVIDER.equals(setting.getKey())).findFirst().orElseThrow();
+        ServerSetting url = settings.stream().filter(setting -> Keys.UNSLOTH_BASE_URL.equals(setting.getKey())).findFirst().orElseThrow();
+        ServerSetting secret = settings.stream().filter(setting -> Keys.UNSLOTH_API_KEY.equals(setting.getKey())).findFirst().orElseThrow();
+        assertEquals("openai", provider.getValue());
+        assertEquals(List.of("openai", "unsloth"), provider.getOptions());
+        assertTrue(provider.isRestartRequired());
+        assertEquals("http://127.0.0.1:8888", url.getValue());
+        assertTrue(url.isRestartRequired());
+        assertTrue(url.isTestable());
+        assertTrue(secret.isSecret());
+        assertTrue(secret.isRestartRequired());
+        assertEquals(null, secret.getValue());
+
+        ServerSettingUpdateRequest request = new ServerSettingUpdateRequest();
+        request.setValue("unsloth");
+        assertEquals("unsloth", serverSettingsApi.update(Keys.AI_PROVIDER, request).getValue());
+        request.setValue("invalid");
+        assertThrows(Exception.class, () -> serverSettingsApi.update(Keys.AI_PROVIDER, request));
+    }
+
+    /**
+     * Tests Unsloth's model endpoint with the saved credential and the proposed URL.
+     *
+     * @throws Exception if the local test server cannot be started
+     */
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    public void administratorTestsUnslothWithSavedCredential() throws Exception {
+        AtomicReference<String> authorization = new AtomicReference<>();
+        AtomicReference<String> path = new AtomicReference<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            authorization.set(exchange.getRequestHeaders().getFirst("Authorization"));
+            path.set(exchange.getRequestURI().getPath());
+            exchange.sendResponseHeaders("Bearer test-unsloth-key".equals(authorization.get()) ? 200 : 401, -1);
+            exchange.close();
+        });
+        server.start();
+        try {
+            ServerSettingUpdateRequest secret = new ServerSettingUpdateRequest();
+            secret.setValue("test-unsloth-key");
+            ServerSetting saved = serverSettingsApi.update(Keys.UNSLOTH_API_KEY, secret);
+            assertTrue(saved.isConfigured());
+            assertEquals(null, saved.getValue());
+            ServerSettingUpdateRequest request = new ServerSettingUpdateRequest();
+            request.setValue("http://127.0.0.1:" + server.getAddress().getPort());
+            assertTrue(serverSettingsApi.test(Keys.UNSLOTH_BASE_URL, request).isSuccessful());
+            assertEquals("/v1/models", path.get());
+            assertEquals("Bearer test-unsloth-key", authorization.get());
+            secret.setValue("invalid-key");
+            serverSettingsApi.update(Keys.UNSLOTH_API_KEY, secret);
+            assertFalse(serverSettingsApi.test(Keys.UNSLOTH_BASE_URL, request).isSuccessful());
+        } finally {
+            server.stop(0);
+        }
     }
 
     /**

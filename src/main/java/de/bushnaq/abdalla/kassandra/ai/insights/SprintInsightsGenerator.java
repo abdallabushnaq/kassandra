@@ -18,7 +18,6 @@
 package de.bushnaq.abdalla.kassandra.ai.insights;
 
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
-import de.bushnaq.abdalla.kassandra.service.ServerSettingsCatalogue;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsCatalogue.Keys;
 import de.bushnaq.abdalla.kassandra.ai.lmstudio.LmStudioService;
 import org.slf4j.Logger;
@@ -263,7 +262,7 @@ public class SprintInsightsGenerator {
         }
         return Flux.defer(() -> {
                     String model = value(Keys.AI_INSIGHTS_MODEL, "");
-                    if (serverSettingsService.isCategoryEnabled(ServerSettingsCatalogue.LM_STUDIO.key())) {
+                    if (lmStudioService.isEnabledForChat()) {
                         if (model == null || model.isBlank()) {
                             throw new IllegalStateException("Configure an Insights model before loading it in LM Studio.");
                         }

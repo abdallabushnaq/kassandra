@@ -263,6 +263,13 @@ Stable Diffusion still uses the normal fallback and fallback images are never ca
 Start Chatterbox: `cd docker/chatterbox && chatterbox-helper.bat start`
 Start Stable Diffusion: `cd docker/stable-diffusion && docker-compose up -d`
 
+The interactive `Demo` defaults to the Unsloth server at `http://127.0.0.1:8888`. Create the gitignored
+`.demo-local.properties` file in the project root and set `kassandra.unsloth.api-key` to its API key there;
+the file is required even when using another provider. Override the server root with
+`KASSANDRA_UNSLOTH_BASE_URL` and, when needed, the model IDs with `KASSANDRA_AI_INSIGHTS_MODEL`,
+`KASSANDRA_AI_MCP_MODEL`, and `KASSANDRA_AI_FILTER_MODEL`. `KASSANDRA_AI_PROVIDER` can select another provider.
+These settings are read when the test context starts; the demo database is separate from the application's database.
+
 ### Keycloak in `IntegrationUiTest`
 
 All `IntegrationUiTest` classes extend `AbstractKeycloakUiTestUtil`, which automatically:

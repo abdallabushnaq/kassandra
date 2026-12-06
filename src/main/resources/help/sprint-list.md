@@ -88,9 +88,7 @@ products. Return to Products when you need another product's recorded changes.
 
 ## Work with the AI assistant
 
-![Sprint assistant](images/help/light/SprintListView/sprint-ai-panel-button.png)
-
-**AI** toggles the assistant. It receives your navigation context, not a new
+**AI** in the main toolbar toggles the shared assistant. It receives your navigation context, not a new
 creation destination from the feature selector. Name the product, version,
 feature and sprint when requesting changes. Available AI services and your
 normal access permissions are required.

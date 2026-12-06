@@ -18,11 +18,12 @@
 package de.bushnaq.abdalla.kassandra.ui;
 
 import de.bushnaq.abdalla.kassandra.ai.lmstudio.LmStudioService;
+import de.bushnaq.abdalla.kassandra.ai.OpenAiConfiguration.AiProvider;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.rest.api.ServerSettingsApi;
-import de.bushnaq.abdalla.kassandra.service.ServerSettingsCatalogue;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsCatalogue.Keys;
+import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.util.AboutViewTester;
@@ -31,13 +32,12 @@ import de.bushnaq.abdalla.kassandra.ui.view.util.ProductListViewTester;
 import de.bushnaq.abdalla.kassandra.ui.view.util.VersionListViewTester;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
+import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.TestInfo;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -45,45 +45,53 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.util.List;
 
+@Slf4j
 @ExtendWith(SpringExtension.class)
 @ActiveProfiles("test")
+@TestPropertySource(locations = "file:./.demo-local.properties")
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT,
         properties = {
                 "server.port=${test.server.port:0}",
-                "spring.security.basic.enabled=false"// Disable basic authentication for these tests
+                "spring.security.basic.enabled=false",// Disable basic authentication for these tests
+                "kassandra.ai.provider=${KASSANDRA_AI_PROVIDER:unsloth}",
+                "kassandra.ai.insights-model=${KASSANDRA_AI_INSIGHTS_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS}",
+                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS}",
+                "kassandra.ai.filter-model=${KASSANDRA_AI_FILTER_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS}"
         }
 )
 @AutoConfigureMockMvc
 @AutoConfigureTestRestTemplate
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 public class Demo extends AbstractKeycloakUiTestUtil {
-    private static final Logger                   logger = LoggerFactory.getLogger(Demo.class);
     @Autowired
-    private              AboutViewTester          aboutViewTester;
+    private AboutViewTester          aboutViewTester;
     @Autowired
-    private              FeatureListViewTester    featureListViewTester;
+    private AiProvider               aiProvider;
     @Autowired
-    private              LmStudioService          lmStudioService;
+    private FeatureListViewTester    featureListViewTester;
     @Autowired
-    private              ProductListViewTester    productListViewTester;
+    private LmStudioService          lmStudioService;
     @Autowired
-    private              HumanizedSeleniumHandler seleniumHandler;
+    private ProductListViewTester    productListViewTester;
     @Autowired
-    private              ServerSettingsApi        serverSettingsApi;
+    private HumanizedSeleniumHandler seleniumHandler;
     @Autowired
-    private              ServerSettingsCatalogue  serverSettingsCatalogue;
+    private ServerSettingsApi        serverSettingsApi;
     @Autowired
-    private              VersionListViewTester    versionListViewTester;
+    private ServerSettingsService    serverSettingsService;
+    @Autowired
+    private VersionListViewTester    versionListViewTester;
 
     @AfterAll
     static void cleanupOllama() {
-        logger.info("=== Demo completed - Ollama container will remain running ===");
-        logger.info("To stop Ollama manually, run: ollama-helper.bat stop");
+        log.info("=== Demo completed - Ollama container will remain running ===");
+        log.info("To stop Ollama manually, run: ollama-helper.bat stop");
     }
 
     /**
@@ -150,13 +158,15 @@ public class Demo extends AbstractKeycloakUiTestUtil {
         TestInfoUtil.setTestMethod(testInfo, testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
         TestInfoUtil.setTestCaseIndex(testInfo, randomCase.getTestCaseIndex());
         setTestCaseName(this.getClass().getName(), testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
-        String                     insightsModel = serverSettingsCatalogue.get(Keys.AI_INSIGHTS_MODEL).defaultValue();
+        String                     insightsModel = serverSettingsService.value(Keys.AI_INSIGHTS_MODEL);
         ServerSettingUpdateRequest modelRequest  = new ServerSettingUpdateRequest();
         modelRequest.setValue(insightsModel);
         ServerSetting savedModel = serverSettingsApi.update(Keys.AI_INSIGHTS_MODEL, modelRequest);
-        logger.info("Demo configured Insights model: {}", savedModel.getValue());
-        serverSettingsApi.updateCategoryEnabled(ServerSettingsCatalogue.LM_STUDIO.key(), true);
-        if (!lmStudioService.ensureModelLoaded(savedModel.getValue())) {
+        log.info("Demo configured Insights model: {}", savedModel.getValue());
+        if (aiProvider == AiProvider.UNSLOTH && serverSettingsService.secretValue(Keys.UNSLOTH_API_KEY).isBlank()) {
+            throw new IllegalStateException("Set kassandra.unsloth.api-key in .demo-local.properties before running the Demo.");
+        }
+        if (lmStudioService.isEnabledForChat() && !lmStudioService.ensureModelLoaded(savedModel.getValue())) {
             throw new IllegalStateException("Could not load the Demo Insights model in LM Studio: " + savedModel.getValue());
         }
         StableDiffusionService.setEnabled(true);

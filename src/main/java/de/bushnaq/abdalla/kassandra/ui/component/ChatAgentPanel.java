@@ -247,8 +247,7 @@ public class ChatAgentPanel extends VerticalLayout {
 
         add(splitLayoutWrapper, buttonLayout);
 
-        // History replay and welcome message are handled by restoreOrStart(),
-        // which is called from each view's afterNavigation().
+        // History replay and welcome message are handled by restoreOrStart().
         // Show a placeholder until then.
         addWelcomeMessage();
     }
@@ -337,13 +336,17 @@ public class ChatAgentPanel extends VerticalLayout {
         Span      icon    = new Span();
         Component content;
         if ("ai".equals(type)) {
-            content = createAiMarkdown(message);
+            ChatMarkdown markdown = new ChatMarkdown(message, false);
+            if (contentId != null) {
+                markdown.getMarkdown().setId(contentId);
+            }
+            content = markdown;
         } else {
             Span text = new Span(message);
             text.getStyle().set("white-space", "pre-wrap");
             content = text;
         }
-        if (contentId != null) {
+        if (contentId != null && !"ai".equals(type)) {
             content.setId(contentId);
         }
 
@@ -388,13 +391,6 @@ public class ChatAgentPanel extends VerticalLayout {
         return messageDiv;
     }
 
-    private Markdown createAiMarkdown(String content) {
-        Markdown markdown = new Markdown(content);
-        markdown.setLineBreaks(true);
-        markdown.getStyle().set("overflow-x", "auto").set("overflow-wrap", "anywhere");
-        return markdown;
-    }
-
     private void handleQuery() {
         String query = queryInput.getValue();
         if (query == null || query.trim().isEmpty()) {
@@ -420,7 +416,7 @@ public class ChatAgentPanel extends VerticalLayout {
 
         getUI().ifPresent(ui -> {
             String mcpModel = serverSettingsService.value(Keys.AI_MCP_MODEL);
-            if (mcpModel != null && !mcpModel.isBlank()) {
+            if (lmStudioService.isEnabledForChat() && mcpModel != null && !mcpModel.isBlank()) {
                 lmStudioService.ensureModelLoaded(mcpModel);
             }
 
@@ -437,7 +433,8 @@ public class ChatAgentPanel extends VerticalLayout {
             });
 
             // Create the streaming bubble on the UI thread before subscribing
-            Markdown contentMarkdown = startAiStreamingBubble();
+            ChatMarkdown chatMarkdown = startAiStreamingBubble();
+            Markdown contentMarkdown = chatMarkdown.getMarkdown();
             ui.push();
 
             StringBuilder accumulator = new StringBuilder();
@@ -470,6 +467,7 @@ public class ChatAgentPanel extends VerticalLayout {
                             if (finalText != null && !finalText.isEmpty()) {
                                 contentMarkdown.setContent(finalText);
                             }
+                            chatMarkdown.finishStreaming();
                             snapshotMessage("ai", finalText != null ? finalText : accumulator.toString());
                             if (onAiReply != null) {
                                 onAiReply.run();
@@ -576,7 +574,7 @@ public class ChatAgentPanel extends VerticalLayout {
     /**
      * Creates an empty AI message bubble for streaming Markdown.
      */
-    private Markdown startAiStreamingBubble() {
+    private ChatMarkdown startAiStreamingBubble() {
         Div messageDiv = new Div();
         messageDiv.addClassNames(LumoUtility.BorderRadius.SMALL, LumoUtility.Background.SUCCESS_10);
         messageDiv.getStyle()
@@ -584,8 +582,8 @@ public class ChatAgentPanel extends VerticalLayout {
                 .set("margin-bottom", "2px");
         Span icon = new Span("🤖 Kassandra: ");
         icon.addClassNames(LumoUtility.FontWeight.SEMIBOLD);
-        Markdown content = createAiMarkdown("");
-        content.setId(AI_LAST_RESPONSE);
+        ChatMarkdown content = new ChatMarkdown("", true);
+        content.getMarkdown().setId(AI_LAST_RESPONSE);
         messageDiv.add(icon, content);
         conversationHistory.add(messageDiv);
         scrollToBottom();

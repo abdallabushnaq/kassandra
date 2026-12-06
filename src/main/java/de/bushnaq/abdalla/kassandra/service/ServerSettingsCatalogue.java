@@ -23,6 +23,7 @@ import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.logging.LogLevel;
 import org.springframework.boot.logging.LoggingSystem;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -32,8 +33,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
-import java.util.function.Function;
 
 /**
  * Declares the supported administrator-managed server settings.
@@ -66,6 +67,10 @@ public class ServerSettingsCatalogue {
      */
     public static final  Category                STABLE_DIFFUSION = new Category("stable-diffusion", "AI / Stable Diffusion", "PALETTE", 5, true, false);
     private static final Duration                TEST_TIMEOUT     = Duration.ofSeconds(10);
+    /**
+     * Unsloth connection settings; the AI provider selector controls their use.
+     */
+    public static final  Category                UNSLOTH          = new Category("unsloth", "AI / Unsloth", "CLOUD", 6, false, true);
     private              Map<String, Definition> definitions;
     @Autowired
     private              LoggingSystem           loggingSystem;
@@ -115,10 +120,16 @@ public class ServerSettingsCatalogue {
                 .build());
 
         // Per-request AI model options.
+        add(result, text(Keys.AI_PROVIDER, AI_MODELS, "Chat provider", "Connection used by AI chat, Insights and filters. Changing it requires a restart.")
+                .defaultValue("openai")
+                .options("openai", "unsloth")
+                .restartRequired()
+                .build());
         add(result, text(Keys.AI_INSIGHTS_MODEL, AI_MODELS, "Insights model", "Model identifier used to generate sprint insights.")
 //                .defaultValue("qwen/qwen3.5-9b")
 //                .defaultValue("essentialai/rnj-1")
-                .defaultValue("google/gemma-4-12b-qat")
+//                .defaultValue("google/gemma-4-12b-qat")
+                .defaultValue("unsloth/Qwen4-35B-A3B-GGUF")
 //                .defaultValue("qwen/qwen3.8-27b")
                 .maximumLength(200)
                 .build());
@@ -129,12 +140,14 @@ public class ServerSettingsCatalogue {
                 .build());
         add(result, text(Keys.AI_FILTER_MODEL, AI_MODELS, "Filter model", "Model identifier used to generate AI filters.")
 //                .defaultValue("qwen3.5-4b@q8_0")
-                .defaultValue("qwen/qwen3.8-27b")
+//                .defaultValue("qwen/qwen3.8-27b")
+                .defaultValue("unsloth/Qwen4-35B-A3B-GGUF")
                 .maximumLength(200)
                 .build());
         add(result, text(Keys.AI_MCP_MODEL, AI_MODELS, "Assistant model", "Model identifier used by the AI assistant.")
-                .defaultValue("ministral-3-8b-reasoning-2512")
+//                .defaultValue("ministral-3-8b-reasoning-2512")
 //                .defaultValue("qwen/qwen3.8-27b")
+                .defaultValue("unsloth/Qwen4-35B-A3B-GGUF")
                 .maximumLength(200)
                 .build());
         add(result, decimal(Keys.AI_TEMPERATURE, AI_MODELS, "Temperature", "Sampling temperature used by the configured AI model.")
@@ -160,6 +173,16 @@ public class ServerSettingsCatalogue {
                 .restartRequired()
                 .build());
         add(result, password(Keys.OPENAI_API_KEY, OPENAI, "API key", "Optional OpenAI-compatible API credential. It is encrypted and never displayed after saving.")
+                .restartRequired()
+                .build());
+
+        add(result, url(Keys.UNSLOTH_BASE_URL, UNSLOTH, "Base URL", "Unsloth server root URL, without /v1.")
+                .defaultValue("http://127.0.0.1:8888")
+                .maximumLength(2048)
+                .testWithGet("/v1/models", Keys.UNSLOTH_API_KEY)
+                .restartRequired()
+                .build());
+        add(result, password(Keys.UNSLOTH_API_KEY, UNSLOTH, "API key", "Unsloth API credential. It is encrypted and never displayed after saving.")
                 .restartRequired()
                 .build());
 
@@ -283,9 +306,13 @@ public class ServerSettingsCatalogue {
                 .orElseThrow(() -> new IllegalArgumentException("Unsupported server settings category: " + key));
     }
 
-    private ServerSettingTestResult httpGetTest(String baseUrl, String path) {
+    private ServerSettingTestResult httpGetTest(String baseUrl, String path, String apiKey) {
         try {
-            HttpStatusCode status = WebClient.create(baseUrl).get().uri(path).exchangeToMono(response -> {
+            WebClient.RequestHeadersSpec<?> request = WebClient.create(baseUrl).get().uri(path);
+            if (apiKey != null && !apiKey.isBlank()) {
+                request.header(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey);
+            }
+            HttpStatusCode status = request.exchangeToMono(response -> {
                 HttpStatusCode responseStatus = response.statusCode();
                 return response.releaseBody().thenReturn(responseStatus);
             }).block(TEST_TIMEOUT);
@@ -415,21 +442,22 @@ public class ServerSettingsCatalogue {
                              String defaultValue, boolean secret, boolean restartRequired, Double minimum,
                              Double maximum,
                              List<String> options, Consumer<String> validator,
-                             Function<String, ServerSettingTestResult> tester,
+                             BiFunction<String, String, ServerSettingTestResult> tester, String testSecretKey,
                              Consumer<String> updateHandler) {
 
         /**
          * Runs this definition's connectivity test.
          *
-         * @param value validated value to test
+         * @param value  validated value to test
+         * @param apiKey optional credential used by the test
          * @return result reported by the setting-specific test
          * @throws IllegalArgumentException when this setting does not support testing
          */
-        public ServerSettingTestResult test(String value) {
+        public ServerSettingTestResult test(String value, String apiKey) {
             if (tester == null) {
                 throw new IllegalArgumentException("This setting does not support a connection test");
             }
-            return tester.apply(value);
+            return tester.apply(value, apiKey);
         }
 
         /**
@@ -467,19 +495,20 @@ public class ServerSettingsCatalogue {
      */
     private final class DefinitionBuilder {
 
-        private final Category                                  category;
-        private       String                                    defaultValue;
-        private final String                                    description;
-        private final String                                    key;
-        private final String                                    label;
-        private       Double                                    maximum;
-        private       Double                                    minimum;
-        private       List<String>                              options = List.of();
-        private       boolean                                   restartRequired;
-        private       boolean                                   secret;
-        private       Function<String, ServerSettingTestResult> tester;
-        private final Type                                      type;
-        private       Consumer<String>                          updateHandler;
+        private final Category                                            category;
+        private       String                                              defaultValue;
+        private final String                                              description;
+        private final String                                              key;
+        private final String                                              label;
+        private       Double                                              maximum;
+        private       Double                                              minimum;
+        private       List<String>                                        options = List.of();
+        private       boolean                                             restartRequired;
+        private       boolean                                             secret;
+        private       String                                              testSecretKey;
+        private       BiFunction<String, String, ServerSettingTestResult> tester;
+        private final Type                                                type;
+        private       Consumer<String>                                    updateHandler;
 
         private DefinitionBuilder(String key, Category category, String label, String description, Type type) {
             this.category    = category;
@@ -491,7 +520,7 @@ public class ServerSettingsCatalogue {
 
         private Definition build() {
             return new Definition(key, category, label, description, type, defaultValue, secret, restartRequired,
-                    minimum, maximum, options, validator(), tester, updateHandler);
+                    minimum, maximum, options, validator(), tester, testSecretKey, updateHandler);
         }
 
         private DefinitionBuilder defaultValue(boolean defaultValue) {
@@ -551,7 +580,13 @@ public class ServerSettingsCatalogue {
         }
 
         private DefinitionBuilder testWithGet(String path) {
-            tester = value -> httpGetTest(value, path);
+            tester = (value, apiKey) -> httpGetTest(value, path, apiKey);
+            return this;
+        }
+
+        private DefinitionBuilder testWithGet(String path, String secretKey) {
+            testSecretKey = secretKey;
+            tester        = (value, apiKey) -> httpGetTest(value, path, apiKey);
             return this;
         }
 
@@ -585,6 +620,10 @@ public class ServerSettingsCatalogue {
          * Assistant model identifier.
          */
         public static final String AI_MCP_MODEL                                   = "kassandra.ai.mcp-model";
+        /**
+         * Chat connection provider.
+         */
+        public static final String AI_PROVIDER                                    = "kassandra.ai.provider";
         /**
          * AI random seed.
          */
@@ -689,6 +728,14 @@ public class ServerSettingsCatalogue {
          * Planning history length.
          */
         public static final String UNDO_REDO_HISTORY_LIMIT                        = "kassandra.undo-redo.history-limit";
+        /**
+         * Unsloth API credential.
+         */
+        public static final String UNSLOTH_API_KEY                                = "kassandra.unsloth.api-key";
+        /**
+         * Unsloth server root URL.
+         */
+        public static final String UNSLOTH_BASE_URL                               = "kassandra.unsloth.base-url";
 
         private Keys() {
         }

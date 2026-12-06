@@ -36,14 +36,14 @@ import java.time.LocalDateTime;
  * Assembles independent counterfactual simulations for a selected sprint.
  */
 @Service
-public class BurndownExplanationService {
+public class SprintExplanationService {
 
     @Autowired
-    private BottleneckImpactContributor  bottleneckImpactContributor;
+    private BottleneckImpactContributor bottleneckImpactContributor;
     @Autowired
-    private OverrunImpactContributor     overrunImpactContributor;
+    private OverrunImpactContributor    overrunImpactContributor;
     @Autowired
-    private SickLeaveImpactContributor   sickLeaveImpactContributor;
+    private SickLeaveImpactContributor  sickLeaveImpactContributor;
 
     /**
      * Measures sick-leave, overrun and isolated-sprint impacts using independent worklog replays.

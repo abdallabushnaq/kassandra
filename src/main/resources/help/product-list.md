@@ -140,9 +140,7 @@ beside the filter opens search examples.
 
 ## Ask the assistant for help with your work
 
-![AI assistant button](images/help/light/ProductListView/product-ai-panel-button.png)
-
-The **AI** button opens or closes the assistant alongside the list. You can ask
+The **AI** button in the main toolbar opens or closes the shared assistant. You can ask
 about products or request changes; it operates with your access permissions.
 Be explicit about the product you mean when several have similar names.
 Opening the assistant alone does not change a product.

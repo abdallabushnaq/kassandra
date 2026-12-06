@@ -17,13 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.ui;
 
-import com.vaadin.flow.component.AttachEvent;
-import com.vaadin.flow.component.ClientCallable;
-import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.ComponentUtil;
-import com.vaadin.flow.component.DetachEvent;
-import com.vaadin.flow.component.HasElement;
-import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.*;
 import com.vaadin.flow.component.applayout.AppLayout;
 import com.vaadin.flow.component.avatar.Avatar;
 import com.vaadin.flow.component.avatar.AvatarVariant;
@@ -51,6 +45,8 @@ import com.vaadin.flow.server.menu.MenuEntry;
 import com.vaadin.flow.shared.Registration;
 import com.vaadin.flow.spring.security.AuthenticationContext;
 import com.vaadin.flow.theme.lumo.Lumo;
+import de.bushnaq.abdalla.kassandra.ai.lmstudio.LmStudioService;
+import de.bushnaq.abdalla.kassandra.ai.mcp.AiAssistantService;
 import de.bushnaq.abdalla.kassandra.config.KassandraProperties;
 import de.bushnaq.abdalla.kassandra.dto.Product;
 import de.bushnaq.abdalla.kassandra.dto.User;
@@ -60,11 +56,7 @@ import de.bushnaq.abdalla.kassandra.rest.api.UserApi;
 import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsCatalogue.Keys;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
-import de.bushnaq.abdalla.kassandra.ui.component.Breadcrumbs;
-import de.bushnaq.abdalla.kassandra.ui.component.ThemeChangedEvent;
-import de.bushnaq.abdalla.kassandra.ui.component.ThemeSessionState;
-import de.bushnaq.abdalla.kassandra.ui.component.ThemeToggle;
-import de.bushnaq.abdalla.kassandra.ui.component.UndoHistoryPanel;
+import de.bushnaq.abdalla.kassandra.ui.component.*;
 import de.bushnaq.abdalla.kassandra.ui.view.AboutView;
 import de.bushnaq.abdalla.kassandra.ui.view.AuditLogView;
 import de.bushnaq.abdalla.kassandra.ui.view.OidcProviderManagementView;
@@ -91,6 +83,8 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
      * Stable ID for the planning-history pane.
      */
     public static final String             ID_ACTION_HISTORY_PANE          = "main-layout-action-history-pane";
+    /** Stable ID for the global AI assistant toggle. */
+    public static final String             ID_AI_PANEL_BUTTON              = "main-layout-ai-panel-button";
     public static final String             ID_BREADCRUMBS                  = "main-layout-breadcrumbs";
     public static final String             ID_LOGO                         = "main-layout-logo";
     /**
@@ -121,6 +115,14 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     private final       Map<UUID, Product> activeProducts                  = new HashMap<>();
     AuthenticationContext authenticationContext;
     private final Div                         breadcrumbContainer;
+    /** The persistent assistant panel shared by routed views. */
+    @Getter
+    private final ChatAgentPanel              chatAgentPanel;
+    private final Div                         chatPane;
+    private final SplitLayout                 chatSplit;
+    private final Div                         contentHost;
+    private final ChatPanelSessionState       chatSessionState;
+    private Button                            chatButton;
     @Getter
     private final Breadcrumbs                 breadcrumbs               = new Breadcrumbs();
     private       SplitLayout                 contentSplit;
@@ -149,7 +151,8 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
 
     MainLayout(ProductApi productApi, UserApi userApi, ThemeSessionState themeSessionState, UndoRedoApi undoRedoApi,
                KassandraProperties kassandraProperties,
-               ServerSettingsService serverSettingsService) {
+               ServerSettingsService serverSettingsService, AiAssistantService aiAssistantService,
+               ChatPanelSessionState chatSessionState, LmStudioService lmStudioService) {
         this.authenticationContext = authenticationContext;
         this.productApi            = productApi;
         this.userApi               = userApi;
@@ -163,12 +166,23 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
                 this::resolveUserAvatarUrl,
                 this::cacheUserAvatar);
         this.historyPane           = createHistoryPane();
+        this.chatSessionState      = chatSessionState;
+        this.chatAgentPanel        = new ChatAgentPanel(aiAssistantService, userApi, chatSessionState, serverSettingsService, lmStudioService);
+        this.chatAgentPanel.restoreOrStart("shared");
+        this.chatPane = new Div(chatAgentPanel);
+        this.chatPane.getStyle().set("height", "100%").set("overflow", "hidden").set("min-width", "0");
+        this.contentHost = new Div();
+        this.contentHost.setSizeFull();
+        this.chatSplit = new SplitLayout(contentHost, chatPane);
+        this.chatSplit.setSizeFull();
+        setContent(chatSplit);
         UI.getCurrent().getPage().addJavaScript("/js/tooltips.js");
         setPrimarySection(Section.NAVBAR);
         addClassName("main-layout"); // scope CSS to this layout
 
         // Create main navigation bar components
         navbarLayout         = createNavBar();
+        applyChatPaneState(chatSessionState.isPanelOpen());
         breadcrumbContainer  = createBreadcrumbs();
         pageHeaderBackground = createHeaderBackground();
 
@@ -296,6 +310,15 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
      */
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
+        chatAgentPanel.setViewContext(null);
+        chatAgentPanel.setOnAiReply(null);
+        String email = SecurityUtils.getUserEmail();
+        if (email != null && !SecurityUtils.GUEST.equals(email)) {
+            cacheUserAvatar(email);
+            chatAgentPanel.setCurrentUser(usersByEmail.get(email).orElse(null));
+        } else {
+            chatAgentPanel.setCurrentUser(null);
+        }
         setHeaderBackgroundUrls(null, null);
         setBreadcrumbsVisible(true);
         Class<? extends Component> view      = event.getNavigationTarget().asSubclass(Component.class);
@@ -433,7 +456,14 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
                 .set("border-radius", "0")
                 .set("box-shadow", "none")
                 .set("backdrop-filter", "none");
-        navbarLayout.add(logoLayout, tabs, historyButton, themeToggle, userMenu);
+        chatButton = new Button("AI", event -> {
+            chatSessionState.setPanelOpen(!chatSessionState.isPanelOpen());
+            applyChatPaneState(chatSessionState.isPanelOpen());
+        });
+        chatButton.setId(ID_AI_PANEL_BUTTON);
+        chatButton.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY);
+        chatButton.setTooltipText("AI Assistant");
+        navbarLayout.add(logoLayout, tabs, historyButton, chatButton, themeToggle, userMenu);
         navbarLayout.expand(tabs);
         return navbarLayout;
     }
@@ -869,7 +899,8 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
                 : content.getElement().getComponent()
                 .orElseThrow(() -> new IllegalArgumentException("AppLayout content must be a Component"));
         if (target instanceof ServerSettingsView) {
-            setContent(target);
+            contentHost.removeAll();
+            contentHost.add(target);
             return;
         }
         contentSplit = new SplitLayout(target, historyPane);
@@ -877,7 +908,28 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         contentSplit.setSizeFull();
         contentSplit.getStyle().set("position", "relative").set("z-index", "1");
         closeHistoryDrawer();
-        setContent(contentSplit);
+        contentHost.removeAll();
+        contentHost.add(contentSplit);
+    }
+
+    /**
+     * Opens the shared assistant without replacing its current conversation.
+     */
+    public void openChat() {
+        chatSessionState.setPanelOpen(true);
+        applyChatPaneState(true);
+    }
+
+    private void applyChatPaneState(boolean open) {
+        chatPane.getStyle().set("width", open ? "35%" : "0")
+                .set("min-width", open ? "280px" : "0")
+                .set("opacity", open ? "1" : "0");
+        chatSplit.setSplitterPosition(open ? 65 : 100);
+        if (open) {
+            chatButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        } else {
+            chatButton.removeThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        }
     }
 
     private void styleVisibleUserMenuItem(MenuItem menuItem) {

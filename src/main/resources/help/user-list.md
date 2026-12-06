@@ -69,9 +69,7 @@ User administration is not replayed through planning undo/redo.
 
 ## Work with the AI assistant
 
-![User assistant](images/help/light/UserListView/user-ai-panel-button.png)
-
-**AI** opens the assistant alongside the list. Use an unambiguous user name or
+**AI** in the main toolbar opens the shared assistant. Use an unambiguous user name or
 email in requests and review the resulting changes. The service must be
 configured and available, and actions use your access permissions.
 Opening the pane alone does not edit users.

@@ -18,8 +18,6 @@
 package de.bushnaq.abdalla.kassandra.ui.view;
 
 import com.vaadin.flow.component.UI;
-import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Image;
@@ -27,30 +25,18 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.splitlayout.SplitLayout;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
 import com.vaadin.flow.router.*;
 import com.vaadin.flow.theme.lumo.Lumo;
 import de.bushnaq.abdalla.kassandra.ai.filter.AiFilterService;
-import de.bushnaq.abdalla.kassandra.ai.lmstudio.LmStudioService;
-import de.bushnaq.abdalla.kassandra.ai.mcp.AiAssistantService;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.AvatarService;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
 import de.bushnaq.abdalla.kassandra.dto.Product;
 import de.bushnaq.abdalla.kassandra.dto.ProductAclEntry;
-import de.bushnaq.abdalla.kassandra.dto.User;
-import de.bushnaq.abdalla.kassandra.rest.api.ProductAclApi;
-import de.bushnaq.abdalla.kassandra.rest.api.ProductApi;
-import de.bushnaq.abdalla.kassandra.rest.api.UndoRedoApi;
-import de.bushnaq.abdalla.kassandra.rest.api.UserApi;
-import de.bushnaq.abdalla.kassandra.rest.api.UserGroupApi;
-import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
-import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
+import de.bushnaq.abdalla.kassandra.rest.api.*;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.AbstractMainGrid;
-import de.bushnaq.abdalla.kassandra.ui.component.ChatAgentPanel;
-import de.bushnaq.abdalla.kassandra.ui.component.ChatPanelSessionState;
 import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ProductDialog;
@@ -74,7 +60,7 @@ import java.util.Map;
 public class ProductListView extends AbstractMainGrid<Product> implements AfterNavigationObserver {
     public static final  String                 CREATE_PRODUCT_BUTTON             = "create-product-button";
     public static final  String                 MENU_ITEM_ID                      = "/product-list";
-    public static final  String                 PRODUCT_AI_PANEL_BUTTON           = "product-ai-panel-button";
+    public static final  String                 PRODUCT_AI_PANEL_BUTTON           = MainLayout.ID_AI_PANEL_BUTTON;
     public static final  String                 PRODUCT_GLOBAL_FILTER             = "product-global-filter";
     /**
      * Stable ID of the Products help button.
@@ -88,15 +74,9 @@ public class ProductListView extends AbstractMainGrid<Product> implements AfterN
     public static final  String                 PRODUCT_LIST_PAGE_TITLE           = "product-list-page-title";
     public static final  String                 PRODUCT_ROW_COUNTER               = "product-row-counter";
     public static final  String                 ROUTE                             = "product-list";
-    private static final String                 ROUTE_KEY                         = "product-list";
-    private final        Button                 aiToggleButton;
     private final        AvatarService          avatarService;
-    private final        SplitLayout            bodySplit;
-    private final        ChatAgentPanel         chatAgentPanel;
-    private final        Div                    chatPane;
     private final        ProductAclApi          productAclApi;
     private final        ProductApi             productApi;
-    private final        ChatPanelSessionState  sessionState;
     private final        StableDiffusionService stableDiffusionService;
     private final        UndoRedoApi            undoRedoApi;
     private final        UserApi                userApi;
@@ -106,11 +86,7 @@ public class ProductListView extends AbstractMainGrid<Product> implements AfterN
                            UserGroupApi userGroupApi,
                            Clock clock, AiFilterService aiFilterService, JsonMapper mapper,
                            AvatarService avatarService,
-                           StableDiffusionService stableDiffusionService,
-                           AiAssistantService aiAssistantService,
-                           ChatPanelSessionState chatPanelSessionState,
-                           ServerSettingsService serverSettingsService,
-                           LmStudioService lmStudioService) {
+                           StableDiffusionService stableDiffusionService) {
         super(clock);
         this.productApi             = productApi;
         this.productAclApi          = productAclApi;
@@ -119,7 +95,6 @@ public class ProductListView extends AbstractMainGrid<Product> implements AfterN
         this.userGroupApi           = userGroupApi;
         this.avatarService          = avatarService;
         this.stableDiffusionService = stableDiffusionService;
-        this.sessionState           = chatPanelSessionState;
 
         // Build the smart header
         add(
@@ -135,51 +110,19 @@ public class ProductListView extends AbstractMainGrid<Product> implements AfterN
                 )
         );
 
-        // AI toggle button - appended to the header's right side
-        aiToggleButton = new Button("AI");
-        aiToggleButton.setId(PRODUCT_AI_PANEL_BUTTON);
-        aiToggleButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
-        aiToggleButton.getElement().setAttribute("title", "AI Assistant");
-        getSmartHeader().addActions(aiToggleButton);
-
         HelpDrawer helpDrawer = new HelpDrawer("Products", "help/product-list.md", true);
         getSmartHeader().setHelpButton(helpDrawer.createToggleButton(PRODUCT_HELP_BUTTON));
         add(helpDrawer);
 
-        // Chat panel (session-aware: reuses conversationId + replays history on F5)
-        chatAgentPanel = new ChatAgentPanel(aiAssistantService, userApi, chatPanelSessionState, serverSettingsService, lmStudioService);
-        chatAgentPanel.setSizeFull();
-
-        chatPane = new Div(chatAgentPanel);
-        chatPane.getStyle()
-                .set("height", "100%")
-                .set("overflow", "hidden")
-                .set("transition", "width 0.3s ease, opacity 0.3s ease")
-                .set("width", "0")
-                .set("opacity", "0")
-                .set("min-width", "0");
-
-        // SplitLayout: grid (left) | chat panel (right)
-        bodySplit = new SplitLayout(getGridPanelWrapper(), chatPane);
-        bodySplit.setOrientation(SplitLayout.Orientation.HORIZONTAL);
-        bodySplit.setSizeFull();
-        bodySplit.setSplitterPosition(100);
-
-        add(bodySplit);
-
-        aiToggleButton.addClickListener(e -> {
-            sessionState.setPanelOpen(!sessionState.isPanelOpen());
-            applyChatPaneState(sessionState.isPanelOpen());
-        });
+        add(getGridPanelWrapper());
     }
 
     @Override
     public void afterNavigation(AfterNavigationEvent event) {
-        chatAgentPanel.restoreOrStart(ROUTE_KEY);
-
         MainLayout.findParent(this)
                 .ifPresent(component -> {
                     if (component instanceof MainLayout mainLayout) {
+                        mainLayout.getChatAgentPanel().setOnAiReply(this::refreshGrid);
                         mainLayout.setActiveProductIds(productApi.getAll().stream()
                                 .filter(product -> !DefaultEntitiesInitializer.DEFAULT_NAME.equals(product.getName()))
                                 .map(Product::getId)
@@ -190,46 +133,8 @@ public class ProductListView extends AbstractMainGrid<Product> implements AfterN
                     }
                 });
 
-        // Apply shared panel state from session
-        applyChatPaneState(sessionState.isPanelOpen());
-
-        // Wire current user into the chat panel for avatar/name display
-        final String userEmail  = SecurityUtils.getUserEmail();
-        User         userFromDb = null;
-        if (!userEmail.equals(SecurityUtils.GUEST)) {
-            try {
-                userFromDb = userApi.getByEmail(userEmail).get();
-            } catch (Exception e) {
-                // User not found - default avatar will be used
-            }
-        }
-        chatAgentPanel.setCurrentUser(userFromDb);
-        chatAgentPanel.setOnAiReply(this::refreshGrid);
-
         refreshGrid();
     }
-
-    /**
-     * Opens or closes the chat pane and keeps the toggle button styling in sync.
-     */
-    private void applyChatPaneState(boolean open) {
-        if (open) {
-            chatPane.getStyle()
-                    .set("width", "35%")
-                    .set("opacity", "1")
-                    .set("min-width", "280px");
-            bodySplit.setSplitterPosition(65);
-            aiToggleButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        } else {
-            chatPane.getStyle()
-                    .set("width", "0")
-                    .set("opacity", "0")
-                    .set("min-width", "0");
-            bodySplit.setSplitterPosition(100);
-            aiToggleButton.removeThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        }
-    }
-
 
     private void confirmDelete(Product product) {
         String message = "Are you sure you want to delete product \"" + product.getName() + "\"?";

@@ -33,27 +33,29 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.splitlayout.SplitLayout;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
 import com.vaadin.flow.router.*;
-import com.vaadin.flow.router.Location;
 import com.vaadin.flow.shared.Registration;
 import com.vaadin.flow.theme.lumo.Lumo;
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.ai.filter.AiFilterService;
-import de.bushnaq.abdalla.kassandra.ai.lmstudio.LmStudioService;
-import de.bushnaq.abdalla.kassandra.ai.mcp.AiAssistantService;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.AvatarService;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
-import de.bushnaq.abdalla.kassandra.dto.*;
-import de.bushnaq.abdalla.kassandra.rest.api.*;
+import de.bushnaq.abdalla.kassandra.dto.Feature;
+import de.bushnaq.abdalla.kassandra.dto.Product;
+import de.bushnaq.abdalla.kassandra.dto.Sprint;
+import de.bushnaq.abdalla.kassandra.dto.Version;
+import de.bushnaq.abdalla.kassandra.rest.api.FeatureApi;
+import de.bushnaq.abdalla.kassandra.rest.api.ProductApi;
+import de.bushnaq.abdalla.kassandra.rest.api.SprintApi;
+import de.bushnaq.abdalla.kassandra.rest.api.VersionApi;
 import de.bushnaq.abdalla.kassandra.rest.dto.overview.SprintOverviewDto;
-import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
-import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
 import de.bushnaq.abdalla.kassandra.service.SprintsOverviewService;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
-import de.bushnaq.abdalla.kassandra.ui.component.*;
+import de.bushnaq.abdalla.kassandra.ui.component.AbstractMainGrid;
+import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
+import de.bushnaq.abdalla.kassandra.ui.component.ThemeChangedEvent;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.SprintDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
@@ -94,8 +96,7 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
      * Identifier of the container hosting the sprint overview chart.
      */
     public static final  String                       OVERVIEW_CONTAINER_ID            = "sprints-overview-chart-container";
-    private static final String                       ROUTE_KEY_PREFIX                 = "overview:";
-    public static final  String                       SPRINT_AI_PANEL_BUTTON           = "sprint-ai-panel-button";
+    public static final  String                       SPRINT_AI_PANEL_BUTTON           = MainLayout.ID_AI_PANEL_BUTTON;
     public static final  String                       SPRINT_GLOBAL_FILTER             = "sprint-global-filter";
     public static final  String                       SPRINT_GRID                      = "sprint-grid";
     public static final  String                       SPRINT_GRID_CONFIG_BUTTON_PREFIX = "sprint-grid-config-button-";
@@ -104,12 +105,8 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
     public static final  String                       SPRINT_GRID_NAME_PREFIX          = "sprint-grid-name-";
     public static final  String                       SPRINT_LIST_PAGE_TITLE           = "sprint-list-page-title";
     public static final  String                       SPRINT_ROW_COUNTER               = "sprint-row-counter";
-    private final        Button                       aiToggleButton;
     private              List<Sprint>                 allSprints                       = new ArrayList<>();
     private final        AvatarService                avatarService;
-    private final        SplitLayout                  bodySplit;
-    private final        ChatAgentPanel               chatAgentPanel;
-    private final        Div                          chatPane;
     private final        Clock                        clock;
     private final        FeatureApi                   featureApi;
     private              UUID                         featureId;
@@ -136,34 +133,26 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
     private final        Map<UUID, Product>           productMap                       = new HashMap<>();
     private              String                       requestedFeatureIds;
     private              Set<Feature>                 selectedFeatures                 = new HashSet<>();
-    private final        ChatPanelSessionState        sessionState;
     private final        SprintApi                    sprintApi;
     private final        SprintsOverviewService       sprintsOverviewService;
     private final        StableDiffusionService       stableDiffusionService;
-    private final        UserApi                      userApi;
     private final        VersionApi                   versionApi;
     private              UUID                         versionId;
     private final        Map<UUID, Version>           versionMap                       = new HashMap<>();
 
     public SprintListView(SprintApi sprintApi, ProductApi productApi, VersionApi versionApi, FeatureApi featureApi,
-                          UserApi userApi, Clock clock, AiFilterService aiFilterService, JsonMapper mapper,
+                          Clock clock, AiFilterService aiFilterService, JsonMapper mapper,
                           AvatarService avatarService,
                           StableDiffusionService stableDiffusionService,
-                          AiAssistantService aiAssistantService,
-                          ChatPanelSessionState chatPanelSessionState,
-                          ServerSettingsService serverSettingsService,
-                          LmStudioService lmStudioService,
                           SprintsOverviewService sprintsOverviewService) {
         super(clock);
         this.sprintApi              = sprintApi;
         this.productApi             = productApi;
         this.versionApi             = versionApi;
         this.featureApi             = featureApi;
-        this.userApi                = userApi;
         this.clock                  = clock;
         this.avatarService          = avatarService;
         this.stableDiffusionService = stableDiffusionService;
-        this.sessionState           = chatPanelSessionState;
         this.sprintsOverviewService = sprintsOverviewService;
         this.jsonMapper             = mapper;
 
@@ -200,24 +189,9 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
         });
         getSmartHeader().addFilters(featureSelector);
 
-        aiToggleButton = new Button("AI");
-        aiToggleButton.setId(SPRINT_AI_PANEL_BUTTON);
-        aiToggleButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
-        aiToggleButton.getElement().setAttribute("title", "AI Assistant");
-        getSmartHeader().addActions(aiToggleButton);
-
         HelpDrawer helpDrawer = new HelpDrawer("Sprints", "help/sprint-list.md", true);
         getSmartHeader().setHelpButton(helpDrawer.createToggleButton(HELP_BUTTON_ID));
         add(helpDrawer);
-
-        chatAgentPanel = new ChatAgentPanel(aiAssistantService, userApi, chatPanelSessionState, serverSettingsService, lmStudioService);
-        chatAgentPanel.setSizeFull();
-
-        chatPane = new Div(chatAgentPanel);
-        chatPane.getStyle()
-                .set("height", "100%").set("overflow", "hidden")
-                .set("transition", "width 0.3s ease, opacity 0.3s ease")
-                .set("width", "0").set("opacity", "0").set("min-width", "0");
 
         // Client-side chart container – JS renders into this div.
         overviewChartContainer = new Div();
@@ -230,16 +204,7 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
                 .set("margin-bottom", "var(--lumo-space-xs)");
         add(overviewChartContainer);
 
-        bodySplit = new SplitLayout(getGridPanelWrapper(), chatPane);
-        bodySplit.setOrientation(SplitLayout.Orientation.HORIZONTAL);
-        bodySplit.setSizeFull();
-        bodySplit.setSplitterPosition(100);
-        add(bodySplit);
-
-        aiToggleButton.addClickListener(e -> {
-            sessionState.setPanelOpen(!sessionState.isPanelOpen());
-            applyChatPaneState(sessionState.isPanelOpen());
-        });
+        add(getGridPanelWrapper());
     }
 
     @Override
@@ -289,12 +254,11 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
             requestedFeatureIds = queryParameters.getParameters().get("features").getFirst();
         }
 
-        chatAgentPanel.restoreOrStart(ROUTE_KEY_PREFIX + productId + ":" + versionId + ":" + featureId);
-
         //- update breadcrumbs
         MainLayout.findParent(this)
                 .ifPresent(component -> {
                     if (component instanceof MainLayout mainLayout) {
+                        mainLayout.getChatAgentPanel().setOnAiReply(this::refreshGrid);
                         mainLayout.setActiveProductId(productId);
                         if (productId == null || versionId == null || featureId == null) {
                             log.warn("No products/versions/features available; skipping SprintListView breadcrumb setup");
@@ -325,38 +289,13 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
                         }
 
                         // Pass navigation context to the AI panel
-                        chatAgentPanel.setViewContext(
+                        mainLayout.getChatAgentPanel().setViewContext(
                                 "You are viewing the sprint list of feature '" + feature.getName() + "' (featureId=" + featureId + ") of version '" + version.getName() + "' (versionId=" + versionId + ") of product '" + product.getName() + "' (productId=" + productId + "). " +
                                         "Use featureId=" + featureId + " when calling createSprint or any other sprint tool that requires a featureId.");
                     }
                 });
 
-        applyChatPaneState(sessionState.isPanelOpen());
-
-        final String userEmail  = SecurityUtils.getUserEmail();
-        User         userFromDb = null;
-        if (!userEmail.equals(SecurityUtils.GUEST)) {
-            try {
-                userFromDb = userApi.getByEmail(userEmail).get();
-            } catch (Exception ignored) {
-            }
-        }
-        chatAgentPanel.setCurrentUser(userFromDb);
-        chatAgentPanel.setOnAiReply(this::refreshGrid);
-
         refreshGrid();
-    }
-
-    private void applyChatPaneState(boolean open) {
-        if (open) {
-            chatPane.getStyle().set("width", "35%").set("opacity", "1").set("min-width", "280px");
-            bodySplit.setSplitterPosition(65);
-            aiToggleButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        } else {
-            chatPane.getStyle().set("width", "0").set("opacity", "0").set("min-width", "0");
-            bodySplit.setSplitterPosition(100);
-            aiToggleButton.removeThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        }
     }
 
     /**

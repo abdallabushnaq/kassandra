@@ -27,9 +27,8 @@ import java.util.*;
 
 /**
  * Session-scoped bean that survives F5 browser refreshes within the same HTTP session.
- * Stores a per-route-key conversation slot (conversationId + message snapshot) so that
- * each page retains its own independent chat history. Navigating away and back restores
- * the exact conversation the user left.
+ * Stores conversation slots (conversationId + message snapshot). The global assistant
+ * uses one shared slot across all pages; older route-specific slots are left untouched.
  */
 @Component
 @SessionScope

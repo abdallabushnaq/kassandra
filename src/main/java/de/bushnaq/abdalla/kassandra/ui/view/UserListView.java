@@ -18,13 +18,10 @@
 package de.bushnaq.abdalla.kassandra.ui.view;
 
 import com.vaadin.flow.component.UI;
-import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.splitlayout.SplitLayout;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
 import com.vaadin.flow.router.AfterNavigationEvent;
 import com.vaadin.flow.router.AfterNavigationObserver;
@@ -32,8 +29,6 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.theme.lumo.Lumo;
 import de.bushnaq.abdalla.kassandra.ai.filter.AiFilterService;
-import de.bushnaq.abdalla.kassandra.ai.lmstudio.LmStudioService;
-import de.bushnaq.abdalla.kassandra.ai.mcp.AiAssistantService;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.AvatarService;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.dto.Availability;
@@ -44,13 +39,9 @@ import de.bushnaq.abdalla.kassandra.rest.api.LocationApi;
 import de.bushnaq.abdalla.kassandra.rest.api.UserApi;
 import de.bushnaq.abdalla.kassandra.rest.api.UserWorkWeekApi;
 import de.bushnaq.abdalla.kassandra.rest.api.WorkWeekApi;
-import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
-import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.AbstractMainGrid;
 import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
-import de.bushnaq.abdalla.kassandra.ui.component.ChatAgentPanel;
-import de.bushnaq.abdalla.kassandra.ui.component.ChatPanelSessionState;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.UserDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
@@ -74,10 +65,8 @@ public class UserListView extends AbstractMainGrid<User> implements AfterNavigat
     /** Identifier of the page help button. */
     public static final String HELP_BUTTON_ID = "user-help-button";
     public static final  String                 CREATE_USER_BUTTON             = "create-user-button";
-    private static final String                 PARAM_AI_PANEL                 = "aiPanel";
     public static final  String                 ROUTE                          = "user-list";
-    private static final String                 ROUTE_KEY                      = "user-list";
-    public static final  String                 USER_AI_PANEL_BUTTON           = "user-ai-panel-button";
+    public static final  String                 USER_AI_PANEL_BUTTON           = MainLayout.ID_AI_PANEL_BUTTON;
     public static final  String                 USER_GLOBAL_FILTER             = "user-global-filter";
     public static final  String                 USER_GRID                      = "user-grid";
     public static final  String                 USER_GRID_DELETE_BUTTON_PREFIX = "user-grid-delete-button-prefix-";
@@ -85,12 +74,7 @@ public class UserListView extends AbstractMainGrid<User> implements AfterNavigat
     public static final  String                 USER_GRID_NAME_PREFIX          = "user-grid-name-";
     public static final  String                 USER_LIST_PAGE_TITLE           = "user-list-page-title";
     public static final  String                 USER_ROW_COUNTER               = "user-row-counter";
-    private final        Button                 aiToggleButton;
-    private final        SplitLayout            bodySplit;
-    private final        ChatAgentPanel         chatAgentPanel;
-    private final        Div                    chatPane;
     private final        Clock                  clock;
-    private final        ChatPanelSessionState  sessionState;
     private final        AvatarService          avatarService;
     private final        StableDiffusionService stableDiffusionService;
     private final        UserApi                userApi;
@@ -101,19 +85,14 @@ public class UserListView extends AbstractMainGrid<User> implements AfterNavigat
     public UserListView(UserApi userApi, Clock clock, AiFilterService aiFilterService, JsonMapper mapper,
                         AvatarService avatarService,
                         StableDiffusionService stableDiffusionService,
-                        AiAssistantService aiAssistantService,
-                        ChatPanelSessionState chatPanelSessionState,
                         WorkWeekApi workWeekApi,
                         UserWorkWeekApi userWorkWeekApi,
-                        LocationApi locationApi,
-                        ServerSettingsService serverSettingsService,
-                        LmStudioService lmStudioService) {
+                        LocationApi locationApi) {
         super(clock);
         this.userApi                = userApi;
         this.clock                  = clock;
         this.avatarService          = avatarService;
         this.stableDiffusionService = stableDiffusionService;
-        this.sessionState           = chatPanelSessionState;
         this.workWeekApi            = workWeekApi;
         this.userWorkWeekApi        = userWorkWeekApi;
         this.locationApi            = locationApi;
@@ -122,75 +101,25 @@ public class UserListView extends AbstractMainGrid<User> implements AfterNavigat
                 CREATE_USER_BUTTON, () -> openUserDialog(null),
                 USER_ROW_COUNTER, USER_GLOBAL_FILTER, aiFilterService, mapper, "User"));
 
-        aiToggleButton = new Button("AI");
-        aiToggleButton.setId(USER_AI_PANEL_BUTTON);
-        aiToggleButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
-        aiToggleButton.getElement().setAttribute("title", "AI Assistant");
-        getSmartHeader().addActions(aiToggleButton);
-
         HelpDrawer helpDrawer = new HelpDrawer("Users", "help/user-list.md", true);
         getSmartHeader().setHelpButton(helpDrawer.createToggleButton(HELP_BUTTON_ID));
         add(helpDrawer);
 
-        chatAgentPanel = new ChatAgentPanel(aiAssistantService, userApi, chatPanelSessionState, serverSettingsService, lmStudioService);
-        chatAgentPanel.setSizeFull();
-
-        chatPane = new Div(chatAgentPanel);
-        chatPane.getStyle()
-                .set("height", "100%").set("overflow", "hidden")
-                .set("transition", "width 0.3s ease, opacity 0.3s ease")
-                .set("width", "0").set("opacity", "0").set("min-width", "0");
-
-        bodySplit = new SplitLayout(getGridPanelWrapper(), chatPane);
-        bodySplit.setOrientation(SplitLayout.Orientation.HORIZONTAL);
-        bodySplit.setSizeFull();
-        bodySplit.setSplitterPosition(100);
-        add(bodySplit);
-
-        aiToggleButton.addClickListener(e -> {
-            sessionState.setPanelOpen(!sessionState.isPanelOpen());
-            applyChatPaneState(sessionState.isPanelOpen());
-        });
+        add(getGridPanelWrapper());
     }
 
     @Override
     public void afterNavigation(AfterNavigationEvent event) {
-        chatAgentPanel.restoreOrStart(ROUTE_KEY);
-
         MainLayout.findParent(this)
                 .ifPresent(component -> {
                     if (component instanceof MainLayout mainLayout) {
+                        mainLayout.getChatAgentPanel().setOnAiReply(this::refreshGrid);
                         mainLayout.getBreadcrumbs().clear();
                         mainLayout.getBreadcrumbs().addItem("Users", UserListView.class);
                     }
                 });
 
-        applyChatPaneState(sessionState.isPanelOpen());
-
-        final String userEmail  = SecurityUtils.getUserEmail();
-        User         userFromDb = null;
-        if (!userEmail.equals(SecurityUtils.GUEST)) {
-            try {
-                userFromDb = userApi.getByEmail(userEmail).get();
-            } catch (Exception ignored) {
-            }
-        }
-        chatAgentPanel.setCurrentUser(userFromDb);
-        chatAgentPanel.setOnAiReply(this::refreshGrid);
-
         refreshGrid();
-    }
-
-    private void applyChatPaneState(boolean open) {
-        if (open) {
-            chatPane.getStyle().set("width", "35%").set("opacity", "1").set("min-width", "280px");
-            bodySplit.setSplitterPosition(65);
-            aiToggleButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        } else {
-            chatPane.getStyle().set("width", "0").set("opacity", "0").set("min-width", "0");
-            bodySplit.setSplitterPosition(100);
-            aiToggleButton.removeThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        }
     }
 
     private void confirmDelete(User user) {

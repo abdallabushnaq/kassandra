@@ -21,11 +21,14 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
+import de.bushnaq.abdalla.kassandra.ai.lmstudio.LmStudioService;
+import de.bushnaq.abdalla.kassandra.ai.mcp.AiAssistantService;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
 import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.report.dao.ETheme;
 import de.bushnaq.abdalla.kassandra.rest.api.ProductAclApi;
 import de.bushnaq.abdalla.kassandra.rest.api.UndoRedoApi;
+import de.bushnaq.abdalla.kassandra.ui.component.ChatAgentPanel;
 import de.bushnaq.abdalla.kassandra.ui.component.TaskCard;
 import de.bushnaq.abdalla.kassandra.ui.component.TaskGrid;
 import de.bushnaq.abdalla.kassandra.ui.component.UndoHistoryOperationDetails;
@@ -55,6 +58,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import reactor.core.publisher.Sinks;
 
 import java.time.Duration;
 import java.time.LocalDate;
@@ -66,6 +70,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.ArgumentMatchers.*;
 
 /**
  * Help behavior regression tests, separate from documentation screenshot generation.
@@ -92,6 +97,10 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
     private HumanizedSeleniumHandler seleniumHandler;
     @MockitoSpyBean
     private StableDiffusionService   stableDiffusionService;
+    @MockitoSpyBean
+    private AiAssistantService       aiAssistantService;
+    @MockitoSpyBean
+    private LmStudioService         lmStudioService;
     @Autowired
     private UndoRedoApi              undoRedoApi;
     @Autowired
@@ -194,6 +203,166 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         versionListViewTester.selectVersion(version.getName());
         featureListViewTester.selectFeature(feature.getName());
         return sprint;
+    }
+
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    void testAssistantReplyContinuesAcrossNavigation() throws Exception {
+        Sinks.Many<String> response = Sinks.many().unicast().onBackpressureBuffer();
+        doReturn(response.asFlux()).when(aiAssistantService).streamQuery(anyString(), anyString(), anyString(), any());
+        doReturn(true).when(lmStudioService).ensureModelLoaded(anyString());
+        aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
+        productListViewTester.switchToProductListView();
+        seleniumHandler.click(MainLayout.ID_AI_PANEL_BUTTON);
+        seleniumHandler.setTextArea(ChatAgentPanel.AI_QUERY_INPUT, "Explain this sprint");
+        seleniumHandler.click(ChatAgentPanel.AI_SUBMIT_BUTTON);
+        seleniumHandler.waitUntil(driver -> response.currentSubscriberCount() == 1);
+        assertEquals(Sinks.EmitResult.OK, response.tryEmitNext("Before navigation. "));
+        seleniumHandler.waitUntil(driver -> driver.findElement(By.id(ChatAgentPanel.AI_LAST_RESPONSE))
+                .getText().contains("Before navigation."));
+        seleniumHandler.click(MainLayout.ID_TAB_BASE + VersionListView.ROUTE);
+        seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains(VersionListView.ROUTE));
+        assertEquals(Sinks.EmitResult.OK, response.tryEmitNext("After navigation."));
+        assertEquals(Sinks.EmitResult.OK, response.tryEmitComplete());
+        seleniumHandler.waitUntil(driver -> driver.findElement(By.id(ChatAgentPanel.AI_LAST_RESPONSE))
+                .getText().contains("After navigation."));
+    }
+
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    void testAssistantMermaidStreamingAndReplay() throws Exception {
+        Sinks.Many<String> response = Sinks.many().unicast().onBackpressureBuffer();
+        doReturn(response.asFlux()).when(aiAssistantService).streamQuery(anyString(), anyString(), anyString(), any());
+        doReturn(true).when(lmStudioService).ensureModelLoaded(anyString());
+        aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
+        productListViewTester.switchToProductListView();
+        seleniumHandler.click(MainLayout.ID_AI_PANEL_BUTTON);
+        seleniumHandler.setTextArea(ChatAgentPanel.AI_QUERY_INPUT, "Explain this sprint");
+        seleniumHandler.click(ChatAgentPanel.AI_SUBMIT_BUTTON);
+        seleniumHandler.waitUntil(driver -> response.currentSubscriberCount() == 1);
+        assertEquals(Sinks.EmitResult.OK, response.tryEmitNext("Diagram:\n\n```mermaid\nflowchart LR\nA -->"));
+        WebDriver driver = seleniumHandler.getDriver();
+        By markdown = By.id(ChatAgentPanel.AI_LAST_RESPONSE);
+        seleniumHandler.waitUntil(webDriver -> webDriver.findElement(markdown).getText().contains("A -->"));
+        assertTrue(driver.findElements(By.cssSelector("#" + ChatAgentPanel.AI_LAST_RESPONSE + " svg")).isEmpty());
+        seleniumHandler.click(MainLayout.ID_TAB_BASE + VersionListView.ROUTE);
+        seleniumHandler.waitUntil(webDriver -> webDriver.getCurrentUrl().contains(VersionListView.ROUTE));
+        assertEquals(Sinks.EmitResult.OK, response.tryEmitNext("""
+                 B
+                ```
+
+                ```mermaid
+                invalid diagram
+                ```
+
+                ```mermaid
+                %%{init: {"securityLevel":"loose"}}%%
+                flowchart LR
+                A --> B
+                ```
+
+                ```mermaid
+                ---
+                config:
+                  securityLevel: loose
+                ---
+                flowchart LR
+                A --> B
+                ```
+
+                ```mermaid
+                pie
+                  "Done" : 3
+                  "Remaining" : 2
+                ```
+
+                ```mermaid
+                flowchart LR
+                X["<img src=x onerror=window.mermaidAttack=1>"] --> Y
+                click X "javascript:window.mermaidAttack=1"
+                ```
+
+                ```vega-lite
+                {"data": {}}
+                ```
+                """));
+        assertEquals(Sinks.EmitResult.OK, response.tryEmitComplete());
+        By diagrams = By.cssSelector("#" + ChatAgentPanel.AI_LAST_RESPONSE + " .chat-diagram svg");
+        By errors = By.cssSelector("#" + ChatAgentPanel.AI_LAST_RESPONSE + " .chat-diagram-error");
+        new WebDriverWait(driver, Duration.ofSeconds(30))
+                .withMessage(() -> String.valueOf(((JavascriptExecutor) driver).executeScript("""
+                        const root = document.getElementById(arguments[0]);
+                        return [...root.querySelectorAll('pre')].map(pre => ({
+                            classes: pre.className, svg: !!pre.querySelector('svg'),
+                            text: pre.querySelector('code')?.textContent
+                        }));
+                        """, ChatAgentPanel.AI_LAST_RESPONSE)))
+                .until(webDriver -> webDriver.findElements(diagrams).size() == 3
+                && webDriver.findElements(errors).size() == 3);
+        assertTrue(driver.findElements(errors).stream().anyMatch(element -> element.getText().contains("invalid diagram")));
+        assertTrue(driver.findElements(errors).stream().anyMatch(element -> element.getText().contains("securityLevel: loose")));
+        assertEquals(1, driver.findElements(By.cssSelector("#" + ChatAgentPanel.AI_LAST_RESPONSE
+                + " code.language-vega-lite")).size());
+        assertEquals(Boolean.TRUE, ((JavascriptExecutor) driver).executeScript("""
+                const root = document.getElementById(arguments[0]);
+                return [...root.querySelectorAll('.chat-diagram')].every(pre => getComputedStyle(pre).backgroundColor === 'rgba(0, 0, 0, 0)')
+                    && getComputedStyle(root.querySelector('code.language-vega-lite').parentElement).backgroundColor !== 'rgba(0, 0, 0, 0)';
+                """, ChatAgentPanel.AI_LAST_RESPONSE));
+        assertEquals(Boolean.TRUE, ((JavascriptExecutor) driver).executeScript("""
+                const root = document.getElementById(arguments[0]);
+                return !window.mermaidAttack && !root.querySelector('svg foreignObject, svg img, svg [onclick], svg a[href^="javascript:"]');
+                """, ChatAgentPanel.AI_LAST_RESPONSE));
+        String previousId = driver.findElements(diagrams).getFirst().getDomAttribute("id");
+        ((JavascriptExecutor) driver).executeScript("document.getElementById(arguments[0]).click()", MainLayout.ID_THEME_TOGGLE);
+        seleniumHandler.waitUntil(webDriver -> webDriver.findElements(diagrams).size() == 3
+                && !previousId.equals(webDriver.findElements(diagrams).getFirst().getDomAttribute("id")));
+        assertEquals(Boolean.TRUE, ((JavascriptExecutor) driver).executeScript("""
+                const root = document.getElementById(arguments[0]);
+                return [...root.querySelectorAll('.chat-diagram')].every(pre => getComputedStyle(pre).backgroundColor === 'rgba(0, 0, 0, 0)');
+                """, ChatAgentPanel.AI_LAST_RESPONSE));
+        driver.navigate().refresh();
+        seleniumHandler.waitForElementToBeClickable(MainLayout.ID_AI_PANEL_BUTTON);
+        seleniumHandler.click(MainLayout.ID_AI_PANEL_BUTTON);
+        seleniumHandler.waitUntil(webDriver -> webDriver.findElements(diagrams).size() == 3
+                && webDriver.findElements(errors).size() == 3);
+        ((JavascriptExecutor) driver).executeScript("""
+                document.getElementById(arguments[0]).content = '```mermaid\\nflowchart LR\\nNew --> Content\\n```';
+                """, ChatAgentPanel.AI_LAST_RESPONSE);
+        seleniumHandler.waitUntil(webDriver -> webDriver.findElements(diagrams).size() == 1
+                && webDriver.findElement(diagrams).getDomProperty("textContent").contains("Content"));
+        ((JavascriptExecutor) driver).executeScript("""
+                document.getElementById(arguments[0]).content = '```text\\nPlain code\\n```';
+                """, ChatAgentPanel.AI_LAST_RESPONSE);
+        By plainCode = By.cssSelector("#" + ChatAgentPanel.AI_LAST_RESPONSE + " code.language-text");
+        seleniumHandler.waitUntil(webDriver -> webDriver.findElements(plainCode).size() == 1);
+        ((JavascriptExecutor) driver).executeScript("document.getElementById(arguments[0]).click()", MainLayout.ID_THEME_TOGGLE);
+        seleniumHandler.waitUntil(webDriver -> webDriver.findElements(plainCode).size() == 1);
+        assertTrue(driver.findElements(diagrams).isEmpty());
+    }
+
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    void testSharedAssistantSurvivesNavigationToSettings() throws Exception {
+        aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
+        productListViewTester.switchToProductListView();
+        seleniumHandler.click(MainLayout.ID_AI_PANEL_BUTTON);
+        seleniumHandler.waitForElementToBeClickable(ChatAgentPanel.AI_QUERY_INPUT);
+        seleniumHandler.executeJavaScript("""
+                const input = document.getElementById(arguments[0]);
+                input.value = 'draft across navigation';
+                input.sharedChatMarker = 42;
+                """, ChatAgentPanel.AI_QUERY_INPUT);
+        seleniumHandler.click(MainLayout.ID_TAB_BASE + VersionListView.ROUTE);
+        seleniumHandler.waitForElementToBeClickable(MainLayout.ID_USER_MENU);
+        seleniumHandler.click(MainLayout.ID_USER_MENU);
+        seleniumHandler.click(MainLayout.ID_USER_MENU_MANAGE_SETTINGS);
+        seleniumHandler.waitForElementToBeClickable(ServerSettingsView.HELP_BUTTON_ID);
+        assertEquals(Boolean.TRUE, seleniumHandler.executeJavaScript("""
+                const input = document.getElementById(arguments[0]);
+                return input && input.sharedChatMarker === 42
+                    && input.value === 'draft across navigation'
+                    && document.querySelectorAll('[id="' + arguments[0] + '"]').length === 1;
+                """, ChatAgentPanel.AI_QUERY_INPUT));
     }
 
     @Test

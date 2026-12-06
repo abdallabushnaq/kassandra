@@ -13,18 +13,10 @@
  * limitations under the License.
  */
 
-type Mermaid = typeof import('mermaid')['default'];
-type DiagramSource = {kind: 'mermaid' | 'vega-lite'; source: string};
-let mermaidPromise: Promise<Mermaid> | undefined;
-let renderQueue: Promise<void> = Promise.resolve();
-let diagramId = 0;
+import { renderMermaid } from './mermaid-renderer.js';
 
-function loadMermaid(): Promise<Mermaid> {
-  if (!mermaidPromise) {
-    mermaidPromise = import('mermaid').then((module) => module.default);
-  }
-  return mermaidPromise;
-}
+type DiagramSource = {kind: 'mermaid' | 'vega-lite'; source: string};
+let renderQueue: Promise<void> = Promise.resolve();
 
 class HelpMarkdownElement extends HTMLElement {
   private readonly sources = new Map<HTMLElement, DiagramSource>();
@@ -102,13 +94,11 @@ class HelpMarkdownElement extends HTMLElement {
   private renderDiagrams(): void {
     const generation = ++this.generation;
     const dark = this.dark;
-    // Mermaid configuration is global: serialize initialization and rendering across drawers.
     renderQueue = renderQueue.then(async () => {
       for (const [element, diagram] of this.sources) {
         if (!this.isConnected || generation !== this.generation) {
           return;
         }
-        let id: string | undefined;
         try {
           if (diagram.kind === 'vega-lite') {
             const {renderVegaLite} = await import('./help-vega-lite.js');
@@ -122,20 +112,9 @@ class HelpMarkdownElement extends HTMLElement {
             element.classList.remove('help-diagram-error');
             continue;
           }
-          const mermaid = await loadMermaid();
-          if (!this.isConnected || generation !== this.generation) {
-            return;
-          }
-          mermaid.initialize({
-            startOnLoad: false,
-            securityLevel: 'strict',
-            theme: dark ? 'dark' : 'default',
-            suppressErrorRendering: true,
-            flowchart: { htmlLabels: false },
-          });
-          id = `help-mermaid-${++diagramId}`;
-          const { svg } = await mermaid.render(id, diagram.source);
-          if (!this.isConnected || generation !== this.generation || !this.contains(element)) {
+          const svg = await renderMermaid(diagram.source, dark,
+            () => this.isConnected && generation === this.generation && this.contains(element));
+          if (svg === undefined) {
             return;
           }
           element.innerHTML = svg;
@@ -144,9 +123,6 @@ class HelpMarkdownElement extends HTMLElement {
           element.removeAttribute('aria-label');
         } catch (error) {
           console.error('Unable to render help diagram', error);
-          if (id) {
-            document.getElementById(`d${id}`)?.remove();
-          }
           if (this.isConnected && generation === this.generation) {
             element.textContent = 'This diagram could not be displayed. Please use the explanation below.';
             element.classList.add('help-diagram-error');

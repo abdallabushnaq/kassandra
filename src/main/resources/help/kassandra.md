@@ -13,9 +13,9 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
-**Kassandra** is the administrator's standalone AI assistant. Unlike the AI pane
-on a planning page, this conversation has no selected-product/version creation
-context. State the intended work explicitly.
+**Kassandra** opens the shared AI assistant for administrators. The same conversation
+is available from every page through the **AI** button in the main toolbar.
+This page has no selected-product/version creation context, so state the intended work explicitly.
 
 Open a chapter for the task you need. **Expand all** opens every chapter;
 **Collapse all** returns to the overview.
@@ -43,7 +43,8 @@ required. Review the request before sending.
 ![Response area](images/help/light/Kassandra/ai-response-area.png)
 
 The response area shows conversation messages and tool activity. Assistant replies
-support Markdown formatting, including lists, tables, links and code blocks. Check the
+support Markdown formatting, including lists, tables, links, code blocks and Mermaid diagrams.
+Diagrams appear when a reply finishes; if a diagram cannot be rendered, its source remains visible. Check the
 result against the actual planning pages when a change matters. After an error,
 inspect saved data before repeating a request that could already have applied
 some operations.
@@ -51,8 +52,8 @@ some operations.
 ![Clear conversation](images/help/light/Kassandra/ai-clear-button.png)
 
 **Clear** starts a fresh conversation. It does not undo tool actions or delete
-the work they created. Returning to this route can restore its session
-conversation; it is separate from the contextual conversations on other pages.
+the work they created. The conversation continues across pages and can be restored
+after a browser refresh during the same session.
 
 The left-hand **Audit Log** area is currently a placeholder, not a live audit
 viewer. Use **Audit** from the account menu to inspect recorded changes, and

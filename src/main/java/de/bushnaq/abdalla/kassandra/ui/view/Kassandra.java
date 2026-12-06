@@ -17,7 +17,6 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view;
 
-import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -25,17 +24,10 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.*;
 import com.vaadin.flow.theme.lumo.LumoUtility;
-import de.bushnaq.abdalla.kassandra.ai.lmstudio.LmStudioService;
-import de.bushnaq.abdalla.kassandra.ai.mcp.AiAssistantService;
-import de.bushnaq.abdalla.kassandra.dto.User;
-import de.bushnaq.abdalla.kassandra.rest.api.UserApi;
-import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
-import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
-import de.bushnaq.abdalla.kassandra.ui.component.SmartHeader;
 import de.bushnaq.abdalla.kassandra.ui.component.ChatAgentPanel;
-import de.bushnaq.abdalla.kassandra.ui.component.ChatPanelSessionState;
 import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
+import de.bushnaq.abdalla.kassandra.ui.component.SmartHeader;
 import jakarta.annotation.security.RolesAllowed;
 import lombok.extern.slf4j.Slf4j;
 
@@ -58,18 +50,8 @@ public class Kassandra extends VerticalLayout implements AfterNavigationObserver
     public static final  String                AI_RESPONSE_AREA = ChatAgentPanel.AI_RESPONSE_AREA;
     public static final  String                AI_SUBMIT_BUTTON = ChatAgentPanel.AI_SUBMIT_BUTTON;
     public static final  String                AI_VIEW_TITLE    = "ai-view-title";
-    private static final String                ROUTE_KEY        = "kassandra";
-    private final        ChatAgentPanel        chatAgentPanel;
-    private final        ChatPanelSessionState sessionState;
-    private final        UserApi               userApi;
 
-    public Kassandra(AiAssistantService aiAssistantService, UserApi userApi,
-                     ChatPanelSessionState chatPanelSessionState,
-                     ServerSettingsService serverSettingsService,
-                     LmStudioService lmStudioService) {
-        this.userApi      = userApi;
-        this.sessionState = chatPanelSessionState;
-
+    public Kassandra() {
         setSizeFull();
         setPadding(false);
         setSpacing(false);
@@ -80,7 +62,7 @@ public class Kassandra extends VerticalLayout implements AfterNavigationObserver
         header.setHelpButton(helpDrawer.createToggleButton(HELP_BUTTON_ID));
         add(header, helpDrawer);
 
-        // Main horizontal layout: left (future audit log) | right (chat)
+        // The global assistant is hosted by MainLayout.
         HorizontalLayout mainContent = new HorizontalLayout();
         mainContent.setSizeFull();
         mainContent.setSpacing(false);
@@ -89,7 +71,7 @@ public class Kassandra extends VerticalLayout implements AfterNavigationObserver
 
         // Left panel - placeholder for future audit log
         VerticalLayout leftPanel = new VerticalLayout();
-        leftPanel.setWidth("50%");
+        leftPanel.setWidthFull();
         leftPanel.setHeightFull();
         leftPanel.setPadding(false);
         leftPanel.setSpacing(false);
@@ -104,45 +86,21 @@ public class Kassandra extends VerticalLayout implements AfterNavigationObserver
         placeholder.getStyle().set("margin", "0");
         leftPanel.add(placeholderTitle, placeholder);
 
-        // Right panel - Chat interface via reusable component
-        Div rightPanel = new Div();
-        rightPanel.setWidth("50%");
-        rightPanel.getStyle()
-                .set("height", "100%")
-                .set("padding", "4px")
-                .set("display", "flex")
-                .set("flex-direction", "column")
-                .set("overflow", "hidden");
-
-        chatAgentPanel = new ChatAgentPanel(aiAssistantService, userApi, chatPanelSessionState, serverSettingsService, lmStudioService);
-        rightPanel.add(chatAgentPanel);
-
-        mainContent.add(leftPanel, rightPanel);
+        mainContent.add(leftPanel);
         add(mainContent);
         expand(mainContent);
     }
 
     @Override
     public void afterNavigation(AfterNavigationEvent event) {
-        chatAgentPanel.restoreOrStart(ROUTE_KEY);
-
         MainLayout.findParent(this)
                 .ifPresent(component -> {
                     if (component instanceof MainLayout mainLayout) {
+                        mainLayout.openChat();
                         mainLayout.getBreadcrumbs().clear();
                         mainLayout.getBreadcrumbs().addItem("Kassandra", Kassandra.class);
                     }
                 });
 
-        final String userEmail  = SecurityUtils.getUserEmail();
-        User         userFromDb = null;
-        if (!userEmail.equals(SecurityUtils.GUEST)) {
-            try {
-                userFromDb = userApi.getByEmail(userEmail).get();
-            } catch (Exception e) {
-                // User not found or error - default avatar will be used
-            }
-        }
-        chatAgentPanel.setCurrentUser(userFromDb);
     }
 }

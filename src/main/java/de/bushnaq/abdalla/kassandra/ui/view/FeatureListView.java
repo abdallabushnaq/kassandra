@@ -18,8 +18,6 @@
 package de.bushnaq.abdalla.kassandra.ui.view;
 
 import com.vaadin.flow.component.UI;
-import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.combobox.MultiSelectComboBoxVariant;
 import com.vaadin.flow.component.grid.Grid;
@@ -27,30 +25,21 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.splitlayout.SplitLayout;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
 import com.vaadin.flow.router.*;
 import com.vaadin.flow.theme.lumo.Lumo;
 import de.bushnaq.abdalla.kassandra.ai.filter.AiFilterService;
-import de.bushnaq.abdalla.kassandra.ai.lmstudio.LmStudioService;
-import de.bushnaq.abdalla.kassandra.ai.mcp.AiAssistantService;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.AvatarService;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
 import de.bushnaq.abdalla.kassandra.dto.Feature;
 import de.bushnaq.abdalla.kassandra.dto.Product;
-import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.dto.Version;
 import de.bushnaq.abdalla.kassandra.rest.api.FeatureApi;
 import de.bushnaq.abdalla.kassandra.rest.api.ProductApi;
-import de.bushnaq.abdalla.kassandra.rest.api.UserApi;
 import de.bushnaq.abdalla.kassandra.rest.api.VersionApi;
-import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
-import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.AbstractMainGrid;
-import de.bushnaq.abdalla.kassandra.ui.component.ChatAgentPanel;
-import de.bushnaq.abdalla.kassandra.ui.component.ChatPanelSessionState;
 import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.FeatureDialog;
@@ -74,7 +63,7 @@ import java.util.stream.Collectors;
 @Slf4j
 public class FeatureListView extends AbstractMainGrid<Feature> implements AfterNavigationObserver {
     public static final  String                       CREATE_FEATURE_BUTTON_ID          = "create-feature-button";
-    public static final  String                       FEATURE_AI_PANEL_BUTTON           = "feature-ai-panel-button";
+    public static final  String                       FEATURE_AI_PANEL_BUTTON           = MainLayout.ID_AI_PANEL_BUTTON;
     public static final  String                       FEATURE_GLOBAL_FILTER             = "feature-global-filter";
     public static final  String                       FEATURE_GRID                      = "feature-grid";
     public static final  String                       FEATURE_GRID_DELETE_BUTTON_PREFIX = "feature-grid-delete-button-prefix-";
@@ -90,13 +79,8 @@ public class FeatureListView extends AbstractMainGrid<Feature> implements AfterN
      * Stable ID of the Features version selector.
      */
     public static final  String                       FEATURE_VERSION_SELECTOR                  = "feature-version-selector";
-    private static final String                       ROUTE_KEY_PREFIX                  = "feature-list:";
-    private final        Button                       aiToggleButton;
     private              List<Feature>                allFeatures                       = new ArrayList<>();
     private final        AvatarService                avatarService;
-    private final        SplitLayout                  bodySplit;
-    private final        ChatAgentPanel               chatAgentPanel;
-    private final        Div                          chatPane;
     private final        FeatureApi                   featureApi;
     private              boolean                      isRestoringFromUrl                = false;
     private final        ProductApi                   productApi;
@@ -104,30 +88,22 @@ public class FeatureListView extends AbstractMainGrid<Feature> implements AfterN
     private final        Map<UUID, Product>           productMap                        = new HashMap<>();
     private              String                       requestedVersionIds;
     private              Set<Version>                 selectedVersions                  = new HashSet<>();
-    private final        ChatPanelSessionState        sessionState;
     private final        StableDiffusionService       stableDiffusionService;
-    private final        UserApi                      userApi;
     private final        VersionApi                   versionApi;
     private              UUID                         versionId;
     private final        Map<UUID, Version>           versionMap                        = new HashMap<>();
     private final        MultiSelectComboBox<Version> versionSelector;
 
-    public FeatureListView(FeatureApi featureApi, ProductApi productApi, VersionApi versionApi, UserApi userApi,
+    public FeatureListView(FeatureApi featureApi, ProductApi productApi, VersionApi versionApi,
                            Clock clock, AiFilterService aiFilterService, JsonMapper mapper,
                            AvatarService avatarService,
-                           StableDiffusionService stableDiffusionService,
-                           AiAssistantService aiAssistantService,
-                           ChatPanelSessionState chatPanelSessionState,
-                           ServerSettingsService serverSettingsService,
-                           LmStudioService lmStudioService) {
+                           StableDiffusionService stableDiffusionService) {
         super(clock);
         this.featureApi             = featureApi;
         this.productApi             = productApi;
         this.versionApi             = versionApi;
-        this.userApi                = userApi;
         this.avatarService          = avatarService;
         this.stableDiffusionService = stableDiffusionService;
-        this.sessionState           = chatPanelSessionState;
 
         add(createSmartHeader("Features", FEATURE_LIST_PAGE_TITLE, (Image) null,
                 CREATE_FEATURE_BUTTON_ID, () -> openFeatureDialog(null),
@@ -154,35 +130,11 @@ public class FeatureListView extends AbstractMainGrid<Feature> implements AfterN
         });
         getSmartHeader().addFilters(versionSelector);
 
-        aiToggleButton = new Button("AI");
-        aiToggleButton.setId(FEATURE_AI_PANEL_BUTTON);
-        aiToggleButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
-        aiToggleButton.getElement().setAttribute("title", "AI Assistant");
-        getSmartHeader().addActions(aiToggleButton);
-
         HelpDrawer helpDrawer = new HelpDrawer("Features", "help/feature-list.md", true);
         getSmartHeader().setHelpButton(helpDrawer.createToggleButton(FEATURE_HELP_BUTTON));
         add(helpDrawer);
 
-        chatAgentPanel = new ChatAgentPanel(aiAssistantService, userApi, chatPanelSessionState, serverSettingsService, lmStudioService);
-        chatAgentPanel.setSizeFull();
-
-        chatPane = new Div(chatAgentPanel);
-        chatPane.getStyle()
-                .set("height", "100%").set("overflow", "hidden")
-                .set("transition", "width 0.3s ease, opacity 0.3s ease")
-                .set("width", "0").set("opacity", "0").set("min-width", "0");
-
-        bodySplit = new SplitLayout(getGridPanelWrapper(), chatPane);
-        bodySplit.setOrientation(SplitLayout.Orientation.HORIZONTAL);
-        bodySplit.setSizeFull();
-        bodySplit.setSplitterPosition(100);
-        add(bodySplit);
-
-        aiToggleButton.addClickListener(e -> {
-            sessionState.setPanelOpen(!sessionState.isPanelOpen());
-            applyChatPaneState(sessionState.isPanelOpen());
-        });
+        add(getGridPanelWrapper());
     }
 
     @Override
@@ -222,12 +174,11 @@ public class FeatureListView extends AbstractMainGrid<Feature> implements AfterN
             requestedVersionIds = queryParameters.getParameters().get("versions").getFirst();
         }
 
-        chatAgentPanel.restoreOrStart(ROUTE_KEY_PREFIX + productId + ":" + versionId);
-
         //- update breadcrumbs
         MainLayout.findParent(this)
                 .ifPresent(component -> {
                     if (component instanceof MainLayout mainLayout) {
+                        mainLayout.getChatAgentPanel().setOnAiReply(this::refreshGrid);
                         mainLayout.setActiveProductId(productId);
                         if (productId == null || versionId == null) {
                             log.warn("No products/versions available; skipping FeatureListView breadcrumb setup");
@@ -251,38 +202,13 @@ public class FeatureListView extends AbstractMainGrid<Feature> implements AfterN
 
                         // Pass navigation context to the AI panel so the LLM knows which product
                         // and version are selected and can supply the correct IDs to FeatureTools without asking.
-                        chatAgentPanel.setViewContext(
+                        mainLayout.getChatAgentPanel().setViewContext(
                                 "You are viewing the feature list of version '" + version.getName() + "' (versionId=" + versionId + ") of product '" + product.getName() + "' (productId=" + productId + "). " +
                                         "Use versionId=" + versionId + " when calling createFeature, updateFeature or any other feature tool that requires a versionId.");
                     }
                 });
 
-        applyChatPaneState(sessionState.isPanelOpen());
-
-        final String userEmail  = SecurityUtils.getUserEmail();
-        User         userFromDb = null;
-        if (!userEmail.equals(SecurityUtils.GUEST)) {
-            try {
-                userFromDb = userApi.getByEmail(userEmail).get();
-            } catch (Exception ignored) {
-            }
-        }
-        chatAgentPanel.setCurrentUser(userFromDb);
-        chatAgentPanel.setOnAiReply(this::refreshGrid);
-
         refreshGrid();
-    }
-
-    private void applyChatPaneState(boolean open) {
-        if (open) {
-            chatPane.getStyle().set("width", "35%").set("opacity", "1").set("min-width", "280px");
-            bodySplit.setSplitterPosition(65);
-            aiToggleButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        } else {
-            chatPane.getStyle().set("width", "0").set("opacity", "0").set("min-width", "0");
-            bodySplit.setSplitterPosition(100);
-            aiToggleButton.removeThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        }
     }
 
     /**

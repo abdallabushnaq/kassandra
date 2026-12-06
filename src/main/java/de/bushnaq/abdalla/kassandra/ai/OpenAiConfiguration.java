@@ -29,6 +29,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.time.Duration;
+import java.util.Locale;
 
 /**
  * Creates the OpenAI-compatible chat client from persisted administrator settings.
@@ -36,31 +37,52 @@ import java.time.Duration;
 @Configuration
 public class OpenAiConfiguration {
 
+    /**
+     * Chat provider selected at application startup.
+     */
+    public enum AiProvider {
+        OPENAI, UNSLOTH
+    }
+
     @Autowired
     private ServerSettingsService serverSettingsService;
+
+    /**
+     * Captures the provider selection for the lifetime of the chat client.
+     *
+     * @return configured provider
+     */
+    @Bean
+    public AiProvider aiProvider() {
+        return AiProvider.valueOf(value(Keys.AI_PROVIDER).toUpperCase(Locale.ROOT));
+    }
 
     /**
      * Creates the chat model used by Kassandra's AI features.
      *
      * @param observationRegistry               observation registry provider
      * @param observationConvention             observation convention provider
+     * @param provider                          provider selected at startup
      * @return configured OpenAI chat model
      */
     @Bean
     public OpenAiChatModel openAiChatModel(ObjectProvider<ObservationRegistry> observationRegistry,
-                                           ObjectProvider<ChatModelObservationConvention> observationConvention) {
+                                           ObjectProvider<ChatModelObservationConvention> observationConvention,
+                                           AiProvider provider) {
         OpenAiChatModel chatModel = OpenAiChatModel.builder()
-                .options(defaultChatOptions())
+                .options(defaultChatOptions(provider))
                 .observationRegistry(observationRegistry.getIfUnique(() -> ObservationRegistry.NOOP))
                 .build();
         observationConvention.ifAvailable(chatModel::setObservationConvention);
         return chatModel;
     }
 
-    private OpenAiChatOptions defaultChatOptions() {
+    private OpenAiChatOptions defaultChatOptions(AiProvider provider) {
+        String baseUrlKey = provider == AiProvider.UNSLOTH ? Keys.UNSLOTH_BASE_URL : Keys.OPENAI_BASE_URL;
+        String apiKeyKey = provider == AiProvider.UNSLOTH ? Keys.UNSLOTH_API_KEY : Keys.OPENAI_API_KEY;
         return OpenAiChatOptions.builder()
-                .baseUrl(value(Keys.OPENAI_BASE_URL).replaceAll("/+$", "") + "/v1")
-                .apiKey(serverSettingsService.secretValue(Keys.OPENAI_API_KEY))
+                .baseUrl(value(baseUrlKey).replaceAll("/+$", "") + "/v1")
+                .apiKey(serverSettingsService.secretValue(apiKeyKey))
                 .timeout(Duration.ofMinutes(10))
                 .model(value(Keys.AI_MCP_MODEL))
                 .temperature(Double.parseDouble(value(Keys.AI_TEMPERATURE)))

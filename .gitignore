@@ -51,6 +51,7 @@ webpack.generated.js
 *.jar
 *.zip
 /.idea
+/.demo-local.properties
 /public/testCache
 *.db
 test-results

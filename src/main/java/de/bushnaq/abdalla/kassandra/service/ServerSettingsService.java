@@ -138,7 +138,7 @@ public class ServerSettingsService {
      * Gets a current secret setting value for an application integration.
      *
      * @param key secret setting key
-     * @return decrypted secret or an empty string when none is configured
+     * @return decrypted secret, initial environment value, or an empty string when none is configured
      * @throws IllegalArgumentException when the setting is not a secret
      */
     @Transactional
@@ -148,10 +148,8 @@ public class ServerSettingsService {
             throw new IllegalArgumentException("Only secret settings can be decrypted");
         }
         return serverSettingRepository.findById(key)
-                .filter(ServerSettingDAO::isEncrypted)
-                .map(ServerSettingDAO::getValue)
-                .map(securitySecretService::decrypt)
-                .orElse("");
+                .map(setting -> setting.isEncrypted() ? securitySecretService.decrypt(setting.getValue()) : "")
+                .orElseGet(() -> environment.getProperty(key, ""));
     }
 
     /**
@@ -169,7 +167,8 @@ public class ServerSettingsService {
                 ? value(key, definition.defaultValue())
                 : candidateValue;
         definition.validate(value);
-        return definition.test(value);
+        String apiKey = definition.testSecretKey() == null ? "" : secretValue(definition.testSecretKey());
+        return definition.test(value, apiKey);
     }
 
     private ServerSetting toDto(ServerSettingsCatalogue.Definition definition) {
@@ -252,7 +251,7 @@ public class ServerSettingsService {
      *
      * @param key          setting key
      * @param defaultValue fallback value
-     * @return persisted setting value
+     * @return persisted setting value, initial environment value, or fallback
      * @throws IllegalArgumentException when the setting is unknown or secret
      */
     @Transactional
@@ -262,16 +261,22 @@ public class ServerSettingsService {
             throw new IllegalArgumentException("Secret settings cannot be read as plain text");
         }
         return serverSettingRepository.findById(key)
-                .map(ServerSettingDAO::getValue)
-                .filter(value -> !value.isBlank())
-                .orElse(defaultValue);
+                .map(setting -> setting.getValue().isBlank() ? defaultValue : setting.getValue())
+                .orElseGet(() -> {
+                    String initialValue = environment.getProperty(key);
+                    if (initialValue == null || initialValue.isBlank()) {
+                        return defaultValue;
+                    }
+                    definition.validate(initialValue);
+                    return initialValue;
+                });
     }
 
     /**
-     * Gets a current non-secret setting value using the catalogue default when it is not persisted.
+     * Gets a current non-secret setting value using its initial environment value or catalogue default when it is not persisted.
      *
      * @param key setting key
-     * @return persisted setting value or the catalogue default
+     * @return persisted setting value, initial environment value, or catalogue default
      * @throws IllegalArgumentException when the setting is unknown or secret
      */
     @Transactional

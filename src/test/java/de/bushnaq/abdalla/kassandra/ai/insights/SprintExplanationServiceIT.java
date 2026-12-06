@@ -26,7 +26,7 @@ import de.bushnaq.abdalla.kassandra.dto.Version;
 import de.bushnaq.abdalla.kassandra.rest.api.FeatureApi;
 import de.bushnaq.abdalla.kassandra.rest.api.VersionApi;
 import de.bushnaq.abdalla.kassandra.service.GanttBurndownChartService;
-import de.bushnaq.abdalla.kassandra.service.insights.BurndownExplanationService;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintExplanationService;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintSimulationBrief;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.util.H2DatabaseStateManager;
@@ -80,14 +80,12 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 @AutoConfigureMockMvc
 @AutoConfigureTestRestTemplate
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
-public class BurndownExplanationServiceIT extends AbstractKeycloakUiTestUtil {
+public class SprintExplanationServiceIT extends AbstractKeycloakUiTestUtil {
     private static final double                     CHART_VISUAL_SCALE = 2.0;
     private static final ObjectMapper               JSON_MAPPER        = new ObjectMapper()
             .registerModule(new JavaTimeModule())
             .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
             .disable(SerializationFeature.WRITE_DURATIONS_AS_TIMESTAMPS);
-    @Autowired
-    private              BurndownExplanationService burndownExplanationService;
     @Autowired
     private              BurndownNarrativeGenerator burndownNarrativeGenerator;
     @Autowired
@@ -96,6 +94,8 @@ public class BurndownExplanationServiceIT extends AbstractKeycloakUiTestUtil {
     private              FeatureApi                 featureApi;
     @Autowired
     private              GanttBurndownChartService  ganttBurndownChartService;
+    @Autowired
+    private              SprintExplanationService   sprintExplanationService;
     @TempDir
     private              Path                       temporaryDirectory;
     @Autowired
@@ -149,7 +149,7 @@ public class BurndownExplanationServiceIT extends AbstractKeycloakUiTestUtil {
             Path sprintOutputDirectory = outputDirectory.resolve(safeFileName(sprint.getName()));
             Files.createDirectories(sprintOutputDirectory);
             SimulatorUtil.generateScenarioCharts("50-percent-sick-leave", List.of(sprint), ganttBurndownChartService, sprintOutputDirectory, CHART_VISUAL_SCALE);
-            SprintSimulationBrief simulationBrief = burndownExplanationService.explainWithSimulation(sprint, simulationCase.getNow().toLocalDateTime());
+            SprintSimulationBrief simulationBrief = sprintExplanationService.explainWithSimulation(sprint, simulationCase.getNow().toLocalDateTime());
             String                narrative       = burndownNarrativeGenerator.generateWithSimulation(simulationBrief);
             Files.writeString(sprintOutputDirectory.resolve("simulation-brief.json"), JSON_MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(simulationBrief), StandardCharsets.UTF_8);
             Files.writeString(sprintOutputDirectory.resolve("explanation.md"), narrative, StandardCharsets.UTF_8);

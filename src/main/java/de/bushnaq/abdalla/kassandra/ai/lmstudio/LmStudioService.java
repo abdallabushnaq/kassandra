@@ -18,6 +18,8 @@
 package de.bushnaq.abdalla.kassandra.ai.lmstudio;
 
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
+import de.bushnaq.abdalla.kassandra.ai.OpenAiConfiguration.AiProvider;
+import de.bushnaq.abdalla.kassandra.service.ServerSettingsCatalogue;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsCatalogue.Keys;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
@@ -57,9 +59,26 @@ public class LmStudioService {
     private static final String UNLOAD   = API_BASE + "/models/unload";
 
     private final ServerSettingsService serverSettingsService;
+    private final AiProvider aiProvider;
 
-    public LmStudioService(ServerSettingsService serverSettingsService) {
+    /**
+     * Creates the model manager for the active chat provider.
+     *
+     * @param serverSettingsService administrator-managed settings
+     * @param aiProvider provider selected at startup
+     */
+    public LmStudioService(ServerSettingsService serverSettingsService, AiProvider aiProvider) {
         this.serverSettingsService = serverSettingsService;
+        this.aiProvider = aiProvider;
+    }
+
+    /**
+     * Indicates whether LM Studio model management applies to the active chat client.
+     *
+     * @return whether the existing provider and LM Studio integration are active
+     */
+    public boolean isEnabledForChat() {
+        return aiProvider == AiProvider.OPENAI && serverSettingsService.isCategoryEnabled(ServerSettingsCatalogue.LM_STUDIO.key());
     }
 
     private WebClient webClient() {
