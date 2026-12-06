@@ -1,47 +1,5 @@
 # AI Questions
 
-# Document our insights design
-
-## ai-insights-design.md
-
-document the overall insights using an LLM to summarize the impact summary of the 3 contributors.
-
-## cascading-delay-contributor-design.md
-
-explains what it is and how we try to evaluate it using a simulation.
-explain the result and the summary result we pass to the LLM.
-Use mermaid to showcase a Gantt chart with observed and isolated-sprint schedules.
-We want to explain the design and simulation idea to an audience that knows Gantt charts, but not the details and
-implications.
-How we replay the sprint without modeled external resource contention.
-Why do we use a simulation? why not just mathematics?
-
-Use mermaid to explain other details if it helps to showcase it.
-
-## overrun-contributor-design.md
-
-explains what it is and how we try to evaluate it using a simulation.
-explain the result and the summary result we pass to the LLM.
-Use mermaid to showcase Gantt chart with and without overrun.
-We want to explain the design and simulation idea to an audience that knows Gantt charts, but not the details and
-implications.
-How we try to replay the sprint without the impact of the overrun.
-Why do we use a simulation? why not just mathematics?
-
-Use mermaid to explain other details if it helps to showcase it.
-
-## sick-leave-contributor-design.md
-
-explains what it is and how we try to evaluate it using a simulation.
-explain the result and the summary result we pass to the LLM.
-Use mermaid to showcase Gantt chart with and without sick-leave.
-We want to explain the design and simulation idea to an audience that knows Gantt charts, but not the details and
-implications.
-How we try to replay the sprint without the impact of the sick-leave.
-Why do we use a simulation? why not just mathematics?
-
-Use mermaid to explain other details if it helps to showcase it.
-
 # Create Introduction Video for our Interactive Charts
 
 Take a look at RearrangeStoriesAndTasksIntroductionVideo11IT as a good example for how to create an introduction video.
@@ -55,12 +13,12 @@ We want to show:
 the 3 types of zooming, ctrl+mouse-wheel, shift+mouse-wheel, alt+mouse-wheel.
 We need to explain the zoom-o-meeter.
 We need to show how some elements will only be visible as certain zoom levels.
-The zool level is visible in the right corner fo every chart.
-We can select a task in the Gantt chart, details will be visible in teh right panel including all the dependencies.
-We can move th mouse over the burndown chart and every chart point below the mouse pointer gets highlighted, and it
+The zoom level is visible in the right corner of every chart.
+We can select a task in the Gantt chart, details will be visible in the right panel including all the dependencies.
+We can move the mouse over the burndown chart and every chart point below the mouse pointer gets highlighted, and its
 value
 shown in a tooltip.
-Show all that asd explain it to create a helpfully video.
+Show all that and explain it to create a helpful video.
 
 # Better Synthetic Data
 

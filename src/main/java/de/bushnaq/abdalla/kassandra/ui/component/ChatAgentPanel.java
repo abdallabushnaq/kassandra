@@ -39,8 +39,8 @@ import de.bushnaq.abdalla.kassandra.ai.mcp.SessionToolActivityContext;
 import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.rest.api.UserApi;
 import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
-import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsCatalogue.Keys;
+import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContext;
@@ -48,7 +48,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import reactor.core.Disposable;
 
 import java.util.List;
-import java.util.UUID;
 
 /**
  * Reusable chat agent panel component.
@@ -79,7 +78,6 @@ public class ChatAgentPanel extends VerticalLayout {
      */
     @Setter
     private             User                                          currentUser;
-    private final       ServerSettingsService                         serverSettingsService;
     private final       LmStudioService                               lmStudioService;
     /**
      * Called on the UI thread after every successful AI reply — use to refresh the host view's grid.
@@ -92,6 +90,7 @@ public class ChatAgentPanel extends VerticalLayout {
     private             Runnable                                      onAiReply;
     private final       TextArea                                      queryInput;
     private final       Div                                           responseArea;
+    private final       ServerSettingsService                         serverSettingsService;
     // Plain list reference for the active slot — re-pointed on every restoreOrStart().
     // Safe to use from any thread because snapshotMessage() synchronises on it.
     private             List<ChatPanelSessionState.ChatMessageRecord> sessionMessages;
@@ -154,7 +153,6 @@ public class ChatAgentPanel extends VerticalLayout {
         // Conversation history container (scrollable)
         conversationHistory = new Div();
         conversationHistory.addClassNames(
-                LumoUtility.Background.CONTRAST_5,
                 LumoUtility.BorderRadius.SMALL
         );
         conversationHistory.setWidthFull();
@@ -333,7 +331,7 @@ public class ChatAgentPanel extends VerticalLayout {
                 .set("padding", "user".equals(type) ? "4px 6px" : "1px 4px")
                 .set("margin-bottom", "2px");
 
-        Span      icon    = new Span();
+        Span      icon = new Span();
         Component content;
         if ("ai".equals(type)) {
             ChatMarkdown markdown = new ChatMarkdown(message, false);
@@ -369,7 +367,6 @@ public class ChatAgentPanel extends VerticalLayout {
                 icon.addClassNames(LumoUtility.FontWeight.SEMIBOLD);
                 break;
             case "ai":
-                messageDiv.addClassNames(LumoUtility.Background.SUCCESS_10);
                 icon.setText("🤖 Kassandra: ");
                 icon.addClassNames(LumoUtility.FontWeight.SEMIBOLD);
                 break;
@@ -433,8 +430,8 @@ public class ChatAgentPanel extends VerticalLayout {
             });
 
             // Create the streaming bubble on the UI thread before subscribing
-            ChatMarkdown chatMarkdown = startAiStreamingBubble();
-            Markdown contentMarkdown = chatMarkdown.getMarkdown();
+            ChatMarkdown chatMarkdown    = startAiStreamingBubble();
+            Markdown     contentMarkdown = chatMarkdown.getMarkdown();
             ui.push();
 
             StringBuilder accumulator = new StringBuilder();
@@ -576,7 +573,7 @@ public class ChatAgentPanel extends VerticalLayout {
      */
     private ChatMarkdown startAiStreamingBubble() {
         Div messageDiv = new Div();
-        messageDiv.addClassNames(LumoUtility.BorderRadius.SMALL, LumoUtility.Background.SUCCESS_10);
+        messageDiv.addClassNames(LumoUtility.BorderRadius.SMALL);
         messageDiv.getStyle()
                 .set("padding", "1px 4px")
                 .set("margin-bottom", "2px");

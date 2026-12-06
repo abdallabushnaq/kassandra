@@ -129,8 +129,9 @@ public class ServerSettingsCatalogue {
 //                .defaultValue("qwen/qwen3.5-9b")
 //                .defaultValue("essentialai/rnj-1")
 //                .defaultValue("google/gemma-4-12b-qat")
-                .defaultValue("unsloth/Qwen4-35B-A3B-GGUF")
 //                .defaultValue("qwen/qwen3.8-27b")
+//                .defaultValue("unsloth/Qwen4-35B-A3B-GGUF")
+                .defaultValue("unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS")
                 .maximumLength(200)
                 .build());
         add(result, text(Keys.AI_INSIGHTS_REASONING_EFFORT, AI_MODELS, "Insights reasoning effort",
@@ -141,13 +142,15 @@ public class ServerSettingsCatalogue {
         add(result, text(Keys.AI_FILTER_MODEL, AI_MODELS, "Filter model", "Model identifier used to generate AI filters.")
 //                .defaultValue("qwen3.5-4b@q8_0")
 //                .defaultValue("qwen/qwen3.8-27b")
-                .defaultValue("unsloth/Qwen4-35B-A3B-GGUF")
+//                .defaultValue("unsloth/Qwen4-35B-A3B-GGUF")
+                .defaultValue("unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS")
                 .maximumLength(200)
                 .build());
         add(result, text(Keys.AI_MCP_MODEL, AI_MODELS, "Assistant model", "Model identifier used by the AI assistant.")
 //                .defaultValue("ministral-3-8b-reasoning-2512")
 //                .defaultValue("qwen/qwen3.8-27b")
-                .defaultValue("unsloth/Qwen4-35B-A3B-GGUF")
+//                .defaultValue("unsloth/Qwen4-35B-A3B-GGUF")
+                .defaultValue("unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS")
                 .maximumLength(200)
                 .build());
         add(result, decimal(Keys.AI_TEMPERATURE, AI_MODELS, "Temperature", "Sampling temperature used by the configured AI model.")
