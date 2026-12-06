@@ -268,6 +268,9 @@ The interactive `Demo` defaults to the Unsloth server at `http://127.0.0.1:8888`
 the file is required even when using another provider. Override the server root with
 `KASSANDRA_UNSLOTH_BASE_URL` and, when needed, the model IDs with `KASSANDRA_AI_INSIGHTS_MODEL`,
 `KASSANDRA_AI_MCP_MODEL`, and `KASSANDRA_AI_FILTER_MODEL`. `KASSANDRA_AI_PROVIDER` can select another provider.
+Set `KASSANDRA_AI_INSIGHTS_REASONING_EFFORT`, `KASSANDRA_AI_MCP_REASONING_EFFORT`, and
+`KASSANDRA_AI_FILTER_REASONING_EFFORT` to the exact reasoning-effort values accepted by those models. Each defaults to
+`low`; set one to an empty value to use that model's default.
 These settings are read when the test context starts; the demo database is separate from the application's database.
 
 ### Keycloak in `IntegrationUiTest`

@@ -63,11 +63,12 @@ import java.util.regex.Pattern;
 @PageTitle("Insights Page")
 @Menu(order = 0, icon = "vaadin:lightbulb", title = "Insights")
 @PermitAll // When security is enabled, allow all authenticated users
+@Deprecated(forRemoval = true)
 public class InsightsView extends Main implements AfterNavigationObserver {
 
     @Autowired
     protected     Context     context;
-    private final FeatureApi               featureApi;
+    private final FeatureApi  featureApi;
     private       Button      generateInsightsButton;
     private       Button      generateQuickSummaryButton;
     private final SmartHeader header;
@@ -83,15 +84,15 @@ public class InsightsView extends Main implements AfterNavigationObserver {
     private       TextField                questionField;
     private final SprintApi                sprintApi;
     @Autowired
+    private       SprintDataLoader sprintDataLoader;
+    @Autowired
     private       SprintExplanationService sprintExplanationService;
     // AI Insights Components
     @Autowired
     private       SprintInsightsGenerator  sprintInsightsGenerator;
     List<SprintStatistics> sprintStatistics = new ArrayList<>();
-    private       MenuItem    sprintSummaryMenu;
-    private final VersionApi versionApi;
-    @Autowired
-    private SprintDataLoader sprintDataLoader;
+    private       MenuItem         sprintSummaryMenu;
+    private final VersionApi       versionApi;
 
     public InsightsView(WorklogApi worklogApi, TaskApi taskApi, SprintApi sprintApi, ProductApi productApi, VersionApi versionApi, FeatureApi featureApi, UserApi userApi, Clock clock) {
         this.sprintApi  = sprintApi;

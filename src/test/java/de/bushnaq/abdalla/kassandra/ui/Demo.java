@@ -17,8 +17,8 @@
 
 package de.bushnaq.abdalla.kassandra.ui;
 
-import de.bushnaq.abdalla.kassandra.ai.lmstudio.LmStudioService;
 import de.bushnaq.abdalla.kassandra.ai.OpenAiConfiguration.AiProvider;
+import de.bushnaq.abdalla.kassandra.ai.lmstudio.LmStudioService;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.rest.api.ServerSettingsApi;
@@ -57,12 +57,19 @@ import java.util.List;
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT,
         properties = {
+                //'none', 'minimal', 'low', 'medium', 'high', 'max' or 'xhigh'
                 "server.port=${test.server.port:0}",
                 "spring.security.basic.enabled=false",// Disable basic authentication for these tests
                 "kassandra.ai.provider=${KASSANDRA_AI_PROVIDER:unsloth}",
-                "kassandra.ai.insights-model=${KASSANDRA_AI_INSIGHTS_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS}",
-                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS}",
-                "kassandra.ai.filter-model=${KASSANDRA_AI_FILTER_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS}"
+//                "kassandra.ai.insights-model=${KASSANDRA_AI_INSIGHTS_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS}",
+                "kassandra.ai.insights-model=${KASSANDRA_AI_INSIGHTS_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS}",
+                "kassandra.ai.insights-reasoning-effort=${KASSANDRA_AI_INSIGHTS_REASONING_EFFORT:none}",
+//                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS}",
+                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS}",
+                "kassandra.ai.mcp-reasoning-effort=${KASSANDRA_AI_MCP_REASONING_EFFORT:none}",
+//                "kassandra.ai.filter-model=${KASSANDRA_AI_FILTER_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS}",
+                "kassandra.ai.filter-model=${KASSANDRA_AI_FILTER_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS}",
+                "kassandra.ai.filter-reasoning-effort=${KASSANDRA_AI_FILTER_REASONING_EFFORT:none}"
         }
 )
 @AutoConfigureMockMvc

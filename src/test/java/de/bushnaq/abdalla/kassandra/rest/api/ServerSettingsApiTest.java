@@ -172,7 +172,7 @@ public class ServerSettingsApiTest extends AbstractUiTestUtil {
     }
 
     /**
-     * Exposes and validates the optional reasoning effort for Insights.
+     * Exposes Insights reasoning effort as a free-form model-specific value.
      */
     @Test
     @WithMockUser(username = "admin-user", roles = "ADMIN")
@@ -180,14 +180,12 @@ public class ServerSettingsApiTest extends AbstractUiTestUtil {
         ServerSetting setting = serverSettingsApi.getAll().stream()
                 .filter(item -> Keys.AI_INSIGHTS_REASONING_EFFORT.equals(item.getKey()))
                 .findFirst().orElseThrow();
-        assertEquals("default", setting.getValue());
-        assertEquals(List.of("default", "low", "medium", "high"), setting.getOptions());
+        assertEquals("", setting.getValue());
+        assertTrue(setting.getOptions().isEmpty());
         assertFalse(setting.isRestartRequired());
         ServerSettingUpdateRequest request = new ServerSettingUpdateRequest();
-        request.setValue("medium");
-        assertEquals("medium", serverSettingsApi.update(setting.getKey(), request).getValue());
-        request.setValue("unsupported");
-        assertThrows(Exception.class, () -> serverSettingsApi.update(setting.getKey(), request));
+        request.setValue("model-specific-effort");
+        assertEquals("model-specific-effort", serverSettingsApi.update(setting.getKey(), request).getValue());
     }
 
     /**
@@ -215,6 +213,32 @@ public class ServerSettingsApiTest extends AbstractUiTestUtil {
         ServerSetting updated = serverSettingsApi.update(Keys.UNDO_REDO_HISTORY_LIMIT, request);
 
         assertEquals("12", updated.getValue());
+    }
+
+    /**
+     * Allows each AI model role to configure an independent, model-specific reasoning-effort string.
+     */
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    public void administratorConfiguresModelReasoningEfforts() {
+        List<String> reasoningEffortKeys = List.of(
+                Keys.AI_INSIGHTS_REASONING_EFFORT,
+                Keys.AI_FILTER_REASONING_EFFORT,
+                Keys.AI_MCP_REASONING_EFFORT);
+
+        for (String key : reasoningEffortKeys) {
+            ServerSetting setting = serverSettingsApi.getAll().stream()
+                    .filter(candidate -> key.equals(candidate.getKey()))
+                    .findFirst()
+                    .orElseThrow();
+            assertEquals("TEXT", setting.getType());
+            assertTrue(setting.getOptions().isEmpty());
+            assertEquals("", setting.getValue());
+
+            ServerSettingUpdateRequest request = new ServerSettingUpdateRequest();
+            request.setValue("model-specific-value");
+            assertEquals("model-specific-value", serverSettingsApi.update(key, request).getValue());
+        }
     }
 
     /**

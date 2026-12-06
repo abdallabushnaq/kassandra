@@ -162,6 +162,11 @@ public class BurndownNarrativeGenerator {
                 Use a mermaid chart to show which one is contributing how much to the total schedule delay compared to the current sprint.
                 
                 Can you think of other mermaid charts that you can use to illustrate the current data to the user?
+                Take your time and come up with a good mermaid chart that can help the user understand the data better.
+                You can use a mermaid chart to show the current sprint progress compared to the expected progress.
+                You can use a mermaid chart to show the current sprint efficiency compared to the optimal efficiency.
+                You can use a mermaid chart to show the current sprint extrapolated schedule delay compared to the expected schedule delay.
+                You can use a mermaid chart to show the current sprint remaining effort estimate compared to the expected remaining effort estimate.
                 """;
         evidence += visualAid;
 

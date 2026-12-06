@@ -138,6 +138,10 @@ public class JavaScriptAiFilterGenerator implements AiFilterGenerator {
         optionsBuilder.temperature(decimal(Keys.AI_TEMPERATURE, 0));
         optionsBuilder.maxTokens(integer(Keys.AI_MAX_TOKENS, 20480));
         optionsBuilder.seed(integer(Keys.AI_SEED, 42));
+        String reasoningEffort = value(Keys.AI_FILTER_REASONING_EFFORT, "");
+        if (!reasoningEffort.isBlank()) {
+            optionsBuilder.reasoningEffort(reasoningEffort);
+        }
         return optionsBuilder.build();
     }
 

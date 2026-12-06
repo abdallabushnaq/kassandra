@@ -41,8 +41,11 @@ Unsloth manages its own loaded models; Kassandra does not use LM Studio's
 model-loading API when Unsloth is selected. Save the API key before using
 **Test connection**, which checks Unsloth's authenticated model-list endpoint.
 
-For Insights, **Insights reasoning effort** defaults to the model's own setting.
-Low, medium and high are available when the model and server support them.
+The **Insights reasoning effort**, **Filter reasoning effort**, and
+**Assistant reasoning effort** fields accept the exact reasoning-effort string
+supported by each selected model and server (for example, `off`, `low`, `high`,
+or another model-specific value). Configure each independently. Leave a field
+blank to omit the parameter and use that model's default.
 When the LM Studio category is enabled, Insights loads its selected model using
 the configured context and load options; this can unload another model.
 

@@ -135,9 +135,9 @@ public class ServerSettingsCatalogue {
                 .maximumLength(200)
                 .build());
         add(result, text(Keys.AI_INSIGHTS_REASONING_EFFORT, AI_MODELS, "Insights reasoning effort",
-                "Reasoning effort for Insights requests, when supported by the model. Default leaves the model's setting unchanged.")
-                .defaultValue("default")
-                .options("default", "low", "medium", "high")
+                "Optional reasoning-effort value sent to the Insights model. Leave blank to use the model's default.")
+                .defaultValue("")
+                .maximumLength(100)
                 .build());
         add(result, text(Keys.AI_FILTER_MODEL, AI_MODELS, "Filter model", "Model identifier used to generate AI filters.")
 //                .defaultValue("qwen3.5-4b@q8_0")
@@ -146,12 +146,22 @@ public class ServerSettingsCatalogue {
 //                .defaultValue("unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS")
                 .maximumLength(200)
                 .build());
+        add(result, text(Keys.AI_FILTER_REASONING_EFFORT, AI_MODELS, "Filter reasoning effort",
+                "Optional reasoning-effort value sent to the filter model. Leave blank to use the model's default.")
+                .defaultValue("")
+                .maximumLength(100)
+                .build());
         add(result, text(Keys.AI_MCP_MODEL, AI_MODELS, "Assistant model", "Model identifier used by the AI assistant.")
 //                .defaultValue("ministral-3-8b-reasoning-2512")
 //                .defaultValue("qwen/qwen3.8-27b")
                 .defaultValue("unsloth/Qwen4-35B-A3B-GGUF")
 //                .defaultValue("unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS")
                 .maximumLength(200)
+                .build());
+        add(result, text(Keys.AI_MCP_REASONING_EFFORT, AI_MODELS, "Assistant reasoning effort",
+                "Optional reasoning-effort value sent to the assistant model. Leave blank to use the model's default.")
+                .defaultValue("")
+                .maximumLength(100)
                 .build());
         add(result, decimal(Keys.AI_TEMPERATURE, AI_MODELS, "Temperature", "Sampling temperature used by the configured AI model.")
                 .defaultValue(0)
@@ -608,6 +618,10 @@ public class ServerSettingsCatalogue {
          */
         public static final String AI_FILTER_MODEL                                = "kassandra.ai.filter-model";
         /**
+         * Optional reasoning effort for AI filter generation.
+         */
+        public static final String AI_FILTER_REASONING_EFFORT                    = "kassandra.ai.filter-reasoning-effort";
+        /**
          * Sprint insights model identifier.
          */
         public static final String AI_INSIGHTS_MODEL                              = "kassandra.ai.insights-model";
@@ -623,6 +637,10 @@ public class ServerSettingsCatalogue {
          * Assistant model identifier.
          */
         public static final String AI_MCP_MODEL                                   = "kassandra.ai.mcp-model";
+        /**
+         * Optional reasoning effort for the AI assistant.
+         */
+        public static final String AI_MCP_REASONING_EFFORT                       = "kassandra.ai.mcp-reasoning-effort";
         /**
          * Chat connection provider.
          */
