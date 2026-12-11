@@ -617,6 +617,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         userMenu.addThemeVariants(MenuBarVariant.LUMO_TERTIARY_INLINE);
         userMenu.addClassNames(Margin.Right.MEDIUM);
         userMenu.setId(ID_USER_MENU);
+        userMenu.getElement().setAttribute("aria-label", "User menu for " + userEmail);
         userMenu.getStyle()
                 .set("background-color", "transparent")
                 .set("box-shadow", "none")

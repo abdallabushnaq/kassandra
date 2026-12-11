@@ -37,7 +37,7 @@ public class RandomCases {
                         .numberOfSprints(1, 2)
                         .taskDurationPerDay(1, 5)
                         .numberOfStories(1, 4)
-                        .numberOfUsers(1, 8)
+                        .numberOfUsers(1, 20)
                         .numberOfUsersPerSprint(2, 4)
                         .numberOfTasks(2, 4)
                         .seed(7)

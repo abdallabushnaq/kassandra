@@ -151,8 +151,10 @@ public abstract class AbstractIntroductionVideo extends AbstractKeycloakUiTestUt
                         .numberOfVersions(0, 0)
                         .numberOfFeatures(0, 0)
                         .numberOfSprints(0, 0)
-                        .taskDurationPerDay(1, 6).numberOfStories(1, 7)
-                        .numberOfUsers(1, 12).numberOfUsersPerSprint(1, 4)
+                        .taskDurationPerDay(1, 6)
+                        .numberOfStories(1, 7)
+                        .numberOfUsers(1, 20)
+                        .numberOfUsersPerSprint(1, 4)
                         .numberOfTasks(1, 6).seed(13)
                         .build()//
         };
@@ -196,11 +198,11 @@ public abstract class AbstractIntroductionVideo extends AbstractKeycloakUiTestUt
     }
 
     /**
-     * Waits up to 240 seconds for the AI submit button to become enabled again,
+     * Waits up to 480 seconds for the AI submit button to become enabled again,
      * indicating that the AI has finished processing and its reply has been rendered.
      */
     protected void waitForAi() {
-        seleniumHandler.pushWaitDuration(Duration.ofSeconds(240));
+        seleniumHandler.pushWaitDuration(Duration.ofSeconds(480));
         seleniumHandler.waitForElementToBeEnabled(Kassandra.AI_SUBMIT_BUTTON);
         seleniumHandler.popWaitDuration();
     }

@@ -277,6 +277,7 @@ public class ServerSettingsCatalogue {
                 .build());
         add(result, text("stable-diffusion.model-name", STABLE_DIFFUSION, "Model name", "Stable Diffusion checkpoint file name.")
                 .defaultValue("xl/bonoboXL_v20.safetensors")
+//                .defaultValue("xl/protovisionXLHighFidelity3D_beta0520Bakedvae.safetensors")
                 .maximumLength(200)
                 .build());
         add(result, colour("stable-diffusion.avatar-dark-background-color", STABLE_DIFFUSION, "Dark avatar background", "CSS hex colour used behind avatars in the dark theme.")
@@ -620,7 +621,7 @@ public class ServerSettingsCatalogue {
         /**
          * Optional reasoning effort for AI filter generation.
          */
-        public static final String AI_FILTER_REASONING_EFFORT                    = "kassandra.ai.filter-reasoning-effort";
+        public static final String AI_FILTER_REASONING_EFFORT                     = "kassandra.ai.filter-reasoning-effort";
         /**
          * Sprint insights model identifier.
          */
@@ -640,7 +641,7 @@ public class ServerSettingsCatalogue {
         /**
          * Optional reasoning effort for the AI assistant.
          */
-        public static final String AI_MCP_REASONING_EFFORT                       = "kassandra.ai.mcp-reasoning-effort";
+        public static final String AI_MCP_REASONING_EFFORT                        = "kassandra.ai.mcp-reasoning-effort";
         /**
          * Chat connection provider.
          */

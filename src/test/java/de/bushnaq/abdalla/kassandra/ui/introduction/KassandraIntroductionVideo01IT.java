@@ -133,7 +133,7 @@ public class KassandraIntroductionVideo01IT extends AbstractIntroductionVideo {
      * @throws Exception if any Selenium interaction or REST API call fails
      */
     @ParameterizedTest
-    @MethodSource("listRandomCases")
+    @MethodSource("de.bushnaq.abdalla.kassandra.ui.RandomCases#listRandomCases")
     @WithMockUser(username = "admin-user", roles = "ADMIN")
     public void createVideo(RandomCase randomCase, TestInfo testInfo) throws Exception {
         seleniumHandler.setWindowSize(InstructionVideo.VIDEO_WIDTH, InstructionVideo.VIDEO_EXTENDED_HEIGHT);
@@ -141,6 +141,7 @@ public class KassandraIntroductionVideo01IT extends AbstractIntroductionVideo {
         TestInfoUtil.setTestCaseIndex(testInfo, randomCase.getTestCaseIndex());
         setTestCaseName(this.getClass().getName(), testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
 
+        StableDiffusionService.setEnabled(true);
         generateProductsIfNeeded(testInfo, randomCase);
 
         product     = peg.productApi.getAll().get(1);
@@ -156,7 +157,7 @@ public class KassandraIntroductionVideo01IT extends AbstractIntroductionVideo {
         sprintName  = sprint.getName();
 
         Narrator paul = Narrator.withChatterboxTTS("tts/" + testInfo.getTestClass().get().getSimpleName());
-        paul.setEnabled(true);
+        paul.setEnabled(false);
         HumanizedSeleniumHandler.setHumanize(true);
 
         //---------------------------------------------------------------------------------------
@@ -321,6 +322,27 @@ public class KassandraIntroductionVideo01IT extends AbstractIntroductionVideo {
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.COPYLEFT_SUBTITLE);
         seleniumHandler.waitUntilBrowserClosed(5000);
     }
+
+//    protected static List<RandomCase> listRandomCases() {
+//        RandomCase[] randomCases = new RandomCase[]{//
+//                RandomCase.builder()
+//                        .testCaseIndex(1)
+//                        .now(OffsetDateTime.parse("2025-08-11T08:00:00+01:00"))
+//                        .startDate(LocalDate.parse("2025-08-04"))
+//                        .numberOfProducts(2, 2)
+//                        .numberOfVersions(2, 2)
+//                        .numberOfFeatures(2, 2)
+//                        .numberOfSprints(1, 5)
+//                        .taskDurationPerDay(1, 5)
+//                        .numberOfStories(1, 8)
+//                        .numberOfUsers(8, 8).
+//                        numberOfUsersPerSprint(1, 4)
+//                        .numberOfTasks(1, 6)
+//                        .seed(13)
+//                        .build()//
+//        };
+//        return Arrays.stream(randomCases).toList();
+//    }
 
 
 //    /**

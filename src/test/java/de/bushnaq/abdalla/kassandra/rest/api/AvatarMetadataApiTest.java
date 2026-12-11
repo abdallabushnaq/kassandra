@@ -351,13 +351,32 @@ public class AvatarMetadataApiTest extends AbstractTestUtil {
         try {
             GeneratedImageResult original = first.generateLightAvatar("Compass", "text", null);
             when(diffusion.isAvailable()).thenReturn(false);
+            StableDiffusionService.setEnabled(false);
             GeneratedImageResult cached = second.generateLightAvatar("Compass", "text", null);
+            StableDiffusionService.setEnabled(true);
             assertEquals(original, cached);
             assertEquals(42L, cached.getSeed());
             assertArrayEquals(new byte[]{1, 2}, cached.getOriginalImage());
             assertArrayEquals(new byte[]{3, 4}, cached.getResizedImage());
             assertEquals("Compass" + AvatarService.LIGHT_PROMPT_SUFFIX, cached.getPrompt());
             assertEquals("text", cached.getNegativePrompt());
+            Path metadataFile;
+            try (Stream<Path> files = Files.list(directory)) {
+                metadataFile = files.filter(path -> path.toString().endsWith(".json")).findFirst().orElseThrow();
+            }
+            String metadata = Files.readString(metadataFile);
+            assertTrue(metadata.contains("\n  \"generationParameters\""));
+            assertTrue(metadata.contains("\"generationParameters\""));
+            assertTrue(metadata.contains("\"originalImageFile\""));
+            assertTrue(metadata.contains("\"modelName\""));
+            assertTrue(metadata.contains("\"prompt\""));
+            assertFalse(metadata.contains("AQI="));
+            String cacheId = metadataFile.getFileName().toString().replace(".json", "");
+            assertArrayEquals(new byte[]{1, 2}, Files.readAllBytes(directory.resolve(cacheId + ".original.png")));
+            assertArrayEquals(new byte[]{3, 4}, Files.readAllBytes(directory.resolve(cacheId + ".resized.png")));
+            try (Stream<Path> files = Files.list(directory)) {
+                assertEquals(3, files.count());
+            }
             when(diffusion.isAvailable()).thenReturn(true);
             second.generateLightAvatar("Other", "text", null);
             second.generateLightAvatar("Compass", "letters", null);
@@ -441,7 +460,7 @@ public class AvatarMetadataApiTest extends AbstractTestUtil {
         when(diffusion.generateDefaultHeader("cube", false))
                 .thenReturn(new GeneratedImageResult(new byte[]{6}, "fallback", new byte[]{7}));
         CacheAwareAvatarService service = cachedAvatarService(directory, diffusion, config);
-        StableDiffusionService.setEnabled(true);
+        StableDiffusionService.setEnabled(false);
         try {
             GeneratedImageResult fallback = service.generateLightAvatarWithFallback("Compass", "text", "cube", null);
             assertArrayEquals(new byte[]{9}, fallback.getResizedImage());
@@ -453,6 +472,7 @@ public class AvatarMetadataApiTest extends AbstractTestUtil {
             when(diffusion.isAvailable()).thenReturn(true);
             when(diffusion.text2ImgWithOriginal(anyString(), anyString(), anyInt(), isNull(), anyLong(), anyDouble()))
                     .thenThrow(new StableDiffusionException("generation failed"));
+            StableDiffusionService.setEnabled(true);
             assertArrayEquals(new byte[]{9}, service.generateLightAvatarWithFallback("Compass", "text", "cube", null).getResizedImage());
             try (Stream<Path> files = Files.list(directory)) {
                 assertEquals(0, files.filter(path -> path.toString().endsWith(".json")).count());
@@ -462,7 +482,8 @@ public class AvatarMetadataApiTest extends AbstractTestUtil {
             service.generateLightAvatar("Compass", "text", null);
             StableDiffusionService.setEnabled(false);
             when(diffusion.isAvailable()).thenReturn(false);
-            assertThrows(StableDiffusionException.class, () -> service.generateLightAvatar("Compass", "text", null));
+            assertArrayEquals(new byte[]{1}, service.generateLightAvatar("Compass", "text", null).getOriginalImage());
+            assertThrows(StableDiffusionException.class, () -> service.generateLightAvatar("Uncached", "text", null));
             StableDiffusionService.setEnabled(true);
             Path entry;
             try (Stream<Path> files = Files.list(directory)) {

@@ -130,10 +130,11 @@ public class UserWorkWeekIntroductionVideo08IT extends AbstractIntroductionVideo
         TestInfoUtil.setTestMethod(testInfo, testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
         TestInfoUtil.setTestCaseIndex(testInfo, randomCase.getTestCaseIndex());
         setTestCaseName(this.getClass().getName(), testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
+        StableDiffusionService.setEnabled(true);
         generateProductsIfNeeded(testInfo, randomCase);
 
         Narrator paul = Narrator.withChatterboxTTS("tts/" + testInfo.getTestClass().get().getSimpleName());
-        paul.setEnabled(true);
+        paul.setEnabled(false);
         HumanizedSeleniumHandler.setHumanize(true);
 
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);
@@ -285,4 +286,3 @@ public class UserWorkWeekIntroductionVideo08IT extends AbstractIntroductionVideo
     }
 
 }
-

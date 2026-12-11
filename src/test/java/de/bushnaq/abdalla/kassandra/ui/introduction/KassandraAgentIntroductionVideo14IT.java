@@ -20,6 +20,7 @@ package de.bushnaq.abdalla.kassandra.ui.introduction;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
+import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
 import de.bushnaq.abdalla.kassandra.dto.Feature;
 import de.bushnaq.abdalla.kassandra.dto.Product;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
@@ -112,7 +113,7 @@ public class KassandraAgentIntroductionVideo14IT extends AbstractIntroductionVid
     }
 
     @ParameterizedTest
-    @MethodSource("listRandomCases")
+    @MethodSource("de.bushnaq.abdalla.kassandra.ui.RandomCases#listRandomCases")
     @WithMockUser(username = "admin-user", roles = "ADMIN")
     public void createASprint(RandomCase randomCase, TestInfo testInfo) throws Exception {
         seleniumHandler.setWindowSize(InstructionVideo.VIDEO_WIDTH, InstructionVideo.VIDEO_HEIGHT);
@@ -120,13 +121,17 @@ public class KassandraAgentIntroductionVideo14IT extends AbstractIntroductionVid
         TestInfoUtil.setTestMethod(testInfo, testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
         TestInfoUtil.setTestCaseIndex(testInfo, randomCase.getTestCaseIndex());
         setTestCaseName(this.getClass().getName(), testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
+        StableDiffusionService.setEnabled(true);
         generateProductsIfNeeded(testInfo, randomCase);
         HumanizedSeleniumHandler.setHumanize(true);
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);
         startRecording();
         Narrator paul = Narrator.withChatterboxTTS("tts/" + testInfo.getTestClass().get().getSimpleName());
-        paul.setEnabled(true);
-        product     = peg.productApi.getAll().get(1);
+        paul.setEnabled(false);
+        product     = peg.productApi.getAll().stream()
+                .filter(candidate -> !DefaultEntitiesInitializer.DEFAULT_NAME.equals(candidate.getName()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No visible product is available for the introduction video."));
         productName = product.getName();
         version     = peg.versionApi.getAll(product.getId()).getFirst();
         versionName = version.getName();
@@ -219,13 +224,13 @@ public class KassandraAgentIntroductionVideo14IT extends AbstractIntroductionVid
         logHeader("Feature AI");
         //---------------------------------------------------------------------------------------
 
-        processQueryAndWaitForAnswer("please rename 'dashboard' to 'Game Dashboard'.");
+        processQueryAndWaitForAnswer("please rename '" + featureName + "' to 'Game Dashboard'.");
         if (seleniumHandler.isEnabled()) {
             assertTrue(peg.featureApi.getByName(version.getId(), "Game Dashboard").isPresent()); //test
         }
         paul.narrate(NORMAL, "Again, context aware agent.");
         paul.narrate(NORMAL, "Lets visit the Sprints page...");
-        featureListViewTester.selectFeature(featureName);
+        featureListViewTester.selectFeature("Game Dashboard");
         //---------------------------------------------------------------------------------------
 
         //---------------------------------------------------------------------------------------

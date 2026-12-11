@@ -9,6 +9,10 @@
 "worked":266400.000000000
 but use wx dx hx mx
 
+# Quality Board Enhancement
+
+Quality Board and other should calculate current effort and schedule delay not using the average but the guide.
+
 # Create Introduction Video for our Interactive Charts
 
 Take a look at RearrangeStoriesAndTasksIntroductionVideo11IT as a good example for how to create an introduction video.
@@ -133,6 +137,13 @@ let's add a much more elaborate pagination menu below the Audit page. Similar to
 1. We show 10 page numbers max
 2. If we show the first page, Previous is not shown.
 3. If we show the last page, Next is not shown.
+
+# Ensure All Introduction videos are still working
+
+Let's run every introduction video we have starting with KassandraIntroductionVideo01IT and ending with
+InitialSetupIntroductionVideo15IT.
+To speed things up, we are going to turn narration off (paul.setEnabled(false)).
+If a test fails, try to fix it or if you are not sure how to fix it report it in a report.
 
 # Run Instruction Videos as Tests in Headless Mode
 

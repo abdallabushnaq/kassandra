@@ -47,7 +47,7 @@ import java.util.UUID;
 public class TaskCard extends Div {
 
     /**
-     * ID prefix for the task-title span; append the task ID to get the full element ID.
+     * ID prefix for the task-title span; append the task key to get the full element ID.
      */
     public static final String          TASK_CARD_TITLE_ID_PREFIX = "task-card-title-";
     private final       Runnable        onClickHandler;
@@ -285,4 +285,3 @@ public class TaskCard extends Div {
         return "var(--lumo-contrast-30pct)";
     }
 }
-

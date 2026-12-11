@@ -25,11 +25,11 @@
 | kassandra.ai.filter.dto.version           | VersionFilterDto.java                                        | src      |        7 |        9 |       16 |       26 |       58 |
 | kassandra.ai.filter.dto.version           | VersionFilterPrompt.java                                     | src      |       35 |        3 |       16 |      101 |      155 |
 +-------------------------------------------+--------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
-| kassandra.ai.filter.java                  | JavaAiFilterGenerator.java                                   | src      |       57 |       24 |       46 |      212 |      339 |
+| kassandra.ai.filter.java                  | JavaAiFilterGenerator.java                                   | src      |       57 |       24 |       46 |      216 |      343 |
 | kassandra.ai.filter.java                  | JavaCompilationException.java                                | src      |       12 |       10 |       16 |       46 |       84 |
 | kassandra.ai.filter.java                  | JavaFilterCompiler.java                                      | src      |       51 |       48 |       54 |      195 |      348 |
 +-------------------------------------------+--------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
-| kassandra.ai.filter.js                    | JavaScriptAiFilterGenerator.java                             | src      |       55 |       15 |       34 |      239 |      343 |
+| kassandra.ai.filter.js                    | JavaScriptAiFilterGenerator.java                             | src      |       55 |       15 |       34 |      243 |      347 |
 | kassandra.ai.filter.js                    | JavaScriptExecutionValidator.java                            | src      |       12 |        7 |       16 |       90 |      125 |
 | kassandra.ai.filter.js                    | JavaScriptSyntaxValidator.java                               | src      |       14 |       16 |       22 |       51 |      103 |
 | kassandra.ai.filter.js                    | JavaScriptValidatorTools.java                                | src      |       11 |       18 |       20 |       57 |      106 |
@@ -47,10 +47,10 @@
 | kassandra.ai.filter                       | UserAiFilterIT.java                                          | src      |       45 |       16 |       44 |      266 |      371 |
 | kassandra.ai.filter                       | VersionAiFilterIT.java                                       | src      |       44 |       15 |       50 |      248 |      357 |
 +-------------------------------------------+--------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
-| kassandra.ai.insights                     | BurndownNarrativeGenerator.java                              | src      |       16 |       20 |       16 |      122 |      174 |
-| kassandra.ai.insights                     | BurndownNarrativeGeneratorTest.java                          | src      |        7 |        0 |       16 |       59 |       82 |
+| kassandra.ai.insights                     | BurndownNarrativeGenerator.java                              | src      |       16 |       20 |       16 |      128 |      180 |
+| kassandra.ai.insights                     | BurndownNarrativeGeneratorTest.java                          | src      |       10 |        0 |       16 |       83 |      109 |
 | kassandra.ai.insights                     | SprintExplanationServiceIT.java                              | src      |        9 |       10 |       17 |      122 |      158 |
-| kassandra.ai.insights                     | SprintInsightsGenerator.java                                 | src      |       60 |       51 |       18 |      266 |      395 |
+| kassandra.ai.insights                     | SprintInsightsGenerator.java                                 | src      |       40 |       25 |      120 |      207 |      392 |
 +-------------------------------------------+--------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
 | kassandra.ai.lmstudio                     | LmStudioCapabilities.java                                    | src      |        6 |        3 |       16 |       12 |       37 |
 | kassandra.ai.lmstudio                     | LmStudioInstanceConfig.java                                  | src      |        9 |        3 |       16 |       17 |       45 |
@@ -83,7 +83,7 @@
 +-------------------------------------------+--------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
 | kassandra.ai.mcp                          | AbstractMcpTest.java                                         | src      |       11 |        0 |       23 |       81 |      115 |
 | kassandra.ai.mcp                          | AgentThinking.java                                           | src      |        4 |        0 |       16 |        9 |       29 |
-| kassandra.ai.mcp                          | AiAssistantService.java                                      | src      |       52 |       74 |       62 |      320 |      508 |
+| kassandra.ai.mcp                          | AiAssistantService.java                                      | src      |       52 |       74 |       62 |      324 |      512 |
 | kassandra.ai.mcp                          | AiAssistantServiceBasicIT.java                               | src      |       26 |        8 |       26 |       88 |      148 |
 | kassandra.ai.mcp                          | AiAssistantServiceFeatureIT.java                             | src      |       23 |        5 |       27 |      114 |      169 |
 | kassandra.ai.mcp                          | AiAssistantServiceMixedIT.java                               | src      |       14 |        5 |       64 |       60 |      143 |
@@ -116,7 +116,7 @@
 | kassandra.ai.stablediffusion.sdxl         | WeightedRandom.java                                          | src      |       14 |        0 |       17 |       46 |       77 |
 +-------------------------------------------+--------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
 | kassandra.ai.stablediffusion              | AvatarService.java                                           | src      |       25 |      170 |       17 |      139 |      351 |
-| kassandra.ai.stablediffusion              | CacheAwareAvatarService.java                                 | src      |       13 |       11 |       16 |      127 |      167 |
+| kassandra.ai.stablediffusion              | CacheAwareAvatarService.java                                 | src      |       14 |       11 |       16 |      168 |      209 |
 | kassandra.ai.stablediffusion              | GenerateDefaultAvatarIT.java                                 | src      |       20 |        7 |       26 |       69 |      122 |
 | kassandra.ai.stablediffusion              | GeneratedImageResult.java                                    | src      |        5 |       36 |       16 |       23 |       80 |
 | kassandra.ai.stablediffusion              | ImageGenerationRequest.java                                  | src      |        5 |       33 |       16 |       27 |       81 |
@@ -343,7 +343,7 @@
 | kassandra.rest.api                        | AuditLogApiTest.java                                         | src      |       18 |       29 |       16 |      201 |      264 |
 | kassandra.rest.api                        | AvailabilityApi.java                                         | src      |       10 |        0 |       16 |       60 |       86 |
 | kassandra.rest.api                        | AvailabilityApiTest.java                                     | src      |       36 |        0 |       71 |      265 |      372 |
-| kassandra.rest.api                        | AvatarMetadataApiTest.java                                   | src      |       31 |        3 |       16 |      501 |      551 |
+| kassandra.rest.api                        | AvatarMetadataApiTest.java                                   | src      |       31 |        3 |       16 |      522 |      572 |
 | kassandra.rest.api                        | AvatarProxyApiTest.java                                      | src      |       13 |        3 |       16 |      118 |      150 |
 | kassandra.rest.api                        | FeatureAclApiTest.java                                       | src      |       60 |       74 |       55 |      254 |      443 |
 | kassandra.rest.api                        | FeatureApi.java                                              | src      |       21 |       38 |       16 |      179 |      254 |
@@ -361,7 +361,7 @@
 | kassandra.rest.api                        | ProductApi.java                                              | src      |       21 |       42 |       16 |      177 |      256 |
 | kassandra.rest.api                        | ProductApiTest.java                                          | src      |       58 |        7 |       52 |      336 |      453 |
 | kassandra.rest.api                        | ServerSettingsApi.java                                       | src      |       10 |       41 |       16 |       45 |      112 |
-| kassandra.rest.api                        | ServerSettingsApiTest.java                                   | src      |       37 |       47 |       16 |      211 |      311 |
+| kassandra.rest.api                        | ServerSettingsApiTest.java                                   | src      |       40 |       50 |       16 |      229 |      335 |
 | kassandra.rest.api                        | SprintAclApiTest.java                                        | src      |       62 |       74 |       55 |      265 |      456 |
 | kassandra.rest.api                        | SprintApi.java                                               | src      |       22 |       43 |       16 |      195 |      276 |
 | kassandra.rest.api                        | SprintApiTest.java                                           | src      |       33 |        0 |       35 |      205 |      273 |
@@ -449,15 +449,16 @@
 | kassandra.security                        | CustomOidcUserService.java                                   | src      |        7 |       15 |       16 |       38 |       76 |
 | kassandra.security                        | DatabaseClientRegistrationRepository.java                    | src      |       10 |       19 |       16 |       49 |       94 |
 | kassandra.security                        | OAuth2ClientConfig.java                                      | src      |       12 |       18 |       18 |       37 |       85 |
-| kassandra.security                        | OidcApiSecurityConfig.java                                   | src      |        5 |       10 |       16 |       43 |       74 |
+| kassandra.security                        | OidcApiSecurityConfig.java                                   | src      |        5 |       10 |       16 |       39 |       70 |
 | kassandra.security                        | OidcAuthenticationManagerResolver.java                       | src      |        9 |       15 |       16 |       76 |      116 |
 | kassandra.security                        | OidcClientRegistrationFactory.java                           | src      |       12 |       10 |       16 |       95 |      133 |
 | kassandra.security                        | OidcSecurityConfig.java                                      | src      |       11 |       15 |       16 |       83 |      125 |
-| kassandra.security                        | SecurityConfig.java                                          | src      |       28 |       25 |       25 |      175 |      253 |
+| kassandra.security                        | SecurityConfig.java                                          | src      |       13 |        9 |       22 |       79 |      123 |
 | kassandra.security                        | SecuritySecretService.java                                   | src      |       13 |       17 |       16 |       68 |      114 |
 | kassandra.security                        | SecuritySecretServiceTest.java                               | src      |       14 |        0 |       16 |       36 |       66 |
 | kassandra.security                        | SecurityUtils.java                                           | src      |       20 |       36 |       19 |       76 |      151 |
 | kassandra.security                        | SetupRecoveryAuthenticationProvider.java                     | src      |        8 |       19 |       16 |       31 |       74 |
+| kassandra.security                        | TestSecurityConfiguration.java                               | src      |        7 |        0 |       16 |       80 |      103 |
 +-------------------------------------------+--------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
 | kassandra.service.insights.cascadingdelay | CascadingDelayImpactContributor.java                         | src      |        4 |       12 |       18 |       32 |       66 |
 | kassandra.service.insights.cascadingdelay | CascadingDelaySimulationImpact.java                          | src      |        4 |       35 |       16 |       17 |       72 |
@@ -487,7 +488,7 @@
 | kassandra.service.insights                | SprintSimulationBrief.java                                   | src      |        3 |       11 |       16 |        7 |       37 |
 | kassandra.service.insights                | TaskFinishShifts.java                                        | src      |        5 |       25 |       18 |       56 |      104 |
 +-------------------------------------------+--------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
-| kassandra.service                         | AboutBoxService.java                                         | src      |       18 |       68 |       23 |      150 |      259 |
+| kassandra.service                         | AboutBoxService.java                                         | src      |       18 |       68 |       23 |      161 |      270 |
 | kassandra.service                         | AclSecurityService.java                                      | src      |       21 |       88 |       18 |      144 |      271 |
 | kassandra.service                         | AuditLogService.java                                         | src      |       16 |       15 |       16 |      243 |      290 |
 | kassandra.service                         | CascadingDelaySimulationIT.java                              | src      |       10 |       15 |       20 |      170 |      215 |
@@ -506,7 +507,7 @@
 | kassandra.service                         | PlanningChangeServiceTest.java                               | src      |       44 |       50 |       28 |      461 |      583 |
 | kassandra.service                         | ProductAclService.java                                       | src      |       22 |       74 |       16 |      118 |      230 |
 | kassandra.service                         | SecurityConfigurationService.java                            | src      |       13 |       37 |       16 |       74 |      140 |
-| kassandra.service                         | ServerSettingsCatalogue.java                                 | src      |       59 |      186 |       30 |      468 |      743 |
+| kassandra.service                         | ServerSettingsCatalogue.java                                 | src      |       59 |      192 |       34 |      480 |      765 |
 | kassandra.service                         | ServerSettingsService.java                                   | src      |       22 |       65 |       16 |      185 |      288 |
 | kassandra.service                         | SickLeaveSimulationIT.java                                   | src      |       17 |       14 |       27 |      191 |      249 |
 | kassandra.service                         | SprintExportService.java                                     | src      |       20 |       53 |       24 |      121 |      218 |
@@ -517,19 +518,19 @@
 +-------------------------------------------+--------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
 | kassandra.test.util                       | OllamaTestHelper.java                                        | src      |       29 |       21 |       20 |      110 |      180 |
 +-------------------------------------------+--------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
-| kassandra.ui.component                    | AbstractMainGrid.java                                        | src      |       35 |      105 |       24 |      227 |      391 |
+| kassandra.ui.component                    | AbstractMainGrid.java                                        | src      |       36 |      105 |       24 |      237 |      402 |
 | kassandra.ui.component                    | AiMarkdownRenderingTest.java                                 | src      |       37 |        8 |       16 |      468 |      529 |
 | kassandra.ui.component                    | AvailabilityCalendarComponent.java                           | src      |       70 |       70 |       55 |      334 |      529 |
 | kassandra.ui.component                    | BacklogDragDropHandler.java                                  | src      |       34 |       30 |       40 |      158 |      262 |
 | kassandra.ui.component                    | BacklogStoryCard.java                                        | src      |       42 |       17 |       30 |      213 |      302 |
 | kassandra.ui.component                    | BacklogTaskCard.java                                         | src      |       37 |       18 |       25 |      184 |      264 |
 | kassandra.ui.component                    | Breadcrumbs.java                                             | src      |       18 |        5 |       21 |       89 |      133 |
-| kassandra.ui.component                    | ChatAgentPanel.java                                          | src      |       57 |       72 |       45 |      426 |      600 |
+| kassandra.ui.component                    | ChatAgentPanel.java                                          | src      |       57 |       72 |       45 |      423 |      597 |
 | kassandra.ui.component                    | ChatMarkdown.java                                            | src      |        5 |       15 |       16 |       28 |       64 |
 | kassandra.ui.component                    | ChatPanelSessionState.java                                   | src      |       10 |       36 |       16 |       27 |       89 |
 | kassandra.ui.component                    | CrossGridDragDropCoordinator.java                            | src      |       24 |       90 |       23 |      105 |      242 |
 | kassandra.ui.component                    | FeatureCard.java                                             | src      |       65 |       51 |       49 |      316 |      481 |
-| kassandra.ui.component                    | GlobalAiFilter.java                                          | src      |       42 |        4 |       31 |      223 |      300 |
+| kassandra.ui.component                    | GlobalAiFilter.java                                          | src      |       43 |        9 |       31 |      230 |      313 |
 | kassandra.ui.component                    | HelpDrawer.java                                              | src      |       10 |       29 |       16 |       90 |      145 |
 | kassandra.ui.component                    | HelpMarkdown.java                                            | src      |       10 |       18 |       16 |      127 |      171 |
 | kassandra.ui.component                    | MergedScrumBoard.java                                        | src      |       77 |       39 |       54 |      312 |      482 |
@@ -539,7 +540,7 @@
 | kassandra.ui.component                    | SprintCard.java                                              | src      |       46 |       14 |       37 |      232 |      329 |
 | kassandra.ui.component                    | StoryCard.java                                               | src      |       54 |       39 |       41 |      272 |      406 |
 | kassandra.ui.component                    | StoryTaskCard.java                                           | src      |       39 |       49 |       30 |      191 |      309 |
-| kassandra.ui.component                    | TaskCard.java                                                | src      |       35 |       38 |       34 |      181 |      288 |
+| kassandra.ui.component                    | TaskCard.java                                                | src      |       34 |       38 |       34 |      181 |      287 |
 | kassandra.ui.component                    | TaskClipboardHandler.java                                    | src      |       31 |       61 |       37 |      147 |      276 |
 | kassandra.ui.component                    | TaskClipboardHandlerTest.java                                | src      |       26 |       46 |       35 |      116 |      223 |
 | kassandra.ui.component                    | TaskGrid.java                                                | src      |      174 |      125 |      246 |     1217 |     1762 |
@@ -556,7 +557,7 @@
 | kassandra.ui.dialog                       | ConfirmDialog.java                                           | src      |       17 |       21 |       20 |       63 |      121 |
 | kassandra.ui.dialog                       | DependencyDialog.java                                        | src      |       46 |       26 |       45 |      250 |      367 |
 | kassandra.ui.dialog                       | FeatureDialog.java                                           | src      |       40 |       16 |       41 |      286 |      383 |
-| kassandra.ui.dialog                       | ImagePromptDialog.java                                       | src      |       83 |       37 |       23 |      858 |     1001 |
+| kassandra.ui.dialog                       | ImagePromptDialog.java                                       | src      |       83 |       37 |       23 |      860 |     1003 |
 | kassandra.ui.dialog                       | LocationDialog.java                                          | src      |       46 |        0 |       51 |      246 |      343 |
 | kassandra.ui.dialog                       | OffDayDialog.java                                            | src      |       45 |       28 |       62 |      250 |      385 |
 | kassandra.ui.dialog                       | ProductDialog.java                                           | src      |       76 |       34 |       69 |      424 |      603 |
@@ -572,30 +573,30 @@
 +-------------------------------------------+--------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
 | kassandra.ui.introduction.util            | InstructionVideo.java                                        | src      |        5 |       43 |       16 |       19 |       83 |
 +-------------------------------------------+--------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
-| kassandra.ui.introduction                 | AbstractIntroductionVideo.java                               | src      |       19 |       49 |       16 |      139 |      223 |
-| kassandra.ui.introduction                 | InitialSetupIntroductionVideo15IT.java                       | src      |       43 |       18 |       27 |      401 |      489 |
-| kassandra.ui.introduction                 | KassandraAgentIntroductionVideo14IT.java                     | src      |       35 |        0 |       48 |      189 |      272 |
-| kassandra.ui.introduction                 | KassandraIntroductionVideo01IT.java                          | src      |       38 |       33 |       50 |      210 |      331 |
-| kassandra.ui.introduction                 | LoggingWorkIntroductionVideo13IT.java                        | src      |       94 |        0 |       76 |      284 |      454 |
-| kassandra.ui.introduction                 | ManagingUserGroupsIntroductionVideo03IT.java                 | src      |       43 |       13 |       63 |      118 |      237 |
-| kassandra.ui.introduction                 | ManagingUsersIntroductionVideo02IT.java                      | src      |       43 |        0 |       66 |      124 |      233 |
-| kassandra.ui.introduction                 | ProductsVersionsFeaturesAndSprintsIntroductionVideo09IT.java | src      |       61 |        0 |       78 |      250 |      389 |
-| kassandra.ui.introduction                 | RearrangeStoriesAndTasksIntroductionVideo11IT.java           | src      |       49 |        0 |       34 |      219 |      302 |
-| kassandra.ui.introduction                 | StoriesAndTasksIntroductionVideo10IT.java                    | src      |       57 |        0 |       25 |      248 |      330 |
-| kassandra.ui.introduction                 | StoryAndTaskRelationsIntroductionVideo12IT.java              | src      |       43 |        0 |       39 |      199 |      281 |
-| kassandra.ui.introduction                 | UserAvailabilityIntroductionVideo07IT.java                   | src      |       33 |        0 |       50 |      130 |      213 |
-| kassandra.ui.introduction                 | UserLocationsIntroductionVideo06IT.java                      | src      |       36 |        0 |       51 |      135 |      222 |
-| kassandra.ui.introduction                 | UserOffDaysIntroductionVideo05IT.java                        | src      |       17 |        0 |       21 |      124 |      162 |
-| kassandra.ui.introduction                 | UserProfileIntroductionVideo04IT.java                        | src      |       52 |        0 |       80 |      143 |      275 |
-| kassandra.ui.introduction                 | UserWorkWeekIntroductionVideo08IT.java                       | src      |       48 |       32 |       47 |      161 |      288 |
+| kassandra.ui.introduction                 | AbstractIntroductionVideo.java                               | src      |       19 |       49 |       16 |      141 |      225 |
+| kassandra.ui.introduction                 | InitialSetupIntroductionVideo15IT.java                       | src      |       44 |       18 |       27 |      407 |      496 |
+| kassandra.ui.introduction                 | KassandraAgentIntroductionVideo14IT.java                     | src      |       35 |        0 |       48 |      194 |      277 |
+| kassandra.ui.introduction                 | KassandraIntroductionVideo01IT.java                          | src      |       39 |       33 |       70 |      211 |      353 |
+| kassandra.ui.introduction                 | LoggingWorkIntroductionVideo13IT.java                        | src      |       94 |        0 |       76 |      285 |      455 |
+| kassandra.ui.introduction                 | ManagingUserGroupsIntroductionVideo03IT.java                 | src      |       43 |       13 |       63 |      120 |      239 |
+| kassandra.ui.introduction                 | ManagingUsersIntroductionVideo02IT.java                      | src      |       43 |        0 |       66 |      125 |      234 |
+| kassandra.ui.introduction                 | ProductsVersionsFeaturesAndSprintsIntroductionVideo09IT.java | src      |       61 |        0 |       78 |      251 |      390 |
+| kassandra.ui.introduction                 | RearrangeStoriesAndTasksIntroductionVideo11IT.java           | src      |       49 |        0 |       34 |      220 |      303 |
+| kassandra.ui.introduction                 | StoriesAndTasksIntroductionVideo10IT.java                    | src      |       57 |        0 |       25 |      250 |      332 |
+| kassandra.ui.introduction                 | StoryAndTaskRelationsIntroductionVideo12IT.java              | src      |       43 |        0 |       39 |      200 |      282 |
+| kassandra.ui.introduction                 | UserAvailabilityIntroductionVideo07IT.java                   | src      |       33 |        0 |       50 |      132 |      215 |
+| kassandra.ui.introduction                 | UserLocationsIntroductionVideo06IT.java                      | src      |       36 |        0 |       51 |      137 |      224 |
+| kassandra.ui.introduction                 | UserOffDaysIntroductionVideo05IT.java                        | src      |       17 |        0 |       21 |      126 |      164 |
+| kassandra.ui.introduction                 | UserProfileIntroductionVideo04IT.java                        | src      |       52 |        0 |       80 |      144 |      276 |
+| kassandra.ui.introduction                 | UserWorkWeekIntroductionVideo08IT.java                       | src      |       47 |       32 |       47 |      162 |      288 |
 +-------------------------------------------+--------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
 | kassandra.ui.util.selenium                | FrontendCoverageCollector.java                               | src      |        6 |       12 |       19 |       45 |       82 |
-| kassandra.ui.util.selenium                | HumanizedSeleniumHandler.java                                | src      |      155 |      216 |      171 |      842 |     1384 |
+| kassandra.ui.util.selenium                | HumanizedSeleniumHandler.java                                | src      |      156 |      216 |      171 |      849 |     1392 |
 | kassandra.ui.util.selenium                | ScreenShotCreator.java                                       | src      |       25 |       14 |       30 |      259 |      328 |
 | kassandra.ui.util.selenium                | ScreenshotComparisonReport.java                              | src      |       12 |       17 |       16 |       86 |      131 |
 | kassandra.ui.util.selenium                | ScreenshotImageWriter.java                                   | src      |        7 |        0 |       16 |      108 |      131 |
 | kassandra.ui.util.selenium                | ScreenshotImageWriterTest.java                               | src      |       63 |        0 |       16 |      462 |      541 |
-| kassandra.ui.util.selenium                | SeleniumHandler.java                                         | src      |      165 |      324 |       97 |     1315 |     1901 |
+| kassandra.ui.util.selenium                | SeleniumHandler.java                                         | src      |      165 |      324 |       97 |     1316 |     1902 |
 | kassandra.ui.util.selenium                | SeleniumTestResultExtension.java                             | src      |        9 |        0 |       17 |       43 |       69 |
 | kassandra.ui.util.selenium                | VideoRecorder.java                                           | src      |       48 |       32 |       56 |      479 |      615 |
 +-------------------------------------------+--------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
@@ -604,7 +605,7 @@
 | kassandra.ui.util                         | ChartIds.java                                                | src      |        3 |        3 |       16 |       13 |       35 |
 | kassandra.ui.util                         | VaadinUtil.java                                              | src      |       97 |      263 |       42 |      482 |      884 |
 +-------------------------------------------+--------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
-| kassandra.ui.view.util                    | AboutViewTester.java                                         | src      |       13 |       28 |       40 |       89 |      170 |
+| kassandra.ui.view.util                    | AboutViewTester.java                                         | src      |       13 |       28 |       40 |       90 |      171 |
 | kassandra.ui.view.util                    | AbstractViewTester.java                                      | src      |        9 |        0 |       16 |       18 |       43 |
 | kassandra.ui.view.util                    | ActiveSprintsTester.java                                     | src      |        7 |       19 |       18 |       26 |       70 |
 | kassandra.ui.view.util                    | AvailabilityListViewTester.java                              | src      |       48 |      124 |       45 |      161 |      378 |
@@ -623,18 +624,18 @@
 | kassandra.ui.view.util                    | WorkWeekListViewTester.java                                  | src      |       26 |      109 |       32 |      114 |      281 |
 +-------------------------------------------+--------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
 | kassandra.ui.view                         | AboutView.java                                               | src      |       21 |       25 |       20 |      134 |      200 |
-| kassandra.ui.view                         | ActiveSprints.java                                           | src      |       80 |       61 |       73 |      639 |      853 |
+| kassandra.ui.view                         | ActiveSprints.java                                           | src      |       81 |       61 |       73 |      661 |      876 |
 | kassandra.ui.view                         | ActiveSprintsIT.java                                         | src      |       23 |       10 |       29 |      119 |      181 |
-| kassandra.ui.view                         | AuditLogView.java                                            | src      |        6 |       53 |       16 |      183 |      258 |
+| kassandra.ui.view                         | AuditLogView.java                                            | src      |        7 |       53 |       16 |      210 |      286 |
 | kassandra.ui.view                         | AvailabilityListView.java                                    | src      |       32 |       14 |       48 |      249 |      343 |
 | kassandra.ui.view                         | AvailabilityListViewIT.java                                  | src      |       18 |       80 |       30 |      109 |      237 |
-| kassandra.ui.view                         | Backlog.java                                                 | src      |      173 |      167 |      151 |     1202 |     1693 |
+| kassandra.ui.view                         | Backlog.java                                                 | src      |      174 |      167 |      151 |     1224 |     1716 |
 | kassandra.ui.view                         | BacklogIT.java                                               | src      |       29 |        3 |       16 |      298 |      346 |
-| kassandra.ui.view                         | FeatureListView.java                                         | src      |       34 |       24 |       46 |      372 |      476 |
+| kassandra.ui.view                         | FeatureListView.java                                         | src      |       35 |       24 |       45 |      397 |      501 |
 | kassandra.ui.view                         | FeatureListViewIT.java                                       | src      |       19 |       84 |       23 |      219 |      345 |
 | kassandra.ui.view                         | GridRowReordering.java                                       | src      |       18 |        0 |        3 |       62 |       83 |
 | kassandra.ui.view                         | GroupingMode.java                                            | src      |        6 |       12 |       16 |       12 |       46 |
-| kassandra.ui.view                         | InsightsView.java                                            | src      |       46 |        0 |       30 |      358 |      434 |
+| kassandra.ui.view                         | InsightsView.java                                            | src      |       46 |        0 |       30 |      359 |      435 |
 | kassandra.ui.view                         | Kassandra.java                                               | src      |       12 |        3 |       19 |       72 |      106 |
 | kassandra.ui.view                         | LocationListView.java                                        | src      |       39 |       22 |       68 |      276 |      405 |
 | kassandra.ui.view                         | LocationListViewIT.java                                      | src      |       19 |       74 |       29 |      127 |      249 |
@@ -645,12 +646,12 @@
 | kassandra.ui.view                         | OidcProviderManagementView.java                              | src      |       15 |       41 |       16 |      136 |      208 |
 | kassandra.ui.view                         | ProductListView.java                                         | src      |       32 |        6 |       17 |      272 |      327 |
 | kassandra.ui.view                         | ProductListViewIT.java                                       | src      |       40 |      125 |       24 |      350 |      539 |
-| kassandra.ui.view                         | QualityBoard.java                                            | src      |       69 |       99 |       58 |      657 |      883 |
+| kassandra.ui.view                         | QualityBoard.java                                            | src      |       70 |       99 |       58 |      676 |      903 |
 | kassandra.ui.view                         | QualityBoardIT.java                                          | src      |       17 |        0 |       17 |      195 |      229 |
 | kassandra.ui.view                         | RecoveryView.java                                            | src      |        7 |       15 |       16 |       30 |       68 |
-| kassandra.ui.view                         | ServerSettingsView.java                                      | src      |       19 |       38 |       16 |      257 |      330 |
+| kassandra.ui.view                         | ServerSettingsView.java                                      | src      |       20 |       38 |       16 |      270 |      344 |
 | kassandra.ui.view                         | SetupView.java                                               | src      |       18 |       42 |       16 |      149 |      225 |
-| kassandra.ui.view                         | SprintListView.java                                          | src      |       57 |       74 |       46 |      552 |      729 |
+| kassandra.ui.view                         | SprintListView.java                                          | src      |       58 |       74 |       46 |      579 |      757 |
 | kassandra.ui.view                         | SprintListViewIT.java                                        | src      |       15 |       82 |       24 |      115 |      236 |
 | kassandra.ui.view                         | SprintStatistics.java                                        | src      |       20 |        4 |       26 |       97 |      147 |
 | kassandra.ui.view                         | TaskListViewIT.java                                          | src      |        8 |       14 |       17 |      106 |      145 |
@@ -662,22 +663,22 @@
 | kassandra.ui.view                         | UserProfileViewIT.java                                       | src      |       11 |       30 |       20 |       67 |      128 |
 | kassandra.ui.view                         | UserWorkWeekListView.java                                    | src      |       24 |       24 |       25 |      249 |      322 |
 | kassandra.ui.view                         | UserWorkWeekListViewIT.java                                  | src      |       16 |       84 |       23 |      103 |      226 |
-| kassandra.ui.view                         | VersionListView.java                                         | src      |       39 |       23 |       46 |      367 |      475 |
+| kassandra.ui.view                         | VersionListView.java                                         | src      |       40 |       23 |       45 |      388 |      496 |
 | kassandra.ui.view                         | VersionListViewIT.java                                       | src      |       13 |       80 |       20 |      105 |      218 |
 | kassandra.ui.view                         | WorkWeekListView.java                                        | src      |       17 |       12 |       22 |      178 |      229 |
 | kassandra.ui.view                         | WorkWeekListViewIT.java                                      | src      |       17 |       80 |       20 |       85 |      202 |
 +-------------------------------------------+--------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
-| kassandra.ui                              | Demo.java                                                    | src      |       14 |        3 |       75 |      110 |      202 |
+| kassandra.ui                              | Demo.java                                                    | src      |       14 |        3 |       79 |      113 |      209 |
 | kassandra.ui                              | GenerateScreenshotsIT.java                                   | src      |      124 |       77 |      122 |     1240 |     1563 |
 | kassandra.ui                              | HtmlColor.java                                               | src      |        6 |        0 |       36 |       22 |       64 |
 | kassandra.ui                              | MainErrorHandler.java                                        | src      |        5 |        0 |       16 |       28 |       49 |
-| kassandra.ui                              | MainLayout.java                                              | src      |      107 |       97 |       57 |      809 |     1070 |
+| kassandra.ui                              | MainLayout.java                                              | src      |      111 |      107 |       58 |      861 |     1137 |
 | kassandra.ui                              | PageHelpIT.java                                              | src      |       38 |        3 |       16 |      705 |      762 |
 | kassandra.ui                              | PageHelpResourcesTest.java                                   | src      |        7 |        3 |       16 |       76 |      102 |
 | kassandra.ui                              | RandomCases.java                                             | src      |        6 |        0 |       16 |       28 |       50 |
 | kassandra.ui                              | SprintStatus.java                                            | src      |        2 |        0 |       16 |        4 |       22 |
 +-------------------------------------------+--------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
-| kassandra.util                            | AbstractGanttTestUtil.java                                   | src      |       58 |       27 |       72 |      565 |      722 |
+| kassandra.util                            | AbstractGanttTestUtil.java                                   | src      |       59 |       27 |       72 |      585 |      743 |
 | kassandra.util                            | AbstractTestUtil.java                                        | src      |       14 |       16 |       20 |       68 |      118 |
 | kassandra.util                            | BackendPlanningDataGenerator.java                            | src      |        8 |       23 |       16 |       67 |      114 |
 | kassandra.util                            | BurnDownUtil.java                                            | src      |        8 |       15 |       18 |      107 |      148 |
@@ -691,7 +692,7 @@
 | kassandra.util                            | MinMaxNumber.java                                            | src      |        2 |       13 |       16 |        8 |       39 |
 | kassandra.util                            | NameGenerator.java                                           | src      |       29 |       22 |       25 |      202 |      278 |
 | kassandra.util                            | OffDayGenerator.java                                         | src      |       36 |       37 |       52 |      305 |      430 |
-| kassandra.util                            | PersistingEntityGenerator.java                               | src      |      129 |      123 |       74 |      830 |     1156 |
+| kassandra.util                            | PersistingEntityGenerator.java                               | src      |      135 |      123 |       67 |      881 |     1206 |
 | kassandra.util                            | RandomCase.java                                              | src      |       43 |      193 |       19 |      268 |      523 |
 | kassandra.util                            | RandomGenerationDeterminismTest.java                         | src      |       15 |        0 |       16 |      110 |      141 |
 | kassandra.util                            | SickLeaveInjectionTest.java                                  | src      |       18 |        0 |       16 |      156 |      190 |
@@ -776,5 +777,5 @@
 | util                                      | TaskUtil.java                                                | src      |       17 |       13 |      139 |      108 |      277 |
 | util                                      | Util.java                                                    | src      |       21 |        0 |       30 |      171 |      222 |
 +-------------------------------------------+--------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
-| 79 package(s)                             | 696 file(s)                                                  | java     |    13812 |    16169 |    17784 |    81785 |   129550 |
+| 79 package(s)                             | 697 file(s)                                                  | java     |    13813 |    16151 |    17919 |    82210 |   130093 |
 +-------------------------------------------+--------------------------------------------------------------+----------+----------+----------+----------+----------+----------+

@@ -23,6 +23,7 @@ import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.report.dao.theme.Theme;
 import de.bushnaq.abdalla.kassandra.report.gantt.GanttContext;
 import de.bushnaq.abdalla.kassandra.report.gantt.GanttUtil;
+import de.bushnaq.abdalla.kassandra.security.SecurityConfig;
 import de.bushnaq.abdalla.kassandra.service.GanttBurndownChartService;
 import de.bushnaq.abdalla.profiler.Profiler;
 import de.bushnaq.abdalla.profiler.SampleType;
@@ -38,6 +39,9 @@ import org.junit.jupiter.api.TestMethodOrder;
 import org.openqa.selenium.json.JsonException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.provisioning.UserDetailsManager;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.type.TypeReference;
 
@@ -65,6 +69,10 @@ public class AbstractGanttTestUtil extends AbstractTestUtil {
     protected            Context                   context;
     @Autowired
     private              H2DatabaseStateManager    databaseStateManager;
+    @Autowired
+    private              PasswordEncoder           passwordEncoder;
+    @Autowired
+    private              UserDetailsManager        testUserDetailsManager;
     public final         DateTimeFormatter         dtfymdhmss                = DateTimeFormatter.ofPattern("yyyy.MMM.dd HH:mm:ss.SSS");
     protected final      List<Throwable>           exceptions                = new ArrayList<>();
     @Autowired
@@ -272,6 +280,18 @@ public class AbstractGanttTestUtil extends AbstractTestUtil {
         }
     }
 
+    private void registerGeneratedUsersForBasicAuth() {
+        for (User user : peg.getUsers()) {
+            if (!testUserDetailsManager.userExists(user.getEmail())) {
+                UserDetails userDetails = org.springframework.security.core.userdetails.User.withUsername(user.getEmail())
+                        .password(passwordEncoder.encode(SecurityConfig.TEST_PASSWORD))
+                        .roles("USER")
+                        .build();
+                testUserDetailsManager.createUser(userDetails);
+            }
+        }
+    }
+
     private void generateProductsInternal(TestInfo testInfo, RandomCase randomCase, String snapshotName) throws Exception {
         log.trace("----------------------------------------------------------------------------------------------------");
         long startTime = System.currentTimeMillis();
@@ -283,6 +303,7 @@ public class AbstractGanttTestUtil extends AbstractTestUtil {
         try (Profiler pc = new Profiler(SampleType.JPA)) {
             peg.addRandomUsers(randomCase.users().max(), ww);
         }
+        registerGeneratedUsersForBasicAuth();
 
         PersistingEntityGenerator.setUser(PersistingEntityGenerator.INITIAL_ADMIN, "ROLE_ADMIN");//Christopher creates all the user groups as admin
         UserGroup group = peg.userGroupApi.create("Team", "Dev team", new HashSet<>(peg.getUsers().stream().map(User::getId).toList()));

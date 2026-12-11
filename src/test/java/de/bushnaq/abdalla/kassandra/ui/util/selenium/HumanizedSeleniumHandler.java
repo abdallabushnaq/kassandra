@@ -784,16 +784,16 @@ public class HumanizedSeleniumHandler extends SeleniumHandler {
             return;
         }
 
-        highlight(element);
-
-        // Initialize Robot if needed
-        Robot robotInstance = getRobot();
-        if (robotInstance == null) {
-            log.trace("Robot not available, skipping mouse movement");
-            return;
-        }
-
         try {
+            highlight(element);
+
+            // Initialize Robot if needed
+            Robot robotInstance = getRobot();
+            if (robotInstance == null) {
+                log.trace("Robot not available, skipping mouse movement");
+                return;
+            }
+
             java.awt.Point target = getElementCenterOnScreen(element);
 
 //            // Get element location and size relative to the page
@@ -847,6 +847,7 @@ public class HumanizedSeleniumHandler extends SeleniumHandler {
     public void setComboBoxValue(WebElement comboBoxElement, String text) {
         if (!isEnabled())
             return;
+        String     comboBoxId  = comboBoxElement.getAttribute("id");
         WebElement inputElement = comboBoxElement.findElement(By.tagName("input"));
         waitForElementToBeInteractable(inputElement.getAttribute("id"));
         try {
@@ -888,7 +889,7 @@ public class HumanizedSeleniumHandler extends SeleniumHandler {
             } else {
                 log.warn("Could not find dropdown item with text: {}. Falling back to keyboard method.", text);
                 // Fallback to typing method if item not found
-                setComboBoxValueByTyping(inputElement, text);
+                setComboBoxValueByTyping(comboBoxId, comboBoxElement, text);
             }
 
             // Wait for dropdown to close
@@ -897,7 +898,7 @@ public class HumanizedSeleniumHandler extends SeleniumHandler {
         } catch (Exception ex) {
             log.warn("Error during humanized combobox selection: {}. Falling back to keyboard method.", ex.getMessage());
             // Fallback to typing method on any error
-            setComboBoxValueByTyping(inputElement, text);
+            setComboBoxValueByTyping(comboBoxId, comboBoxElement, text);
         }
     }
 
@@ -908,6 +909,13 @@ public class HumanizedSeleniumHandler extends SeleniumHandler {
      * @param inputElement the input element within the combobox
      * @param text         the text to type
      */
+    private void setComboBoxValueByTyping(String comboBoxId, WebElement comboBoxElement, String text) {
+        WebElement currentComboBox = comboBoxId == null || comboBoxId.isBlank() ?
+                comboBoxElement : findElement(By.id(comboBoxId));
+        WebElement inputElement = currentComboBox.findElement(By.tagName("input"));
+        setComboBoxValueByTyping(inputElement, text);
+    }
+
     private void setComboBoxValueByTyping(WebElement inputElement, String text) {
         String value = inputElement.getAttribute("value");
         if (!value.isEmpty()) {

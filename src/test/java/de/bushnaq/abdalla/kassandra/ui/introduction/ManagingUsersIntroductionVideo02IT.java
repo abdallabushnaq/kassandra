@@ -76,7 +76,6 @@ public class ManagingUsersIntroductionVideo02IT extends AbstractIntroductionVide
 
     @BeforeAll
     static void beforeAll() {
-        StableDiffusionService.setEnabled(true);
         video.setVersion(2);
         video.setTitle("02 Managing Users in Kassandra");
         video.setDescription("Today we're going to learn about User Management in Kassandra. As an administrator, the Users page is where you add team members to the system so they can access Kassandra and be assigned to projects.");
@@ -91,8 +90,10 @@ public class ManagingUsersIntroductionVideo02IT extends AbstractIntroductionVide
         TestInfoUtil.setTestMethod(testInfo, testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
         TestInfoUtil.setTestCaseIndex(testInfo, randomCase.getTestCaseIndex());
         setTestCaseName(this.getClass().getName(), testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
+        StableDiffusionService.setEnabled(true);
         generateProductsIfNeeded(testInfo, randomCase);
         Narrator paul = Narrator.withChatterboxTTS("tts/" + testInfo.getTestClass().get().getSimpleName());
+        paul.setEnabled(false);
         HumanizedSeleniumHandler.setHumanize(true);
         //seleniumHandler.getAndCheck("http://localhost:" + "8080" + "/ui/" + LoginView.ROUTE);
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);

@@ -110,6 +110,7 @@ public class StoriesAndTasksIntroductionVideo10IT extends AbstractIntroductionVi
         TestInfoUtil.setTestMethod(testInfo, testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
         TestInfoUtil.setTestCaseIndex(testInfo, randomCase.getTestCaseIndex());
         setTestCaseName(this.getClass().getName(), testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
+        StableDiffusionService.setEnabled(true);
         generateProductsIfNeeded(testInfo, randomCase);
 
         productName = "Jupiter";
@@ -122,8 +123,9 @@ public class StoriesAndTasksIntroductionVideo10IT extends AbstractIntroductionVi
         Sprint  sprint  = peg.addSprint(feature, sprintName);
 
         Narrator paul = Narrator.withChatterboxTTS("tts/" + testInfo.getTestClass().get().getSimpleName());
-        paul.setEnabled(true);
+        paul.setEnabled(false);
         Narrator grace = Narrator.withChatterboxTTS("tts/" + testInfo.getTestClass().get().getSimpleName(), "grace");
+        grace.setEnabled(false);
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
         productListViewTester.switchToProductListView();
 

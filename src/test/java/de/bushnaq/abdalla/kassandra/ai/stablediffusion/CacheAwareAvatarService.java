@@ -17,23 +17,24 @@
 
 package de.bushnaq.abdalla.kassandra.ai.stablediffusion;
 
+import de.bushnaq.abdalla.kassandra.ai.stablediffusion.sdxl.prompt.CozyStylePrompt;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
-import java.nio.channels.FileChannel;
-import java.nio.channels.FileLock;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HexFormat;
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Persists successful avatar and header generations for reuse by tests.
@@ -71,92 +72,133 @@ public class CacheAwareAvatarService extends AvatarService {
 
     @Override
     protected GeneratedImageResult generateAvatarImage(String prompt, String negativePrompt,
-                                                        StableDiffusionService.ProgressCallback progress, long seed)
+                                                       StableDiffusionService.ProgressCallback progress, long seed)
             throws StableDiffusionException {
-        if (!StableDiffusionService.enabled) {
-            return super.generateAvatarImage(prompt, negativePrompt, progress, seed);
-        }
-        StableDiffusionConfig config = getConfig();
-        int outputSize = config.getAvatarOutputSize();
-        int generationSize = Math.max(config.getGenerationSize(), outputSize);
-        List<Object> key = commonKey("avatar", prompt, negativePrompt, seed);
-        key.addAll(List.of(generationSize, generationSize, outputSize, outputSize));
-        return cached(key, () -> super.generateAvatarImage(prompt, negativePrompt, progress, seed));
+        StableDiffusionConfig config         = getConfig();
+        int                   outputSize     = config.getAvatarOutputSize();
+        int                   generationSize = Math.max(config.getGenerationSize(), outputSize);
+        Map<String, Object>   parameters     = commonParameters("avatar", prompt, negativePrompt, seed);
+        parameters.put("generationWidth", generationSize);
+        parameters.put("generationHeight", generationSize);
+        parameters.put("outputWidth", outputSize);
+        parameters.put("outputHeight", outputSize);
+        return cached(parameters, () -> super.generateAvatarImage(prompt, negativePrompt, progress, seed));
     }
 
     @Override
     protected GeneratedImageResult generateHeaderImage(String prompt, String negativePrompt,
-                                                        StableDiffusionService.ProgressCallback progress, long seed,
-                                                        TiledDiffusionOptions options) throws StableDiffusionException {
-        if (!StableDiffusionService.enabled) {
-            return super.generateHeaderImage(prompt, negativePrompt, progress, seed, options);
-        }
-        List<Object> key = commonKey("header", prompt, negativePrompt, seed);
-        key.addAll(List.of(1024, HEADER_GENERATION_HEIGHT));
+                                                       StableDiffusionService.ProgressCallback progress, long seed,
+                                                       TiledDiffusionOptions options) throws StableDiffusionException {
+        Map<String, Object> parameters = commonParameters("header", prompt, negativePrompt, seed);
+        parameters.put("generationWidth", 1024);
+        parameters.put("generationHeight", HEADER_GENERATION_HEIGHT);
         boolean tiled = options != null && options.isEnabled();
-        key.add(tiled);
+        parameters.put("tiledDiffusionEnabled", tiled);
         if (tiled) {
-            key.addAll(List.of(options.isOverwriteImageSize(), options.getImageWidth(), options.getImageHeight(),
-                    options.getLatentTileWidth(), options.getLatentTileHeight(), options.getLatentTileOverlap(),
-                    options.getLatentTileBatchSize()));
+            parameters.put("overwriteImageSize", options.isOverwriteImageSize());
+            parameters.put("imageWidth", options.getImageWidth());
+            parameters.put("imageHeight", options.getImageHeight());
+            parameters.put("latentTileWidth", options.getLatentTileWidth());
+            parameters.put("latentTileHeight", options.getLatentTileHeight());
+            parameters.put("latentTileOverlap", options.getLatentTileOverlap());
+            parameters.put("latentTileBatchSize", options.getLatentTileBatchSize());
         }
-        return cached(key, () -> super.generateHeaderImage(prompt, negativePrompt, progress, seed, options));
+        return cached(parameters, () -> super.generateHeaderImage(prompt, negativePrompt, progress, seed, options));
     }
 
-    private List<Object> commonKey(String kind, String prompt, String negativePrompt, long seed) {
+    private Map<String, Object> commonParameters(String kind, String prompt, String negativePrompt, long seed) {
         StableDiffusionConfig config = getConfig();
         String resolvedNegative = negativePrompt != null && !negativePrompt.isBlank()
                 ? negativePrompt : StableDiffusionService.NEGATIVE_PROMPT;
-        List<Object> key = new ArrayList<>();
-        key.addAll(List.of("stable-diffusion-test-cache-v1", kind, prompt, resolvedNegative,
-                config.getApiUrl(), config.getModelName(), config.getDefaultSteps(), config.getDefaultSampler(),
-                config.getCfgScale(), seed));
-        return key;
+        Map<String, Object> parameters = new LinkedHashMap<>();
+        parameters.put("cacheVersion", "stable-diffusion-test-cache-v2");
+        parameters.put("imageType", kind);
+        parameters.put("prompt", prompt);
+        parameters.put("negativePrompt", resolvedNegative);
+        parameters.put("apiUrl", config.getApiUrl());
+        parameters.put("modelName", config.getModelName());
+        parameters.put("steps", config.getDefaultSteps());
+        parameters.put("sampler", config.getDefaultSampler());
+        parameters.put("cfgScale", config.getCfgScale());
+        parameters.put("seed", seed);
+        return parameters;
     }
 
-    private GeneratedImageResult cached(List<Object> key, Generation generation) throws StableDiffusionException {
+    private GeneratedImageResult cached(Map<String, Object> parameters, Generation generation) throws StableDiffusionException {
         String hash;
         try {
-            hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(MAPPER.writeValueAsBytes(key)));
+            hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(MAPPER.writeValueAsBytes(new ArrayList<>(parameters.values()))));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 is unavailable", e);
         }
-        Path entry = cacheDirectory.resolve(hash + ".json");
-        Object lock = LOCKS[(hash.hashCode() & Integer.MAX_VALUE) % LOCKS.length];
-        synchronized (lock) {
+        Path entry         = cacheDirectory.resolve(hash + ".json");
+        Path originalImage = cacheDirectory.resolve(hash + ".original.png");
+        Path resizedImage  = cacheDirectory.resolve(hash + ".resized.png");
+        synchronized (LOCKS[(hash.hashCode() & Integer.MAX_VALUE) % LOCKS.length]) {
             try {
                 Files.createDirectories(cacheDirectory);
-                try (FileChannel channel = FileChannel.open(cacheDirectory.resolve(hash + ".lock"),
-                        StandardOpenOption.CREATE, StandardOpenOption.WRITE);
-                     FileLock ignored = channel.lock()) {
-                    if (Files.exists(entry)) {
-                        GeneratedImageResult result = MAPPER.readValue(Files.readAllBytes(entry), GeneratedImageResult.class);
-                        if (result == null || result.getOriginalImage() == null || result.getOriginalImage().length == 0
-                                || result.getResizedImage() == null || result.getResizedImage().length == 0) {
-                            throw new IllegalStateException("Invalid Stable Diffusion cache entry: " + entry);
-                        }
-                        log.debug("Using Stable Diffusion test cache entry {}", entry);
-                        return result;
+                if (Files.exists(entry)) {
+                    JsonNode cached = MAPPER.readTree(Files.readAllBytes(entry));
+                    if (cached == null) {
+                        throw new IllegalStateException("Invalid Stable Diffusion cache entry: " + entry);
                     }
-                    GeneratedImageResult result = generation.generate();
-                    if (result == null || result.getOriginalImage() == null || result.getOriginalImage().length == 0
-                            || result.getResizedImage() == null || result.getResizedImage().length == 0) {
-                        throw new IllegalStateException("Stable Diffusion returned an incomplete result for cache entry: " + entry);
+                    JsonNode resultMetadata = cached.path("result");
+                    if (!cached.path("generationParameters").isObject() || !resultMetadata.isObject()
+                            || !Files.isRegularFile(originalImage) || !Files.isRegularFile(resizedImage)) {
+                        throw new IllegalStateException("Invalid Stable Diffusion cache entry: " + entry);
                     }
-                    Path temporary = Files.createTempFile(cacheDirectory, hash + "-", ".tmp");
-                    try {
-                        Files.write(temporary, MAPPER.writeValueAsBytes(result));
-                        Files.move(temporary, entry, StandardCopyOption.ATOMIC_MOVE);
-                    } finally {
-                        Files.deleteIfExists(temporary);
+                    byte[] originalBytes = Files.readAllBytes(originalImage);
+                    byte[] resizedBytes  = Files.readAllBytes(resizedImage);
+                    if (originalBytes.length == 0 || resizedBytes.length == 0) {
+                        throw new IllegalStateException("Invalid Stable Diffusion cache entry: " + entry);
                     }
+                    GeneratedImageResult result = new GeneratedImageResult(originalBytes,
+                            resultMetadata.path("prompt").asString(), resizedBytes,
+                            resultMetadata.path("seed").asLong(-1L));
+                    result.setNegativePrompt(resultMetadata.path("negativePrompt").asString());
+                    JsonNode style = resultMetadata.get("style");
+                    if (style != null && style.isString()) {
+                        result.setStyle(MAPPER.treeToValue(style, CozyStylePrompt.class));
+                    }
+                    log.debug("Using Stable Diffusion test cache entry {}", entry);
                     return result;
                 }
+                GeneratedImageResult result = generation.generate();
+                if (result == null || result.getOriginalImage() == null || result.getOriginalImage().length == 0
+                        || result.getResizedImage() == null || result.getResizedImage().length == 0) {
+                    throw new IllegalStateException("Stable Diffusion returned an incomplete result for cache entry: " + entry);
+                }
+                ObjectNode metadata = MAPPER.createObjectNode();
+                metadata.set("generationParameters", MAPPER.valueToTree(parameters));
+                metadata.put("originalImageFile", originalImage.getFileName().toString());
+                metadata.put("resizedImageFile", resizedImage.getFileName().toString());
+                ObjectNode resultMetadata = metadata.putObject("result");
+                resultMetadata.put("prompt", result.getPrompt());
+                resultMetadata.put("negativePrompt", result.getNegativePrompt());
+                resultMetadata.put("seed", result.getSeed());
+                if (result.getStyle() != null) {
+                    resultMetadata.put("style", result.getStyle().name());
+                }
+                writeAtomically(originalImage, result.getOriginalImage());
+                writeAtomically(resizedImage, result.getResizedImage());
+                writeAtomically(entry, MAPPER.writerWithDefaultPrettyPrinter().writeValueAsBytes(metadata));
+                return result;
             } catch (IOException e) {
                 throw new IllegalStateException("Failed to access Stable Diffusion test cache entry: " + entry, e);
             } catch (tools.jackson.core.JacksonException e) {
                 throw new IllegalStateException("Invalid Stable Diffusion test cache entry: " + entry, e);
             }
+        }
+    }
+
+    private void writeAtomically(Path target, byte[] contents) throws IOException {
+        Path temporary = Files.createTempFile(cacheDirectory, target.getFileName().toString(), ".tmp");
+        try {
+            Files.write(temporary, contents);
+            Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temporary);
         }
     }
 

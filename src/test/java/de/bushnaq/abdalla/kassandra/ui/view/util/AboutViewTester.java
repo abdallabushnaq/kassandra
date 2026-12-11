@@ -76,13 +76,13 @@ public class AboutViewTester extends AbstractViewTester {
                 boolean userMenuPresent = seleniumHandler.isElementPresent(By.id(MainLayout.ID_USER_MENU));
                 seleniumHandler.popImplicitWait();
                 if (userMenuPresent) {
-                    String userEmail = seleniumHandler.findElement(By.id(MainLayout.ID_USER_MENU))
-                            .getText().lines().findFirst().orElseThrow();
-                    if (userEmail.equals(username)) {
+                    String currentUser = seleniumHandler.findElement(By.id(MainLayout.ID_USER_MENU))
+                            .getAttribute("aria-label");
+                    if (("User menu for " + username).equals(currentUser)) {
                         log.trace("OIDC Login: Already logged in as the requested user: {}", username);
                         return;
                     }
-                    log.trace("OIDC Login: Currently logged in as: {}, logging out to switch to: {}", userEmail, username);
+                    log.trace("OIDC Login: Currently logged in as: {}, logging out to switch to: {}", currentUser, username);
                     logout();
                 }
             }
@@ -141,8 +141,9 @@ public class AboutViewTester extends AbstractViewTester {
                     // Wait for redirect back
 //                    System.out.println("OIDC Login: Waiting for redirect back to application");
                     seleniumHandler.waitForElementToBeClickable(AboutView.ABOUT_PAGE_TITLE);
-                    assertEquals(username, seleniumHandler.findElement(By.id(MainLayout.ID_USER_MENU))
-                            .getText().lines().findFirst().orElseThrow(), "OIDC login must authenticate the requested user");
+                    assertEquals("User menu for " + username,
+                            seleniumHandler.findElement(By.id(MainLayout.ID_USER_MENU)).getAttribute("aria-label"),
+                            "OIDC login must authenticate the requested user");
 //                    System.out.println("OIDC Login: Successfully logged in with OIDC");
                 } catch (Exception e) {
                     log.error("OIDC Login: Error during Keycloak login: " + e.getMessage());

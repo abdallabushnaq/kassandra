@@ -36,10 +36,7 @@ import de.bushnaq.abdalla.kassandra.ui.view.SetupView;
 import de.bushnaq.abdalla.kassandra.ui.view.UserListView;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
 import lombok.extern.slf4j.Slf4j;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestInfo;
+import org.junit.jupiter.api.*;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebElement;
@@ -104,6 +101,7 @@ public class InitialSetupIntroductionVideo15IT extends AbstractUiTestUtil {
             .withExaggeration(.5f).withCfgWeight(.5f).withTemperature(1f);
     private static final String                       RECOVERY_PASSWORD  = "recovery-password";
     private static final int                          SERVER_PORT        = allocateServerPort();
+    private static final String                       PREVIOUS_TEST_SERVER_PORT = System.setProperty("test.server.port", Integer.toString(SERVER_PORT));
     private static final String                       SETUP_TOKEN        = "first-run-setup-token";
     private static final String                       TEST_USER_EMAIL    = "christopher.paul@kassandra.org";
     private static final InstructionVideo             VIDEO              = new InstructionVideo();
@@ -187,6 +185,15 @@ public class InitialSetupIntroductionVideo15IT extends AbstractUiTestUtil {
                 "A guided first-run setup of Kassandra: protecting the installation with a deployment token, "
                         + "creating the recovery account, configuring OpenID Connect, claiming the first administrator, "
                         + "and onboarding another user through their normal first sign-in.");
+    }
+
+    @AfterAll
+    static void restoreTestServerPort() {
+        if (PREVIOUS_TEST_SERVER_PORT == null) {
+            System.clearProperty("test.server.port");
+        } else {
+            System.setProperty("test.server.port", PREVIOUS_TEST_SERVER_PORT);
+        }
     }
 
     private String copyKeycloakClientSecret() throws Exception {

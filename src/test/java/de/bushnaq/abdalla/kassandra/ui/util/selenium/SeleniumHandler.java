@@ -105,6 +105,7 @@ class SeleniumHandler {
                 WebElement element = ExpectedConditions.elementToBeClickable(By.id(id)).apply(driver);
                 if (element == null)
                     return false;
+                executeJavaScript("arguments[0].scrollIntoView({block: 'nearest', inline: 'nearest'});", element);
                 moveMouseToElement(element);
                 element.click();
                 return true;
@@ -1191,8 +1192,8 @@ class SeleniumHandler {
         if (!isEnabled())
             return;
         waitUntil(ExpectedConditions.elementToBeClickable(By.id(id)));
-        WebElement e = findElement(By.id(id));
-        WebElement i = e.findElement(By.tagName("input"));
+        WebElement i = wait.until(ExpectedConditions.refreshed(
+                driver -> driver.findElement(By.id(id)).findElement(By.tagName("input"))));
         moveMouseToElement(i);  // Move mouse to text field before typing
         String value = i.getAttribute("value");
         if (value.isEmpty()) {

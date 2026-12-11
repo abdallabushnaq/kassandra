@@ -182,6 +182,8 @@ public class ImagePromptDialog extends Dialog {
         VerticalLayout dialogLayout = new VerticalLayout();
         dialogLayout.setPadding(false);
         dialogLayout.setSpacing(true);
+        dialogLayout.setMaxHeight("80vh");
+        dialogLayout.getStyle().set("overflow-y", "auto");
 
         styleSelect.setLabel("Header style");
         styleSelect.setId(ID_STYLE_SELECT);

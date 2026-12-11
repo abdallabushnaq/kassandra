@@ -54,7 +54,6 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.awt.*;
 import java.io.IOException;
-import java.nio.file.Path;
 import java.time.*;
 import java.util.*;
 import java.util.List;
@@ -64,47 +63,47 @@ import java.util.function.UnaryOperator;
 @Component
 @ActiveProfiles("test")
 public class PersistingEntityGenerator {
-    public static final String                 DEFAULT_FEATURE_ICON      = "lightbulb";
-    public static final String                 DEFAULT_PRODUCT_ICON      = "cube";
-    public static final String                 DEFAULT_SPRINT_ICON       = "exit";
-    public static final String                 DEFAULT_USER_ICON         = "user";
-    public static final String                 FIRST_OFF_DAY_FINISH_DATE = "2024-04-10";
-    public static final String                 FIRST_OFF_DAY_START_DATE  = "2024-04-01";
-    public static final String                 INITIAL_ADMIN             = "christopher.paul@kassandra.org";
-    public              AvailabilityApi        availabilityApi;
+    public static final String                           DEFAULT_FEATURE_ICON      = "lightbulb";
+    public static final String                           DEFAULT_PRODUCT_ICON      = "cube";
+    public static final String                           DEFAULT_SPRINT_ICON       = "exit";
+    public static final String                           DEFAULT_USER_ICON         = "user";
+    public static final String                           FIRST_OFF_DAY_FINISH_DATE = "2024-04-10";
+    public static final String                           FIRST_OFF_DAY_START_DATE  = "2024-04-01";
+    public static final String                           INITIAL_ADMIN             = "christopher.paul@kassandra.org";
+    public              AvailabilityApi                  availabilityApi;
     @Autowired
-    protected           AvatarService          avatarService;
-    public final        EntityGenerator        eg                        = new EntityGenerator();
+    protected           AvatarService                    avatarService;
+    public final        EntityGenerator                  eg                        = new EntityGenerator();
     @Autowired
-    protected           EntityManager          entityManager;
-    public              FeatureApi             featureApi;
+    protected           EntityManager                    entityManager;
+    public              FeatureApi                       featureApi;
     /**
      * Stable Diffusion seed used when generating fixture avatars and headers.
      */
-    public              long                   imageGenerationSeed       = 1L;
+    public              long                             imageGenerationSeed       = 1L;
     @Autowired
-    protected           JsonMapper             jsonMapper;
-    public              LocationApi            locationApi;
-    public              NameGenerator          nameGenerator             = new NameGenerator();
-    protected           OffDayApi              offDayApi;
+    protected           JsonMapper                       jsonMapper;
+    public              LocationApi                      locationApi;
+    public              NameGenerator                    nameGenerator             = new NameGenerator();
+    protected           OffDayApi                        offDayApi;
     @Autowired
-    private             OffDayGenerator        offDayGenerator;
-    public              ProductAclApi          productAclApi;
-    public              ProductApi             productApi;
-    public final        Random                 random                    = new LoggingRandom("PersistingEntityGenerator.random");
-    public              SprintApi              sprintApi;
+    private             OffDayGenerator                  offDayGenerator;
+    public              ProductAclApi                    productAclApi;
+    public              ProductApi                       productApi;
+    public final        Random                           random                    = new LoggingRandom("PersistingEntityGenerator.random");
+    public              SprintApi                        sprintApi;
     @Autowired
-    protected           StableDiffusionService stableDiffusionService;
-    public              TaskApi                taskApi;
+    protected           StableDiffusionService           stableDiffusionService;
+    public              TaskApi                          taskApi;
     @Autowired
     private             ObjectProvider<TestRestTemplate> testRestTemplateProvider;
-    public              UserApi                userApi;
-    public              UserGroupApi           userGroupApi;
-    public              UserWorkWeekApi        userWorkWeekApi;
-    public              VersionApi             versionApi;
-    public              WorkWeekApi            workWeekApi;
-    public              WorklogApi             worklogApi;
-    private final       List<Worklog>          worklogBuffer             = new ArrayList<>();
+    public              UserApi                          userApi;
+    public              UserGroupApi                     userGroupApi;
+    public              UserWorkWeekApi                  userWorkWeekApi;
+    public              VersionApi                       versionApi;
+    public              WorkWeekApi                      workWeekApi;
+    public              WorklogApi                       worklogApi;
+    private final       List<Worklog>                    worklogBuffer             = new ArrayList<>();
 
     public Availability addAvailability(User user, float availability, LocalDate start) {
         return eg.addAvailability(user, availability, start, a -> availabilityApi.persist(a, user.getId()));
@@ -331,15 +330,8 @@ public class PersistingEntityGenerator {
                 PersistingEntityGenerator.setUser(INITIAL_ADMIN, "ROLE_ADMIN");//Christopher creates all the users as admin
                 saved = addUser(name, email, "USER", "de", "nw", firstDate, eg.generateUserColor(getUserIndex()), 0.5f + ((float) random.nextInt(6)) / 10f, workWeek);
             }
-//            System.out.println("Adding user: " + saved.getName() + " took " + (System.currentTimeMillis() - time) + " ms");
             saved.initialize();
             time = System.currentTimeMillis();
-            //TODO off-days need to be generated after planning
-//            if (saved.getOffDays().isEmpty()) {
-//                //only in case it is a new user
-//                offDayGenerator.addRandomOffDays(saved, firstDate);
-//            }
-//            Profiler.log("generateRandomOffDays");
             log.trace("Adding off days for user: " + saved.getName() + " took " + (System.currentTimeMillis() - time) + " ms, and " + offDayGenerator.getOffDaysIterations() + " iterations");
         }
 //        printTables();
@@ -447,7 +439,7 @@ public class PersistingEntityGenerator {
         }
         if (existingUser != null) {
             log.trace("User with email " + email + " already exists, ensuring avatar data");
-            ensureUserAvatar(existingUser, name);
+            ensureUserAvatar(existingUser, name, color, eg.getUserIndex());
             getUsers().add(existingUser);
             eg.setUserIndex(eg.getUserIndex() + 1);
             existingUser.setColor(color);// Update color, as on the first run the random seed was not set yet.
@@ -456,10 +448,10 @@ public class PersistingEntityGenerator {
         }
 
         // avatar
-        String avatarPrompt   = AvatarPrompt.getDefaultAvatarPrompt(name);
+        String avatarPrompt   = createAvatarPrompt(name, color, eg.getUserIndex());
         String negativePrompt = AvatarPrompt.getDefaultAvatarNegativePrompt();
         //
-        GeneratedImageResult lightImage = avatarService.generateLightAvatarWithFallback(avatarPrompt, negativePrompt, DEFAULT_USER_ICON, null, imageGenerationSeed);
+        GeneratedImageResult lightImage = avatarService.generateLightAvatarWithFallback(avatarPrompt, negativePrompt, DEFAULT_USER_ICON, null, imageGenerationSeed + eg.getUserIndex());
         GeneratedImageResult darkImage  = avatarService.generateDarkAvatarWithFallback(avatarPrompt, negativePrompt, lightImage, DEFAULT_USER_ICON, null);
 
         // eg.addUser builds the User, assigns an ID, persists it, and registers it in the collection
@@ -555,6 +547,31 @@ public class PersistingEntityGenerator {
         return worklog;
     }
 
+    private String createAvatarPrompt(String name, Color color, int userIndex) {
+        String prompt = AvatarPrompt.getDefaultAvatarPrompt(name);
+        prompt += ", depicting a person of " + generateEthnicity(userIndex) + " ethnicity, with " +
+                generateHairStyle(userIndex) + " and " + generateEyeColor(userIndex) + " eyes";
+        String additionalAttributes = generateAdditionalAttributes(userIndex);
+        if (!additionalAttributes.isEmpty()) {
+            prompt += ", " + additionalAttributes;
+        }
+        if (color == null) {
+            return prompt;
+        }
+
+        float[] hsb = Color.RGBtoHSB(color.getRed(), color.getGreen(), color.getBlue(), null);
+        String hue = hsb[1] < 0.18f ? "gray" :
+                hsb[0] < 0.04f || hsb[0] >= 0.94f ? "red" :
+                        hsb[0] < 0.13f ? "orange" :
+                                hsb[0] < 0.20f ? "yellow" :
+                                        hsb[0] < 0.42f ? "green" :
+                                                hsb[0] < 0.54f ? "teal" :
+                                                        hsb[0] < 0.70f ? "blue" :
+                                                                hsb[0] < 0.83f ? "purple" : "pink";
+        String shade = hsb[2] < 0.35f ? "dark" : hsb[2] > 0.85f ? "light" : hsb[1] < 0.4f ? "muted" : "vivid";
+        return prompt + ", wearing " + shade + " " + hue + " accented clothes.";
+    }
+
     public Task createDeliveryBufferTask(Sprint sprint, Duration minWork) {
         //create the buffer task
         Task task = new Task();
@@ -581,13 +598,13 @@ public class PersistingEntityGenerator {
         return styles[Math.floorMod(Objects.hash(imageGenerationSeed, prompt), styles.length)];
     }
 
-    private User ensureUserAvatar(User user, String name) {
+    private User ensureUserAvatar(User user, String name, Color color, int userIndex) {
 //        if (!hasMissingAvatar(user)) {
 //            return user;
 //        }
 
         long                 startTime      = System.currentTimeMillis();
-        String               basePrompt     = AvatarPrompt.getDefaultAvatarPrompt(name);
+        String               basePrompt     = createAvatarPrompt(name, color, userIndex);
         String               negativePrompt = AvatarPrompt.getDefaultAvatarNegativePrompt();
         GeneratedImageResult lightImage     = avatarService.generateLightAvatarWithFallback(basePrompt, negativePrompt, DEFAULT_USER_ICON, null, imageGenerationSeed);
         GeneratedImageResult darkImage      = avatarService.generateDarkAvatarWithFallback(basePrompt, negativePrompt, lightImage, DEFAULT_USER_ICON, null);
@@ -639,21 +656,39 @@ public class PersistingEntityGenerator {
         worklogBuffer.removeAll(pending);
     }
 
+    private String generateAdditionalAttributes(int userIndex) {
+        List<String> attributes = new ArrayList<>(List.of(
+                "wearing glasses",
+                "with freckles",
+                "with subtle makeup",
+                "with a small visible tattoo",
+                "wearing small earrings",
+                "with a beauty mark",
+                "wearing a nose ring"));
+        Random random         = new Random(userIndex + 3_000_091);
+        int    attributeCount = random.nextInt(3);
+        Collections.shuffle(attributes, random);
+        return String.join(", ", attributes.subList(0, attributeCount));
+    }
+
+    private String generateEthnicity(int userIndex) {
+        return randomChoice(userIndex, 0, "East Asian", "South Asian", "Southeast Asian", "Middle Eastern",
+                "North African", "Sub-Saharan African", "European", "Indigenous American", "Pacific Islander", "Latino");
+    }
+
+    private String generateEyeColor(int userIndex) {
+        return randomChoice(userIndex, 2_000_033, "brown", "dark brown", "hazel", "green", "blue", "gray", "amber");
+    }
+
+    private String generateHairStyle(int userIndex) {
+        return randomChoice(userIndex, 1_000_003, "short straight hair", "short curly hair", "shoulder-length wavy hair",
+                "long braided hair", "a close-cropped hairstyle", "a wavy bob haircut", "a natural afro", "long coily hair",
+                "hair tied back", "locs");
+    }
+
     public void generateRandomSickDays(List<User> users) {
         offDayGenerator.generateRandomSickDays(users);
     }
-
-    /**
-     * Injects sick leave into a sprint's most heavily assigned critical-path developer.
-     *
-     * @param sprint     sprint whose leveled critical path determines the absences
-     * @param snapshotLogGenerator generator that records the sprint's sick-day outcome
-     * @throws IOException if the injection outcome cannot be written to the log
-     */
-    public void injectSickDays(Sprint sprint, SnapshotLogGenerator snapshotLogGenerator) throws IOException {
-        offDayGenerator.injectSickDays(sprint, getSprints(), getUsers(), snapshotLogGenerator);
-    }
-
 
     public TreeSet<Availability> getAvailabilities() {
         return eg.getAvailabilities();
@@ -751,6 +786,17 @@ public class PersistingEntityGenerator {
     }
 
     /**
+     * Injects sick leave into a sprint's most heavily assigned critical-path developer.
+     *
+     * @param sprint               sprint whose leveled critical path determines the absences
+     * @param snapshotLogGenerator generator that records the sprint's sick-day outcome
+     * @throws IOException if the injection outcome cannot be written to the log
+     */
+    public void injectSickDays(Sprint sprint, SnapshotLogGenerator snapshotLogGenerator) throws IOException {
+        offDayGenerator.injectSickDays(sprint, getSprints(), getUsers(), snapshotLogGenerator);
+    }
+
+    /**
      * Move task from its parent to newParent
      *
      * @param task      the task to move
@@ -833,6 +879,10 @@ public class PersistingEntityGenerator {
         }
         eg.initializeTimestamps(ww);
         return workWeekApi.persist(ww);
+    }
+
+    private String randomChoice(int userIndex, long seedOffset, String... options) {
+        return options[new Random(userIndex + seedOffset).nextInt(options.length)];
     }
 
     public void removeAvailability(Availability availability, User user) {

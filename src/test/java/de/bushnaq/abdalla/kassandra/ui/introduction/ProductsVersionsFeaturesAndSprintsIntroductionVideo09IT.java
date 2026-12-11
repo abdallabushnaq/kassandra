@@ -100,7 +100,6 @@ public class ProductsVersionsFeaturesAndSprintsIntroductionVideo09IT extends Abs
 
     @BeforeAll
     static void beforeAll() {
-        StableDiffusionService.setEnabled(true);
         video.setVersion(2);
         video.setTitle("09 Kassandra Products, Versions, Features and Sprints");
         video.setDescription("Good morning, my name is Christopher Paul. I am the product manager of Kassandra and I will be demonstrating the latest alpha version of the Kassandra project server to you today.");
@@ -110,18 +109,20 @@ public class ProductsVersionsFeaturesAndSprintsIntroductionVideo09IT extends Abs
     @MethodSource("listRandomCases")
     @WithMockUser(username = "admin-user", roles = "ADMIN")
     public void createASprint(RandomCase randomCase, TestInfo testInfo) throws Exception {
+        StableDiffusionService.setEnabled(true);
         seleniumHandler.setWindowSize(InstructionVideo.VIDEO_WIDTH, InstructionVideo.VIDEO_HEIGHT);
 
         TestInfoUtil.setTestMethod(testInfo, testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
         TestInfoUtil.setTestCaseIndex(testInfo, randomCase.getTestCaseIndex());
         setTestCaseName(this.getClass().getName(), testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
+        StableDiffusionService.setEnabled(true);
         generateProductsIfNeeded(testInfo, randomCase);
         HumanizedSeleniumHandler.setHumanize(true);
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);
         startRecording();
         seleniumHandler.wait(3000);
         Narrator paul = Narrator.withChatterboxTTS("tts/" + testInfo.getTestClass().get().getSimpleName());
-        paul.setEnabled(true);
+        paul.setEnabled(false);
         productName = "Jupiter";
         versionName = "1.0.0";
         featureName = "Config server";

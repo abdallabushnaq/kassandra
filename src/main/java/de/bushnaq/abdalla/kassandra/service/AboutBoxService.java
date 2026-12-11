@@ -79,11 +79,12 @@ public class AboutBoxService {
      * "not yet known" ({@code null}) from "definitely nothing to show" (empty array).
      */
     private static final byte[]                     SD_UNAVAILABLE   = new byte[0];
+    private static final Object                     PERSISTENCE_LOCK = new Object();
     @Autowired
     private              AboutImageRepository       aboutImageRepository;
     /**
-     * Set to {@code false} by {@link #destroy()} so that any in-flight or future call to
-     * {@link #getOrGenerateImage(ETheme)} returns the sentinel value without touching the database.
+     * Set to {@code false} by {@link #destroy()} so that in-flight or future calls cannot
+     * persist after the Spring context starts shutting down.
      * This prevents Hibernate "table not found" warnings when the JPA schema is dropped
      * during Spring context teardown (e.g. between {@code @DirtiesContext} tests).
      */
@@ -125,7 +126,9 @@ public class AboutBoxService {
      */
     @PreDestroy
     private void destroy() {
-        active = false;
+        synchronized (PERSISTENCE_LOCK) {
+            active = false;
+        }
         if (backgroundThread != null && backgroundThread.isAlive()) {
             backgroundThread.interrupt();
             try {
@@ -210,7 +213,9 @@ public class AboutBoxService {
             String               prompt = SD_PROMPT + " " + lora + " " + background;
             GeneratedImageResult result = stableDiffusionService.text2ImgWithOriginal(prompt, 1024, null, seed, 3.0);
             byte[]               image  = result.getOriginalImage();
-            persistToDb(dbRecord, theme, today, image);
+            if (!persistToDb(theme, today, image)) {
+                return SD_UNAVAILABLE;
+            }
             cachedImages.put(theme, image);
             cacheDates.put(theme, today);
             log.info("{} About View banner image generated and persisted for {}", theme, today);
@@ -249,11 +254,17 @@ public class AboutBoxService {
         backgroundThread.start();
     }
 
-    private void persistToDb(Optional<AboutImageDAO> existing, ETheme theme, LocalDate date, byte[] data) {
-        AboutImageDAO dao = existing.orElse(new AboutImageDAO());
-        dao.setTheme(theme);
-        dao.setImageDate(date);
-        dao.setImageData(data);
-        aboutImageRepository.save(dao);
+    private boolean persistToDb(ETheme theme, LocalDate date, byte[] data) {
+        synchronized (PERSISTENCE_LOCK) {
+            if (!active) {
+                return false;
+            }
+            AboutImageDAO dao = aboutImageRepository.findById(theme).orElseGet(AboutImageDAO::new);
+            dao.setTheme(theme);
+            dao.setImageDate(date);
+            dao.setImageData(data);
+            aboutImageRepository.save(dao);
+            return true;
+        }
     }
 }

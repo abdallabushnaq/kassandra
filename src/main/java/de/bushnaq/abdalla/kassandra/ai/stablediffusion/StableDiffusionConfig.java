@@ -56,7 +56,7 @@ public class StableDiffusionConfig {
     /**
      * CFG Scale (Classifier Free Guidance)
      */
-    private double                cfgScale                   = 7.0;
+    private double                cfgScale                   = 3.0;
     /**
      * Default denoising strength for image-to-image requests (0.0 = no change, 1.0 = fully new image)
      */
@@ -79,7 +79,7 @@ public class StableDiffusionConfig {
      * to cover the full load time. Configurable via {@code stable-diffusion.model-load-timeout-seconds}.
      */
     private int                   modelLoadTimeoutSeconds    = 400;
-    private String                modelName                  = "xl/bonoboXL_v20.safetensors"; //            "realisticVisionV60B1_v51HyperVAE.safetensors";
+    private String                modelName                  = "xl/bonoboXL_v20.safetensors";//"xl/protovisionXLHighFidelity3D_beta0520Bakedvae.safetensors";
     /**
      * Final output size for avatars/icons
      */

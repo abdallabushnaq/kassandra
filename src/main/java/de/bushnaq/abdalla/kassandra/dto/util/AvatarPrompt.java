@@ -41,22 +41,22 @@ public interface AvatarPrompt {
     }
 
     /**
-     * Creates a theme-independent portrait description.
-     *
-     * @param name the person's name
-     * @return the base avatar prompt
-     */
-    static String getDefaultAvatarPrompt(String name) {
-        return "Professional avatar portrait of '" + name + "', software developer";
-    }
-
-    /**
      * Returns the default exclusions shared by both avatar variants.
      *
      * @return the avatar negative prompt
      */
     static String getDefaultAvatarNegativePrompt() {
         return StableDiffusionService.NEGATIVE_PROMPT;
+    }
+
+    /**
+     * Creates a theme-independent portrait description.
+     *
+     * @param name the person's name
+     * @return the base avatar prompt
+     */
+    static String getDefaultAvatarPrompt(String name) {
+        return "Full face portrait of '" + name + "'";
     }
 
     /**

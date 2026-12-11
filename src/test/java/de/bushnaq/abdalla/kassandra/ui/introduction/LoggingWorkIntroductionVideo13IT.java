@@ -107,12 +107,13 @@ public class LoggingWorkIntroductionVideo13IT extends AbstractIntroductionVideo 
         TestInfoUtil.setTestMethod(testInfo, testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
         TestInfoUtil.setTestCaseIndex(testInfo, randomCase.getTestCaseIndex());
         setTestCaseName(this.getClass().getName(), testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
+        StableDiffusionService.setEnabled(true);
         generateProductsIfNeeded(testInfo, randomCase);
 
         Sprint sprint = generateData();
 
         Narrator grace = Narrator.withChatterboxTTS("tts/" + testInfo.getTestClass().get().getSimpleName(), "grace");
-        grace.setEnabled(true);
+        grace.setEnabled(false);
 
         // Login as Grace Martin
 //        seleniumHandler.getAndCheck("http://localhost:" + "8080" + "/ui/" + LoginView.ROUTE);
@@ -371,7 +372,7 @@ public class LoggingWorkIntroductionVideo13IT extends AbstractIntroductionVideo 
             grace.narrate(NORMAL, "But what if I need to edit a worklog or even delete it?").pause();
             grace.narrate(NORMAL, "Great question! Worklogs can be accessed in the Task Dialog, which you open by clicking on the task title.").pause();
             grace.narrate(NORMAL, "Let me open the dialog for the 'API documentation' task title.").pause();
-            String task12TitleId = TaskCard.TASK_CARD_TITLE_ID_PREFIX + task12.getId();
+            String task12TitleId = TaskCard.TASK_CARD_TITLE_ID_PREFIX + task12.getKey();
             seleniumHandler.highlight(task12TitleId);
             seleniumHandler.click(task12TitleId);
             grace.pauseIfDisabled(500);
