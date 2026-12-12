@@ -39,6 +39,7 @@ import org.junit.jupiter.api.TestInfo;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.openqa.selenium.By;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -47,6 +48,9 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Overview introduction video for Kassandra.
@@ -203,6 +207,10 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         userListViewTester.switchToUserListView(
                 testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo),
                 "christopher.paul@kassandra.org", "password");
+        long userCount = userRepository.count();
+        assertEquals(String.format("Showing %d of %d rows", userCount, userCount),
+                seleniumHandler.findElement(By.id(UserListView.USER_ROW_COUNTER)).getText(),
+                "The user row counter should match the number of users");
 
         paul.narrate(NORMAL, "This is the Users page. Every team member who needs to log in to Kassandra or be assigned to tasks must have a user record here.").pause();
         paul.narrate(NORMAL, "The most important field is the email address — it must exactly match the user's identity in your OIDC provider. Kassandra uses it to link the login session to the right person. You also record each user's first and last working day so the system knows their active employment period.").pause();
@@ -294,6 +302,8 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         seleniumHandler.click(QualityBoard.MENU_ITEM_ID);
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
         seleniumHandler.setComboBoxValue(QualityBoard.SPRINT_SELECTOR_ID, "London");
+        assertEquals("London", seleniumHandler.getComboBoxValue(QualityBoard.SPRINT_SELECTOR_ID),
+                "The quality board should display the selected London sprint");
 
         paul.narrate(NORMAL, "At the top, you see key sprint statistics — total effort, elapsed time, and completion percentage.").pause();
         paul.narrate(NORMAL, "The Gantt chart shows the planned schedule with current progress overlaid. You can see at a glance whether tasks are running on time or slipping.").pause();
@@ -309,7 +319,8 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         seleniumHandler.click(ProductListView.PRODUCT_AI_PANEL_BUTTON);
 
         paul.narrate(NORMAL, "The agent understands natural language and can perform most management tasks on your behalf — directly in the context of the page you are currently on.").pause();
-        processQueryAndWaitForAnswer("Briefly summarise what you can do for me in two sentences.");
+        String agentResponse = processQueryAndWaitForAnswer("Briefly summarise what you can do for me in two sentences.");
+        assertTrue(agentResponse != null && !agentResponse.isBlank(), "The Kassandra Agent should return a response");
         paul.narrate(NORMAL, "The agent acts using your security context — it can only see and modify what you are permitted to access. Create products, manage users, add sprints, query reports — all through a conversation. There is a dedicated video for the Kassandra Agent if you want to explore all its capabilities in depth.").pause();
 
         //---------------------------------------------------------------------------------------

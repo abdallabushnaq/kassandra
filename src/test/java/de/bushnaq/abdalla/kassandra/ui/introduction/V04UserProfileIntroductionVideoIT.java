@@ -42,6 +42,10 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import java.awt.Color;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 @Tag("IntroductionVideo")
 @ExtendWith(SpringExtension.class)
 @ActiveProfiles("test")
@@ -98,6 +102,9 @@ public class V04UserProfileIntroductionVideoIT extends AbstractIntroductionVideo
         // Navigate to Profile Page
         //---------------------------------------------------------------------------------------
 
+        final String userEmail = "christopher.paul@kassandra.org";
+        var originalUser = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new AssertionError("Christopher Paul's user record should exist"));
         seleniumHandler.setHighlightEnabled(true);//highlight elements starting now
         paul.narrateAsync(NORMAL, "Let's open the user menu and navigate to the User Profile page.");
         seleniumHandler.click(MainLayout.ID_USER_MENU);
@@ -116,7 +123,11 @@ public class V04UserProfileIntroductionVideoIT extends AbstractIntroductionVideo
 
         seleniumHandler.highlight(UserProfileView.USER_NAME_FIELD);
         paul.narrate(NORMAL, "Let's say I recently married and decided to change my last name to my wife's. I'll update my display name to reflect this change. This is the name that will appear in task assignments, reports, and calendars.");
+        assertEquals(originalUser.getName(), seleniumHandler.getTextField(UserProfileView.USER_NAME_FIELD),
+                "The profile should initially display the current user's name");
         seleniumHandler.setTextField(UserProfileView.USER_NAME_FIELD, "Christopher Wilson");
+        assertEquals("Christopher Wilson", seleniumHandler.getTextField(UserProfileView.USER_NAME_FIELD),
+                "The name field should show the updated name");
 
         if (!headless) {
             //---------------------------------------------------------------------------------------
@@ -262,6 +273,10 @@ public class V04UserProfileIntroductionVideoIT extends AbstractIntroductionVideo
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.wait(1000);
+        var savedUser = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new AssertionError("Christopher Paul's user record should remain persisted"));
+        assertEquals("Christopher Wilson", savedUser.getName(), "The updated profile name should be persisted");
+        assertEquals(new Color(0, 255, 0), savedUser.getColor(), "The selected profile color should be persisted");
         paul.narrate(NORMAL, "Perfect! The profile has been updated successfully. My new avatar, name, and color are now reflected throughout the system.");
 
         //---------------------------------------------------------------------------------------

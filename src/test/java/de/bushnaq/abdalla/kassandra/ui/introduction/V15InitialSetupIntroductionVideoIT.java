@@ -23,7 +23,9 @@ import dasniko.testcontainers.keycloak.KeycloakContainer;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
 import de.bushnaq.abdalla.kassandra.dao.SecurityConfigurationDAO;
+import de.bushnaq.abdalla.kassandra.dao.UserDAO;
 import de.bushnaq.abdalla.kassandra.repository.OidcIdentityRepository;
+import de.bushnaq.abdalla.kassandra.repository.UserRepository;
 import de.bushnaq.abdalla.kassandra.service.SecurityConfigurationService;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.dialog.UserDialog;
@@ -67,6 +69,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tutorial and Selenium integration test for securely setting up a new Kassandra installation.
@@ -112,6 +115,8 @@ public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
     private              SecurityConfigurationService securityConfigurationService;
     @Autowired
     private              HumanizedSeleniumHandler     seleniumHandler;
+    @Autowired
+    private              UserRepository              userRepository;
 
 //    private void addKeycloakListValue(String fieldLabel, String buttonText, String value) {
 //        WebElement addButton = new WebDriverWait(seleniumHandler.getDriver(), Duration.ofSeconds(20))
@@ -348,6 +353,10 @@ public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
         assertEquals(SecurityConfigurationDAO.SetupState.READY, securityConfigurationService.getConfiguration().getSetupState());
         narrate(narrator, "Setup is complete and the first administrator can now sign in. To onboard additional people, administrators create their Kassandra user records.");
         createExampleUser(narrator);
+        UserDAO graceUser = userRepository.findByEmail(EXAMPLE_USER_EMAIL)
+                .orElseThrow(() -> new AssertionError("Grace's Kassandra user record should exist before her first sign-in"));
+        assertEquals(EXAMPLE_USER_NAME, graceUser.getName());
+        assertTrue(oidcIdentityRepository.findByUser(graceUser).isEmpty(), "Creating a user record alone must not create an OIDC identity");
         seleniumHandler.click(MainLayout.ID_USER_MENU);
         seleniumHandler.click(MainLayout.ID_USER_MENU_LOGOUT);
         seleniumHandler.waitForElementToBeClickable(LoginView.OIDC_LOGIN_BUTTON);
@@ -358,6 +367,10 @@ public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
         loginWithKeycloak(EXAMPLE_USER_EMAIL, true);
         seleniumHandler.waitForElementToBeClickable(AboutView.ABOUT_PAGE_TITLE);
         assertEquals(2, oidcIdentityRepository.count());
+        UserDAO administrator = userRepository.findByEmail(TEST_USER_EMAIL)
+                .orElseThrow(() -> new AssertionError("The initial administrator's Kassandra user record should exist"));
+        assertEquals(1, oidcIdentityRepository.findByUser(administrator).size());
+        assertEquals(1, oidcIdentityRepository.findByUser(graceUser).size());
         narrate(grace, "I now have access to Kassandra. On this first sign-in, Kassandra matched my email address to my pre-created user record and securely stored my identity provider account.");
         narrate(grace, "From now on, Kassandra recognises me by my identity provider's immutable subject, even if my display name changes. An identity with no matching Kassandra user remains denied.");
     }

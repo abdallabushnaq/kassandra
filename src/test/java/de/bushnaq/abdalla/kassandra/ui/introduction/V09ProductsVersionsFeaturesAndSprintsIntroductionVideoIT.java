@@ -20,6 +20,12 @@ package de.bushnaq.abdalla.kassandra.ui.introduction;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
 import de.bushnaq.abdalla.kassandra.dto.OffDayType;
+import de.bushnaq.abdalla.kassandra.repository.FeatureRepository;
+import de.bushnaq.abdalla.kassandra.repository.ProductAclEntryRepository;
+import de.bushnaq.abdalla.kassandra.repository.ProductRepository;
+import de.bushnaq.abdalla.kassandra.repository.SprintRepository;
+import de.bushnaq.abdalla.kassandra.repository.UserGroupRepository;
+import de.bushnaq.abdalla.kassandra.repository.VersionRepository;
 import de.bushnaq.abdalla.kassandra.ui.dialog.*;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
@@ -49,6 +55,11 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 @Tag("IntroductionVideo")
 @ExtendWith(SpringExtension.class)
 @ActiveProfiles("test")
@@ -69,6 +80,18 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
     public static final NarratorAttribute NORMAL  = new NarratorAttribute().withExaggeration(.5f).withCfgWeight(.5f).withTemperature(1f)/*.withVoice("chatterbox")*/;
     @Autowired
     AboutViewTester aboutViewTester;
+    @Autowired
+    private FeatureRepository featureRepository;
+    @Autowired
+    private ProductAclEntryRepository productAclEntryRepository;
+    @Autowired
+    private ProductRepository productRepository;
+    @Autowired
+    private SprintRepository sprintRepository;
+    @Autowired
+    private UserGroupRepository userGroupRepository;
+    @Autowired
+    private VersionRepository versionRepository;
     @Autowired
     private       AvailabilityListViewTester availabilityListViewTester;
     @Autowired
@@ -128,6 +151,7 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
         sprintName  = "Minimum Viable Product";
         taskName    = peg.nameGenerator.generateSprintName(0);
 
+        assertFalse(productRepository.existsByName(productName), "Jupiter should not exist before the test creates it");
 
         paul.narrateAsync(NORMAL, "Good morning, my name is Christopher Paul. I am the product manager of Kassandra and I will be demonstrating the latest alpha version of the Kassandra project server to you today.");
         aboutViewTester.login("christopher.paul@kassandra.org", "password", "../kassandra.wiki/screenshots/login-view.png", testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
@@ -148,6 +172,7 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
         seleniumHandler.click(ProductListView.CREATE_PRODUCT_BUTTON);
         paul.narrate(INTENSE, "Lets call it Jupiter!").pause();
         seleniumHandler.setTextField(ProductDialog.PRODUCT_NAME_FIELD, productName);
+        assertEquals(productName, seleniumHandler.getTextField(ProductDialog.PRODUCT_NAME_FIELD));
 
         //---------------------------------------------------------------------------------------
         if (!headless) {
@@ -200,6 +225,12 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
         //---------------------------------------------------------------------------------------
         paul.narrate(NORMAL, "Select Save to close the dialog and persist our new product with its access control settings.").pause();
         productListViewTester.closeDialog(ProductDialog.CONFIRM_BUTTON);
+        var savedProduct = productRepository.findByName(productName);
+        assertNotNull(savedProduct, "Jupiter should be persisted");
+        var teamGroup = userGroupRepository.findByName("Team")
+                .orElseThrow(() -> new AssertionError("The test fixture should provide the Team group"));
+        assertTrue(productAclEntryRepository.existsByProductIdAndGroupId(savedProduct.getId(), teamGroup.getId()),
+                "The Team group should have access to Jupiter");
         paul.narrate(INTENSE, "And we got ourself a new product! Notice the access column shows that one group has access to this product.").pause();
 
 
@@ -220,8 +251,12 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
         seleniumHandler.click(VersionListView.CREATE_VERSION_BUTTON);
         paul.narrate(NORMAL, "Lets use the obvious. One, dot, zero, dot, zero.");
         seleniumHandler.setTextField(VersionDialog.VERSION_NAME_FIELD, versionName);
+        assertEquals(versionName, seleniumHandler.getTextField(VersionDialog.VERSION_NAME_FIELD));
         paul.narrateAsync(NORMAL, "Select Save to close the dialog and persist our version.");
-        seleniumHandler.click(VersionDialog.CONFIRM_BUTTON);
+        seleniumHandler.closeDialog(VersionDialog.CONFIRM_BUTTON);
+        var savedVersion = versionRepository.findByNameAndProductId(versionName, savedProduct.getId());
+        assertNotNull(savedVersion, "Version 1.0.0 should be persisted under Jupiter");
+        assertEquals(savedProduct.getId(), savedVersion.getProductId());
         paul.narrate(INTENSE, "And we got ourself a new version!").longPause();
 
         paul.narrate(NORMAL, "The little notepad and trashcan icons, on the right side, can be used to edit or delete your version.").pause();
@@ -242,6 +277,7 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
         seleniumHandler.click(FeatureListView.CREATE_FEATURE_BUTTON_ID);
         paul.narrate(NORMAL, "Lets call the feature 'Config server'.");
         seleniumHandler.setTextField(FeatureDialog.FEATURE_NAME_FIELD, featureName);
+        assertEquals(featureName, seleniumHandler.getTextField(FeatureDialog.FEATURE_NAME_FIELD));
 
         //---------------------------------------------------------------------------------------
         if (!headless) {
@@ -298,7 +334,10 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
         //---------------------------------------------------------------------------------------
 
         paul.narrateAsync(NORMAL, "Select Save to close the dialog and persist our feature.");
-        seleniumHandler.click(FeatureDialog.CONFIRM_BUTTON);
+        seleniumHandler.closeDialog(FeatureDialog.CONFIRM_BUTTON);
+        var savedFeature = featureRepository.findByNameAndVersionId(featureName, savedVersion.getId());
+        assertNotNull(savedFeature, "The Config server feature should be persisted under version 1.0.0");
+        assertEquals(savedVersion.getId(), savedFeature.getVersionId());
         paul.narrate(INTENSE, "Jupiter has its first feature!").longPause();
 
         paul.narrate(NORMAL, "Again, as in the other pages, the little notepad and trashcan icons, on the right side, can be used to edit or delete your feature.").pause();
@@ -314,6 +353,7 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
         logHeader(" Create a Sprint");
         seleniumHandler.click(SprintListView.CREATE_SPRINT_BUTTON);
         seleniumHandler.setTextField(SprintDialog.SPRINT_NAME_FIELD, sprintName);
+        assertEquals(sprintName, seleniumHandler.getTextField(SprintDialog.SPRINT_NAME_FIELD));
 
         //---------------------------------------------------------------------------------------
         if (!headless) {
@@ -363,7 +403,10 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
         //---------------------------------------------------------------------------------------
 
         paul.narrateAsync(NORMAL, "Select Save to close the dialog and persist our sprint.");
-        seleniumHandler.click(SprintDialog.CONFIRM_BUTTON);
+        seleniumHandler.closeDialog(SprintDialog.CONFIRM_BUTTON);
+        var savedSprint = sprintRepository.findByNameAndFeatureId(sprintName, savedFeature.getId());
+        assertNotNull(savedSprint, "The Minimum Viable Product sprint should be persisted under Config server");
+        assertEquals(savedFeature.getId(), savedSprint.getFeatureId());
         paul.narrate(INTENSE, "That was easy!").longPause();
 
         paul.narrate(NORMAL, "Now we need to start planning our sprint. We do this in the Tasks page. Not by selecting the sprint, but configuring it with the small crog icon on the right side.");

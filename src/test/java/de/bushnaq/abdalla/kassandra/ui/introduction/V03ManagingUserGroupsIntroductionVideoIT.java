@@ -21,6 +21,7 @@ import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
 import de.bushnaq.abdalla.kassandra.dto.User;
+import de.bushnaq.abdalla.kassandra.repository.UserGroupRepository;
 import de.bushnaq.abdalla.kassandra.ui.dialog.UserGroupDialog;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.TestInfo;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.openqa.selenium.By;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -43,6 +45,11 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
+
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * Introduction video demonstrating how to manage user groups in Kassandra.
@@ -81,6 +88,8 @@ public class V03ManagingUserGroupsIntroductionVideoIT extends AbstractIntroducti
     private HumanizedSeleniumHandler seleniumHandler;
     @Autowired
     private UserGroupListViewTester  userGroupListViewTester;
+    @Autowired
+    private UserGroupRepository     userGroupRepository;
 
     @BeforeAll
     static void beforeAll() {
@@ -143,6 +152,9 @@ public class V03ManagingUserGroupsIntroductionVideoIT extends AbstractIntroducti
         //---------------------------------------------------------------------------------------
 
         paul.narrate(NORMAL, "Let me show you how to create a new user group. We want to create a Backend Developers group for our engineering team.");
+        final String groupName = "Backend Developers";
+        final String groupDescription = "Backend development team members";
+        assertFalse(userGroupRepository.existsByName(groupName), "Backend Developers should not exist before creation");
 
         //---------------------------------------------------------------------------------------
         // Open Create Group Dialog
@@ -156,16 +168,17 @@ public class V03ManagingUserGroupsIntroductionVideoIT extends AbstractIntroducti
         //---------------------------------------------------------------------------------------
 
         paul.narrate(NORMAL, "First, we enter the group name. This is how the group will appear throughout Kassandra when setting up product access. Let's call it Backend Developers.");
-        final String groupName = "Backend Developers";
         seleniumHandler.setTextField(UserGroupDialog.GROUP_NAME_FIELD, groupName);
+        assertEquals(groupName, seleniumHandler.getTextField(UserGroupDialog.GROUP_NAME_FIELD), "Group name should match the entered value");
 
         //---------------------------------------------------------------------------------------
         // Fill Group Description
         //---------------------------------------------------------------------------------------
 
         paul.narrate(NORMAL, "Next, we add a description to explain the group's purpose. This helps other administrators understand who should be in this group.");
-        final String groupDescription = "Backend development team members";
         seleniumHandler.setTextArea(UserGroupDialog.GROUP_DESCRIPTION_FIELD, groupDescription);
+        assertEquals(groupDescription, seleniumHandler.getTextArea(UserGroupDialog.GROUP_DESCRIPTION_FIELD),
+                "Group description should match the entered value");
 
         //---------------------------------------------------------------------------------------
         // Add Group Members
@@ -192,6 +205,12 @@ public class V03ManagingUserGroupsIntroductionVideoIT extends AbstractIntroducti
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.wait(1000);
+        seleniumHandler.ensureIsInList(UserGroupListView.GROUP_GRID_NAME_PREFIX, groupName);
+        var savedGroup = userGroupRepository.findByName(groupName)
+                .orElseThrow(() -> new AssertionError("Backend Developers should be persisted"));
+        assertEquals(groupDescription, savedGroup.getDescription());
+        assertEquals(Set.of(user1.getId(), user2.getId(), user3.getId()), savedGroup.getMemberIds(),
+                "The saved group should contain exactly the selected members");
         seleniumHandler.highlight(UserGroupListView.GROUP_GRID_NAME_PREFIX + groupName);
         paul.narrate(INTENSE, "Excellent! Backend Developers now appears in our list with three members. Now we can use this group when setting up product access control.");
 
@@ -215,6 +234,10 @@ public class V03ManagingUserGroupsIntroductionVideoIT extends AbstractIntroducti
         // Explain Row Counter
         //---------------------------------------------------------------------------------------
 
+        long groupCount = userGroupRepository.count();
+        assertEquals(String.format("Showing %d of %d rows", groupCount, groupCount),
+                seleniumHandler.findElement(By.id(UserGroupListView.GROUP_ROW_COUNTER)).getText(),
+                "The group row counter should match the number of groups");
         seleniumHandler.highlight(UserGroupListView.GROUP_ROW_COUNTER);
         paul.narrate(NORMAL, "The counter at the top shows you how many user groups currently exist in the system.");
 

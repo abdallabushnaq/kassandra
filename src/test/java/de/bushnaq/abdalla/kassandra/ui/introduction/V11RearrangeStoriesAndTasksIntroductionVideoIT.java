@@ -45,6 +45,11 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("IntroductionVideo")
 @ExtendWith(SpringExtension.class)
@@ -153,7 +158,7 @@ public class V11RearrangeStoriesAndTasksIntroductionVideoIT extends AbstractIntr
 
         paul.narrate(NORMAL, "Next, lets move the story back.");
         paul.pauseIfDisabled(500);
-        seleniumHandler.dragAndDropBelow(TaskGrid.TASK_GRID_NAME_PREFIX + story2.getName(), TaskGrid.TASK_GRID_NAME_PREFIX + story1.getName());
+        seleniumHandler.dragAndDropAbove(TaskGrid.TASK_GRID_NAME_PREFIX + story1.getName(), TaskGrid.TASK_GRID_NAME_PREFIX + story2.getName());
         paul.narrate(NORMAL, "Have you noticed that Kassandra only allowed me to drop the story above or below another story and that the child tasks always follow the story? This makes rearranging blocks of work really easy.");
 
         paul.narrate(NORMAL, "Great! Now, let's rearrange some tasks within the API story. I like open API first approach. We'll move API documentation before creating the controller.");
@@ -255,6 +260,46 @@ public class V11RearrangeStoriesAndTasksIntroductionVideoIT extends AbstractIntr
 
         seleniumHandler.click(Backlog.SAVE_BUTTON_ID);
 
+        seleniumHandler.waitForElementToBeClickable(Backlog.EDIT_BUTTON_ID);
+        List<Task> savedTasks = peg.taskApi.getAll(sprint.getId());
+        assertEquals(13, savedTasks.size(), "Copying a story should add one story and its three child tasks");
+
+        Task savedStory1 = taskNamed(savedTasks, story1.getName());
+        Task savedStory2 = taskNamed(savedTasks, story2.getName());
+        Task savedTask11 = taskNamed(savedTasks, task11.getName());
+        Task savedTask12 = taskNamed(savedTasks, task12.getName());
+        Task savedTask13 = taskNamed(savedTasks, task13.getName());
+        Task savedTask21 = taskNamed(savedTasks, task21.getName());
+        Task savedTask22 = taskNamed(savedTasks, task22.getName());
+        Task savedTask23 = taskNamed(savedTasks, task23.getName());
+        Task savedCopiedStory = taskNamed(savedTasks, copiedStory1Name);
+        Task savedCopiedTask11 = taskNamed(savedTasks, copiedTask11Name);
+        Task savedCopiedTask12 = taskNamed(savedTasks, copiedTask12Name);
+        Task savedCopiedTask13 = taskNamed(savedTasks, copiedTask13Name);
+
+        assertTrue(savedStory1.getOrderId() < savedStory2.getOrderId(),
+                "The original stories should be restored to their original order; story order IDs are "
+                        + savedStory1.getOrderId() + " and " + savedStory2.getOrderId());
+        assertTrue(savedTask12.getOrderId() < savedTask11.getOrderId(), "API documentation should precede controller implementation");
+        assertEquals(savedStory1.getId(), savedTask13.getParentTaskId(), "The API error-handling task should remain in the API story");
+        assertEquals(savedStory2.getId(), savedTask21.getParentTaskId());
+        assertEquals(savedStory2.getId(), savedTask22.getParentTaskId());
+        assertEquals(savedStory2.getId(), savedTask23.getParentTaskId());
+        assertNotEquals(savedStory1.getId(), savedCopiedStory.getId(), "The copied story should have its own identity");
+        assertTrue(savedStory2.getOrderId() < savedCopiedStory.getOrderId(), "The copied story should be appended after the existing stories");
+        assertEquals(savedCopiedStory.getId(), savedCopiedTask11.getParentTaskId());
+        assertEquals(savedCopiedStory.getId(), savedCopiedTask12.getParentTaskId());
+        assertEquals(savedCopiedStory.getId(), savedCopiedTask13.getParentTaskId());
+
+        assertEquals(Duration.ofHours(4), savedTask11.getMinEstimate());
+        assertEquals(Duration.ofHours(6), savedTask11.getMaxEstimate());
+        assertEquals(Duration.ofHours(6), savedCopiedTask11.getMinEstimate());
+        assertEquals(Duration.ofHours(8), savedCopiedTask11.getMaxEstimate());
+        assertEquals(Duration.ofHours(1), savedCopiedTask12.getMinEstimate());
+        assertEquals(Duration.ofHours(2), savedCopiedTask12.getMaxEstimate());
+        assertEquals(Duration.ofHours(8), savedCopiedTask13.getMinEstimate());
+        assertEquals(Duration.ofHours(10), savedCopiedTask13.getMaxEstimate());
+
         //---------------------------------------------------------------------------------------
         // Closing
         //---------------------------------------------------------------------------------------
@@ -263,6 +308,13 @@ public class V11RearrangeStoriesAndTasksIntroductionVideoIT extends AbstractIntr
 
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.COPYLEFT_SUBTITLE);
         seleniumHandler.waitUntilBrowserClosed(5000);
+    }
+
+    private Task taskNamed(List<Task> tasks, String name) {
+        return tasks.stream()
+                .filter(task -> name.equals(task.getName()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Task was not persisted: " + name));
     }
 
     private Sprint generateData() {

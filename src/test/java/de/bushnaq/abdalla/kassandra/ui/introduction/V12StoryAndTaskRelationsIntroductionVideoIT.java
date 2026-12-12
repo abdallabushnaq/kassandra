@@ -45,6 +45,14 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("IntroductionVideo")
 @ExtendWith(SpringExtension.class)
@@ -196,6 +204,8 @@ public class V12StoryAndTaskRelationsIntroductionVideoIT extends AbstractIntrodu
 
         paul.narrate(NORMAL, "Excellent! Now the security audit won't start until the API error handling is complete. This gives us a clear path through our work.");
         paul.pause(1000);
+        assertTrue(predecessorIds(peg.taskApi.getById(task33.getId())).contains(task13.getId()),
+                "The security audit should depend on API error handling before the dependency is removed");
 
         //---------------------------------------------------------------------------------------
         // Removing Dependencies
@@ -230,11 +240,37 @@ public class V12StoryAndTaskRelationsIntroductionVideoIT extends AbstractIntrodu
         paul.narrate(NORMAL, "Perfect! Now the security story has two dependencies. It can only start once both the API and persistence stories are complete. This is really powerful for managing complex project dependencies.");
         paul.pause(1500);
 
+        List<Task> savedTasks = peg.taskApi.getAll(sprint.getId());
+        Task savedStory1 = taskNamed(savedTasks, story1.getName());
+        Task savedStory2 = taskNamed(savedTasks, story2.getName());
+        Task savedStory3 = taskNamed(savedTasks, story3.getName());
+        Task savedTask12 = taskNamed(savedTasks, task12.getName());
+        Task savedTask33 = taskNamed(savedTasks, task33.getName());
+
+        assertEquals(Set.of(startMilestone.getId()), predecessorIds(savedStory1));
+        assertEquals(Set.of(startMilestone.getId()), predecessorIds(savedStory2));
+        assertEquals(Set.of(startMilestone.getId(), story1.getId(), story2.getId()), predecessorIds(savedStory3));
+        assertEquals(Set.of(task11.getId()), predecessorIds(savedTask12));
+        assertFalse(predecessorIds(savedTask33).contains(task13.getId()), "Toggling the cross-story task dependency off should remove it");
+
         paul.narrate(NORMAL, "And that's all there is to managing task and story dependencies in Kassandra! Remember, hold Control and drag to create or remove dependencies. This feature helps you build realistic project schedules and ensures work happens in the right order. Thanks for watching!");
         paul.pause(1000);
 
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.COPYLEFT_SUBTITLE);
         seleniumHandler.waitUntilBrowserClosed(5000);
+    }
+
+    private Task taskNamed(List<Task> tasks, String name) {
+        return tasks.stream()
+                .filter(task -> name.equals(task.getName()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Task was not persisted: " + name));
+    }
+
+    private Set<UUID> predecessorIds(Task task) {
+        return task.getPredecessors().stream()
+                .map(Relation::getPredecessorId)
+                .collect(Collectors.toSet());
     }
 
     private Sprint generateData() {

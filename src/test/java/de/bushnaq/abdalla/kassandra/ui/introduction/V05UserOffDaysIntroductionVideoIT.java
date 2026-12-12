@@ -21,6 +21,7 @@ import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
 import de.bushnaq.abdalla.kassandra.dto.OffDayType;
+import de.bushnaq.abdalla.kassandra.repository.OffDayRepository;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.OffDaysCalendarComponent;
 import de.bushnaq.abdalla.kassandra.ui.dialog.OffDayDialog;
@@ -45,6 +46,10 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.time.LocalDate;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("IntroductionVideo")
 @ExtendWith(SpringExtension.class)
@@ -73,6 +78,8 @@ public class V05UserOffDaysIntroductionVideoIT extends AbstractIntroductionVideo
     private LocationListViewTester     locationListViewTester;
     @Autowired
     private OffDayListViewTester       offDayListViewTester;
+    @Autowired
+    private OffDayRepository           offDayRepository;
     @Autowired
     private ProductListViewTester      productListViewTester;
     @Autowired
@@ -142,17 +149,35 @@ public class V05UserOffDaysIntroductionVideoIT extends AbstractIntroductionVideo
 
         paul.narrateAsync(NORMAL, "Choose vacation.");
         seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, OffDayType.VACATION.name());
+        assertEquals(OffDayType.VACATION.name(), seleniumHandler.getComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD),
+                "The off-day type should be set to vacation");
 
         paul.narrateAsync(NORMAL, "Select the start date.");
         final LocalDate firstDay = LocalDate.of(2025, 10, 6);
         seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_START_DATE_FIELD, firstDay);
+        assertEquals(firstDay, seleniumHandler.getDatePickerValue(OffDayDialog.OFFDAY_START_DATE_FIELD));
 
         paul.narrate(NORMAL, "and select the end date.");
         paul.narrateAsync(NORMAL, "I am really looking forward to a long autumn vacation with my family.");
         final LocalDate lastDay = LocalDate.of(2025, 10, 24);
         seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_END_DATE_FIELD, lastDay);
+        assertEquals(lastDay, seleniumHandler.getDatePickerValue(OffDayDialog.OFFDAY_END_DATE_FIELD));
         paul.narrateAsync(NORMAL, "Select Save to close the dialog and persist our vacation.").pause();
         offDayListViewTester.closeDialog(OffDayDialog.CONFIRM_BUTTON);
+
+        var user = userRepository.findByEmail("christopher.paul@kassandra.org")
+                .orElseThrow(() -> new AssertionError("Christopher Paul's user record should exist"));
+        var savedOffDays = offDayRepository.findOverlappingOffDays(user, firstDay, lastDay, null);
+        assertFalse(savedOffDays.isEmpty(), "The vacation should be persisted");
+        assertTrue(savedOffDays.stream().allMatch(offDay ->
+                        offDay.getType() == OffDayType.VACATION
+                                && !offDay.getFirstDay().isBefore(firstDay)
+                                && !offDay.getLastDay().isAfter(lastDay)),
+                "Persisted vacation ranges should stay within the selected dates");
+        assertEquals(firstDay, savedOffDays.stream().map(offDay -> offDay.getFirstDay()).min(LocalDate::compareTo).orElseThrow(),
+                "The vacation should include the selected start date");
+        assertEquals(lastDay, savedOffDays.stream().map(offDay -> offDay.getLastDay()).max(LocalDate::compareTo).orElseThrow(),
+                "The vacation should include the selected end date");
 
         paul.narrate(NORMAL, "the vacation immediately becomes visible in the calendar. Kassandra skips any weekend day or holiday that falls in your vacation.").pause();
 

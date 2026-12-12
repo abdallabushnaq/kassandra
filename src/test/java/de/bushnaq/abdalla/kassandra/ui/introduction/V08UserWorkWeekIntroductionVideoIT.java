@@ -20,6 +20,7 @@ package de.bushnaq.abdalla.kassandra.ui.introduction;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
+import de.bushnaq.abdalla.kassandra.repository.WorkWeekRepository;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.OffDaysCalendarComponent;
 import de.bushnaq.abdalla.kassandra.ui.dialog.UserWorkWeekDialog;
@@ -49,6 +50,11 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.time.LocalDate;
+
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Introduction video showcasing Work Week management in Kassandra.
@@ -101,6 +107,8 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
     private ProductListViewTester      productListViewTester;
     @Autowired
     private UserWorkWeekListViewTester userWorkWeekListViewTester;
+    @Autowired
+    private WorkWeekRepository         workWeekRepository;
     @Autowired
     private WorkWeekListViewTester     workWeekListViewTester;
 
@@ -174,6 +182,8 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
         // Create the Mon-Thu 4x8 work week
         //---------------------------------------------------------------------------------------
 
+        assertTrue(workWeekRepository.findByName(WORK_WEEK_4X8_NAME).isEmpty(),
+                "The four-day work week should not exist before creation");
         paul.narrate(NORMAL, "I've decided to switch to a 4-day Monday through Thursday work week starting June 1st. Before I can assign it to myself, I need to define it here in the catalog.");
 
         paul.narrateAsync(NORMAL, "Click the Create button.");
@@ -182,9 +192,11 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
         paul.narrate(NORMAL, "I'll give the schedule a clear name and description.");
         paul.narrateAsync(NORMAL, "Monday to Thursday 4 (8 hour) days per week.");
         seleniumHandler.setTextField(WorkWeekDialog.NAME_FIELD, WORK_WEEK_4X8_NAME);
+        assertEquals(WORK_WEEK_4X8_NAME, seleniumHandler.getTextField(WorkWeekDialog.NAME_FIELD));
 
         paul.narrateAsync(NORMAL, "Four-day work week, Monday to Thursday.");
         seleniumHandler.setTextField(WorkWeekDialog.DESCRIPTION_FIELD, WORK_WEEK_4X8_DESCRIPTION);
+        assertEquals(WORK_WEEK_4X8_DESCRIPTION, seleniumHandler.getTextField(WorkWeekDialog.DESCRIPTION_FIELD));
 
         paul.narrate(NORMAL, "The schedule table in the middle of the dialog lets me define exactly which days are working days and what the hours are. I'll enable Monday through Thursday.");
         seleniumHandler.setCheckCheckbox(WorkWeekDialog.WORKING_DAY_CHECK_ID_PREFIX + "monday", true);
@@ -197,6 +209,17 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
         workWeekListViewTester.closeDialog(WorkWeekDialog.CONFIRM_BUTTON);
 
         seleniumHandler.wait(500);
+        var savedWorkWeek = workWeekRepository.findByName(WORK_WEEK_4X8_NAME)
+                .orElseThrow(() -> new AssertionError("The four-day work week should be persisted"));
+        assertAll("Saved work week",
+                () -> assertEquals(WORK_WEEK_4X8_DESCRIPTION, savedWorkWeek.getDescription()),
+                () -> assertTrue(savedWorkWeek.getMonday().isWorkingDay()),
+                () -> assertTrue(savedWorkWeek.getTuesday().isWorkingDay()),
+                () -> assertTrue(savedWorkWeek.getWednesday().isWorkingDay()),
+                () -> assertTrue(savedWorkWeek.getThursday().isWorkingDay()),
+                () -> assertFalse(savedWorkWeek.getFriday().isWorkingDay()),
+                () -> assertFalse(savedWorkWeek.getSaturday().isWorkingDay()),
+                () -> assertFalse(savedWorkWeek.getSunday().isWorkingDay()));
         seleniumHandler.highlight(WorkWeekListView.GRID_NAME_PREFIX + WORK_WEEK_4X8_NAME);
         paul.narrate(NORMAL, "The Monday to Thursday 4 (8 hour) days per week schedule is now in the catalog. Notice the user count still shows zero — nobody is assigned to it yet. That's the next step.");
 
@@ -232,6 +255,10 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
         // Assign the 4-day work week from June 1st
         //---------------------------------------------------------------------------------------
 
+        final String userEmail = "christopher.paul@kassandra.org";
+        var originalUser = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new AssertionError("Christopher Paul's user record should exist"));
+        assertEquals(1, originalUser.getUserWorkWeeks().size(), "The profile should start with one work-week assignment");
         paul.narrate(NORMAL, "Now let me add the new assignment. Starting June 1st, I will switch to the Monday to Thursday 4 (8 hour) days per week schedule.");
 
         paul.narrateAsync(NORMAL, "Click the Create button to add a new work week assignment.");
@@ -239,14 +266,23 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
 
         paul.narrate(NORMAL, "First, the start date, June 1st, twenty twenty five. This is the day my new schedule takes effect.");
         seleniumHandler.setDatePickerValue(UserWorkWeekDialog.START_DATE_FIELD, FOUR_DAY_START_DATE);
+        assertEquals(FOUR_DAY_START_DATE, seleniumHandler.getDatePickerValue(UserWorkWeekDialog.START_DATE_FIELD));
 
         paul.narrate(NORMAL, "Now I select the work week I just created from the dropdown.");
         seleniumHandler.setComboBoxValue(UserWorkWeekDialog.WORK_WEEK_COMBO_FIELD, WORK_WEEK_4X8_NAME);
+        assertEquals(WORK_WEEK_4X8_NAME, seleniumHandler.getComboBoxValue(UserWorkWeekDialog.WORK_WEEK_COMBO_FIELD));
 
         paul.narrateAsync(NORMAL, "Save the assignment.");
         userWorkWeekListViewTester.closeDialog(UserWorkWeekDialog.CONFIRM_BUTTON);
 
         seleniumHandler.wait(500);
+        var savedUser = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new AssertionError("Christopher Paul's user record should remain persisted"));
+        var newAssignments = savedUser.getUserWorkWeeks().stream()
+                .filter(assignment -> FOUR_DAY_START_DATE.equals(assignment.getStart()))
+                .toList();
+        assertEquals(1, newAssignments.size(), "The new work-week assignment should be persisted once");
+        assertEquals(WORK_WEEK_4X8_NAME, newAssignments.getFirst().getWorkWeek().getName());
 
         //---------------------------------------------------------------------------------------
         // Explain the updated grid

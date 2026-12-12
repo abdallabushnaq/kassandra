@@ -20,10 +20,13 @@ package de.bushnaq.abdalla.kassandra.ui.introduction;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
+import de.bushnaq.abdalla.kassandra.dao.TaskDAO;
 import de.bushnaq.abdalla.kassandra.dto.Feature;
 import de.bushnaq.abdalla.kassandra.dto.Product;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Version;
+import de.bushnaq.abdalla.kassandra.repository.TaskRepository;
+import de.bushnaq.abdalla.kassandra.repository.UserRepository;
 import de.bushnaq.abdalla.kassandra.ui.component.TaskGrid;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
@@ -46,7 +49,12 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("IntroductionVideo")
 @ExtendWith(SpringExtension.class)
@@ -70,6 +78,10 @@ public class V10StoriesAndTasksIntroductionVideoIT extends AbstractIntroductionV
     AboutViewTester aboutViewTester;
     @Autowired
     private AvailabilityListViewTester availabilityListViewTester;
+    @Autowired
+    private TaskRepository taskRepository;
+    @Autowired
+    private UserRepository userRepository;
     @Autowired
     private FeatureListViewTester      featureListViewTester;
     private String                     featureName;
@@ -163,6 +175,7 @@ public class V10StoriesAndTasksIntroductionVideoIT extends AbstractIntroductionV
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, milestone1Name);
 
         String graceMartin = "Grace Martin";
+        final LocalDateTime startDateTime = LocalDateTime.of(2025, 8, 18, 8, 0);
         {
             //first story
             paul.narrate(NORMAL, "Lets also create a story. We use stories as containers for the actual work items called tasks.");
@@ -198,7 +211,6 @@ public class V10StoriesAndTasksIntroductionVideoIT extends AbstractIntroductionV
             seleniumHandler.setTextField(TaskGrid.TASK_GRID_NAME_PREFIX + milestone1Name, "Start");
             paul.narrate(NORMAL, "Monday morning would be 8 AM.");
             seleniumHandler.setCheckCheckbox(TaskGrid.TASK_GRID_MANUALLY_SCHEDULED_PREFIX + milestone1Name, true);
-            final LocalDateTime startDateTime = LocalDateTime.of(2025, 8, 18, 8, 0);
             seleniumHandler.setDateTimePickerValue(TaskGrid.TASK_GRID_START_PREFIX + milestone1Name, startDateTime);
 
             paul.narrate(NORMAL, "Our first Story is all about the API.");
@@ -319,12 +331,61 @@ public class V10StoriesAndTasksIntroductionVideoIT extends AbstractIntroductionV
         }
 
 
+        seleniumHandler.waitForElementToBeClickable(Backlog.EDIT_BUTTON_ID);
+        List<TaskDAO> savedTasks = taskRepository.findBySprintId(sprint.getId());
+        assertEquals(9, savedTasks.size(), "The sprint should contain one milestone, two stories, and six tasks");
+
+        TaskDAO savedMilestone = taskNamed(savedTasks, "Start");
+        assertTrue(savedMilestone.isMilestone());
+        assertEquals(startDateTime, savedMilestone.getStart());
+
+        TaskDAO savedStory1 = taskNamed(savedTasks, story1Name);
+        TaskDAO savedStory2 = taskNamed(savedTasks, story2Name);
+        TaskDAO savedTask11 = taskNamed(savedTasks, task11Name);
+        TaskDAO savedTask12 = taskNamed(savedTasks, task12Name);
+        TaskDAO savedTask13 = taskNamed(savedTasks, task13Name);
+        TaskDAO savedTask21 = taskNamed(savedTasks, task21Name);
+        TaskDAO savedTask22 = taskNamed(savedTasks, task22Name);
+        TaskDAO savedTask23 = taskNamed(savedTasks, task23Name);
+
+        assertEquals(savedStory1.getId(), savedTask11.getParentTaskId());
+        assertEquals(savedStory1.getId(), savedTask12.getParentTaskId());
+        assertEquals(savedStory1.getId(), savedTask13.getParentTaskId());
+        assertEquals(savedStory2.getId(), savedTask21.getParentTaskId());
+        assertEquals(savedStory2.getId(), savedTask22.getParentTaskId());
+        assertEquals(savedStory2.getId(), savedTask23.getParentTaskId());
+
+        assertEquals(Duration.ofHours(4), savedTask11.getMinEstimate());
+        assertEquals(Duration.ofHours(6), savedTask11.getMaxEstimate());
+        assertEquals(Duration.ofHours(2), savedTask12.getMinEstimate());
+        assertEquals(Duration.ofHours(3), savedTask12.getMaxEstimate());
+        assertEquals(Duration.ofHours(5), savedTask13.getMinEstimate());
+        assertEquals(Duration.ofHours(7), savedTask13.getMaxEstimate());
+        assertEquals(Duration.ofHours(4), savedTask21.getMinEstimate());
+        assertEquals(Duration.ofHours(6), savedTask21.getMaxEstimate());
+        assertEquals(Duration.ofHours(2), savedTask22.getMinEstimate());
+        assertEquals(Duration.ofHours(3), savedTask22.getMaxEstimate());
+        assertEquals(Duration.ofHours(5), savedTask23.getMinEstimate());
+        assertEquals(Duration.ofHours(7), savedTask23.getMaxEstimate());
+
+        var savedGrace = userRepository.findByName(graceMartin)
+                .orElseThrow(() -> new AssertionError("Grace Martin should exist in the test fixture"));
+        List.of(savedTask11, savedTask12, savedTask13, savedTask21, savedTask22, savedTask23)
+                .forEach(task -> assertEquals(savedGrace.getId(), task.getResourceId(), task.getName() + " should be assigned to Grace Martin"));
+
         paul.narrate(NORMAL, "We want our story to depend on our milestone. The story can only start after the milestone.").pause();
         paul.narrate(NORMAL, "Defining such a dependency between a task or story to other tasks or stories can be done in 3 different ways...");
 
 
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.COPYLEFT_SUBTITLE);
         seleniumHandler.waitUntilBrowserClosed(5000);
+    }
+
+    private TaskDAO taskNamed(List<TaskDAO> tasks, String name) {
+        return tasks.stream()
+                .filter(task -> name.equals(task.getName()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Task was not persisted: " + name));
     }
 
 }

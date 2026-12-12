@@ -49,6 +49,9 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @Tag("IntroductionVideo")
 @ExtendWith(SpringExtension.class)
@@ -375,6 +378,7 @@ public class V13LoggingWorkIntroductionVideoIT extends AbstractIntroductionVideo
             seleniumHandler.highlight(task12TitleId);
             seleniumHandler.click(task12TitleId);
             grace.pauseIfDisabled(500);
+            seleniumHandler.executeJavaScript("document.getElementById(arguments[0]).scrollIntoView({block: 'center'});", TaskDialog.CANCEL_BUTTON);
             seleniumHandler.waitForElementToBeClickable(TaskDialog.CANCEL_BUTTON);
             grace.narrate(NORMAL, "This is the Task Dialog. It brings everything about the task together in one place. Let me walk you through it.").pause();
             grace.narrate(NORMAL, "At the top is the read-only summary section. It shows Time Spent, Remaining Estimate, and Progress — all automatically calculated from the logged worklogs. You cannot edit these directly; they reflect the true state of the task.").pause();
@@ -386,6 +390,27 @@ public class V13LoggingWorkIntroductionVideoIT extends AbstractIntroductionVideo
             activeSprintsTester.closeDialog(TaskDialog.CANCEL_BUTTON);
             grace.pauseIfDisabled(500);
         }
+
+        List<Task> savedTasks = peg.taskApi.getAll(sprint.getId());
+        Task savedTask11 = persistedTask(savedTasks, task11);
+        Task savedTask12 = persistedTask(savedTasks, task12);
+        Task savedTask13 = persistedTask(savedTasks, task13);
+        List<Worklog> savedWorklogs = peg.worklogApi.getAll(sprint.getId());
+
+        assertEquals(3, savedWorklogs.size());
+        assertEquals(TaskStatus.IN_PROGRESS, savedTask11.getTaskStatus());
+        assertEquals(Duration.ofHours(1), savedTask11.getTimeSpent());
+        assertEquals(Duration.ofHours(3), savedTask11.getRemainingEstimate());
+        assertEquals(TaskStatus.IN_PROGRESS, savedTask12.getTaskStatus());
+        assertEquals(Duration.ofHours(1), savedTask12.getTimeSpent());
+        assertEquals(Duration.ofHours(2), savedTask12.getRemainingEstimate());
+        assertEquals(TaskStatus.DONE, savedTask13.getTaskStatus());
+        assertEquals(Duration.ofHours(5), savedTask13.getTimeSpent());
+        assertEquals(Duration.ZERO, savedTask13.getRemainingEstimate());
+
+        assertWorklog(savedWorklogs, task11, "Implemented basic controller structure and routing", Duration.ofHours(1), Duration.ofHours(3));
+        assertWorklog(savedWorklogs, task12, "Researched documentation approach - task more complex than expected", Duration.ofHours(1), Duration.ofHours(2));
+        assertWorklog(savedWorklogs, task13, "Completed error handling implementation and testing", Duration.ofHours(5), Duration.ZERO);
 
         //---------------------------------------------------------------------------------------
         // Closing
@@ -399,6 +424,24 @@ public class V13LoggingWorkIntroductionVideoIT extends AbstractIntroductionVideo
 
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.COPYLEFT_SUBTITLE);
         seleniumHandler.waitUntilBrowserClosed(5000);
+    }
+
+    private void assertWorklog(List<Worklog> worklogs, Task task, String comment, Duration timeSpent, Duration timeRemaining) {
+        Worklog worklog = worklogs.stream()
+                .filter(candidate -> task.getId().equals(candidate.getTaskId()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Worklog was not persisted for task " + task.getName()));
+
+        assertEquals(comment, worklog.getComment());
+        assertEquals(timeSpent, worklog.getTimeSpent());
+        assertEquals(timeRemaining, worklog.getTimeRemainingEstimate());
+    }
+
+    private Task persistedTask(List<Task> tasks, Task expected) {
+        return tasks.stream()
+                .filter(task -> expected.getId().equals(task.getId()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Task was not persisted: " + expected.getName()));
     }
 
     private Sprint generateData() {

@@ -36,6 +36,7 @@ import org.junit.jupiter.api.TestInfo;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.openqa.selenium.By;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -45,6 +46,11 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.time.LocalDate;
+
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("IntroductionVideo")
 @ExtendWith(SpringExtension.class)
@@ -133,6 +139,10 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
         //---------------------------------------------------------------------------------------
 
         paul.narrate(NORMAL, "Let me show you how to add a new team member. We just hired a new developer named Sarah Johnson who needs access to Kassandra.");
+        final String userName = "Sarah Johnson";
+        final String userEmail = "sarah.johnson@kassandra.org";
+        final LocalDate firstWorkingDay = LocalDate.of(2025, 7, 1);
+        assertTrue(userRepository.findByEmail(userEmail).isEmpty(), "Sarah should not exist before the test creates her");
 
         //---------------------------------------------------------------------------------------
         // Open Create User Dialog
@@ -146,24 +156,25 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
         //---------------------------------------------------------------------------------------
 
         paul.narrate(NORMAL, "First, we enter the user's full name. This is how they'll appear in task assignments and reports throughout Kassandra.");
-        final String userName = "Sarah Johnson";
         seleniumHandler.setTextField(UserDialog.USER_NAME_FIELD, userName);
+        assertEquals(userName, seleniumHandler.getTextField(UserDialog.USER_NAME_FIELD), "Name field should contain Sarah's name");
 
         //---------------------------------------------------------------------------------------
         // Fill User Email
         //---------------------------------------------------------------------------------------
 
         paul.narrate(NORMAL, "Next, their email address. This is the most important field - it's the unique identifier Sarah will use to log into Kassandra. Make sure it matches their authentication email exactly.");
-        final String userEmail = "sarah.johnson@kassandra.org";
         seleniumHandler.setTextField(UserDialog.USER_EMAIL_FIELD, userEmail);
+        assertEquals(userEmail, seleniumHandler.getTextField(UserDialog.USER_EMAIL_FIELD), "Email field should contain Sarah's email");
 
         //---------------------------------------------------------------------------------------
         // Set First Working Day
         //---------------------------------------------------------------------------------------
 
         paul.narrate(NORMAL, "The First Working Day is the date when Sarah will start working and can be assigned tasks. Let's set it to July first, twenty twenty-five.");
-        final LocalDate firstWorkingDay = LocalDate.of(2025, 7, 1);
         seleniumHandler.setDatePickerValue(UserDialog.USER_FIRST_WORKING_DAY_PICKER, firstWorkingDay);
+        assertEquals(firstWorkingDay, seleniumHandler.getDatePickerValue(UserDialog.USER_FIRST_WORKING_DAY_PICKER),
+                "First working day should match the date entered");
 
         //---------------------------------------------------------------------------------------
         // Explain Last Working Day
@@ -171,14 +182,18 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
 
         seleniumHandler.highlight(UserDialog.USER_LAST_WORKING_DAY_PICKER);
         paul.narrate(NORMAL, "The Last Working Day is optional and only used when someone leaves the company. We'll leave it empty for Sarah.");
+        assertNull(seleniumHandler.getDatePickerValue(UserDialog.USER_LAST_WORKING_DAY_PICKER), "Last working day should remain empty");
 
 
         paul.narrate(NORMAL, "We also need to define Sara's location. This includes the country and state. These control the automatically populated vacation days for Sara's calendar.").pause();
         paul.narrate(NORMAL, "Our new colleague Sara's is located in California, USA.");
         seleniumHandler.setComboBoxValue(UserDialog.USER_LOCATION_COUNTRY_COMBO, country);
+        assertEquals(country, seleniumHandler.getComboBoxValue(UserDialog.USER_LOCATION_COUNTRY_COMBO), "Country should be set to the United States");
         seleniumHandler.setComboBoxValue(UserDialog.USER_LOCATION_STATE_COMBO, state);
+        assertEquals(state, seleniumHandler.getComboBoxValue(UserDialog.USER_LOCATION_STATE_COMBO), "State should be set to California");
         paul.narrate(NORMAL, "We also need to define her worling week. This defines a users expected working hours and weekends.");
         seleniumHandler.setComboBoxValue(UserDialog.USER_WORK_WEEK_COMBO, workWeek);
+        assertEquals(workWeek, seleniumHandler.getComboBoxValue(UserDialog.USER_WORK_WEEK_COMBO), "Work week should match the selected schedule");
 
 
         //---------------------------------------------------------------------------------------
@@ -193,6 +208,26 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.wait(1000);
+        seleniumHandler.ensureIsInList(UserListView.USER_GRID_NAME_PREFIX, userName);
+        var savedUser = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new AssertionError("Sarah's user record should be persisted"));
+        assertAll("Saved user fields",
+                () -> assertEquals(userName, savedUser.getName()),
+                () -> assertEquals(userEmail, savedUser.getEmail()),
+                () -> assertEquals(firstWorkingDay, savedUser.getFirstWorkingDay()),
+                () -> assertNull(savedUser.getLastWorkingDay()));
+        assertEquals(1, savedUser.getLocations().size(), "Sarah should have one location assignment");
+        var savedLocation = savedUser.getLocations().getFirst();
+        assertAll("Saved location",
+                () -> assertEquals("US", savedLocation.getCountry()),
+                () -> assertEquals("ca", savedLocation.getState()),
+                () -> assertEquals(firstWorkingDay, savedLocation.getStart()));
+        assertEquals(1, savedUser.getUserWorkWeeks().size(), "Sarah should have one work-week assignment");
+        var savedWorkWeek = savedUser.getUserWorkWeeks().getFirst();
+        assertAll("Saved work week",
+                () -> assertEquals(workWeek, savedWorkWeek.getWorkWeek().getName()),
+                () -> assertEquals(firstWorkingDay, savedWorkWeek.getStart()));
+
         seleniumHandler.highlight(UserListView.USER_GRID_NAME_PREFIX + userName);
         paul.narrate(NORMAL, "Perfect! Sarah Johnson now appears in our user list. She can now log into Kassandra using her email address and be assigned to project tasks.");
 
@@ -210,6 +245,10 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
         // Explain Row Counter
         //---------------------------------------------------------------------------------------
 
+        long userCount = userRepository.count();
+        assertEquals(String.format("Showing %d of %d rows", userCount, userCount),
+                seleniumHandler.findElement(By.id(UserListView.USER_ROW_COUNTER)).getText(),
+                "Row counter should show every user currently in the system");
         seleniumHandler.highlight(UserListView.USER_ROW_COUNTER);
         paul.narrate(NORMAL, "The counter at the top shows you how many users currently have access to the system.");
 

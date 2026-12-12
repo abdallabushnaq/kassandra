@@ -20,6 +20,7 @@ package de.bushnaq.abdalla.kassandra.ui.introduction;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
+import de.bushnaq.abdalla.kassandra.dao.LocationDAO;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.OffDaysCalendarComponent;
 import de.bushnaq.abdalla.kassandra.ui.dialog.LocationDialog;
@@ -44,6 +45,9 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.time.LocalDate;
+
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @Tag("IntroductionVideo")
 @ExtendWith(SpringExtension.class)
@@ -163,6 +167,10 @@ public class V06UserLocationsIntroductionVideoIT extends AbstractIntroductionVid
         // Create New Location - Intro
         //---------------------------------------------------------------------------------------
 
+        final String userEmail = "christopher.paul@kassandra.org";
+        var originalUser = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new AssertionError("Christopher Paul's user record should exist"));
+        assertEquals(1, originalUser.getLocations().size(), "The profile should start with one location record");
         paul.narrate(NORMAL, "Let me show you how to add a new location. Imagine I'm planning to relocate to California in September. Let's create that location record now.");
 
         //---------------------------------------------------------------------------------------
@@ -176,12 +184,15 @@ public class V06UserLocationsIntroductionVideoIT extends AbstractIntroductionVid
         paul.narrateAsync(NORMAL, "Let's set it to September first, twenty twenty-five.");
         final LocalDate californiaStartDate = LocalDate.of(2025, 9, 1);
         seleniumHandler.setDatePickerValue(LocationDialog.LOCATION_START_DATE_FIELD, californiaStartDate);
+        assertEquals(californiaStartDate, seleniumHandler.getDatePickerValue(LocationDialog.LOCATION_START_DATE_FIELD));
 
         paul.narrateAsync(NORMAL, "Next, we choose the country - United States.");
         seleniumHandler.setComboBoxValue(LocationDialog.LOCATION_COUNTRY_FIELD, "United States (US)");
+        assertEquals("United States (US)", seleniumHandler.getComboBoxValue(LocationDialog.LOCATION_COUNTRY_FIELD));
 
         paul.narrateAsync(NORMAL, "And finally, the state or region - California.");
         seleniumHandler.setComboBoxValue(LocationDialog.LOCATION_STATE_FIELD, "California (ca)");
+        assertEquals("California (ca)", seleniumHandler.getComboBoxValue(LocationDialog.LOCATION_STATE_FIELD));
 
         paul.narrateAsync(NORMAL, "Now click Save to create the location record.");
         locationListViewTester.closeDialog(LocationDialog.CONFIRM_BUTTON);
@@ -191,6 +202,17 @@ public class V06UserLocationsIntroductionVideoIT extends AbstractIntroductionVid
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.wait(1000);
+        var savedUser = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new AssertionError("Christopher Paul's user record should remain persisted"));
+        var californiaLocations = savedUser.getLocations().stream()
+                .filter(location -> californiaStartDate.equals(location.getStart()))
+                .toList();
+        assertEquals(1, californiaLocations.size(), "The new California location should be persisted once");
+        LocationDAO californiaLocation = californiaLocations.getFirst();
+        assertAll("Saved California location",
+                () -> assertEquals("US", californiaLocation.getCountry()),
+                () -> assertEquals("ca", californiaLocation.getState()),
+                () -> assertEquals(californiaStartDate, californiaLocation.getStart()));
         seleniumHandler.highlight(LocationListView.LOCATION_GRID_START_DATE_PREFIX + "2025-09-01");
         paul.narrate(NORMAL, "Perfect! The new location record is now visible in the grid.");
         paul.narrate(NORMAL, "Starting September first, Kassandra will use California holidays instead of North Rhine-Westphalia holidays when calculating my availability and planning sprints.");

@@ -45,6 +45,9 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.time.LocalDate;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 @Tag("IntroductionVideo")
 @ExtendWith(SpringExtension.class)
 @ActiveProfiles("test")
@@ -157,6 +160,12 @@ public class V07UserAvailabilityIntroductionVideoIT extends AbstractIntroduction
         // Create New Availability - Intro
         //---------------------------------------------------------------------------------------
 
+        final String userEmail = "christopher.paul@kassandra.org";
+        var originalUser = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new AssertionError("Christopher Paul's user record should exist"));
+        assertEquals(1, originalUser.getAvailabilities().size(), "The profile should start with one availability record");
+        assertEquals(0.5f, originalUser.getAvailabilities().getFirst().getAvailability(), 0.001f,
+                "The initial availability should be fifty percent");
         paul.narrate(NORMAL, "Let me show you how to add a new availability record. I've been working at fifty percent project availability because I was handling third level support tasks.");
         paul.narrate(NORMAL, "Good news - those support responsibilities are being reassigned, so I can increase my availability to eighty percent starting next month.");
 
@@ -170,9 +179,11 @@ public class V07UserAvailabilityIntroductionVideoIT extends AbstractIntroduction
         paul.narrate(NORMAL, "First, we select the start date - this is when the new availability becomes effective. Let's set it to June first, twenty twenty-five.");
         final LocalDate newAvailabilityStartDate = LocalDate.of(2025, 6, 1);
         seleniumHandler.setDatePickerValue(AvailabilityDialog.AVAILABILITY_START_DATE_FIELD, newAvailabilityStartDate);
+        assertEquals(newAvailabilityStartDate, seleniumHandler.getDatePickerValue(AvailabilityDialog.AVAILABILITY_START_DATE_FIELD));
 
         paul.narrate(NORMAL, "Next, we enter the availability percentage. I'll enter eighty to represent eighty percent availability.");
         seleniumHandler.setTextField(AvailabilityDialog.AVAILABILITY_PERCENTAGE_FIELD, "80");
+        assertEquals("80", seleniumHandler.getTextField(AvailabilityDialog.AVAILABILITY_PERCENTAGE_FIELD));
 
         paul.narrateAsync(NORMAL, "Now click Save to create the availability record.");
         availabilityListViewTester.closeDialog(AvailabilityDialog.CONFIRM_BUTTON);
@@ -182,6 +193,15 @@ public class V07UserAvailabilityIntroductionVideoIT extends AbstractIntroduction
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.wait(1000);
+        var savedUser = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new AssertionError("Christopher Paul's user record should remain persisted"));
+        var newAvailability = savedUser.getAvailabilities().stream()
+                .filter(availability -> newAvailabilityStartDate.equals(availability.getStart()))
+                .toList();
+        assertEquals(1, newAvailability.size(), "The new availability record should be persisted once");
+        assertAll("Saved availability",
+                () -> assertEquals(0.8f, newAvailability.getFirst().getAvailability(), 0.001f),
+                () -> assertEquals(newAvailabilityStartDate, newAvailability.getFirst().getStart()));
         seleniumHandler.highlight(AvailabilityListView.AVAILABILITY_GRID_START_DATE_PREFIX + "2025-06-01");
         paul.narrate(NORMAL, "Perfect! The new availability record is now visible in the grid and the calendar view.");
         paul.narrate(NORMAL, "Starting June first, Kassandra will use this new availability to calculate the number of days I need to finish my estimated tasks.");
