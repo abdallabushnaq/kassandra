@@ -19,7 +19,7 @@ import java.util.List;
 @Route("grid-row-reordering")
 @AnonymousAllowed
 @Log4j2
-@Deprecated
+@Deprecated(forRemoval = true)
 public class GridRowReordering extends Div {
 
     private User draggedItem;

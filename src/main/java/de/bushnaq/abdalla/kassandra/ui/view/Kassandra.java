@@ -39,17 +39,19 @@ import lombok.extern.slf4j.Slf4j;
 @Menu(order = 10, icon = "vaadin:brain", title = "Kassandra")
 @RolesAllowed("ADMIN")
 @Slf4j
+@Deprecated(forRemoval = true)
 public class Kassandra extends VerticalLayout implements AfterNavigationObserver {
-    /** Identifier of the page help button. */
-    public static final String HELP_BUTTON_ID = "kassandra-help-button";
-
     // Re-exported for backwards compatibility with tests that reference Kassandra.AI_*
-    public static final  String                AI_CLEAR_BUTTON  = ChatAgentPanel.AI_CLEAR_BUTTON;
-    public static final  String                AI_LAST_RESPONSE = ChatAgentPanel.AI_LAST_RESPONSE;
-    public static final  String                AI_QUERY_INPUT   = ChatAgentPanel.AI_QUERY_INPUT;
-    public static final  String                AI_RESPONSE_AREA = ChatAgentPanel.AI_RESPONSE_AREA;
-    public static final  String                AI_SUBMIT_BUTTON = ChatAgentPanel.AI_SUBMIT_BUTTON;
-    public static final  String                AI_VIEW_TITLE    = "ai-view-title";
+    public static final String AI_CLEAR_BUTTON  = ChatAgentPanel.AI_CLEAR_BUTTON;
+    public static final String AI_LAST_RESPONSE = ChatAgentPanel.AI_LAST_RESPONSE;
+    public static final String AI_QUERY_INPUT   = ChatAgentPanel.AI_QUERY_INPUT;
+    public static final String AI_RESPONSE_AREA = ChatAgentPanel.AI_RESPONSE_AREA;
+    public static final String AI_SUBMIT_BUTTON = ChatAgentPanel.AI_SUBMIT_BUTTON;
+    public static final String AI_VIEW_TITLE    = "ai-view-title";
+    /**
+     * Identifier of the page help button.
+     */
+    public static final String HELP_BUTTON_ID = "kassandra-help-button";
 
     public Kassandra() {
         setSizeFull();
@@ -57,8 +59,8 @@ public class Kassandra extends VerticalLayout implements AfterNavigationObserver
         setSpacing(false);
         addClassNames(LumoUtility.Background.BASE);
 
-        HelpDrawer helpDrawer = new HelpDrawer("Kassandra", "help/kassandra.md", true);
-        SmartHeader header = new SmartHeader("Kassandra", AI_VIEW_TITLE, VaadinIcon.LIGHTBULB.create());
+        HelpDrawer  helpDrawer = new HelpDrawer("Kassandra", "help/kassandra.md", true);
+        SmartHeader header     = new SmartHeader("Kassandra", AI_VIEW_TITLE, VaadinIcon.LIGHTBULB.create());
         header.setHelpButton(helpDrawer.createToggleButton(HELP_BUTTON_ID));
         add(header, helpDrawer);
 

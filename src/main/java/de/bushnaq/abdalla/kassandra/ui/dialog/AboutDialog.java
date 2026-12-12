@@ -22,7 +22,7 @@ package de.bushnaq.abdalla.kassandra.ui.dialog;
  *
  * @deprecated replaced by {@code AboutView}
  */
-@Deprecated
+@Deprecated(forRemoval = true)
 public final class AboutDialog {
 
     private AboutDialog() {
