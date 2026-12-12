@@ -179,7 +179,7 @@ public class SetupView extends VerticalLayout implements BeforeEnterObserver {
             }
             try {
                 securityConfigurationService.claimSetup(setupToken.getValue(), recoveryPassword.getValue());
-                showCurrentStep();
+                getUI().ifPresent(ui -> ui.navigate(RecoveryView.class));
             } catch (IllegalArgumentException | IllegalStateException e) {
                 Notification.show(e.getMessage(), 5000, Notification.Position.MIDDLE);
             }

@@ -69,6 +69,7 @@ public class OidcProviderApi extends AbstractApi {
      *
      * @param request provider configuration including its client secret
      * @return the created provider without its secret
+     * @throws IllegalStateException when the server does not return a created provider
      */
     public OidcProvider create(OidcProviderCreateRequest request) {
         ResponseEntity<OidcProvider> response = executeWithErrorHandling(() -> restTemplate.exchange(
@@ -77,6 +78,10 @@ public class OidcProviderApi extends AbstractApi {
                 createHttpEntity(request),
                 OidcProvider.class
         ));
+        if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+            throw new IllegalStateException("Provider creation failed: the server did not return a created provider (HTTP "
+                    + response.getStatusCode().value() + ")");
+        }
         return response.getBody();
     }
 

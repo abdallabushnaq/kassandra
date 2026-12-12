@@ -47,7 +47,8 @@ public class RequestLoggingFilter implements Filter {
             throws IOException, ServletException {
         if (request instanceof HttpServletRequest httpRequest) {
             String contentType = httpRequest.getContentType();
-            if (contentType != null && contentType.toLowerCase(Locale.ROOT).startsWith("multipart/")) {
+            if (contentType != null && (contentType.toLowerCase(Locale.ROOT).startsWith("multipart/")
+                    || contentType.toLowerCase(Locale.ROOT).startsWith("application/x-www-form-urlencoded"))) {
 //                logger.info("RequestLoggingFilter: skipping multipart upload for {} {} contentType={}", httpRequest.getMethod(), httpRequest.getRequestURI(), contentType);
                 chain.doFilter(request, response);
                 return;

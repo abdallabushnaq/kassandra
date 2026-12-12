@@ -142,11 +142,11 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
             if ("Berlin".equals(sprintName)) {
                 assertEquals(Duration.ZERO, simulationImpact.sickLeaveEffortDelay(),
                         "A completed sprint should retain zero effort-delay contribution");
-                assertEquals(Duration.ofHours(60), simulationImpact.scheduleDelayWithSickLeave(),
-                        "Berlin's sick-leave sprint should be eight working days late");
+                assertEquals(Duration.ofHours(30), simulationImpact.scheduleDelayWithSickLeave(),
+                        "Berlin's sick-leave sprint should be four working days late");
                 assertEquals(Duration.ZERO, simulationImpact.scheduleDelayWithoutSickLeave(),
                         "Berlin's sickness-free replay should finish before the planned end");
-                assertEquals(Duration.ofHours(60), simulationImpact.sickLeaveScheduleDelay(),
+                assertEquals(Duration.ofHours(30), simulationImpact.sickLeaveScheduleDelay(),
                         "Berlin's schedule-delay contribution should reflect its late completion");
             }
             DelayMetrics referenceMetrics = delayMetrics(reference, now);

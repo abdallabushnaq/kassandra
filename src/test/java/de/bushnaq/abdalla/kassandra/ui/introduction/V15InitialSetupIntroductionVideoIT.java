@@ -26,6 +26,7 @@ import de.bushnaq.abdalla.kassandra.dao.SecurityConfigurationDAO;
 import de.bushnaq.abdalla.kassandra.dao.UserDAO;
 import de.bushnaq.abdalla.kassandra.repository.OidcIdentityRepository;
 import de.bushnaq.abdalla.kassandra.repository.UserRepository;
+import de.bushnaq.abdalla.kassandra.security.SetupRecoveryAuthenticationProvider;
 import de.bushnaq.abdalla.kassandra.service.SecurityConfigurationService;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.dialog.UserDialog;
@@ -35,6 +36,7 @@ import de.bushnaq.abdalla.kassandra.ui.util.AbstractUiTestUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.AboutView;
 import de.bushnaq.abdalla.kassandra.ui.view.LoginView;
+import de.bushnaq.abdalla.kassandra.ui.view.RecoveryView;
 import de.bushnaq.abdalla.kassandra.ui.view.SetupView;
 import de.bushnaq.abdalla.kassandra.ui.view.UserListView;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
@@ -98,7 +100,7 @@ public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
     private static final String                       EXAMPLE_USER_EMAIL        = "grace.martin@kassandra.org";
     private static final String                       EXAMPLE_USER_NAME         = "Grace Martin";
     private static final KeycloakContainer            KEYCLOAK                  = createKeycloak();
-    private static final String                       KEYCLOAK_CLIENT_ID        = "kassandra-client";
+    private static final String                       KEYCLOAK_CLIENT_ID        = "kassandra-initial-setup-tutorial-client";
     private static final String                       KEYCLOAK_PASSWORD         = "Kassandra-Green-Atlas-73!";
     private static final String                       KEYCLOAK_REALM            = "project-hub-realm";
     private static final NarratorAttribute            NORMAL                    = new NarratorAttribute()
@@ -277,8 +279,9 @@ public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
         clickKeycloakButton("Next");
         String baseUrl = "http://localhost:" + SERVER_PORT;
         seleniumHandler.typeIntoElement(seleniumHandler.findElement(By.cssSelector("[data-testid='redirectUris0']")), baseUrl + "/login/oauth2/code/*");
+        seleniumHandler.typeIntoElement(seleniumHandler.findElement(By.cssSelector("input[aria-label='Valid post logout redirect URIs']")), baseUrl + "/ui/login");
         seleniumHandler.typeIntoElement(seleniumHandler.findElement(By.cssSelector("[data-testid='webOrigins0']")), baseUrl);
-        narrate(narrator, "Keycloak must allow Kassandra's callback address. Enter the address shown here under Valid redirect URIs, followed by slash login, slash oauth2, slash code, slash star. Set the web origin to Kassandra's base address.");
+        narrate(narrator, "Keycloak must allow Kassandra's callback address. Enter the address shown here under Valid redirect URIs, followed by slash login, slash oauth2, slash code, slash star. Set the post logout redirect to Kassandra's login page and the web origin to Kassandra's base address.");
         clickKeycloakButton("Save");
         clickKeycloakNavigation("Credentials");
         narrate(narrator, "The Credentials tab shows the generated client secret. Copy it only to Kassandra's protected configuration; never expose it to end users.");
@@ -327,8 +330,15 @@ public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
         seleniumHandler.setTextField(SetupView.RECOVERY_PASSWORD_CONFIRMATION_FIELD, RECOVERY_PASSWORD);
         seleniumHandler.click(SetupView.CLAIM_SETUP_BUTTON);
 
-        seleniumHandler.waitForElementToBeInteractable(SetupView.PROVIDER_NAME_FIELD);
+        seleniumHandler.waitForElementToBeInteractable("vaadinLoginUsername");
         assertEquals(SecurityConfigurationDAO.SetupState.SETUP_IN_PROGRESS, securityConfigurationService.getConfiguration().getSetupState());
+        narrate(narrator, "Now sign in with the setup recovery account and the password we just created. This restricted account can configure the identity provider but cannot access normal Kassandra pages.");
+        seleniumHandler.setTextField("vaadinLoginUsername", SetupRecoveryAuthenticationProvider.USERNAME);
+        seleniumHandler.setTextField("vaadinLoginPassword", RECOVERY_PASSWORD);
+        seleniumHandler.clickElement(seleniumHandler.findElement(
+                By.cssSelector("#" + RecoveryView.FORM_ID + " vaadin-button[slot='submit']")));
+
+        seleniumHandler.waitForElementToBeInteractable(SetupView.PROVIDER_NAME_FIELD);
         narrate(narrator, "The setup wizard now needs the identity provider's issuer, client ID, and client secret. We will obtain them from Keycloak before returning here.");
         String kassandraWindow = seleniumHandler.getDriver().getWindowHandle();
         seleniumHandler.getDriver().switchTo().newWindow(WindowType.TAB);

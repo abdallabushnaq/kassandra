@@ -77,6 +77,7 @@ public class OidcSecurityConfig {
         logger.info("Configuring dynamic OAuth2/OIDC security for Vaadin UI");
         http.with(vaadin(), vaadin -> vaadin
                 .loginView("/login", "/ui/login")
+                .defaultSuccessUrl("/ui/" + SetupView.ROUTE, true)
                 .logoutSuccessHandler(oidcLogoutSuccessHandler()));
 
         http.authorizeHttpRequests(authorize -> authorize
@@ -115,7 +116,7 @@ public class OidcSecurityConfig {
         http.formLogin(formLogin -> formLogin
                 .loginPage("/" + RecoveryView.ROUTE)
                 .loginProcessingUrl("/" + RecoveryView.ROUTE + "/login")
-                .defaultSuccessUrl("/ui/" + SetupView.ROUTE, true)
+                .failureUrl("/ui/" + RecoveryView.ROUTE + "?error")
                 .permitAll());
         http.logout(logout -> logout
                 .logoutRequestMatcher(request -> "/logout".equals(request.getServletPath())));

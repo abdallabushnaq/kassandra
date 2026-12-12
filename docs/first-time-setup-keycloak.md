@@ -61,14 +61,15 @@ mvn spring-boot:run
 Open `http://localhost:8080/ui/setup`.
 
 1. Enter `KASSANDRA_SETUP_TOKEN` and choose the local recovery-account password.
-2. Enter the Keycloak provider values from the table above.
-3. Select **Validate provider**.
-4. Return to the login page and select the configured Keycloak provider.
-5. Sign in as `christopher.paul@kassandra.org` with password `password`.
+2. Sign in as `setup-recovery` using the recovery password you just chose.
+3. Enter the Keycloak provider values from the table above.
+4. Select **Validate provider**.
+5. Return to the login page and select the configured Keycloak provider.
+6. Sign in as `christopher.paul@kassandra.org` with password `password`.
 
 Because this is the first OIDC sign-in while setup is in progress, Kassandra creates or links the user and grants
-`ADMIN` and `USER`. It then marks setup complete. Later OIDC identities are not matched by email: an administrator
-must explicitly link their `(issuer, subject)` identity to a Kassandra user through **Link Identity**.
+`ADMIN` and `USER`. It then marks setup complete. For later sign-ins, an administrator must first create a Kassandra
+user with the matching email address, or explicitly link the `(issuer, subject)` identity through **Link Identity**.
 
 Other imported test users include:
 
@@ -83,11 +84,11 @@ Other imported test users include:
 
 The setup wizard creates the restricted local account `setup-recovery`. It is available at
 `http://localhost:8080/ui/recovery` and can be used to return to `/ui/setup` for identity-provider recovery.
-It intentionally cannot access normal Kassandra UI routes or REST APIs.
+It can manage sign-in providers but cannot access normal Kassandra UI routes or other REST APIs.
 
 ## Production differences
 
 For production, use HTTPS, configure Keycloak with the public Kassandra callback
-`https://kassandra.example/login/oauth2/code/<registration-id>`, and inject both secrets through the container or
-orchestrator secret facility. Do not use the test realm, Keycloak `start-dev`, wildcard redirects, or the credentials
-in this document.
+`https://kassandra.example/login/oauth2/code/<registration-id>` and post-logout redirect
+`https://kassandra.example/ui/login`, and inject both secrets through the container or orchestrator secret facility.
+Do not use the test realm, Keycloak `start-dev`, wildcard redirects, or the credentials in this document.

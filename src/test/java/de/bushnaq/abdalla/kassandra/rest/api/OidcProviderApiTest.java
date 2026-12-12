@@ -19,6 +19,7 @@ package de.bushnaq.abdalla.kassandra.rest.api;
 
 import de.bushnaq.abdalla.kassandra.dao.OidcProviderDAO;
 import de.bushnaq.abdalla.kassandra.dto.OidcProvider;
+import de.bushnaq.abdalla.kassandra.dto.OidcProviderCreateRequest;
 import de.bushnaq.abdalla.kassandra.repository.OidcProviderRepository;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractUiTestUtil;
 import org.junit.jupiter.api.Tag;
@@ -28,15 +29,20 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 
 /**
  * Verifies the REST API boundary for OpenID Connect provider management.
@@ -91,6 +97,32 @@ public class OidcProviderApiTest extends AbstractUiTestUtil {
     @WithMockUser(username = "user", roles = "USER")
     public void regularUserCannotManageProviders() {
         assertThrows(AccessDeniedException.class, () -> oidcProviderApi.getAll());
+    }
+
+    /**
+     * Rejects a redirect to login instead of reporting that provider creation succeeded.
+     */
+    @Test
+    public void providerCreationRejectsRedirect() {
+        assertProviderCreationFails(HttpStatus.FOUND);
+    }
+
+    /**
+     * Rejects a successful response that does not contain a provider.
+     */
+    @Test
+    public void providerCreationRejectsEmptyResponse() {
+        assertProviderCreationFails(HttpStatus.OK);
+    }
+
+    private void assertProviderCreationFails(HttpStatus status) {
+        RestTemplate restTemplate = new RestTemplate();
+        OidcProviderApi client = new OidcProviderApi(restTemplate, jsonMapper, "http://localhost/api");
+        MockRestServiceServer server = MockRestServiceServer.createServer(restTemplate);
+        server.expect(requestTo("http://localhost/api/oidc-provider")).andRespond(withStatus(status));
+
+        assertThrows(IllegalStateException.class, () -> client.create(new OidcProviderCreateRequest()));
+        server.verify();
     }
 
     private OidcProviderDAO saveProvider(String displayName, boolean enabled) {
