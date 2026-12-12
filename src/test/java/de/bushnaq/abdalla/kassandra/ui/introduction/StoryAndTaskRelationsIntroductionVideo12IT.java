@@ -114,10 +114,7 @@ public class StoryAndTaskRelationsIntroductionVideo12IT extends AbstractIntroduc
 
         Sprint sprint = generateData();
 
-        Narrator paul = Narrator.withChatterboxTTS("tts/" + testInfo.getTestClass().get().getSimpleName());
-        paul.setEnabled(false);
-//        Narrator grace = Narrator.withChatterboxTTS("tts/" + testInfo.getTestClass().get().getSimpleName(), "grace");
-//        grace.setEnabled(false);
+        Narrator paul = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
         //seleniumHandler.getAndCheck("http://localhost:" + "8080" + "/ui/" + LoginView.ROUTE);
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
         productListViewTester.switchToProductListView();

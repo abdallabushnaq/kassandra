@@ -27,7 +27,7 @@ import java.util.List;
 public abstract class AbstractTtsEngine implements TtsEngine {
     public static final  String       VOICE_REFERENCES_JSON = "voice_references.json";
     private static final ObjectMapper objectMapper          = new ObjectMapper();
-    ChatterboxTTS.VoiceReference[] finalRefs;
+    ChatterboxTTS.VoiceReference[] finalRefs = new ChatterboxTTS.VoiceReference[0];
 
     public void logSyncResult(String audioDirectory, SyncResult result) throws Exception {
         if (ChatterboxTTS.isEnabled()) {

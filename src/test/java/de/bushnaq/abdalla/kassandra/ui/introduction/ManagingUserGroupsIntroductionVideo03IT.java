@@ -101,8 +101,7 @@ public class ManagingUserGroupsIntroductionVideo03IT extends AbstractIntroductio
         setTestCaseName(this.getClass().getName(), testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
         StableDiffusionService.setEnabled(true);
         generateProductsIfNeeded(testInfo, randomCase);
-        Narrator paul = Narrator.withChatterboxTTS("tts/" + testInfo.getTestClass().get().getSimpleName());
-        paul.setEnabled(false);
+        Narrator paul = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
         HumanizedSeleniumHandler.setHumanize(true);
 
         User user1 = peg.userApi.getByEmail("kristen.hubbell@kassandra.org").get();

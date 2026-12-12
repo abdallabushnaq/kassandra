@@ -122,10 +122,8 @@ public class StoriesAndTasksIntroductionVideo10IT extends AbstractIntroductionVi
         Feature feature = peg.addFeature(version, featureName);
         Sprint  sprint  = peg.addSprint(feature, sprintName);
 
-        Narrator paul = Narrator.withChatterboxTTS("tts/" + testInfo.getTestClass().get().getSimpleName());
-        paul.setEnabled(false);
-        Narrator grace = Narrator.withChatterboxTTS("tts/" + testInfo.getTestClass().get().getSimpleName(), "grace");
-        grace.setEnabled(false);
+        Narrator paul = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
+        Narrator grace = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName(), "grace");
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
         productListViewTester.switchToProductListView();
 

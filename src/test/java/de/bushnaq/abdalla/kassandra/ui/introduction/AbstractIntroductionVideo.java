@@ -20,8 +20,10 @@ package de.bushnaq.abdalla.kassandra.ui.introduction;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
+import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ImagePromptDialog;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
+import de.bushnaq.abdalla.kassandra.ui.introduction.util.IntroductionVideoNarration;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.Kassandra;
@@ -69,6 +71,29 @@ public abstract class AbstractIntroductionVideo extends AbstractKeycloakUiTestUt
     @Autowired
     protected            HumanizedSeleniumHandler seleniumHandler;
     protected static     InstructionVideo         video                = new InstructionVideo();
+
+    /**
+     * Creates a narrator using the shared introduction-video narration policy.
+     *
+     * @param relativeFolder output directory for chronological WAV files
+     * @return the narrator configured for this introduction-video run
+     * @throws Exception if narrator initialization fails
+     */
+    protected Narrator createIntroductionNarrator(String relativeFolder) throws Exception {
+        return IntroductionVideoNarration.create(relativeFolder);
+    }
+
+    /**
+     * Creates a narrator with the requested voice using the shared introduction-video narration policy.
+     *
+     * @param relativeFolder output directory for chronological WAV files
+     * @param voiceReference voice reference used for synthesis
+     * @return the narrator configured for this introduction-video run
+     * @throws Exception if narrator initialization fails
+     */
+    protected Narrator createIntroductionNarrator(String relativeFolder, String voiceReference) throws Exception {
+        return IntroductionVideoNarration.create(relativeFolder, voiceReference);
+    }
 
     protected void approveAiPlan() {
         if (isAgentAskingForConfirmation()) {

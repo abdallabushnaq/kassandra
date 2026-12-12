@@ -133,8 +133,7 @@ public class UserWorkWeekIntroductionVideo08IT extends AbstractIntroductionVideo
         StableDiffusionService.setEnabled(true);
         generateProductsIfNeeded(testInfo, randomCase);
 
-        Narrator paul = Narrator.withChatterboxTTS("tts/" + testInfo.getTestClass().get().getSimpleName());
-        paul.setEnabled(false);
+        Narrator paul = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
         HumanizedSeleniumHandler.setHumanize(true);
 
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);

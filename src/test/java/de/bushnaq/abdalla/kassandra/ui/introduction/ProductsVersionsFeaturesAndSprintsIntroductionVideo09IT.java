@@ -121,8 +121,7 @@ public class ProductsVersionsFeaturesAndSprintsIntroductionVideo09IT extends Abs
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);
         startRecording();
         seleniumHandler.wait(3000);
-        Narrator paul = Narrator.withChatterboxTTS("tts/" + testInfo.getTestClass().get().getSimpleName());
-        paul.setEnabled(false);
+        Narrator paul = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
         productName = "Jupiter";
         versionName = "1.0.0";
         featureName = "Config server";

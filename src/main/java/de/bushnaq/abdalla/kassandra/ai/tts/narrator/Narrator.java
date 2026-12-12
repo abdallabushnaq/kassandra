@@ -103,6 +103,10 @@ public class Narrator {
     }
 
     private static TtsEngine chatterboxTtsEngine(String audioFolder) throws Exception {
+        return chatterboxTtsEngine(audioFolder, true);
+    }
+
+    private static TtsEngine chatterboxTtsEngine(String audioFolder, boolean syncVoiceReferences) throws Exception {
 //        return (text, attrs) -> ChatterboxTTS.generateSpeech(
 //                text,
 //                attrs.getTemperature() != null ? attrs.getTemperature() : 0.5f,
@@ -110,8 +114,10 @@ public class Narrator {
 //                attrs.getCfg_weight() != null ? attrs.getCfg_weight() : 1.0f
 //        );
         ChatterboxTTS chatterboxTTS = new ChatterboxTTS();
-        SyncResult    syncResult    = chatterboxTTS.syncVoiceReferences("docker\\chatterbox\\voices");
-        chatterboxTTS.logSyncResult(audioFolder, syncResult);
+        if (syncVoiceReferences) {
+            SyncResult syncResult = chatterboxTTS.syncVoiceReferences("docker\\chatterbox\\voices");
+            chatterboxTTS.logSyncResult(audioFolder, syncResult);
+        }
         return chatterboxTTS;
     }
 
@@ -322,6 +328,21 @@ public class Narrator {
 
     public static Narrator withChatterboxTTS(String relativeFolder, String voiceReference) throws Exception {
         return new Narrator(relativeFolder, chatterboxTtsEngine(relativeFolder), voiceReference);
+    }
+
+    /**
+     * Creates a Chatterbox narrator with optional voice-reference synchronization and speech playback.
+     *
+     * @param relativeFolder output directory for chronological WAV files
+     * @param voiceReference voice reference used for synthesis
+     * @param enabled        whether synchronization and narration are enabled
+     * @return the configured narrator
+     * @throws Exception if voice-reference synchronization fails
+     */
+    public static Narrator withChatterboxTTS(String relativeFolder, String voiceReference, boolean enabled) throws Exception {
+        Narrator narrator = new Narrator(relativeFolder, chatterboxTtsEngine(relativeFolder, enabled), voiceReference);
+        narrator.setEnabled(enabled);
+        return narrator;
     }
 
     /**

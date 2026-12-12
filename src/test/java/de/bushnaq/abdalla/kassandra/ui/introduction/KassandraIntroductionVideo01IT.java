@@ -156,8 +156,7 @@ public class KassandraIntroductionVideo01IT extends AbstractIntroductionVideo {
                 .orElseThrow(() -> new IllegalStateException("No non-Backlog sprint found for feature: " + featureName));
         sprintName  = sprint.getName();
 
-        Narrator paul = Narrator.withChatterboxTTS("tts/" + testInfo.getTestClass().get().getSimpleName());
-        paul.setEnabled(false);
+        Narrator paul = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
         HumanizedSeleniumHandler.setHumanize(true);
 
         //---------------------------------------------------------------------------------------

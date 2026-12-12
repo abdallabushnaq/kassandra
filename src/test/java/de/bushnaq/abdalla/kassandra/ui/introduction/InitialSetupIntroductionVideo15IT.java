@@ -28,6 +28,7 @@ import de.bushnaq.abdalla.kassandra.service.SecurityConfigurationService;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.dialog.UserDialog;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
+import de.bushnaq.abdalla.kassandra.ui.introduction.util.IntroductionVideoNarration;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractUiTestUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.AboutView;
@@ -307,12 +308,8 @@ public class InitialSetupIntroductionVideo15IT extends AbstractUiTestUtil {
         seleniumHandler.setWindowSize(InstructionVideo.VIDEO_WIDTH, InstructionVideo.VIDEO_HEIGHT);
         TestInfoUtil.setTestMethod(testInfo, testInfo.getTestMethod().orElseThrow().getName());
         setTestCaseName(getClass().getName(), testInfo.getTestMethod().orElseThrow().getName());
-        Narrator narrator = headless ? null : Narrator.withChatterboxTTS("tts/" + getClass().getSimpleName());
-        Narrator grace    = headless ? null : Narrator.withChatterboxTTS("tts/" + getClass().getSimpleName(), "grace");
-        if (narrator != null) {
-            narrator.setEnabled(false);
-            grace.setEnabled(false);
-        }
+        Narrator narrator = IntroductionVideoNarration.create("tts/" + getClass().getSimpleName());
+        Narrator grace    = IntroductionVideoNarration.create("tts/" + getClass().getSimpleName(), "grace");
         if (!headless) {
             HumanizedSeleniumHandler.setHumanize(true);
             seleniumHandler.showOverlay(VIDEO.getTitle(), InstructionVideo.VIDEO_SUBTITLE);

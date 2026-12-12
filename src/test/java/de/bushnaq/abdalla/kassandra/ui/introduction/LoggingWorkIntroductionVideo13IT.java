@@ -112,8 +112,7 @@ public class LoggingWorkIntroductionVideo13IT extends AbstractIntroductionVideo 
 
         Sprint sprint = generateData();
 
-        Narrator grace = Narrator.withChatterboxTTS("tts/" + testInfo.getTestClass().get().getSimpleName(), "grace");
-        grace.setEnabled(false);
+        Narrator grace = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName(), "grace");
 
         // Login as Grace Martin
 //        seleniumHandler.getAndCheck("http://localhost:" + "8080" + "/ui/" + LoginView.ROUTE);
