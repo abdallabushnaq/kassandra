@@ -106,7 +106,7 @@ public class KassandraAgentIntroductionVideo14IT extends AbstractIntroductionVid
 
     @BeforeAll
     static void beforeAll() {
-        StableDiffusionService.setEnabled(true);
+        StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
         video.setVersion(2);
         video.setTitle("14 Kassandra Agent");
         video.setDescription("Today I will be demonstrating the AI capability of the latest alpha version of the Kassandra project server to you today.");
@@ -121,7 +121,7 @@ public class KassandraAgentIntroductionVideo14IT extends AbstractIntroductionVid
         TestInfoUtil.setTestMethod(testInfo, testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
         TestInfoUtil.setTestCaseIndex(testInfo, randomCase.getTestCaseIndex());
         setTestCaseName(this.getClass().getName(), testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
-        StableDiffusionService.setEnabled(true);
+        configureStableDiffusionForIntroduction();
         generateProductsIfNeeded(testInfo, randomCase);
         HumanizedSeleniumHandler.setHumanize(true);
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);
@@ -156,6 +156,11 @@ public class KassandraAgentIntroductionVideo14IT extends AbstractIntroductionVid
 //        if (false) {
 //        }
         paul.narrate(NORMAL, "Lets take a look what we can do.").pause();
+
+        if (HumanizedSeleniumHandler.isSeleniumHeadless()) {
+            log.info("Skipping AI interactions in headless mode because no AI service is expected.");
+            return;
+        }
 
         processQueryAndWaitForAnswer("Hi, give me a brief idea what you can do.");
 

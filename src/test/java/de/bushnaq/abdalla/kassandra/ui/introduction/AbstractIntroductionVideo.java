@@ -19,6 +19,7 @@ package de.bushnaq.abdalla.kassandra.ui.introduction;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ImagePromptDialog;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
@@ -156,8 +157,16 @@ public abstract class AbstractIntroductionVideo extends AbstractKeycloakUiTestUt
     }
 
     protected void startRecording() {
+        if (HumanizedSeleniumHandler.isSeleniumHeadless()) {
+            log.info("Running in headless mode; skipping introduction video recording.");
+            return;
+        }
         seleniumHandler.startRecording(InstructionVideo.TARGET_FOLDER, prepareVideoName(video.getTitle() + " " + InstructionVideo.VIDEO_SUBTITLE + "-" + video.getVersion()));
         createSideCar();
+    }
+
+    protected void configureStableDiffusionForIntroduction() {
+        StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
     }
 
     protected void submitQuery() {

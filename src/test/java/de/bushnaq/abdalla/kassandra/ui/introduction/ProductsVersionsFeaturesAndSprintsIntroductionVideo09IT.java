@@ -17,7 +17,6 @@
 
 package de.bushnaq.abdalla.kassandra.ui.introduction;
 
-import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
 import de.bushnaq.abdalla.kassandra.dto.OffDayType;
@@ -109,13 +108,14 @@ public class ProductsVersionsFeaturesAndSprintsIntroductionVideo09IT extends Abs
     @MethodSource("de.bushnaq.abdalla.kassandra.ui.RandomCases#emptyRandomCases")
     @WithMockUser(username = "admin-user", roles = "ADMIN")
     public void createASprint(RandomCase randomCase, TestInfo testInfo) throws Exception {
-        StableDiffusionService.setEnabled(true);
+        boolean headless = HumanizedSeleniumHandler.isSeleniumHeadless();
+        configureStableDiffusionForIntroduction();
         seleniumHandler.setWindowSize(InstructionVideo.VIDEO_WIDTH, InstructionVideo.VIDEO_HEIGHT);
 
         TestInfoUtil.setTestMethod(testInfo, testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
         TestInfoUtil.setTestCaseIndex(testInfo, randomCase.getTestCaseIndex());
         setTestCaseName(this.getClass().getName(), testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
-        StableDiffusionService.setEnabled(true);
+        configureStableDiffusionForIntroduction();
         generateProductsIfNeeded(testInfo, randomCase);
         HumanizedSeleniumHandler.setHumanize(true);
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);
@@ -133,8 +133,8 @@ public class ProductsVersionsFeaturesAndSprintsIntroductionVideo09IT extends Abs
         paul.narrateAsync(NORMAL, "Good morning, my name is Christopher Paul. I am the product manager of Kassandra and I will be demonstrating the latest alpha version of the Kassandra project server to you today.");
         aboutViewTester.login("christopher.paul@kassandra.org", "password", "../kassandra.wiki/screenshots/login-view.png", testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
         productListViewTester.switchToProductListView();
+        startRecording();
 
-        seleniumHandler.setEnabled(true);
         //---------------------------------------------------------------------------------------
         logHeader("Products Page");
         //---------------------------------------------------------------------------------------
@@ -151,42 +151,44 @@ public class ProductsVersionsFeaturesAndSprintsIntroductionVideo09IT extends Abs
         seleniumHandler.setTextField(ProductDialog.PRODUCT_NAME_FIELD, productName);
 
         //---------------------------------------------------------------------------------------
-        logHeader(" avatar");
-        //---------------------------------------------------------------------------------------
-        seleniumHandler.highlight(ProductDialog.GENERATE_IMAGE_BUTTON);
-        paul.narrate(NORMAL, "Now let's create a custom product avatar using Kassandra's AI image generation feature. I'll click the magic wand button next to my name field.");
-        seleniumHandler.click(ProductDialog.GENERATE_IMAGE_BUTTON);
-        seleniumHandler.wait(1000);
+        if (!headless) {
+            logHeader(" avatar");
+            //---------------------------------------------------------------------------------------
+            seleniumHandler.highlight(ProductDialog.GENERATE_IMAGE_BUTTON);
+            paul.narrate(NORMAL, "Now let's create a custom product avatar using Kassandra's AI image generation feature. I'll click the magic wand button next to my name field.");
+            seleniumHandler.click(ProductDialog.GENERATE_IMAGE_BUTTON);
+            seleniumHandler.wait(1000);
 
-        //---------------------------------------------------------------------------------------
-        // Explain Image Dialog
-        //---------------------------------------------------------------------------------------
+            //---------------------------------------------------------------------------------------
+            // Explain Image Dialog
+            //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "This opens the AI Image Generation Dialog. Here I can describe the avatar I want, generate it, upload an existing image, or download the result.");
+            paul.narrate(NORMAL, "This opens the AI Image Generation Dialog. Here I can describe the avatar I want, generate it, upload an existing image, or download the result.");
 
-        //---------------------------------------------------------------------------------------
-        // Enter Prompt
-        //---------------------------------------------------------------------------------------
+            //---------------------------------------------------------------------------------------
+            // Enter Prompt
+            //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "I am happy with the default prompt.");
+            paul.narrate(NORMAL, "I am happy with the default prompt.");
 
-        //---------------------------------------------------------------------------------------
-        // Generate Image
-        //---------------------------------------------------------------------------------------
+            //---------------------------------------------------------------------------------------
+            // Generate Image
+            //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(ImagePromptDialog.ID_GENERATE_BUTTON);
-        paul.narrateAsync(NORMAL, "Now I'll click the Generate button to create the avatar using AI. This will take a few moments.");
-        seleniumHandler.click(ImagePromptDialog.ID_GENERATE_BUTTON);
+            seleniumHandler.highlight(ImagePromptDialog.ID_GENERATE_BUTTON);
+            paul.narrateAsync(NORMAL, "Now I'll click the Generate button to create the avatar using AI. This will take a few moments.");
+            seleniumHandler.click(ImagePromptDialog.ID_GENERATE_BUTTON);
 
-        // Wait for generation to complete (showing progress)
-        waitForStableDiffusion();
+            // Wait for generation to complete (showing progress)
+            waitForStableDiffusion();
 
-        paul.narrate(NORMAL, "Great! The AI has generated an avatar based on my description. I can see the preview here in the dialog.");
+            paul.narrate(NORMAL, "Great! The AI has generated an avatar based on my description. I can see the preview here in the dialog.");
 
-        seleniumHandler.highlight(ImagePromptDialog.ID_ACCEPT_BUTTON);
-        paul.narrateAsync(NORMAL, "I'm happy with this avatar, so I'll click Accept to use it for my product.");
-        seleniumHandler.click(ImagePromptDialog.ID_ACCEPT_BUTTON);
-        seleniumHandler.wait(1000);
+            seleniumHandler.highlight(ImagePromptDialog.ID_ACCEPT_BUTTON);
+            paul.narrateAsync(NORMAL, "I'm happy with this avatar, so I'll click Accept to use it for my product.");
+            seleniumHandler.click(ImagePromptDialog.ID_ACCEPT_BUTTON);
+            seleniumHandler.wait(1000);
+        }
 
         //---------------------------------------------------------------------------------------
         logHeader(" Grant access to Team group via ACL");
@@ -243,52 +245,54 @@ public class ProductsVersionsFeaturesAndSprintsIntroductionVideo09IT extends Abs
         seleniumHandler.setTextField(FeatureDialog.FEATURE_NAME_FIELD, featureName);
 
         //---------------------------------------------------------------------------------------
-        logHeader(" avatar");
-        //---------------------------------------------------------------------------------------
-        seleniumHandler.highlight(FeatureDialog.GENERATE_IMAGE_BUTTON);
-        paul.narrate(NORMAL, "Now let's create a custom feature avatar using Kassandra's AI image generation feature. I'll click the magic wand button next to my name field.");
-        seleniumHandler.click(FeatureDialog.GENERATE_IMAGE_BUTTON);
-        seleniumHandler.wait(1000);
+        if (!headless) {
+            logHeader(" avatar");
+            //---------------------------------------------------------------------------------------
+            seleniumHandler.highlight(FeatureDialog.GENERATE_IMAGE_BUTTON);
+            paul.narrate(NORMAL, "Now let's create a custom feature avatar using Kassandra's AI image generation feature. I'll click the magic wand button next to my name field.");
+            seleniumHandler.click(FeatureDialog.GENERATE_IMAGE_BUTTON);
+            seleniumHandler.wait(1000);
 
-        //---------------------------------------------------------------------------------------
-        // Explain Image Dialog
-        //---------------------------------------------------------------------------------------
+            //---------------------------------------------------------------------------------------
+            // Explain Image Dialog
+            //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "This opens the AI Image Generation Dialog, just like in the product dialog.");
+            paul.narrate(NORMAL, "This opens the AI Image Generation Dialog, just like in the product dialog.");
 
-        //---------------------------------------------------------------------------------------
-        // Enter Prompt
-        //---------------------------------------------------------------------------------------
+            //---------------------------------------------------------------------------------------
+            // Enter Prompt
+            //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(ImagePromptDialog.ID_AVATAR_PROMPT_FIELD);
-        paul.narrate(NORMAL, "Lets again use the default prompt.");
+            seleniumHandler.highlight(ImagePromptDialog.ID_AVATAR_PROMPT_FIELD);
+            paul.narrate(NORMAL, "Lets again use the default prompt.");
 
-        //---------------------------------------------------------------------------------------
-        // Generate Image
-        //---------------------------------------------------------------------------------------
+            //---------------------------------------------------------------------------------------
+            // Generate Image
+            //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(ImagePromptDialog.ID_GENERATE_BUTTON);
-        paul.narrateAsync(NORMAL, "Again, generation will take a few moments. The speed depends on your GPU's performance.");
-        seleniumHandler.click(ImagePromptDialog.ID_GENERATE_BUTTON);
+            seleniumHandler.highlight(ImagePromptDialog.ID_GENERATE_BUTTON);
+            paul.narrateAsync(NORMAL, "Again, generation will take a few moments. The speed depends on your GPU's performance.");
+            seleniumHandler.click(ImagePromptDialog.ID_GENERATE_BUTTON);
 
-        // Wait for generation to complete (showing progress)
-        waitForStableDiffusion();
+            // Wait for generation to complete (showing progress)
+            waitForStableDiffusion();
 
-        paul.narrate(NORMAL, "OK! The AI has generated an avatar based on my description. I can see the preview here in the dialog.");
-        paul.narrate(NORMAL, "If I want to refine the image, I can use the Update button. This uses the current image as a starting point and applies my prompt to modify it. Let me adjust my description slightly.");
-        seleniumHandler.setTextArea(ImagePromptDialog.ID_AVATAR_PROMPT_FIELD, "Golden Icon representing the feature '" + featureName + "' including several cogs of a complex machine, 3D design, white background");
-        seleniumHandler.wait(500);
+            paul.narrate(NORMAL, "OK! The AI has generated an avatar based on my description. I can see the preview here in the dialog.");
+            paul.narrate(NORMAL, "If I want to refine the image, I can use the Update button. This uses the current image as a starting point and applies my prompt to modify it. Let me adjust my description slightly.");
+            seleniumHandler.setTextArea(ImagePromptDialog.ID_AVATAR_PROMPT_FIELD, "Golden Icon representing the feature '" + featureName + "' including several cogs of a complex machine, 3D design, white background");
+            seleniumHandler.wait(500);
 
-        paul.narrateAsync(NORMAL, "I'll click Update to refine the avatar with green tones instead.");
-        seleniumHandler.click(ImagePromptDialog.ID_LIGHT_UPDATE_BUTTON);
-        waitForStableDiffusion();
+            paul.narrateAsync(NORMAL, "I'll click Update to refine the avatar with green tones instead.");
+            seleniumHandler.click(ImagePromptDialog.ID_LIGHT_UPDATE_BUTTON);
+            waitForStableDiffusion();
 
-        paul.narrate(NORMAL, "Perfect! The avatar has been updated with the new color scheme while maintaining the overall style.");
+            paul.narrate(NORMAL, "Perfect! The avatar has been updated with the new color scheme while maintaining the overall style.");
 
-        seleniumHandler.highlight(ImagePromptDialog.ID_ACCEPT_BUTTON);
-        paul.narrateAsync(NORMAL, "I'm happy with this avatar, so I'll click Accept to use it for my feature.");
-        seleniumHandler.click(ImagePromptDialog.ID_ACCEPT_BUTTON);
-        seleniumHandler.wait(1000);
+            seleniumHandler.highlight(ImagePromptDialog.ID_ACCEPT_BUTTON);
+            paul.narrateAsync(NORMAL, "I'm happy with this avatar, so I'll click Accept to use it for my feature.");
+            seleniumHandler.click(ImagePromptDialog.ID_ACCEPT_BUTTON);
+            seleniumHandler.wait(1000);
+        }
 
         //---------------------------------------------------------------------------------------
         logHeader(" Save feature");
@@ -313,45 +317,47 @@ public class ProductsVersionsFeaturesAndSprintsIntroductionVideo09IT extends Abs
         seleniumHandler.setTextField(SprintDialog.SPRINT_NAME_FIELD, sprintName);
 
         //---------------------------------------------------------------------------------------
-        logHeader(" avatar");
-        //---------------------------------------------------------------------------------------
-        seleniumHandler.highlight(SprintDialog.GENERATE_IMAGE_BUTTON);
-        paul.narrate(NORMAL, "Now let's create also a custom sprint avatar using Kassandra's AI image generation feature.");
-        seleniumHandler.click(SprintDialog.GENERATE_IMAGE_BUTTON);
-        seleniumHandler.wait(1000);
+        if (!headless) {
+            logHeader(" avatar");
+            //---------------------------------------------------------------------------------------
+            seleniumHandler.highlight(SprintDialog.GENERATE_IMAGE_BUTTON);
+            paul.narrate(NORMAL, "Now let's create also a custom sprint avatar using Kassandra's AI image generation feature.");
+            seleniumHandler.click(SprintDialog.GENERATE_IMAGE_BUTTON);
+            seleniumHandler.wait(1000);
 
-        //---------------------------------------------------------------------------------------
-        // Explain Image Dialog
-        //---------------------------------------------------------------------------------------
+            //---------------------------------------------------------------------------------------
+            // Explain Image Dialog
+            //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "Again, the AI Image Generation Dialog, just like in the product and feature dialog. You will find this dialog in a lot of places.");
+            paul.narrate(NORMAL, "Again, the AI Image Generation Dialog, just like in the product and feature dialog. You will find this dialog in a lot of places.");
 
-        //---------------------------------------------------------------------------------------
-        // Enter Prompt
-        //---------------------------------------------------------------------------------------
+            //---------------------------------------------------------------------------------------
+            // Enter Prompt
+            //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(ImagePromptDialog.ID_AVATAR_PROMPT_FIELD);
-        paul.narrate(NORMAL, "lets use the default prompt.");
+            seleniumHandler.highlight(ImagePromptDialog.ID_AVATAR_PROMPT_FIELD);
+            paul.narrate(NORMAL, "lets use the default prompt.");
 //        seleniumHandler.setTextArea(ImagePromptDialog.ID_IMAGE_PROMPT_FIELD, "Icon representing the sprint '" + sprintName + "', minimalist, 3D design, white background");
 //        seleniumHandler.wait(500);
 
-        //---------------------------------------------------------------------------------------
-        // Generate Image
-        //---------------------------------------------------------------------------------------
+            //---------------------------------------------------------------------------------------
+            // Generate Image
+            //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(ImagePromptDialog.ID_GENERATE_BUTTON);
-        paul.narrateAsync(NORMAL, "Again, generation will take a few moments depending on your GPU.");
-        seleniumHandler.click(ImagePromptDialog.ID_GENERATE_BUTTON);
+            seleniumHandler.highlight(ImagePromptDialog.ID_GENERATE_BUTTON);
+            paul.narrateAsync(NORMAL, "Again, generation will take a few moments depending on your GPU.");
+            seleniumHandler.click(ImagePromptDialog.ID_GENERATE_BUTTON);
 
-        // Wait for generation to complete (showing progress)
-        waitForStableDiffusion();
+            // Wait for generation to complete (showing progress)
+            waitForStableDiffusion();
 
-        paul.narrate(NORMAL, "OK! The AI has generated an avatar based on my description. I can see the preview here in the dialog.");
+            paul.narrate(NORMAL, "OK! The AI has generated an avatar based on my description. I can see the preview here in the dialog.");
 
-        seleniumHandler.highlight(ImagePromptDialog.ID_ACCEPT_BUTTON);
-        paul.narrateAsync(NORMAL, "I'm happy with this avatar, so I'll click Accept to use it for this sprint.");
-        seleniumHandler.click(ImagePromptDialog.ID_ACCEPT_BUTTON);
-        seleniumHandler.wait(1000);
+            seleniumHandler.highlight(ImagePromptDialog.ID_ACCEPT_BUTTON);
+            paul.narrateAsync(NORMAL, "I'm happy with this avatar, so I'll click Accept to use it for this sprint.");
+            seleniumHandler.click(ImagePromptDialog.ID_ACCEPT_BUTTON);
+            seleniumHandler.wait(1000);
+        }
 
         //---------------------------------------------------------------------------------------
         logHeader(" Save sprint");

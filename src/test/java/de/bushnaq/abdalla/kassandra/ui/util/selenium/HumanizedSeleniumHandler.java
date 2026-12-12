@@ -1207,6 +1207,8 @@ public class HumanizedSeleniumHandler extends SeleniumHandler {
             return;
         if (!isHumanize())
             return;
+        if (isSeleniumHeadless())
+            return;
         try {
             log.trace("Preparing to show overlay with title: '{}' and subtitle: '{}'", title, subtitle);
             // Wait for page to be fully loaded

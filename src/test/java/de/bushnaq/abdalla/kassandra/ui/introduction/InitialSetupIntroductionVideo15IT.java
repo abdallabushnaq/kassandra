@@ -455,6 +455,10 @@ public class InitialSetupIntroductionVideo15IT extends AbstractUiTestUtil {
     }
 
     private void startRecording() throws IOException {
+        if (HumanizedSeleniumHandler.isSeleniumHeadless()) {
+            log.info("Skipping video recording in headless mode.");
+            return;
+        }
         String videoName = "15-initial-kassandra-setup-" + VIDEO.getVersion();
         seleniumHandler.startRecording(InstructionVideo.TARGET_FOLDER, videoName);
         Path sidecarPath = Paths.get("test-recordings", InstructionVideo.TARGET_FOLDER, videoName + ".json");

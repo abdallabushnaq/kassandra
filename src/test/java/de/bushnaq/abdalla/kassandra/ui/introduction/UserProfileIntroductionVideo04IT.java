@@ -17,7 +17,6 @@
 
 package de.bushnaq.abdalla.kassandra.ui.introduction;
 
-import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
@@ -76,13 +75,14 @@ public class UserProfileIntroductionVideo04IT extends AbstractIntroductionVideo 
     @MethodSource("de.bushnaq.abdalla.kassandra.ui.RandomCases#emptyRandomCases")
     @WithMockUser(username = "admin-user", roles = "ADMIN")
     public void createVideo(RandomCase randomCase, TestInfo testInfo) throws Exception {
-        StableDiffusionService.setEnabled(true);
+        boolean headless = HumanizedSeleniumHandler.isSeleniumHeadless();
+        configureStableDiffusionForIntroduction();
         seleniumHandler.setWindowSize(InstructionVideo.VIDEO_WIDTH, InstructionVideo.VIDEO_HEIGHT);
 
         TestInfoUtil.setTestMethod(testInfo, testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
         TestInfoUtil.setTestCaseIndex(testInfo, randomCase.getTestCaseIndex());
         setTestCaseName(this.getClass().getName(), testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
-        StableDiffusionService.setEnabled(true);
+        configureStableDiffusionForIntroduction();
         generateProductsIfNeeded(testInfo, randomCase);
         Narrator paul = Narrator.withChatterboxTTS("tts/" + testInfo.getTestClass().get().getSimpleName());
         paul.setEnabled(false);
@@ -119,120 +119,122 @@ public class UserProfileIntroductionVideo04IT extends AbstractIntroductionVideo 
         paul.narrate(NORMAL, "Let's say I recently married and decided to change my last name to my wife's. I'll update my display name to reflect this change. This is the name that will appear in task assignments, reports, and calendars.");
         seleniumHandler.setTextField(UserProfileView.USER_NAME_FIELD, "Christopher Wilson");
 
-        //---------------------------------------------------------------------------------------
-        // Generate Avatar - Open Dialog
-        //---------------------------------------------------------------------------------------
+        if (!headless) {
+            //---------------------------------------------------------------------------------------
+            // Generate Avatar - Open Dialog
+            //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(UserProfileView.GENERATE_AVATAR_BUTTON);
-        paul.narrate(NORMAL, "Now let's create a custom avatar icon using Kassandra's AI image generation feature. I'll click the magic wand button next to my name field.");
-        seleniumHandler.click(UserProfileView.GENERATE_AVATAR_BUTTON);
-        seleniumHandler.wait(1000);
+            seleniumHandler.highlight(UserProfileView.GENERATE_AVATAR_BUTTON);
+            paul.narrate(NORMAL, "Now let's create a custom avatar icon using Kassandra's AI image generation feature. I'll click the magic wand button next to my name field.");
+            seleniumHandler.click(UserProfileView.GENERATE_AVATAR_BUTTON);
+            seleniumHandler.wait(1000);
 
-        //---------------------------------------------------------------------------------------
-        // Explain Image Dialog - Light and Dark Side by Side
-        //---------------------------------------------------------------------------------------
+            //---------------------------------------------------------------------------------------
+            // Explain Image Dialog - Light and Dark Side by Side
+            //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "This opens the AI Image Generation Dialog. It shows two side-by-side previews: a light avatar on the left for the regular theme, and a dark avatar on the right for the dark theme. Both are generated automatically from your prompt.");
+            paul.narrate(NORMAL, "This opens the AI Image Generation Dialog. It shows two side-by-side previews: a light avatar on the left for the regular theme, and a dark avatar on the right for the dark theme. Both are generated automatically from your prompt.");
 
-        //---------------------------------------------------------------------------------------
-        // Enter Light Prompt
-        //---------------------------------------------------------------------------------------
+            //---------------------------------------------------------------------------------------
+            // Enter Light Prompt
+            //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(ImagePromptDialog.ID_AVATAR_PROMPT_FIELD);
-        paul.narrate(NORMAL, "Let me enter a description for my avatar. I'll describe a professional portrait in a minimalist style.");
-        seleniumHandler.setTextArea(ImagePromptDialog.ID_AVATAR_PROMPT_FIELD, "Professional avatar portrait of Christopher Wilson, software developer");
-        seleniumHandler.wait(500);
+            seleniumHandler.highlight(ImagePromptDialog.ID_AVATAR_PROMPT_FIELD);
+            paul.narrate(NORMAL, "Let me enter a description for my avatar. I'll describe a professional portrait in a minimalist style.");
+            seleniumHandler.setTextArea(ImagePromptDialog.ID_AVATAR_PROMPT_FIELD, "Professional avatar portrait of Christopher Wilson, software developer");
+            seleniumHandler.wait(500);
 
-        //---------------------------------------------------------------------------------------
-        // Explain Negative Prompt
-        //---------------------------------------------------------------------------------------
+            //---------------------------------------------------------------------------------------
+            // Explain Negative Prompt
+            //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(ImagePromptDialog.ID_NEGATIVE_PROMPT_FIELD);
-        paul.narrate(NORMAL, "Below the main prompt is the negative prompt. Here you list things you want the AI to avoid — such as blurry backgrounds, extra limbs, or text. You can leave it empty most of the time.");
+            seleniumHandler.highlight(ImagePromptDialog.ID_NEGATIVE_PROMPT_FIELD);
+            paul.narrate(NORMAL, "Below the main prompt is the negative prompt. Here you list things you want the AI to avoid — such as blurry backgrounds, extra limbs, or text. You can leave it empty most of the time.");
 
-        //---------------------------------------------------------------------------------------
-        // Explain Shared Prompt Inputs
-        //---------------------------------------------------------------------------------------
+            //---------------------------------------------------------------------------------------
+            // Explain Shared Prompt Inputs
+            //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "The description and negative prompt are shared by both avatars. Kassandra adds the appropriate light or dark background automatically.");
+            paul.narrate(NORMAL, "The description and negative prompt are shared by both avatars. Kassandra adds the appropriate light or dark background automatically.");
 
-        //---------------------------------------------------------------------------------------
-        // Generate Image (light + dark)
-        //---------------------------------------------------------------------------------------
+            //---------------------------------------------------------------------------------------
+            // Generate Image (light + dark)
+            //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(ImagePromptDialog.ID_GENERATE_BUTTON);
-        paul.narrateAsync(NORMAL, "Now I'll click Generate. Kassandra will produce both the light and dark avatars one after the other.");
-        seleniumHandler.click(ImagePromptDialog.ID_GENERATE_BUTTON);
+            seleniumHandler.highlight(ImagePromptDialog.ID_GENERATE_BUTTON);
+            paul.narrateAsync(NORMAL, "Now I'll click Generate. Kassandra will produce both the light and dark avatars one after the other.");
+            seleniumHandler.click(ImagePromptDialog.ID_GENERATE_BUTTON);
 
-        // Wait for light generation to complete
-        waitForStableDiffusion();
-        paul.narrate(NORMAL, "The light avatar is ready. The dark avatar is now being generated automatically in the background.");
+            // Wait for light generation to complete
+            waitForStableDiffusion();
+            paul.narrate(NORMAL, "The light avatar is ready. The dark avatar is now being generated automatically in the background.");
 
-        // Wait for dark generation to complete
-        waitForDarkStableDiffusion();
-        paul.narrate(NORMAL, "Both avatars are now ready. Notice how the dark variant uses the same style but with a darker background, making it look great in dark mode.");
+            // Wait for dark generation to complete
+            waitForDarkStableDiffusion();
+            paul.narrate(NORMAL, "Both avatars are now ready. Notice how the dark variant uses the same style but with a darker background, making it look great in dark mode.");
 
-        //---------------------------------------------------------------------------------------
-        // Demonstrate Light Update Button
-        //---------------------------------------------------------------------------------------
+            //---------------------------------------------------------------------------------------
+            // Demonstrate Light Update Button
+            //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(ImagePromptDialog.ID_LIGHT_UPDATE_BUTTON);
-        paul.narrate(NORMAL, "To refine the avatars, I can edit the shared description and click the refresh button on the light panel. Both variants are regenerated with the updated description.");
-        seleniumHandler.setTextArea(ImagePromptDialog.ID_AVATAR_PROMPT_FIELD, "Professional avatar portrait of Christopher Wilson wearing glasses, software developer");
-        seleniumHandler.wait(500);
+            seleniumHandler.highlight(ImagePromptDialog.ID_LIGHT_UPDATE_BUTTON);
+            paul.narrate(NORMAL, "To refine the avatars, I can edit the shared description and click the refresh button on the light panel. Both variants are regenerated with the updated description.");
+            seleniumHandler.setTextArea(ImagePromptDialog.ID_AVATAR_PROMPT_FIELD, "Professional avatar portrait of Christopher Wilson wearing glasses, software developer");
+            seleniumHandler.wait(500);
 
-        paul.narrateAsync(NORMAL, "I'll click the light update button to refine it with green tones.");
-        seleniumHandler.click(ImagePromptDialog.ID_LIGHT_UPDATE_BUTTON);
-        waitForStableDiffusion();
-        waitForDarkStableDiffusion();
-        paul.narrate(NORMAL, "Both avatars have been updated from the same description.");
+            paul.narrateAsync(NORMAL, "I'll click the light update button to refine it with green tones.");
+            seleniumHandler.click(ImagePromptDialog.ID_LIGHT_UPDATE_BUTTON);
+            waitForStableDiffusion();
+            waitForDarkStableDiffusion();
+            paul.narrate(NORMAL, "Both avatars have been updated from the same description.");
 
-        //---------------------------------------------------------------------------------------
-        // Demonstrate Dark Update Button
-        //---------------------------------------------------------------------------------------
+            //---------------------------------------------------------------------------------------
+            // Demonstrate Dark Update Button
+            //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(ImagePromptDialog.ID_DARK_UPDATE_BUTTON);
-        paul.narrateAsync(NORMAL, "Now I'll click the dark update button to regenerate just the dark variant independently.");
-        seleniumHandler.click(ImagePromptDialog.ID_DARK_UPDATE_BUTTON);
-        waitForDarkStableDiffusion();
-        paul.narrate(NORMAL, "The dark avatar uses a dark background while the light avatar uses a bright one — consistent and theme-aware.");
+            seleniumHandler.highlight(ImagePromptDialog.ID_DARK_UPDATE_BUTTON);
+            paul.narrateAsync(NORMAL, "Now I'll click the dark update button to regenerate just the dark variant independently.");
+            seleniumHandler.click(ImagePromptDialog.ID_DARK_UPDATE_BUTTON);
+            waitForDarkStableDiffusion();
+            paul.narrate(NORMAL, "The dark avatar uses a dark background while the light avatar uses a bright one — consistent and theme-aware.");
 
-        //---------------------------------------------------------------------------------------
-        // Demonstrate Upload Button
-        //---------------------------------------------------------------------------------------
+            //---------------------------------------------------------------------------------------
+            // Demonstrate Upload Button
+            //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(ImagePromptDialog.ID_LIGHT_UPLOAD_BUTTON);
-        paul.narrate(NORMAL, "You can also upload an existing PNG image using this upload area. The system automatically resizes it to the correct dimensions.");
+            seleniumHandler.highlight(ImagePromptDialog.ID_LIGHT_UPLOAD_BUTTON);
+            paul.narrate(NORMAL, "You can also upload an existing PNG image using this upload area. The system automatically resizes it to the correct dimensions.");
 
-        //---------------------------------------------------------------------------------------
-        // Demonstrate Download Button
-        //---------------------------------------------------------------------------------------
+            //---------------------------------------------------------------------------------------
+            // Demonstrate Download Button
+            //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(ImagePromptDialog.ID_LIGHT_DOWNLOAD_BUTTON);
-        paul.narrate(NORMAL, "And you can download the generated image to save it locally for use elsewhere.");
+            seleniumHandler.highlight(ImagePromptDialog.ID_LIGHT_DOWNLOAD_BUTTON);
+            paul.narrate(NORMAL, "And you can download the generated image to save it locally for use elsewhere.");
 
-        //---------------------------------------------------------------------------------------
-        // Create another Image
-        //---------------------------------------------------------------------------------------
+            //---------------------------------------------------------------------------------------
+            // Create another Image
+            //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "I am still not happy with my image. Let me try a completely different style.");
-        seleniumHandler.setTextArea(ImagePromptDialog.ID_AVATAR_PROMPT_FIELD, "portrait of a friendly robot character");
-        seleniumHandler.wait(500);
+            paul.narrate(NORMAL, "I am still not happy with my image. Let me try a completely different style.");
+            seleniumHandler.setTextArea(ImagePromptDialog.ID_AVATAR_PROMPT_FIELD, "portrait of a friendly robot character");
+            seleniumHandler.wait(500);
 
-        paul.narrateAsync(NORMAL, "Let's see what we get this time with a robot character.");
-        seleniumHandler.click(ImagePromptDialog.ID_GENERATE_BUTTON);
-        waitForStableDiffusion();
-        paul.narrate(NORMAL, "The light robot avatar is ready. Waiting for the dark variant.");
-        waitForDarkStableDiffusion();
+            paul.narrateAsync(NORMAL, "Let's see what we get this time with a robot character.");
+            seleniumHandler.click(ImagePromptDialog.ID_GENERATE_BUTTON);
+            waitForStableDiffusion();
+            paul.narrate(NORMAL, "The light robot avatar is ready. Waiting for the dark variant.");
+            waitForDarkStableDiffusion();
 
-        //---------------------------------------------------------------------------------------
-        // Accept Image
-        //---------------------------------------------------------------------------------------
+            //---------------------------------------------------------------------------------------
+            // Accept Image
+            //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(ImagePromptDialog.ID_ACCEPT_BUTTON);
-        paul.narrateAsync(NORMAL, "I'm happy with both avatars this time! I'll click Accept to save them to my profile.");
-        seleniumHandler.click(ImagePromptDialog.ID_ACCEPT_BUTTON);
-        seleniumHandler.wait(1000);
+            seleniumHandler.highlight(ImagePromptDialog.ID_ACCEPT_BUTTON);
+            paul.narrateAsync(NORMAL, "I'm happy with both avatars this time! I'll click Accept to save them to my profile.");
+            seleniumHandler.click(ImagePromptDialog.ID_ACCEPT_BUTTON);
+            seleniumHandler.wait(1000);
+        }
 
         //---------------------------------------------------------------------------------------
         // Use Case - Color Change
