@@ -55,7 +55,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 )
 @AutoConfigureMockMvc
 @AutoConfigureTestRestTemplate
-public class UserProfileIntroductionVideo04IT extends AbstractIntroductionVideo {
+public class V04UserProfileIntroductionVideoIT extends AbstractIntroductionVideo {
     public static final NarratorAttribute NORMAL = new NarratorAttribute().withExaggeration(.5f).withCfgWeight(.5f).withTemperature(1f)/*.withVoice("chatterbox")*/;
     @Autowired
     AboutViewTester aboutViewTester;

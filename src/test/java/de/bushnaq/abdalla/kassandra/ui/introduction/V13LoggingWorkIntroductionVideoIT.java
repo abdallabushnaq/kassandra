@@ -62,7 +62,7 @@ import java.time.LocalDateTime;
 )
 @AutoConfigureMockMvc
 @AutoConfigureTestRestTemplate
-public class LoggingWorkIntroductionVideo13IT extends AbstractIntroductionVideo {
+public class V13LoggingWorkIntroductionVideoIT extends AbstractIntroductionVideo {
     public static final NarratorAttribute EXCITED = new NarratorAttribute().withExaggeration(.7f).withCfgWeight(.3f).withTemperature(1f);
     public static final NarratorAttribute NORMAL  = new NarratorAttribute().withExaggeration(.6f).withCfgWeight(.2f).withTemperature(1f);
     @Autowired

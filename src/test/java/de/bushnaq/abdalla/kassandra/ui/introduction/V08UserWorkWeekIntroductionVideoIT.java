@@ -76,7 +76,7 @@ import java.time.LocalDate;
 )
 @AutoConfigureMockMvc
 @AutoConfigureTestRestTemplate
-public class UserWorkWeekIntroductionVideo08IT extends AbstractIntroductionVideo {
+public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVideo {
 
     /**
      * The date from which the narrator switches to the 4-day schedule.

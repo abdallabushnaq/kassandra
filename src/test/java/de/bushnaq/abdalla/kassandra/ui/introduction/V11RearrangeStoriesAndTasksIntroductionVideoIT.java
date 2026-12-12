@@ -58,7 +58,7 @@ import java.time.LocalDateTime;
 )
 @AutoConfigureMockMvc
 @AutoConfigureTestRestTemplate
-public class RearrangeStoriesAndTasksIntroductionVideo11IT extends AbstractIntroductionVideo {
+public class V11RearrangeStoriesAndTasksIntroductionVideoIT extends AbstractIntroductionVideo {
     public static final NarratorAttribute EXCITED       = new NarratorAttribute().withExaggeration(.7f).withCfgWeight(.3f).withTemperature(1f)/*.withVoice("chatterbox")*/;
     public static final String            NEW_MILESTONE = "New Milestone-";
     public static final String            NEW_STORY     = "New Story-";
@@ -111,7 +111,7 @@ public class RearrangeStoriesAndTasksIntroductionVideo11IT extends AbstractIntro
 
         Sprint sprint = generateData();
 
-        Narrator paul = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
+        Narrator paul  = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
         Narrator grace = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName(), "grace");
         //seleniumHandler.getAndCheck("http://localhost:" + "8080" + "/ui/" + LoginView.ROUTE);
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);

@@ -79,7 +79,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 @AutoConfigureTestRestTemplate
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 @Slf4j
-public class KassandraIntroductionVideo01IT extends AbstractIntroductionVideo {
+public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
 
     /**
      * Narrator attribute for emphatic, high-energy passages.

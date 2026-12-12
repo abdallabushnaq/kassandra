@@ -163,9 +163,8 @@ Markdown; no custom HTML or additional dependency is needed.
 
 Write a short, always-visible introduction before the first `##` heading.
 Each `##` heading starts an initially collapsed, task-oriented chapter;
-use `###` for headings inside it. Chapters can be opened independently.
-**Expand all** makes the complete help readable and available to browser Find;
-**Collapse all** restores the overview. Closing and reopening the same drawer
+use `###` for headings inside it. Chapters can be opened independently. **Expand all** makes the complete help readable
+and available to browser Find; **Collapse all** restores the overview. Closing and reopening the same drawer
 retains chapter choices; a newly created view starts collapsed.
 
 Chapter boundaries are determined before shared includes are expanded. Included
@@ -195,7 +194,7 @@ replacement for endpoint or view authorization.
 Document observed behavior, not intended future behavior. Confirm existing
 introduction-video narration against current UI code and screenshots. The pilot's
 workflow reference is
-`ProductsVersionsFeaturesAndSprintsIntroductionVideo09IT`: Jupiter, version
+`V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT`: Jupiter, version
 1.0.0, Config server and Minimum Viable Product. Do not copy narration verbatim;
 turn it into concise task instructions.
 
@@ -373,8 +372,8 @@ Changed pixels include RGB or alpha differences. Alpha must still match exactly,
 regardless of RGB tolerance. A high maximum affecting very few pixels differs from
 widespread changes; use the counts to assess whether increasing tolerance is appropriate.
 
-New images (`CREATED`), dimension changes (`DIMENSIONS_CHANGED`), and forced captures
-(`FORCED`) sort after comparable pairs and have blank difference metrics, not zeroes.
+New images (`CREATED`), dimension changes (`DIMENSIONS_CHANGED`), and forced captures (`FORCED`) sort after comparable
+pairs and have blank difference metrics, not zeroes.
 Force-refresh continues to bypass baseline decoding/comparison; its previous dimensions
 are therefore also blank. The report observes the existing replacement rules and does
 not change tolerance or preserve copies of overwritten baselines.

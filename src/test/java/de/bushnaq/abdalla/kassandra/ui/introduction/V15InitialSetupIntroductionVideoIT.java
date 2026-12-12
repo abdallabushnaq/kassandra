@@ -90,22 +90,22 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @AutoConfigureTestRestTemplate
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 @Slf4j
-public class InitialSetupIntroductionVideo15IT extends AbstractUiTestUtil {
+public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
 
-    private static final String                       EXAMPLE_USER_EMAIL = "grace.martin@kassandra.org";
-    private static final String                       EXAMPLE_USER_NAME  = "Grace Martin";
-    private static final KeycloakContainer            KEYCLOAK           = createKeycloak();
-    private static final String                       KEYCLOAK_CLIENT_ID = "kassandra-client";
-    private static final String                       KEYCLOAK_PASSWORD  = "Kassandra-Green-Atlas-73!";
-    private static final String                       KEYCLOAK_REALM     = "project-hub-realm";
-    private static final NarratorAttribute            NORMAL             = new NarratorAttribute()
+    private static final String                       EXAMPLE_USER_EMAIL        = "grace.martin@kassandra.org";
+    private static final String                       EXAMPLE_USER_NAME         = "Grace Martin";
+    private static final KeycloakContainer            KEYCLOAK                  = createKeycloak();
+    private static final String                       KEYCLOAK_CLIENT_ID        = "kassandra-client";
+    private static final String                       KEYCLOAK_PASSWORD         = "Kassandra-Green-Atlas-73!";
+    private static final String                       KEYCLOAK_REALM            = "project-hub-realm";
+    private static final NarratorAttribute            NORMAL                    = new NarratorAttribute()
             .withExaggeration(.5f).withCfgWeight(.5f).withTemperature(1f);
-    private static final String                       RECOVERY_PASSWORD  = "recovery-password";
-    private static final int                          SERVER_PORT        = allocateServerPort();
+    private static final String                       RECOVERY_PASSWORD         = "recovery-password";
+    private static final int                          SERVER_PORT               = allocateServerPort();
     private static final String                       PREVIOUS_TEST_SERVER_PORT = System.setProperty("test.server.port", Integer.toString(SERVER_PORT));
-    private static final String                       SETUP_TOKEN        = "first-run-setup-token";
-    private static final String                       TEST_USER_EMAIL    = "christopher.paul@kassandra.org";
-    private static final InstructionVideo             VIDEO              = new InstructionVideo();
+    private static final String                       SETUP_TOKEN               = "first-run-setup-token";
+    private static final String                       TEST_USER_EMAIL           = "christopher.paul@kassandra.org";
+    private static final InstructionVideo             VIDEO                     = new InstructionVideo();
     @Autowired
     private              OidcIdentityRepository       oidcIdentityRepository;
     @Autowired
@@ -186,15 +186,6 @@ public class InitialSetupIntroductionVideo15IT extends AbstractUiTestUtil {
                 "A guided first-run setup of Kassandra: protecting the installation with a deployment token, "
                         + "creating the recovery account, configuring OpenID Connect, claiming the first administrator, "
                         + "and onboarding another user through their normal first sign-in.");
-    }
-
-    @AfterAll
-    static void restoreTestServerPort() {
-        if (PREVIOUS_TEST_SERVER_PORT == null) {
-            System.clearProperty("test.server.port");
-        } else {
-            System.setProperty("test.server.port", PREVIOUS_TEST_SERVER_PORT);
-        }
     }
 
     private String copyKeycloakClientSecret() throws Exception {
@@ -432,6 +423,15 @@ public class InitialSetupIntroductionVideo15IT extends AbstractUiTestUtil {
         password.setValue(KEYCLOAK_PASSWORD);
         password.setTemporary(false);
         users.get(userId).resetPassword(password);
+    }
+
+    @AfterAll
+    static void restoreTestServerPort() {
+        if (PREVIOUS_TEST_SERVER_PORT == null) {
+            System.clearProperty("test.server.port");
+        } else {
+            System.setProperty("test.server.port", PREVIOUS_TEST_SERVER_PORT);
+        }
     }
 
     private void selectKeycloakRealm() {

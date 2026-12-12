@@ -1,6 +1,6 @@
 /*
  *
- * Copyright (C) 2025-2025 Abdalla Bushnaq
+ * Copyright (C) 2025-2026 Abdalla Bushnaq
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -20,14 +20,14 @@ package de.bushnaq.abdalla.kassandra.ui.introduction;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
-import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
-import de.bushnaq.abdalla.kassandra.ui.dialog.UserDialog;
+import de.bushnaq.abdalla.kassandra.dto.User;
+import de.bushnaq.abdalla.kassandra.ui.dialog.UserGroupDialog;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.UserListView;
+import de.bushnaq.abdalla.kassandra.ui.view.UserGroupListView;
 import de.bushnaq.abdalla.kassandra.ui.view.util.AboutViewTester;
 import de.bushnaq.abdalla.kassandra.ui.view.util.ProductListViewTester;
-import de.bushnaq.abdalla.kassandra.ui.view.util.UserListViewTester;
+import de.bushnaq.abdalla.kassandra.ui.view.util.UserGroupListViewTester;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
 import org.junit.jupiter.api.BeforeAll;
@@ -44,8 +44,19 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-import java.time.LocalDate;
-
+/**
+ * Introduction video demonstrating how to manage user groups in Kassandra.
+ * <p>
+ * This automated test creates an instructional video showing:
+ * - Navigation to User Groups page
+ * - Purpose of user groups for access control
+ * - Creating a new user group
+ * - Adding members to a group
+ * - Understanding group-based product access
+ * <p>
+ * The video includes narrator (Christopher Paul) explaining each action
+ * and highlights UI elements to guide viewers.
+ */
 @Tag("IntroductionVideo")
 @ExtendWith(SpringExtension.class)
 @ActiveProfiles("test")
@@ -59,26 +70,24 @@ import java.time.LocalDate;
 )
 @AutoConfigureMockMvc
 @AutoConfigureTestRestTemplate
-public class ManagingUsersIntroductionVideo02IT extends AbstractIntroductionVideo {
-    public static final NarratorAttribute INTENSE = new NarratorAttribute().withExaggeration(.7f).withCfgWeight(.3f).withTemperature(1f)/*.withVoice("chatterbox")*/;
-    public static final NarratorAttribute NORMAL  = new NarratorAttribute().withExaggeration(.5f).withCfgWeight(.5f).withTemperature(1f)/*.withVoice("chatterbox")*/;
+public class V03ManagingUserGroupsIntroductionVideoIT extends AbstractIntroductionVideo {
+    public static final NarratorAttribute INTENSE = new NarratorAttribute().withExaggeration(.7f).withCfgWeight(.3f).withTemperature(1f);
+    public static final NarratorAttribute NORMAL  = new NarratorAttribute().withExaggeration(.5f).withCfgWeight(.5f).withTemperature(1f);
     @Autowired
     AboutViewTester aboutViewTester;
-    private final String                   country  = "United States (US)";  // United States
     @Autowired
-    private       ProductListViewTester    productListViewTester;
+    private ProductListViewTester    productListViewTester;
     @Autowired
-    private       HumanizedSeleniumHandler seleniumHandler;
-    private final String                   state    = "California (ca)";  // California
+    private HumanizedSeleniumHandler seleniumHandler;
     @Autowired
-    private       UserListViewTester       userListViewTester;
-    private final String                   workWeek = DefaultEntitiesInitializer.WORK_WEEK_5X8;
+    private UserGroupListViewTester  userGroupListViewTester;
 
     @BeforeAll
     static void beforeAll() {
+        StableDiffusionService.setEnabled(true);
         video.setVersion(2);
-        video.setTitle("02 Managing Users in Kassandra");
-        video.setDescription("Today we're going to learn about User Management in Kassandra. As an administrator, the Users page is where you add team members to the system so they can access Kassandra and be assigned to projects.");
+        video.setTitle("03 Managing User Groups in Kassandra");
+        video.setDescription("Today we're going to learn about User Groups in Kassandra. User Groups are a powerful feature that lets you control access to products by organizing team members into groups.");
     }
 
     @ParameterizedTest
@@ -94,137 +103,133 @@ public class ManagingUsersIntroductionVideo02IT extends AbstractIntroductionVide
         generateProductsIfNeeded(testInfo, randomCase);
         Narrator paul = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
         HumanizedSeleniumHandler.setHumanize(true);
-        //seleniumHandler.getAndCheck("http://localhost:" + "8080" + "/ui/" + LoginView.ROUTE);
+
+        User user1 = peg.userApi.getByEmail("kristen.hubbell@kassandra.org").get();
+        User user2 = peg.userApi.getByEmail("claudine.fick@kassandra.org").get();
+        User user3 = peg.userApi.getByEmail("randy.asmus@kassandra.org").get();
+
+
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);
         startRecording();
         seleniumHandler.wait(3000);
-        paul.narrateAsync(NORMAL, "Hi everyone, Christopher Paul here from kassandra.org. Today we're going to learn about User Management in Kassandra. As an administrator, the Users page is where you add team members to the system so they can access Kassandra and be assigned to projects.");
+        paul.narrateAsync(NORMAL, "Hi everyone, Christopher Paul here from kassandra.org. Today we're going to learn about User Groups in Kassandra. User Groups are a powerful feature that lets you control access to products by organizing team members into groups.");
         seleniumHandler.hideOverlay();
-        aboutViewTester.login("christopher.paul@kassandra.org", "password", "../kassandra.wiki/screenshots/login-view.png", testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
+        aboutViewTester.login("christopher.paul@kassandra.org", "password", "../kassandra.wiki/screenshots/user-groups-login-view.png", testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
 
         //---------------------------------------------------------------------------------------
-        // Navigate to Users Page
+        // Navigate to User Groups Page
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.setHighlightEnabled(true);//highlight elements starting now
-        paul.narrateAsync(NORMAL, "Lets open the user menu and switch to the Users page. This menu item is only visible to administrators.");
-        userListViewTester.switchToUserListView(testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo), "christopher.paul@kassandra.org", "password");
+        paul.narrateAsync(NORMAL, "Let's open the user menu and switch to the User Groups page. This menu item is only visible to administrators.");
+        userGroupListViewTester.switchToUserGroupListView(testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo), "christopher.paul@kassandra.org", "password");
 
         //---------------------------------------------------------------------------------------
-        // Explain User List Page Purpose
+        // Explain User Groups Page Purpose
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(UserListView.USER_LIST_PAGE_TITLE);
-        paul.narrate(NORMAL, "This is the Users page. Here you can see all team members who have access to Kassandra.");
+        seleniumHandler.highlight(UserGroupListView.GROUP_LIST_PAGE_TITLE);
+        paul.narrate(NORMAL, "This is the User Groups page. Here you can create groups like Development Team, QA Team, or Product Owners. Instead of granting product access to individual users one by one, you can grant access to a group, and all members automatically inherit that access.");
 
         //---------------------------------------------------------------------------------------
         // Explain Grid Columns
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(UserListView.USER_GRID);
-        paul.narrate(NORMAL, "The grid shows use information.");
+        seleniumHandler.highlight(UserGroupListView.GROUP_GRID);
+        paul.narrate(NORMAL, "The grid shows the group name, description, how many members are in each group, and when it was created and last updated.");
 
         //---------------------------------------------------------------------------------------
-        // Explain Employment Dates
+        // Create New Group - Scenario Introduction
         //---------------------------------------------------------------------------------------
 
-        //---------------------------------------------------------------------------------------
-        // Create New User - Scenario Introduction
-        //---------------------------------------------------------------------------------------
-
-        paul.narrate(NORMAL, "Let me show you how to add a new team member. We just hired a new developer named Sarah Johnson who needs access to Kassandra.");
+        paul.narrate(NORMAL, "Let me show you how to create a new user group. We want to create a Backend Developers group for our engineering team.");
 
         //---------------------------------------------------------------------------------------
-        // Open Create User Dialog
+        // Open Create Group Dialog
         //---------------------------------------------------------------------------------------
 
-        paul.narrateAsync(NORMAL, "Let's click the Create button to open the user dialog.");
-        seleniumHandler.click(UserListView.CREATE_USER_BUTTON);
+        paul.narrateAsync(NORMAL, "Let's click the Create button to open the group dialog.");
+        seleniumHandler.click(UserGroupListView.CREATE_GROUP_BUTTON);
 
         //---------------------------------------------------------------------------------------
-        // Fill User Name
+        // Fill Group Name
         //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "First, we enter the user's full name. This is how they'll appear in task assignments and reports throughout Kassandra.");
-        final String userName = "Sarah Johnson";
-        seleniumHandler.setTextField(UserDialog.USER_NAME_FIELD, userName);
+        paul.narrate(NORMAL, "First, we enter the group name. This is how the group will appear throughout Kassandra when setting up product access. Let's call it Backend Developers.");
+        final String groupName = "Backend Developers";
+        seleniumHandler.setTextField(UserGroupDialog.GROUP_NAME_FIELD, groupName);
 
         //---------------------------------------------------------------------------------------
-        // Fill User Email
+        // Fill Group Description
         //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "Next, their email address. This is the most important field - it's the unique identifier Sarah will use to log into Kassandra. Make sure it matches their authentication email exactly.");
-        final String userEmail = "sarah.johnson@kassandra.org";
-        seleniumHandler.setTextField(UserDialog.USER_EMAIL_FIELD, userEmail);
+        paul.narrate(NORMAL, "Next, we add a description to explain the group's purpose. This helps other administrators understand who should be in this group.");
+        final String groupDescription = "Backend development team members";
+        seleniumHandler.setTextArea(UserGroupDialog.GROUP_DESCRIPTION_FIELD, groupDescription);
 
         //---------------------------------------------------------------------------------------
-        // Set First Working Day
+        // Add Group Members
         //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "The First Working Day is the date when Sarah will start working and can be assigned tasks. Let's set it to July first, twenty twenty-five.");
-        final LocalDate firstWorkingDay = LocalDate.of(2025, 7, 1);
-        seleniumHandler.setDatePickerValue(UserDialog.USER_FIRST_WORKING_DAY_PICKER, firstWorkingDay);
+        seleniumHandler.highlight(UserGroupDialog.GROUP_MEMBERS_FIELD);
+        paul.narrate(NORMAL, "Now the important part - selecting the members. Let's add " + user1.getName() + ", " + user2.getName() + ", and " + user3.getName() + " to our Backend Developers group. These team members will automatically get access to any product that grants access to this group.");
+
+        // Add members using multi-select combo box
+        String[] members = {user1.getName(), user2.getName(), user3.getName()};
+        seleniumHandler.setMultiSelectComboBoxValue(UserGroupDialog.GROUP_MEMBERS_FIELD, members);
+
+        paul.narrate(NORMAL, "Perfect! We've selected three team members for our Backend Developers group.");
 
         //---------------------------------------------------------------------------------------
-        // Explain Last Working Day
+        // Save Group
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(UserDialog.USER_LAST_WORKING_DAY_PICKER);
-        paul.narrate(NORMAL, "The Last Working Day is optional and only used when someone leaves the company. We'll leave it empty for Sarah.");
-
-
-        paul.narrate(NORMAL, "We also need to define Sara's location. This includes the country and state. These control the automatically populated vacation days for Sara's calendar.").pause();
-        paul.narrate(NORMAL, "Our new colleague Sara's is located in California, USA.");
-        seleniumHandler.setComboBoxValue(UserDialog.USER_LOCATION_COUNTRY_COMBO, country);
-        seleniumHandler.setComboBoxValue(UserDialog.USER_LOCATION_STATE_COMBO, state);
-        paul.narrate(NORMAL, "We also need to define her worling week. This defines a users expected working hours and weekends.");
-        seleniumHandler.setComboBoxValue(UserDialog.USER_WORK_WEEK_COMBO, workWeek);
-
-
-        //---------------------------------------------------------------------------------------
-        // Save User
-        //---------------------------------------------------------------------------------------
-
-        paul.narrateAsync(NORMAL, "Now let's save to create Sarah's user account.");
-        seleniumHandler.click(UserDialog.CONFIRM_BUTTON);
+        paul.narrateAsync(NORMAL, "Now let's save to create our new user group.");
+        userGroupListViewTester.closeDialog(UserGroupDialog.CONFIRM_BUTTON);
 
         //---------------------------------------------------------------------------------------
         // Verify Creation
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.wait(1000);
-        seleniumHandler.highlight(UserListView.USER_GRID_NAME_PREFIX + userName);
-        paul.narrate(NORMAL, "Perfect! Sarah Johnson now appears in our user list. She can now log into Kassandra using her email address and be assigned to project tasks.");
+        seleniumHandler.highlight(UserGroupListView.GROUP_GRID_NAME_PREFIX + groupName);
+        paul.narrate(INTENSE, "Excellent! Backend Developers now appears in our list with three members. Now we can use this group when setting up product access control.");
+
+        //---------------------------------------------------------------------------------------
+        // Explain Benefits of Groups
+        //---------------------------------------------------------------------------------------
+
+        paul.narrate(NORMAL, "User Groups make access control much easier. Instead of adding individual users to every product, you add the group once. When new team members join, just add them to the appropriate groups, and they automatically inherit all the group's product access.");
 
         //---------------------------------------------------------------------------------------
         // Explain Edit/Delete Capabilities
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.highlight(
-                UserListView.USER_GRID_EDIT_BUTTON_PREFIX + userName,
-                UserListView.USER_GRID_DELETE_BUTTON_PREFIX + userName
+                UserGroupListView.GROUP_GRID_EDIT_BUTTON_PREFIX + groupName,
+                UserGroupListView.GROUP_GRID_DELETE_BUTTON_PREFIX + groupName
         );
-        paul.narrate(NORMAL, "You can edit any user's information using the notepad icon on the right, or remove them from the system using the trashcan icon. However, be careful when deleting users who have been assigned tasks, as this may affect your project history and reporting.");
+        paul.narrate(NORMAL, "You can edit group membership or details using the notepad icon, or delete groups using the trashcan icon. Just be careful - if you delete a group, all products that granted access to that group will no longer be accessible to its members.");
 
         //---------------------------------------------------------------------------------------
         // Explain Row Counter
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(UserListView.USER_ROW_COUNTER);
-        paul.narrate(NORMAL, "The counter at the top shows you how many users currently have access to the system.");
+        seleniumHandler.highlight(UserGroupListView.GROUP_ROW_COUNTER);
+        paul.narrate(NORMAL, "The counter at the top shows you how many user groups currently exist in the system.");
 
         //---------------------------------------------------------------------------------------
         // Explain Global Filter
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(UserListView.USER_GLOBAL_FILTER);
-        paul.narrate(NORMAL, "As your team grows, you can use the search filter to quickly find specific users by typing their name or email address.");
+        seleniumHandler.highlight(UserGroupListView.GROUP_GLOBAL_FILTER);
+        paul.narrate(NORMAL, "As you create more groups, you can use the search filter to quickly find specific groups by typing their name or description.");
 
         //---------------------------------------------------------------------------------------
         // Closing
         //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "That's all there is to managing users in Kassandra. Remember, add new team members before they need to log in, and make sure to use their correct authentication email address. Thanks for watching!");
+        paul.narrate(NORMAL, "That's all there is to managing user groups in Kassandra. Create groups for your teams, add members, and use them to control product access efficiently. Thanks for watching!");
 
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.COPYLEFT_SUBTITLE);
         seleniumHandler.waitUntilBrowserClosed(5000);
