@@ -754,8 +754,7 @@
                             <excludes>
                                 <!-- Require externally operated AI services -->
                                 <exclude>**/ai/**/*IT.java</exclude>
-                                <!-- Interactive recordings and screenshots -->
-                                <exclude>**/ui/introduction/*IT.java</exclude>
+                                <!-- Interactive screenshots -->
                                 <exclude>**/GenerateScreenshotsIT.java</exclude>
                             </excludes>
                             <failIfNoTests>true</failIfNoTests>

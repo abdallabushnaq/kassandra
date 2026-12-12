@@ -255,7 +255,7 @@ class AiMarkdownRenderingTest extends AbstractTestUtil {
         ServerSettingsService settings = mock(ServerSettingsService.class);
         when(settings.value(anyString(), anyString())).thenAnswer(invocation -> invocation.getArgument(1));
         when(settings.value(Keys.AI_INSIGHTS_MODEL, "")).thenReturn("insights-model", "another-model");
-        when(settings.value(Keys.AI_INSIGHTS_REASONING_EFFORT, "default")).thenReturn("medium");
+        when(settings.value(Keys.AI_INSIGHTS_REASONING_EFFORT, "")).thenReturn("medium");
         when(settings.value(Keys.AI_TEMPERATURE, "0.0")).thenReturn("0.5");
         when(lmStudio.isEnabledForChat()).thenReturn(true);
         when(lmStudio.ensureModelLoaded("insights-model")).thenReturn(true);
