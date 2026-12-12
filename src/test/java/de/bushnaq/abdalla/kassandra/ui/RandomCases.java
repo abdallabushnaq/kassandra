@@ -25,6 +25,26 @@ import java.util.Arrays;
 import java.util.List;
 
 public class RandomCases {
+    protected static List<RandomCase> emptyRandomCases() {
+        RandomCase[] randomCases = new RandomCase[]{//
+                RandomCase.builder()
+                        .testCaseIndex(1)
+                        .now(OffsetDateTime.parse("2025-08-11T08:00:00+01:00"))
+                        .startDate(LocalDate.parse("2025-08-04"))
+                        .numberOfProducts(0, 0)
+                        .numberOfVersions(0, 0)
+                        .numberOfFeatures(0, 0)
+                        .numberOfSprints(0, 0)
+                        .taskDurationPerDay(1, 6)
+                        .numberOfStories(1, 7)
+                        .numberOfUsers(1, 20)
+                        .numberOfUsersPerSprint(1, 4)
+                        .numberOfTasks(1, 6).seed(7)
+                        .build()//
+        };
+        return Arrays.stream(randomCases).toList();
+    }
+
     private static List<RandomCase> listRandomCases() {
         RandomCase[] randomCases = new RandomCase[]{//
                 RandomCase.builder()
@@ -45,6 +65,5 @@ public class RandomCases {
         };
         return Arrays.stream(randomCases).toList();
     }
-
 
 }

@@ -88,7 +88,25 @@ public class AvatarService {
     public GeneratedImageResult generateDarkAvatar(String basePrompt, String negativePrompt, GeneratedImageResult lightResult,
                                                    StableDiffusionService.ProgressCallback progress)
             throws StableDiffusionException {
-        return generateAvatarImage(themedPrompt(basePrompt, true), negativePrompt, progress, lightResult.getSeed());
+        return generateDarkAvatar(basePrompt, basePrompt, negativePrompt, lightResult, progress);
+    }
+
+    /**
+     * Generates a dark-background avatar associated with the named entity.
+     *
+     * @param avatarName     entity name used to group cached images
+     * @param basePrompt     core prompt; the dark-background suffix is appended internally
+     * @param negativePrompt negative prompt
+     * @param lightResult    matching light-avatar result, including its seed
+     * @param progress       optional progress callback
+     * @return the generated dark avatar
+     * @throws StableDiffusionException if generation is unavailable or fails
+     */
+    public GeneratedImageResult generateDarkAvatar(String avatarName, String basePrompt, String negativePrompt,
+                                                   GeneratedImageResult lightResult,
+                                                   StableDiffusionService.ProgressCallback progress)
+            throws StableDiffusionException {
+        return generateAvatarImage(avatarName, themedPrompt(basePrompt, true), negativePrompt, progress, lightResult.getSeed());
     }
 
     /**
@@ -101,7 +119,7 @@ public class AvatarService {
      * @return generated image and metadata
      * @throws StableDiffusionException if generation is unavailable or fails
      */
-    protected GeneratedImageResult generateAvatarImage(String prompt, String negativePrompt,
+    protected GeneratedImageResult generateAvatarImage(String avatarName, String prompt, String negativePrompt,
                                                         StableDiffusionService.ProgressCallback progress, long seed)
             throws StableDiffusionException {
         if (!stableDiffusionService.isAvailable()) {
@@ -124,8 +142,25 @@ public class AvatarService {
      */
     public GeneratedImageResult generateDarkAvatarWithFallback(String basePrompt, String negativePrompt,
                                                                GeneratedImageResult lightResult, String fallbackIconName, StableDiffusionService.ProgressCallback progress) {
+        return generateDarkAvatarWithFallback(basePrompt, basePrompt, negativePrompt, lightResult, fallbackIconName, progress);
+    }
+
+    /**
+     * Generates a dark avatar for the named entity, falling back to a programmatic placeholder on generation failure.
+     *
+     * @param avatarName       entity name used to group cached images
+     * @param basePrompt       core prompt
+     * @param negativePrompt   negative prompt
+     * @param lightResult      matching light-avatar result
+     * @param fallbackIconName icon used by the placeholder generator
+     * @param progress         optional generation progress callback
+     * @return generated or fallback dark avatar
+     */
+    public GeneratedImageResult generateDarkAvatarWithFallback(String avatarName, String basePrompt, String negativePrompt,
+                                                               GeneratedImageResult lightResult, String fallbackIconName,
+                                                               StableDiffusionService.ProgressCallback progress) {
         try {
-            return generateDarkAvatar(basePrompt, negativePrompt, lightResult, progress);
+            return generateDarkAvatar(avatarName, basePrompt, negativePrompt, lightResult, progress);
         } catch (StableDiffusionException e) {
             log.warn("Failed to generate dark avatar (icon={}): {}", fallbackIconName, e.getMessage());
             return fallbackResult(stableDiffusionService.generateDefaultDarkAvatar(fallbackIconName, config.getAvatarDarkBackgroundColor()), themedPrompt(basePrompt, true), negativePrompt, null);
@@ -145,7 +180,26 @@ public class AvatarService {
     public GeneratedImageResult generateDarkHeaderWithFallback(String prompt, GeneratedImageResult lightHeader,
                                                                String fallbackIconName, StableDiffusionService.ProgressCallback progress,
                                                                CozyStylePrompt style) {
-        return generateDarkHeaderWithFallback(prompt, lightHeader, fallbackIconName, progress, TiledDiffusionOptions.forHeader(HEADER_WIDTH, HEADER_HEIGHT), style);
+        return generateDarkHeaderWithFallback(prompt, prompt, lightHeader, fallbackIconName, progress,
+                TiledDiffusionOptions.forHeader(HEADER_WIDTH, HEADER_HEIGHT), style);
+    }
+
+    /**
+     * Generates a default-size dark header for the named entity.
+     *
+     * @param avatarName       entity name used to group cached images
+     * @param prompt           editable header description
+     * @param lightHeader      matching light header and seed
+     * @param fallbackIconName placeholder icon
+     * @param progress         optional progress callback
+     * @param style            explicit style; null inherits the light style
+     * @return generated or fallback header
+     */
+    public GeneratedImageResult generateDarkHeaderWithFallback(String avatarName, String prompt, GeneratedImageResult lightHeader,
+                                                               String fallbackIconName, StableDiffusionService.ProgressCallback progress,
+                                                               CozyStylePrompt style) {
+        return generateDarkHeaderWithFallback(avatarName, prompt, lightHeader, fallbackIconName, progress,
+                TiledDiffusionOptions.forHeader(HEADER_WIDTH, HEADER_HEIGHT), style);
     }
 
     /**
@@ -162,18 +216,37 @@ public class AvatarService {
     public GeneratedImageResult generateDarkHeaderWithFallback(String prompt, GeneratedImageResult lightHeader,
                                                                String fallbackIconName, StableDiffusionService.ProgressCallback progress,
                                                                TiledDiffusionOptions options, CozyStylePrompt style) {
+        return generateDarkHeaderWithFallback(prompt, prompt, lightHeader, fallbackIconName, progress, options, style);
+    }
+
+    /**
+     * Generates a tiled dark header for the named entity using the matching light seed and shared style.
+     *
+     * @param avatarName       entity name used to group cached images
+     * @param prompt           editable header description
+     * @param lightHeader      matching light header
+     * @param fallbackIconName placeholder icon
+     * @param progress         optional progress callback
+     * @param options          tiled canvas settings
+     * @param style            explicit style; null inherits the light style or selects randomly
+     * @return generated or fallback header
+     */
+    public GeneratedImageResult generateDarkHeaderWithFallback(String avatarName, String prompt, GeneratedImageResult lightHeader,
+                                                               String fallbackIconName, StableDiffusionService.ProgressCallback progress,
+                                                               TiledDiffusionOptions options, CozyStylePrompt style) {
         CozyStylePrompt      resolvedStyle = resolveStyle(style, lightHeader);
         String               styledPrompt  = headerPrompt(prompt, true, resolvedStyle);
-        GeneratedImageResult imageResult   = generateHeaderWithFallback(styledPrompt, HeaderPrompt.getDefaultHeaderNegativePrompt(), lightHeader.getSeed(), fallbackIconName, true, progress, options);
+        GeneratedImageResult imageResult   = generateHeaderWithFallback(avatarName, styledPrompt,
+                HeaderPrompt.getDefaultHeaderNegativePrompt(), lightHeader.getSeed(), fallbackIconName, true, progress, options);
         imageResult.setStyle(resolvedStyle);
         return imageResult;
     }
 
-    private GeneratedImageResult generateHeaderWithFallback(String prompt, String negativePrompt, long seed,
-                                                            String fallbackIconName, boolean dark, StableDiffusionService.ProgressCallback progress,
-                                                            TiledDiffusionOptions options) {
+    private GeneratedImageResult generateHeaderWithFallback(String avatarName, String prompt, String negativePrompt, long seed,
+                                                             String fallbackIconName, boolean dark, StableDiffusionService.ProgressCallback progress,
+                                                             TiledDiffusionOptions options) {
         try {
-            return generateHeaderImage(prompt, negativePrompt, progress, seed, options);
+            return generateHeaderImage(avatarName, prompt, negativePrompt, progress, seed, options, dark);
         } catch (StableDiffusionException e) {
             log.warn("Stable Diffusion not available, using default {} header {} with custom background color {}", dark ? "dark" : "light", fallbackIconName != null ? " with icon: " + fallbackIconName : "", dark ? config.getAvatarDarkBackgroundColor() : config.getAvatarLightBackgroundColor());
             return fallbackResult(stableDiffusionService.generateDefaultHeader(fallbackIconName, dark), prompt, negativePrompt, null);
@@ -191,9 +264,9 @@ public class AvatarService {
      * @return generated image and metadata
      * @throws StableDiffusionException if generation is unavailable or fails
      */
-    protected GeneratedImageResult generateHeaderImage(String prompt, String negativePrompt,
-                                                        StableDiffusionService.ProgressCallback progress, long seed,
-                                                        TiledDiffusionOptions options) throws StableDiffusionException {
+    protected GeneratedImageResult generateHeaderImage(String avatarName, String prompt, String negativePrompt,
+                                                         StableDiffusionService.ProgressCallback progress, long seed,
+                                                         TiledDiffusionOptions options, boolean dark) throws StableDiffusionException {
         if (!stableDiffusionService.isAvailable()) {
             throw new StableDiffusionException("Stable Diffusion is not available");
         }
@@ -228,7 +301,24 @@ public class AvatarService {
      */
     public GeneratedImageResult generateLightAvatar(String prompt, String negativePrompt, StableDiffusionService.ProgressCallback progress, Long seed)
             throws StableDiffusionException {
-        return generateAvatarImage(themedPrompt(prompt, false), negativePrompt, progress, seed != null ? seed : -1L);
+        return generateLightAvatar(prompt, prompt, negativePrompt, progress, seed);
+    }
+
+    /**
+     * Generates a light-background avatar for the named entity.
+     *
+     * @param avatarName     entity name used to group cached images
+     * @param prompt         core prompt
+     * @param negativePrompt negative prompt
+     * @param progress       optional progress callback
+     * @param seed           optional Stable Diffusion seed; null requests a random seed
+     * @return generated light avatar
+     * @throws StableDiffusionException if generation is unavailable or fails
+     */
+    public GeneratedImageResult generateLightAvatar(String avatarName, String prompt, String negativePrompt,
+                                                    StableDiffusionService.ProgressCallback progress, Long seed)
+            throws StableDiffusionException {
+        return generateAvatarImage(avatarName, themedPrompt(prompt, false), negativePrompt, progress, seed != null ? seed : -1L);
     }
 
     /**
@@ -242,7 +332,7 @@ public class AvatarService {
      * @return {@link GeneratedImageResult} — either AI-generated or the programmatic default.
      */
     public GeneratedImageResult generateLightAvatarWithFallback(String prompt, String negativePrompt, String fallbackIconName, StableDiffusionService.ProgressCallback progress) {
-        return generateLightAvatarWithFallback(prompt, negativePrompt, fallbackIconName, progress, null);
+        return generateLightAvatarWithFallback(prompt, prompt, negativePrompt, fallbackIconName, progress, null);
     }
 
     /**
@@ -257,9 +347,26 @@ public class AvatarService {
      * @return {@link GeneratedImageResult} — either AI-generated or the programmatic default.
      */
     public GeneratedImageResult generateLightAvatarWithFallback(String prompt, String negativePrompt, String fallbackIconName,
+                                                                  StableDiffusionService.ProgressCallback progress, Long seed) {
+        return generateLightAvatarWithFallback(prompt, prompt, negativePrompt, fallbackIconName, progress, seed);
+    }
+
+    /**
+     * Generates a light avatar for the named entity, falling back to a programmatic placeholder on generation failure.
+     *
+     * @param avatarName       entity name used to group cached images
+     * @param prompt           core prompt
+     * @param negativePrompt   negative prompt
+     * @param fallbackIconName icon used by the placeholder generator
+     * @param progress         optional generation progress callback
+     * @param seed             optional Stable Diffusion seed; null requests a random seed
+     * @return generated or fallback light avatar
+     */
+    public GeneratedImageResult generateLightAvatarWithFallback(String avatarName, String prompt, String negativePrompt,
+                                                                 String fallbackIconName,
                                                                  StableDiffusionService.ProgressCallback progress, Long seed) {
         try {
-            return generateLightAvatar(prompt, negativePrompt, progress, seed);
+            return generateLightAvatar(avatarName, prompt, negativePrompt, progress, seed);
         } catch (StableDiffusionException e) {
             log.warn("Failed to generate light avatar (icon={}): {}", fallbackIconName, e.getMessage());
             return fallbackResult(stableDiffusionService.generateDefaultLightAvatar(fallbackIconName, config.getAvatarLightBackgroundColor()), themedPrompt(prompt, false), negativePrompt, null);
@@ -278,7 +385,7 @@ public class AvatarService {
      */
     public GeneratedImageResult generateLightHeaderWithFallback(String prompt, String fallbackIconName,
                                                                 StableDiffusionService.ProgressCallback progress, CozyStylePrompt style) {
-        return generateLightHeaderWithFallback(prompt, fallbackIconName, progress,
+        return generateLightHeaderWithFallback(prompt, prompt, fallbackIconName, progress,
                 TiledDiffusionOptions.forHeader(HEADER_WIDTH, HEADER_HEIGHT), style, null);
     }
 
@@ -295,7 +402,7 @@ public class AvatarService {
     public GeneratedImageResult generateLightHeaderWithFallback(String prompt, String fallbackIconName,
                                                                 StableDiffusionService.ProgressCallback progress,
                                                                 TiledDiffusionOptions options, CozyStylePrompt style) {
-        return generateLightHeaderWithFallback(prompt, fallbackIconName, progress, options, style, null);
+        return generateLightHeaderWithFallback(prompt, prompt, fallbackIconName, progress, options, style, null);
     }
 
     /**
@@ -312,9 +419,28 @@ public class AvatarService {
     public GeneratedImageResult generateLightHeaderWithFallback(String prompt, String fallbackIconName,
                                                                 StableDiffusionService.ProgressCallback progress,
                                                                 TiledDiffusionOptions options, CozyStylePrompt style, Long seed) {
+        return generateLightHeaderWithFallback(prompt, prompt, fallbackIconName, progress, options, style, seed);
+    }
+
+    /**
+     * Generates a tiled light header for the named entity using an explicit or randomly selected style.
+     *
+     * @param avatarName       entity name used to group cached images
+     * @param prompt           editable header description
+     * @param fallbackIconName placeholder icon
+     * @param progress         optional progress callback
+     * @param options          tiled canvas settings
+     * @param style            explicit style; null selects randomly
+     * @param seed             optional Stable Diffusion seed; null requests a random seed
+     * @return generated or fallback header
+     */
+    public GeneratedImageResult generateLightHeaderWithFallback(String avatarName, String prompt, String fallbackIconName,
+                                                                StableDiffusionService.ProgressCallback progress,
+                                                                TiledDiffusionOptions options, CozyStylePrompt style, Long seed) {
         CozyStylePrompt      resolvedStyle = resolveStyle(style, null);
         String               styledPrompt  = headerPrompt(prompt, false, resolvedStyle);
-        GeneratedImageResult imageResult   = generateHeaderWithFallback(styledPrompt, HeaderPrompt.getDefaultHeaderNegativePrompt(),
+        GeneratedImageResult imageResult   = generateHeaderWithFallback(avatarName, styledPrompt,
+                HeaderPrompt.getDefaultHeaderNegativePrompt(),
                 seed != null ? seed : -1L, fallbackIconName, false, progress, options);
         imageResult.setStyle(resolvedStyle);
         return imageResult;

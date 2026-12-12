@@ -440,7 +440,7 @@ public class ProductDialog extends Dialog {
             values.setHeaderPrompt(HeaderPrompt.getDefaultHeaderPrompt(nameField.getValue()));
         }
         ImagePromptDialog imageDialog = new ImagePromptDialog(
-                avatarService, stableDiffusionService, values, "cube", true, this::handleGeneratedImage);
+                avatarService, stableDiffusionService, values, nameField.getValue(), "cube", true, this::handleGeneratedImage);
         imageDialog.open();
     }
 

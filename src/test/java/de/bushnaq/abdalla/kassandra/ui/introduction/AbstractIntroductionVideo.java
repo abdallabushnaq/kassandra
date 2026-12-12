@@ -24,7 +24,6 @@ import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.Kassandra;
-import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -33,9 +32,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Duration;
-import java.time.LocalDate;
-import java.time.OffsetDateTime;
-import java.util.*;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
 
 /**
  * Abstract base class for introduction video tests that interact with the Kassandra AI chat panel.
@@ -141,25 +140,6 @@ public abstract class AbstractIntroductionVideo extends AbstractKeycloakUiTestUt
         return false;
     }
 
-    protected static List<RandomCase> listRandomCases() {
-        RandomCase[] randomCases = new RandomCase[]{//
-                RandomCase.builder()
-                        .testCaseIndex(1)
-                        .now(OffsetDateTime.parse("2025-08-11T08:00:00+01:00"))
-                        .startDate(LocalDate.parse("2025-08-04"))
-                        .numberOfProducts(0, 0)
-                        .numberOfVersions(0, 0)
-                        .numberOfFeatures(0, 0)
-                        .numberOfSprints(0, 0)
-                        .taskDurationPerDay(1, 6)
-                        .numberOfStories(1, 7)
-                        .numberOfUsers(1, 20)
-                        .numberOfUsersPerSprint(1, 4)
-                        .numberOfTasks(1, 6).seed(13)
-                        .build()//
-        };
-        return Arrays.stream(randomCases).toList();
-    }
 
     private String prepareVideoName(String videoName) {
         return videoName.toLowerCase().replaceAll("[\\\\/:*?\"<>|_,. ]", "-");

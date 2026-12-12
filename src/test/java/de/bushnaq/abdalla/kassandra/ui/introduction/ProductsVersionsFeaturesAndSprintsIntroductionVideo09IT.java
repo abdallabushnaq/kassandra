@@ -106,7 +106,7 @@ public class ProductsVersionsFeaturesAndSprintsIntroductionVideo09IT extends Abs
     }
 
     @ParameterizedTest
-    @MethodSource("listRandomCases")
+    @MethodSource("de.bushnaq.abdalla.kassandra.ui.RandomCases#emptyRandomCases")
     @WithMockUser(username = "admin-user", roles = "ADMIN")
     public void createASprint(RandomCase randomCase, TestInfo testInfo) throws Exception {
         StableDiffusionService.setEnabled(true);

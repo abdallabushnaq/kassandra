@@ -295,7 +295,7 @@ public class SprintDialog extends Dialog {
             values.setHeaderPrompt(HeaderPrompt.getDefaultHeaderPrompt(nameField.getValue()));
         }
         ImagePromptDialog imageDialog = new ImagePromptDialog(
-                avatarService, stableDiffusionService, values, "exit", true, this::handleGeneratedImage);
+                avatarService, stableDiffusionService, values, nameField.getValue(), "exit", true, this::handleGeneratedImage);
         imageDialog.open();
     }
 

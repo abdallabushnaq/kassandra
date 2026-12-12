@@ -290,7 +290,7 @@ public class FeatureDialog extends Dialog {
             values.setHeaderPrompt(HeaderPrompt.getDefaultHeaderPrompt(nameField.getValue()));
         }
         ImagePromptDialog imageDialog = new ImagePromptDialog(
-                avatarService, stableDiffusionService, values, "lightbulb", true, this::handleGeneratedImage);
+                avatarService, stableDiffusionService, values, nameField.getValue(), "lightbulb", true, this::handleGeneratedImage);
         imageDialog.open();
     }
 

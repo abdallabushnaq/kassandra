@@ -128,6 +128,7 @@ public class ImagePromptDialog extends Dialog {
     private volatile    long                          generatedLightImageSeed         = -1L;
     private             TextArea                      headerPromptField;
     private final       boolean                       headersEnabled;
+    private final       String                        avatarName;
     private final       String                        iconName;// used to generate default images in case stable diffusion service is unavailable
     private             byte[]                        initialImage;
     private             Div                           lightHeaderPreviewContainer;
@@ -156,9 +157,27 @@ public class ImagePromptDialog extends Dialog {
     public ImagePromptDialog(AvatarService avatarService, StableDiffusionService stableDiffusionService,
                              AvatarUpdateRequest initialValues, String iconName, boolean headersEnabled,
                              Consumer<AvatarUpdateRequest> acceptCallback) {
+        this(avatarService, stableDiffusionService, initialValues, iconName, iconName, headersEnabled, acceptCallback);
+    }
+
+    /**
+     * Creates shared generation editors with separate light and dark image controls.
+     *
+     * @param avatarService          the avatar and header generation service
+     * @param stableDiffusionService the image service
+     * @param initialValues          stored images and theme-independent inputs; never modified
+     * @param avatarName             entity name used to group cached images
+     * @param iconName               placeholder icon used when generation is unavailable
+     * @param headersEnabled         whether header editors and previews are shown
+     * @param acceptCallback         receives a new request with accepted images and editable inputs
+     */
+    public ImagePromptDialog(AvatarService avatarService, StableDiffusionService stableDiffusionService,
+                             AvatarUpdateRequest initialValues, String avatarName, String iconName, boolean headersEnabled,
+                             Consumer<AvatarUpdateRequest> acceptCallback) {
         this.avatarService  = avatarService;
         this.acceptCallback = acceptCallback;
         this.initialImage   = initialValues.getLightAvatarImageOriginal();
+        this.avatarName     = avatarName;
         this.iconName       = iconName;
         this.headersEnabled = headersEnabled;
         byte[] initialLightPreview = initialValues.getLightAvatarImage() != null
@@ -713,7 +732,7 @@ public class ImagePromptDialog extends Dialog {
             new Thread(() -> {
                 try {
                     GeneratedImageResult result = avatarService.generateDarkAvatarWithFallback(
-                            darkPrompt, darkNegativePrompt, lightResult, iconName,
+                            avatarName, darkPrompt, darkNegativePrompt, lightResult, iconName,
                             (progress, step, totalSteps) -> ui.access(() -> {
                                 progressBar.setValue(progress);
                                 progressText.setText(String.format("Step %d / %d (%.0f%%)", step, totalSteps, progress * 100));
@@ -814,7 +833,7 @@ public class ImagePromptDialog extends Dialog {
                 final GeneratedImageResult result;
                 if (dark) {
                     GeneratedImageResult lightHeader = new GeneratedImageResult(generatedLightHeaderImage, "", null, seed);
-                    result = avatarService.generateDarkHeaderWithFallback(prompt, lightHeader, iconName,
+                    result = avatarService.generateDarkHeaderWithFallback(avatarName, prompt, lightHeader, iconName,
                             (value, step, total) -> ui.access(() -> {
                                 progressBar.setValue(value);
                                 progressText.setText(String.format("Step %d / %d (%.0f%%)", step, total, value * 100));
@@ -824,13 +843,13 @@ public class ImagePromptDialog extends Dialog {
 
                     generatedDarkHeaderImage = result.getResizedImage();
                 } else {
-                    result = avatarService.generateLightHeaderWithFallback(prompt, iconName,
+                    result = avatarService.generateLightHeaderWithFallback(avatarName, prompt, iconName,
                             (value, step, total) -> ui.access(() -> {
                                 progressBar.setValue(value);
                                 progressText.setText(String.format("Step %d / %d (%.0f%%)", step, total, value * 100));
                                 ui.push();
                             }),
-                            options, style);
+                            options, style, null);
 
                     generatedLightHeaderImage = result.getResizedImage();
                     generatedLightHeaderSeed  = result.getSeed();
@@ -920,14 +939,14 @@ public class ImagePromptDialog extends Dialog {
             new Thread(() -> {
                 try {
                     GeneratedImageResult result =
-                            avatarService.generateLightAvatarWithFallback(prompt, negativePrompt, iconName,
+                            avatarService.generateLightAvatarWithFallback(avatarName, prompt, negativePrompt, iconName,
                                     (progress, step, totalSteps) -> {
                                         ui.access(() -> {
                                             progressBar.setValue(progress);
                                             progressText.setText(String.format("Step %d / %d (%.0f%%)", step, totalSteps, progress * 100));
                                             ui.push();
                                         });
-                                    });
+                                    }, null);
 
                     generatedLightImage         = result.getResizedImage();
                     generatedLightImageOriginal = result.getOriginalImage();

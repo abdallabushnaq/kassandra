@@ -57,6 +57,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.util.ReflectionTestUtils;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -275,7 +276,7 @@ public class AvatarMetadataApiTest extends AbstractTestUtil {
         initial.setLightHeaderImage(new byte[]{5});
         initial.setDarkHeaderImage(new byte[]{6});
         AtomicReference<AvatarUpdateRequest> accepted = new AtomicReference<>();
-        ImagePromptDialog                    dialog   = new ImagePromptDialog(service, diffusion, initial, "cube", true, accepted::set);
+        ImagePromptDialog                    dialog   = new ImagePromptDialog(service, diffusion, initial, "Compass", "cube", true, accepted::set);
         component(dialog, ImagePromptDialog.ID_AVATAR_PROMPT_FIELD, TextArea.class).setValue("Edited compass");
         component(dialog, ImagePromptDialog.ID_NEGATIVE_PROMPT_FIELD, TextArea.class).setValue("");
         component(dialog, ImagePromptDialog.ID_HEADER_PROMPT_FIELD, TextArea.class).setValue("Edited mountains");
@@ -330,6 +331,7 @@ public class AvatarMetadataApiTest extends AbstractTestUtil {
     void testContextInjectsCacheAwareAvatarService() {
         assertInstanceOf(CacheAwareAvatarService.class, avatarService);
         assertSame(avatarService, ReflectionTestUtils.getField(peg, "avatarService"));
+        assertEquals(Path.of("cache", "stable-diffusion"), ReflectionTestUtils.getField(avatarService, "cacheDirectory"));
     }
 
     @Test
@@ -339,8 +341,9 @@ public class AvatarMetadataApiTest extends AbstractTestUtil {
         when(diffusion.isAvailable()).thenReturn(true);
         when(diffusion.text2ImgWithOriginal(anyString(), nullable(String.class), anyInt(), isNull(), anyLong(), anyDouble()))
                 .thenAnswer(invocation -> {
+                    long seed = invocation.getArgument(4);
                     GeneratedImageResult result = new GeneratedImageResult(new byte[]{1, 2}, invocation.getArgument(0),
-                            new byte[]{3, 4}, 42L);
+                            new byte[]{3, 4}, seed < 0 ? 42L : seed);
                     String negative = invocation.getArgument(1);
                     result.setNegativePrompt(negative == null || negative.isBlank() ? StableDiffusionService.NEGATIVE_PROMPT : negative);
                     return result;
@@ -349,58 +352,72 @@ public class AvatarMetadataApiTest extends AbstractTestUtil {
         CacheAwareAvatarService second = cachedAvatarService(directory, diffusion, config);
         StableDiffusionService.setEnabled(true);
         try {
-            GeneratedImageResult original = first.generateLightAvatar("Compass", "text", null);
+            GeneratedImageResult original = first.generateLightAvatar("Christopher Paul", "Compass", "text", null, null);
+            first.generateDarkAvatar("Christopher Paul", "Compass", "text", original, null);
             when(diffusion.isAvailable()).thenReturn(false);
             StableDiffusionService.setEnabled(false);
-            GeneratedImageResult cached = second.generateLightAvatar("Compass", "text", null);
+            GeneratedImageResult cached = second.generateLightAvatar("Christopher Paul", "Compass", "text", null, null);
+            GeneratedImageResult cachedDark = second.generateDarkAvatar("Christopher Paul", "Compass", "text", cached, null);
             StableDiffusionService.setEnabled(true);
             assertEquals(original, cached);
+            assertEquals(42L, cachedDark.getSeed());
             assertEquals(42L, cached.getSeed());
             assertArrayEquals(new byte[]{1, 2}, cached.getOriginalImage());
             assertArrayEquals(new byte[]{3, 4}, cached.getResizedImage());
             assertEquals("Compass" + AvatarService.LIGHT_PROMPT_SUFFIX, cached.getPrompt());
+            assertEquals("Compass" + AvatarService.DARK_PROMPT_SUFFIX, cachedDark.getPrompt());
             assertEquals("text", cached.getNegativePrompt());
-            Path metadataFile;
-            try (Stream<Path> files = Files.list(directory)) {
-                metadataFile = files.filter(path -> path.toString().endsWith(".json")).findFirst().orElseThrow();
+            Path entryDirectory = directory.resolve("Christopher Paul");
+            Path lightMetadata;
+            try (Stream<Path> files = Files.list(entryDirectory)) {
+                lightMetadata = files.filter(path -> path.getFileName().toString().endsWith("-light.json")).findFirst().orElseThrow();
             }
-            String metadata = Files.readString(metadataFile);
+            String hash = lightMetadata.getFileName().toString().replace("-light.json", "");
+            Path darkMetadata = entryDirectory.resolve(hash + "-dark.json");
+            String metadata = Files.readString(lightMetadata);
             assertTrue(metadata.contains("\n  \"generationParameters\""));
             assertTrue(metadata.contains("\"generationParameters\""));
             assertTrue(metadata.contains("\"originalImageFile\""));
             assertTrue(metadata.contains("\"modelName\""));
             assertTrue(metadata.contains("\"prompt\""));
             assertFalse(metadata.contains("AQI="));
-            String cacheId = metadataFile.getFileName().toString().replace(".json", "");
-            assertArrayEquals(new byte[]{1, 2}, Files.readAllBytes(directory.resolve(cacheId + ".original.png")));
-            assertArrayEquals(new byte[]{3, 4}, Files.readAllBytes(directory.resolve(cacheId + ".resized.png")));
+            assertTrue(Files.isRegularFile(darkMetadata));
+            assertArrayEquals(new byte[]{1, 2}, Files.readAllBytes(entryDirectory.resolve(hash + "-light-full.png")));
+            assertArrayEquals(new byte[]{3, 4}, Files.readAllBytes(entryDirectory.resolve(hash + "-light-small.png")));
+            assertArrayEquals(new byte[]{1, 2}, Files.readAllBytes(entryDirectory.resolve(hash + "-dark-full.png")));
+            assertArrayEquals(new byte[]{3, 4}, Files.readAllBytes(entryDirectory.resolve(hash + "-dark-small.png")));
             try (Stream<Path> files = Files.list(directory)) {
-                assertEquals(3, files.count());
+                assertEquals(1, files.count());
+            }
+            try (Stream<Path> files = Files.list(entryDirectory)) {
+                assertEquals(7, files.count());
             }
             when(diffusion.isAvailable()).thenReturn(true);
-            second.generateLightAvatar("Other", "text", null);
-            second.generateLightAvatar("Compass", "letters", null);
-            second.generateLightAvatar("Compass", "text", null, 1L);
-            second.generateDarkAvatar("Compass", "text", cached, null);
+            second.generateLightAvatar("Christopher Paul", "Other", "text", null, null);
+            second.generateLightAvatar("Christopher Paul", "Compass", "letters", null, null);
+            GeneratedImageResult seededLight = second.generateLightAvatar("Christopher Paul", "Compass", "text", null, 1L);
+            assertFalse(Files.exists(darkMetadata));
+            GeneratedImageResult seededDark = second.generateDarkAvatar("Christopher Paul", "Compass", "text", seededLight, null);
+            assertEquals(1L, seededDark.getSeed());
             config.setAvatarOutputSize(config.getAvatarOutputSize() + 1);
-            second.generateLightAvatar("Compass", "text", null);
+            second.generateLightAvatar("Christopher Paul", "Compass", "text", null, null);
             config.setGenerationSize(config.getGenerationSize() + 1);
-            second.generateLightAvatar("Compass", "text", null);
+            second.generateLightAvatar("Christopher Paul", "Compass", "text", null, null);
             config.setModelName("another-model");
-            second.generateLightAvatar("Compass", "text", null);
+            second.generateLightAvatar("Christopher Paul", "Compass", "text", null, null);
             config.setDefaultSampler("another-sampler");
-            second.generateLightAvatar("Compass", "text", null);
+            second.generateLightAvatar("Christopher Paul", "Compass", "text", null, null);
             config.setDefaultSteps(config.getDefaultSteps() + 1);
-            second.generateLightAvatar("Compass", "text", null);
+            second.generateLightAvatar("Christopher Paul", "Compass", "text", null, null);
             config.setCfgScale(config.getCfgScale() + 1);
-            second.generateLightAvatar("Compass", "text", null);
+            second.generateLightAvatar("Christopher Paul", "Compass", "text", null, null);
             config.setApiUrl("http://another-host");
             second.generateLightAvatar("Compass", "text", null);
             GeneratedImageResult defaultNegative = second.generateLightAvatar("No negative", null, null);
             assertEquals(defaultNegative, second.generateLightAvatar("No negative", " ", null));
-            verify(diffusion, times(13)).text2ImgWithOriginal(anyString(), nullable(String.class), anyInt(), isNull(), anyLong(), anyDouble());
+            verify(diffusion, times(14)).text2ImgWithOriginal(anyString(), nullable(String.class), anyInt(), isNull(), anyLong(), anyDouble());
             verify(diffusion).text2ImgWithOriginal(eq("Compass" + AvatarService.DARK_PROMPT_SUFFIX), eq("text"),
-                    anyInt(), isNull(), eq(42L), anyDouble());
+                    anyInt(), isNull(), eq(1L), anyDouble());
         } finally {
             StableDiffusionService.setEnabled(false);
         }
@@ -421,16 +438,17 @@ public class AvatarMetadataApiTest extends AbstractTestUtil {
         TiledDiffusionOptions options = TiledDiffusionOptions.forHeader(4096, 256);
         StableDiffusionService.setEnabled(true);
         try {
-            GeneratedImageResult light = service.generateLightHeaderWithFallback("Mountains", "cube", null, options, CozyStylePrompt.MARY_BLAIR, null);
-            GeneratedImageResult cached = service.generateLightHeaderWithFallback("Mountains", "cube", null, options, CozyStylePrompt.MARY_BLAIR, null);
-            assertEquals(light, cached);
+            GeneratedImageResult light = service.generateLightHeaderWithFallback("Berlin", "Mountains", "cube", null, options, CozyStylePrompt.MARY_BLAIR, null);
+            GeneratedImageResult cached = service.generateLightHeaderWithFallback("Berlin", "Mountains", "cube", null, options, CozyStylePrompt.MARY_BLAIR, null);
+            assertArrayEquals(light.getResizedImage(), cached.getOriginalImage());
+            assertArrayEquals(light.getResizedImage(), cached.getResizedImage());
             assertEquals(CozyStylePrompt.MARY_BLAIR, cached.getStyle());
-            service.generateDarkHeaderWithFallback("Mountains", cached, "cube", null, options, null);
-            service.generateLightHeaderWithFallback("Mountains", "cube", null, options, CozyStylePrompt.DEFAULT, null);
-            service.generateLightHeaderWithFallback("Mountains", "cube", null, TiledDiffusionOptions.forHeader(2048, 256), CozyStylePrompt.MARY_BLAIR, null);
+            service.generateDarkHeaderWithFallback("Berlin", "Mountains", cached, "cube", null, options, null);
+            service.generateLightHeaderWithFallback("Berlin", "Mountains", "cube", null, options, CozyStylePrompt.DEFAULT, null);
+            service.generateLightHeaderWithFallback("Berlin", "Mountains", "cube", null, TiledDiffusionOptions.forHeader(2048, 256), CozyStylePrompt.MARY_BLAIR, null);
             TiledDiffusionOptions changedTile = TiledDiffusionOptions.builder().enabled(true).overwriteImageSize(true)
                     .imageWidth(4096).imageHeight(256).latentTileWidth(64).build();
-            service.generateLightHeaderWithFallback("Mountains", "cube", null, changedTile, CozyStylePrompt.MARY_BLAIR, null);
+            service.generateLightHeaderWithFallback("Berlin", "Mountains", "cube", null, changedTile, CozyStylePrompt.MARY_BLAIR, null);
             List<TiledDiffusionOptions> variants = List.of(
                     TiledDiffusionOptions.builder().enabled(true).overwriteImageSize(true).imageWidth(4096).imageHeight(512).build(),
                     TiledDiffusionOptions.builder().enabled(true).overwriteImageSize(true).imageWidth(4096).imageHeight(256).latentTileHeight(64).build(),
@@ -439,13 +457,67 @@ public class AvatarMetadataApiTest extends AbstractTestUtil {
                     TiledDiffusionOptions.builder().enabled(true).overwriteImageSize(false).imageWidth(4096).imageHeight(256).build(),
                     TiledDiffusionOptions.builder().enabled(false).build());
             for (TiledDiffusionOptions variant : variants) {
-                service.generateLightHeaderWithFallback("Mountains", "cube", null, variant, CozyStylePrompt.MARY_BLAIR, null);
+                service.generateLightHeaderWithFallback("Berlin", "Mountains", "cube", null, variant, CozyStylePrompt.MARY_BLAIR, null);
             }
-            service.generateLightHeaderWithFallback("Mountains", "cube", null, null, CozyStylePrompt.MARY_BLAIR, null);
+            service.generateLightHeaderWithFallback("Berlin", "Mountains", "cube", null, null, CozyStylePrompt.MARY_BLAIR, null);
             verify(diffusion, times(11)).text2ImgWithOriginal(anyString(), anyString(), anyInt(), anyInt(), isNull(), anyLong(), anyDouble(),
                     any(TiledDiffusionOptions.class));
             verify(diffusion).text2ImgWithOriginal(contains(AvatarService.DARK_PROMPT_SUFFIX), anyString(), anyInt(), anyInt(),
                     isNull(), eq(73L), anyDouble(), any(TiledDiffusionOptions.class));
+        } finally {
+            StableDiffusionService.setEnabled(false);
+        }
+    }
+
+    @Test
+    void namedAvatarAndHeaderCachesInvalidateIndependently(@TempDir Path directory) throws Exception {
+        StableDiffusionService diffusion = mock(StableDiffusionService.class);
+        StableDiffusionConfig config = new StableDiffusionConfig();
+        when(diffusion.isAvailable()).thenReturn(true);
+        when(diffusion.text2ImgWithOriginal(anyString(), anyString(), anyInt(), isNull(), anyLong(), anyDouble()))
+                .thenAnswer(invocation -> {
+                    long seed = invocation.getArgument(4);
+                    return new GeneratedImageResult(new byte[]{1}, invocation.getArgument(0), new byte[]{2}, seed < 0 ? 42L : seed);
+                });
+        when(diffusion.text2ImgWithOriginal(anyString(), anyString(), anyInt(), anyInt(), isNull(), anyLong(), anyDouble(),
+                any(TiledDiffusionOptions.class))).thenAnswer(invocation -> {
+            long seed = invocation.getArgument(5);
+            return new GeneratedImageResult(new byte[]{3}, invocation.getArgument(0), new byte[]{4}, seed < 0 ? 73L : seed);
+        });
+        CacheAwareAvatarService service = cachedAvatarService(directory, diffusion, config);
+        TiledDiffusionOptions options = TiledDiffusionOptions.forHeader(4096, 256);
+        StableDiffusionService.setEnabled(true);
+        try {
+            GeneratedImageResult lightAvatar = service.generateLightAvatar("Berlin", "Compass", "text", null, null);
+            service.generateDarkAvatar("Berlin", "Compass", "text", lightAvatar, null);
+            GeneratedImageResult lightHeader = service.generateLightHeaderWithFallback("Berlin", "Mountains", "cube", null,
+                    options, CozyStylePrompt.MARY_BLAIR, null);
+            service.generateDarkHeaderWithFallback("Berlin", "Mountains", lightHeader, "cube", null, options, null);
+
+            Path entityDirectory = directory.resolve("Berlin");
+            assertTrue(Files.isRegularFile(entityDirectory.resolve("avatar-manifest.json")));
+            assertTrue(Files.isRegularFile(entityDirectory.resolve("header-manifest.json")));
+            List<Path> avatarFiles = filesWithPrefix(entityDirectory, "avatar-");
+            List<Path> headerFiles = filesWithPrefix(entityDirectory, "header-");
+            assertTrue(avatarFiles.stream().anyMatch(path -> path.getFileName().toString().contains("-dark-full.png")));
+            assertTrue(headerFiles.stream().anyMatch(path -> path.getFileName().toString().contains("-dark-image.png")));
+            assertEquals(2, headerFiles.stream().filter(path -> path.getFileName().toString().endsWith(".png")).count());
+            assertTrue(headerFiles.stream().noneMatch(path -> path.getFileName().toString().contains("-full.png")
+                    || path.getFileName().toString().contains("-small.png")));
+
+            GeneratedImageResult cachedLightHeader = service.generateLightHeaderWithFallback("Berlin", "Mountains", "cube", null,
+                    options, CozyStylePrompt.MARY_BLAIR, null);
+            assertArrayEquals(lightHeader.getResizedImage(), cachedLightHeader.getOriginalImage());
+            assertArrayEquals(lightHeader.getResizedImage(), cachedLightHeader.getResizedImage());
+
+            service.generateLightHeaderWithFallback("Berlin", "Mountains", "cube", null, options, CozyStylePrompt.DEFAULT, null);
+            assertTrue(avatarFiles.stream().allMatch(Files::exists));
+            List<Path> updatedHeaderFiles = filesWithPrefix(entityDirectory, "header-");
+            assertTrue(headerFiles.stream().filter(path -> !path.getFileName().toString().equals("header-manifest.json"))
+                    .noneMatch(Files::exists));
+
+            service.generateLightAvatar("Berlin", "Different prompt", "text", null, null);
+            assertTrue(updatedHeaderFiles.stream().allMatch(Files::exists));
         } finally {
             StableDiffusionService.setEnabled(false);
         }
@@ -466,16 +538,16 @@ public class AvatarMetadataApiTest extends AbstractTestUtil {
             assertArrayEquals(new byte[]{9}, fallback.getResizedImage());
             GeneratedImageResult header = service.generateLightHeaderWithFallback("Mountains", "cube", null, CozyStylePrompt.MARY_BLAIR);
             assertArrayEquals(new byte[]{7}, header.getResizedImage());
-            try (Stream<Path> files = Files.list(directory)) {
-                assertEquals(0, files.filter(path -> path.toString().endsWith(".json")).count());
+            try (Stream<Path> files = Files.walk(directory)) {
+                assertEquals(0, files.filter(path -> path.getFileName().toString().endsWith(".json")).count());
             }
             when(diffusion.isAvailable()).thenReturn(true);
             when(diffusion.text2ImgWithOriginal(anyString(), anyString(), anyInt(), isNull(), anyLong(), anyDouble()))
                     .thenThrow(new StableDiffusionException("generation failed"));
             StableDiffusionService.setEnabled(true);
             assertArrayEquals(new byte[]{9}, service.generateLightAvatarWithFallback("Compass", "text", "cube", null).getResizedImage());
-            try (Stream<Path> files = Files.list(directory)) {
-                assertEquals(0, files.filter(path -> path.toString().endsWith(".json")).count());
+            try (Stream<Path> files = Files.walk(directory)) {
+                assertEquals(0, files.filter(path -> path.getFileName().toString().endsWith(".json")).count());
             }
             doReturn(new GeneratedImageResult(new byte[]{1}, "generated", new byte[]{2}, 42))
                     .when(diffusion).text2ImgWithOriginal(anyString(), anyString(), anyInt(), isNull(), anyLong(), anyDouble());
@@ -486,8 +558,8 @@ public class AvatarMetadataApiTest extends AbstractTestUtil {
             assertThrows(StableDiffusionException.class, () -> service.generateLightAvatar("Uncached", "text", null));
             StableDiffusionService.setEnabled(true);
             Path entry;
-            try (Stream<Path> files = Files.list(directory)) {
-                entry = files.filter(path -> path.toString().endsWith(".json")).findFirst().orElseThrow();
+            try (Stream<Path> files = Files.walk(directory)) {
+                entry = files.filter(path -> path.getFileName().toString().endsWith("-light.json")).findFirst().orElseThrow();
             }
             Files.writeString(entry, "not json");
             IllegalStateException error = assertThrows(IllegalStateException.class, () -> service.generateLightAvatar("Compass", "text", null));
@@ -551,6 +623,12 @@ public class AvatarMetadataApiTest extends AbstractTestUtil {
         ReflectionTestUtils.setField(service, "stableDiffusionService", diffusion);
         ReflectionTestUtils.setField(service, "config", config);
         return service;
+    }
+
+    private List<Path> filesWithPrefix(Path directory, String prefix) throws IOException {
+        try (Stream<Path> files = Files.list(directory)) {
+            return files.filter(path -> path.getFileName().toString().startsWith(prefix)).toList();
+        }
     }
 
     private void assertImagesEqual(AvatarUpdateRequest expected, AvatarUpdateRequest actual) {

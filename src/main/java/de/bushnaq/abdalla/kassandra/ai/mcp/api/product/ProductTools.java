@@ -76,7 +76,7 @@ public class ProductTools {
         GeneratedImageResult image;
         if (stableDiffusionService != null && stableDiffusionService.isAvailable()) {
             try {
-                image = generateProductAvatar(avatarPrompt);
+                image = generateProductAvatar(name, avatarPrompt);
             } catch (StableDiffusionException e) {
                 log.warn("Failed to generate image for product {}: {}", name, e.getMessage());
                 image = stableDiffusionService.generateDefaultLightAvatar("cube");
@@ -112,9 +112,9 @@ public class ProductTools {
         ToolActivityContextHolder.reportActivity("Deleted product: " + name);
     }
 
-    private @NonNull GeneratedImageResult generateProductAvatar(String prompt) throws StableDiffusionException {
+    private @NonNull GeneratedImageResult generateProductAvatar(String name, String prompt) throws StableDiffusionException {
         log.trace("Generating product image with prompt: {}", prompt);
-        return avatarService.generateLightAvatar(prompt, IconPrompt.getDefaultAvatarNegativePrompt(), null);
+        return avatarService.generateLightAvatar(name, prompt, IconPrompt.getDefaultAvatarNegativePrompt(), null, null);
     }
 
     @Tool(description = "Get all products accessible to the current user.", resultConverter = KassandraToolCallResultConverter.class)

@@ -264,8 +264,10 @@ public class AbstractKeycloakUiTestUtil extends AbstractUiTestUtil {
     @WithMockUser(username = "admin-user", roles = "ADMIN")
     public void setupTestUser() {
         StableDiffusionService.setEnabled(false);
+        // The database is reset per test, but the autowired entity generator is a Spring singleton.
+        peg.setUserIndex(0);
         LocalDate firstDate = ParameterOptions.getNow().toLocalDate().minusYears(2);
-        peg.addUser("Christopher Paul", TEST_USER_EMAIL, "ADMIN,USER", "de", "nw", firstDate, peg.eg.generateUserColor(peg.getUserIndex()), 0.5f, null);
+        peg.addUserWithoutAvatar("Christopher Paul", TEST_USER_EMAIL, "ADMIN,USER", "de", "nw", firstDate, peg.eg.generateUserColor(peg.getUserIndex()), 0.5f, null);
         var provider = oidcProviderService.createProvider(
                 KEYCLOAK_PROVIDER_NAME,
                 getIssuerUri(),

@@ -362,7 +362,7 @@ public class UserProfileView extends Main implements BeforeEnterObserver {
             values.setNegativePrompt(AvatarPrompt.getDefaultAvatarNegativePrompt());
         }
         ImagePromptDialog imageDialog = new ImagePromptDialog(
-                avatarService, stableDiffusionService, values, "user", false, this::handleGeneratedAvatar);
+                avatarService, stableDiffusionService, values, nameField.getValue(), "user", false, this::handleGeneratedAvatar);
         imageDialog.open();
     }
 

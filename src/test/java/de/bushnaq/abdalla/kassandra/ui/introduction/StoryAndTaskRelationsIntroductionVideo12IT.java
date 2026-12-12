@@ -101,7 +101,7 @@ public class StoryAndTaskRelationsIntroductionVideo12IT extends AbstractIntroduc
     }
 
     @ParameterizedTest
-    @MethodSource("listRandomCases")
+    @MethodSource("de.bushnaq.abdalla.kassandra.ui.RandomCases#emptyRandomCases")
     @WithMockUser(username = "admin-user", roles = "ADMIN")
     public void createVideo(RandomCase randomCase, TestInfo testInfo) throws Exception {
         //generate the users

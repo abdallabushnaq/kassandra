@@ -53,6 +53,7 @@ webpack.generated.js
 /.idea
 /.demo-local.properties
 /public/testCache
+/cache/stable-diffusion
 *.db
 test-results
 test-recordings

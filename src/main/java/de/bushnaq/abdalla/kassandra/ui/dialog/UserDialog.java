@@ -539,7 +539,7 @@ public class UserDialog extends Dialog {
         }
 
         ImagePromptDialog imageDialog = new ImagePromptDialog(
-                avatarService, stableDiffusionService, values, "user", false, this::handleGeneratedImage);
+                avatarService, stableDiffusionService, values, nameField.getValue(), "user", false, this::handleGeneratedImage);
         imageDialog.open();
     }
 

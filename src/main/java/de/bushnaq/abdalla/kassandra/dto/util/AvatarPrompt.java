@@ -56,7 +56,7 @@ public interface AvatarPrompt {
      * @return the base avatar prompt
      */
     static String getDefaultAvatarPrompt(String name) {
-        return "Full face portrait of '" + name + "'";
+        return "Tight Headshot of '" + name + "'";
     }
 
     /**

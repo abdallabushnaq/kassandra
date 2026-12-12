@@ -80,7 +80,7 @@ public class FeatureTools {
         GeneratedImageResult image;
         if (stableDiffusionService != null && stableDiffusionService.isAvailable()) {
             try {
-                image = generateFeatureAvatar(avatarPrompt);
+                image = generateFeatureAvatar(name, avatarPrompt);
             } catch (StableDiffusionException e) {
                 log.warn("Failed to generate image for feature {}: {}", name, e.getMessage());
                 image = stableDiffusionService.generateDefaultLightAvatar("lightbulb");
@@ -113,9 +113,9 @@ public class FeatureTools {
         ToolActivityContextHolder.reportActivity("Deleted feature '" + feature.getName() + "' (ID: " + featureId + ")");
     }
 
-    private @NonNull GeneratedImageResult generateFeatureAvatar(String prompt) throws StableDiffusionException {
+    private @NonNull GeneratedImageResult generateFeatureAvatar(String name, String prompt) throws StableDiffusionException {
         log.trace("Generating feature image with prompt: {}", prompt);
-        return avatarService.generateLightAvatar(prompt, IconPrompt.getDefaultAvatarNegativePrompt(), null);
+        return avatarService.generateLightAvatar(name, prompt, IconPrompt.getDefaultAvatarNegativePrompt(), null, null);
     }
 
     @Tool(description = "Get all features accessible to the current user.", resultConverter = KassandraToolCallResultConverter.class)

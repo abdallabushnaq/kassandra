@@ -117,18 +117,18 @@ public class PersistingEntityGenerator {
             String avatarPrompt   = IconPrompt.getDefaultAvatarPrompt(name);
             String negativePrompt = IconPrompt.getDefaultAvatarNegativePrompt();
             //
-            GeneratedImageResult lightImage = avatarService.generateLightAvatarWithFallback(avatarPrompt, negativePrompt, DEFAULT_FEATURE_ICON, null, imageGenerationSeed);
+            GeneratedImageResult lightImage = avatarService.generateLightAvatarWithFallback(name, avatarPrompt, negativePrompt, DEFAULT_FEATURE_ICON, null, imageGenerationSeed);
             feature.setLightAvatarHash(AvatarUtil.computeHash(lightImage.getResizedImage()));
-            GeneratedImageResult darkImage = avatarService.generateDarkAvatarWithFallback(avatarPrompt, negativePrompt, lightImage, DEFAULT_FEATURE_ICON, null);
+            GeneratedImageResult darkImage = avatarService.generateDarkAvatarWithFallback(name, avatarPrompt, negativePrompt, lightImage, DEFAULT_FEATURE_ICON, null);
             feature.setDarkAvatarHash(AvatarUtil.computeHash(darkImage.getResizedImage()));
             // header
             String          headerPrompt = HeaderPrompt.getDefaultHeaderPrompt(name);
             CozyStylePrompt style        = deterministicHeaderStyle(headerPrompt);
             //
-            GeneratedImageResult lightHeader = avatarService.generateLightHeaderWithFallback(headerPrompt, DEFAULT_FEATURE_ICON, null,
+            GeneratedImageResult lightHeader = avatarService.generateLightHeaderWithFallback(name, headerPrompt, DEFAULT_FEATURE_ICON, null,
                     TiledDiffusionOptions.forHeader(AvatarService.HEADER_WIDTH, AvatarService.HEADER_HEIGHT), style, imageGenerationSeed);
             feature.setLightHeaderHash(AvatarUtil.computeHash(lightHeader.getResizedImage()));
-            GeneratedImageResult darkHeader = avatarService.generateDarkHeaderWithFallback(headerPrompt, lightHeader, DEFAULT_FEATURE_ICON, null, style);
+            GeneratedImageResult darkHeader = avatarService.generateDarkHeaderWithFallback(name, headerPrompt, lightHeader, DEFAULT_FEATURE_ICON, null, style);
             feature.setDarkHeaderHash(AvatarUtil.computeHash(darkHeader.getResizedImage()));
 
             Feature saved = featureApi.persist(feature);
@@ -185,18 +185,18 @@ public class PersistingEntityGenerator {
             String avatarPrompt   = IconPrompt.getDefaultAvatarPrompt(name);
             String negativePrompt = IconPrompt.getDefaultAvatarNegativePrompt();
             //
-            GeneratedImageResult lightImage = avatarService.generateLightAvatarWithFallback(avatarPrompt, negativePrompt, DEFAULT_PRODUCT_ICON, null, imageGenerationSeed);
+            GeneratedImageResult lightImage = avatarService.generateLightAvatarWithFallback(name, avatarPrompt, negativePrompt, DEFAULT_PRODUCT_ICON, null, imageGenerationSeed);
             product.setLightAvatarHash(AvatarUtil.computeHash(lightImage.getResizedImage()));
-            GeneratedImageResult darkImage = avatarService.generateDarkAvatarWithFallback(avatarPrompt, negativePrompt, lightImage, DEFAULT_PRODUCT_ICON, null);
+            GeneratedImageResult darkImage = avatarService.generateDarkAvatarWithFallback(name, avatarPrompt, negativePrompt, lightImage, DEFAULT_PRODUCT_ICON, null);
             product.setDarkAvatarHash(AvatarUtil.computeHash(darkImage.getResizedImage()));
             // header
             String          headerPrompt = HeaderPrompt.getDefaultHeaderPrompt(name);
             CozyStylePrompt style        = deterministicHeaderStyle(headerPrompt);
             //
-            GeneratedImageResult lightHeader = avatarService.generateLightHeaderWithFallback(headerPrompt, DEFAULT_PRODUCT_ICON, null,
+            GeneratedImageResult lightHeader = avatarService.generateLightHeaderWithFallback(name, headerPrompt, DEFAULT_PRODUCT_ICON, null,
                     TiledDiffusionOptions.forHeader(AvatarService.HEADER_WIDTH, AvatarService.HEADER_HEIGHT), style, imageGenerationSeed);
             product.setLightHeaderHash(AvatarUtil.computeHash(lightHeader.getResizedImage()));
-            GeneratedImageResult darkHeader = avatarService.generateDarkHeaderWithFallback(headerPrompt, lightHeader, DEFAULT_PRODUCT_ICON, null, style);
+            GeneratedImageResult darkHeader = avatarService.generateDarkHeaderWithFallback(name, headerPrompt, lightHeader, DEFAULT_PRODUCT_ICON, null, style);
             product.setDarkHeaderHash(AvatarUtil.computeHash(darkHeader.getResizedImage()));
 
             Product saved = productApi.persist(product);
@@ -355,17 +355,17 @@ public class PersistingEntityGenerator {
             // avatar
             String               avatarPrompt   = IconPrompt.getDefaultAvatarPrompt(name);
             String               negativePrompt = IconPrompt.getDefaultAvatarNegativePrompt();
-            GeneratedImageResult lightImage     = avatarService.generateLightAvatarWithFallback(avatarPrompt, negativePrompt, DEFAULT_SPRINT_ICON, null, imageGenerationSeed);
+            GeneratedImageResult lightImage     = avatarService.generateLightAvatarWithFallback(name, avatarPrompt, negativePrompt, DEFAULT_SPRINT_ICON, null, imageGenerationSeed);
             sprint.setLightAvatarHash(AvatarUtil.computeHash(lightImage.getResizedImage()));
-            GeneratedImageResult darkImage = avatarService.generateDarkAvatarWithFallback(avatarPrompt, negativePrompt, lightImage, DEFAULT_SPRINT_ICON, null);
+            GeneratedImageResult darkImage = avatarService.generateDarkAvatarWithFallback(name, avatarPrompt, negativePrompt, lightImage, DEFAULT_SPRINT_ICON, null);
             sprint.setDarkAvatarHash(AvatarUtil.computeHash(darkImage.getResizedImage()));
             // header
             String          headerPrompt = HeaderPrompt.getDefaultHeaderPrompt(name);
             CozyStylePrompt style        = deterministicHeaderStyle(headerPrompt);
-            GeneratedImageResult lightHeader = avatarService.generateLightHeaderWithFallback(headerPrompt, DEFAULT_SPRINT_ICON, null,
+            GeneratedImageResult lightHeader = avatarService.generateLightHeaderWithFallback(name, headerPrompt, DEFAULT_SPRINT_ICON, null,
                     TiledDiffusionOptions.forHeader(AvatarService.HEADER_WIDTH, AvatarService.HEADER_HEIGHT), style, imageGenerationSeed);
             sprint.setLightHeaderHash(AvatarUtil.computeHash(lightHeader.getResizedImage()));
-            GeneratedImageResult darkHeader = avatarService.generateDarkHeaderWithFallback(headerPrompt, lightHeader, DEFAULT_SPRINT_ICON, null, style);
+            GeneratedImageResult darkHeader = avatarService.generateDarkHeaderWithFallback(name, headerPrompt, lightHeader, DEFAULT_SPRINT_ICON, null, style);
             sprint.setDarkHeaderHash(AvatarUtil.computeHash(darkHeader.getResizedImage()));
 
             Sprint saved = sprintApi.persist(sprint);
@@ -428,6 +428,28 @@ public class PersistingEntityGenerator {
     }
 
     public User addUser(String name, String email, String roles, String country, String state, LocalDate start, Color color, float availability, WorkWeek workWeek) {
+        return addUser(name, email, roles, country, state, start, color, availability, workWeek, true);
+    }
+
+    /**
+     * Adds a user without generating or updating avatar images.
+     *
+     * @param name         the user's name
+     * @param email        the user's email
+     * @param roles        the user's roles
+     * @param country      the user's country
+     * @param state        the user's state
+     * @param start        the user's first working day
+     * @param color        the user's color
+     * @param availability the user's availability
+     * @param workWeek     the user's work week, or {@code null} for the default
+     * @return the persisted user
+     */
+    public User addUserWithoutAvatar(String name, String email, String roles, String country, String state, LocalDate start, Color color, float availability, WorkWeek workWeek) {
+        return addUser(name, email, roles, country, state, start, color, availability, workWeek, false);
+    }
+
+    private User addUser(String name, String email, String roles, String country, String state, LocalDate start, Color color, float availability, WorkWeek workWeek, boolean generateAvatar) {
         log.trace("----------------------------------------------------------------------------------------------------");
         long startTime = System.currentTimeMillis();
         // Check if user already exists by email
@@ -438,8 +460,10 @@ public class PersistingEntityGenerator {
             // User doesn't exist, which is fine - we'll create a new one
         }
         if (existingUser != null) {
-            log.trace("User with email " + email + " already exists, ensuring avatar data");
-            ensureUserAvatar(existingUser, name, color, eg.getUserIndex());
+            if (generateAvatar) {
+                log.trace("User with email " + email + " already exists, ensuring avatar data");
+                ensureUserAvatar(existingUser, name, color, eg.getUserIndex());
+            }
             getUsers().add(existingUser);
             eg.setUserIndex(eg.getUserIndex() + 1);
             existingUser.setColor(color);// Update color, as on the first run the random seed was not set yet.
@@ -447,31 +471,41 @@ public class PersistingEntityGenerator {
             return existingUser;
         }
 
-        // avatar
-        String avatarPrompt   = createAvatarPrompt(name, color, eg.getUserIndex());
-        String negativePrompt = AvatarPrompt.getDefaultAvatarNegativePrompt();
-        //
-        GeneratedImageResult lightImage = avatarService.generateLightAvatarWithFallback(avatarPrompt, negativePrompt, DEFAULT_USER_ICON, null, imageGenerationSeed + eg.getUserIndex());
-        GeneratedImageResult darkImage  = avatarService.generateDarkAvatarWithFallback(avatarPrompt, negativePrompt, lightImage, DEFAULT_USER_ICON, null);
+        String               avatarPrompt   = null;
+        String               negativePrompt = null;
+        GeneratedImageResult lightImage     = null;
+        GeneratedImageResult darkImage      = null;
+        if (generateAvatar) {
+            avatarPrompt   = createAvatarPrompt(name, color, eg.getUserIndex());
+            negativePrompt = AvatarPrompt.getDefaultAvatarNegativePrompt();
+            lightImage     = avatarService.generateLightAvatarWithFallback(name, avatarPrompt, negativePrompt, DEFAULT_USER_ICON, null, imageGenerationSeed + eg.getUserIndex());
+            darkImage      = avatarService.generateDarkAvatarWithFallback(name, avatarPrompt, negativePrompt, lightImage, DEFAULT_USER_ICON, null);
+        }
 
         // eg.addUser builds the User, assigns an ID, persists it, and registers it in the collection
+        final GeneratedImageResult persistedLightImage = lightImage;
+        final GeneratedImageResult persistedDarkImage  = darkImage;
         User saved = eg.addUser(name, email, roles, start, color, user -> {
-            user.setLightAvatarHash(AvatarUtil.computeHash(lightImage.getResizedImage()));
-            user.setDarkAvatarHash(AvatarUtil.computeHash(darkImage.getResizedImage()));
+            if (generateAvatar) {
+                user.setLightAvatarHash(AvatarUtil.computeHash(persistedLightImage.getResizedImage()));
+                user.setDarkAvatarHash(AvatarUtil.computeHash(persistedDarkImage.getResizedImage()));
+            }
             User s = userApi.persist(user);
             log.info("Created user: " + user.getName() + " with email: " + user.getEmail());
             return s;
         });
 
 
-        AvatarUpdateRequest request = new AvatarUpdateRequest();
-        request.setAvatarPrompt(avatarPrompt);
-        request.setNegativePrompt(negativePrompt);
-        request.setLightAvatarImage(lightImage.getResizedImage());
-        request.setLightAvatarImageOriginal(lightImage.getOriginalImage());
-        request.setDarkAvatarImage(darkImage.getResizedImage());
-        request.setDarkAvatarImageOriginal(darkImage.getOriginalImage());
-        userApi.updateAvatarFull(saved.getId(), request);
+        if (generateAvatar) {
+            AvatarUpdateRequest request = new AvatarUpdateRequest();
+            request.setAvatarPrompt(avatarPrompt);
+            request.setNegativePrompt(negativePrompt);
+            request.setLightAvatarImage(lightImage.getResizedImage());
+            request.setLightAvatarImageOriginal(lightImage.getOriginalImage());
+            request.setDarkAvatarImage(darkImage.getResizedImage());
+            request.setDarkAvatarImageOriginal(darkImage.getOriginalImage());
+            userApi.updateAvatarFull(saved.getId(), request);
+        }
 
         // Chain sub-entities – each method already delegates to eg with its own persister
         addLocation(saved, country, state, start);
@@ -489,7 +523,7 @@ public class PersistingEntityGenerator {
             addWorkWeek(saved, defaultWorkWeek, start);
         }
 
-        log.trace("Generated images for user: " + name + " in " + (System.currentTimeMillis() - startTime) + " ms");
+        log.trace("Created user: " + name + " in " + (System.currentTimeMillis() - startTime) + " ms");
         log.trace("----------------------------------------------------------------------------------------------------");
 
         return saved;
@@ -555,21 +589,11 @@ public class PersistingEntityGenerator {
         if (!additionalAttributes.isEmpty()) {
             prompt += ", " + additionalAttributes;
         }
-        if (color == null) {
+        String colorDescription = userColorToString(color);
+        if (colorDescription.isEmpty()) {
             return prompt;
         }
-
-        float[] hsb = Color.RGBtoHSB(color.getRed(), color.getGreen(), color.getBlue(), null);
-        String hue = hsb[1] < 0.18f ? "gray" :
-                hsb[0] < 0.04f || hsb[0] >= 0.94f ? "red" :
-                        hsb[0] < 0.13f ? "orange" :
-                                hsb[0] < 0.20f ? "yellow" :
-                                        hsb[0] < 0.42f ? "green" :
-                                                hsb[0] < 0.54f ? "teal" :
-                                                        hsb[0] < 0.70f ? "blue" :
-                                                                hsb[0] < 0.83f ? "purple" : "pink";
-        String shade = hsb[2] < 0.35f ? "dark" : hsb[2] > 0.85f ? "light" : hsb[1] < 0.4f ? "muted" : "vivid";
-        return prompt + ", wearing " + shade + " " + hue + " accented clothes.";
+        return prompt + ", wearing " + colorDescription + " accented clothes.";
     }
 
     public Task createDeliveryBufferTask(Sprint sprint, Duration minWork) {
@@ -606,8 +630,8 @@ public class PersistingEntityGenerator {
         long                 startTime      = System.currentTimeMillis();
         String               basePrompt     = createAvatarPrompt(name, color, userIndex);
         String               negativePrompt = AvatarPrompt.getDefaultAvatarNegativePrompt();
-        GeneratedImageResult lightImage     = avatarService.generateLightAvatarWithFallback(basePrompt, negativePrompt, DEFAULT_USER_ICON, null, imageGenerationSeed);
-        GeneratedImageResult darkImage      = avatarService.generateDarkAvatarWithFallback(basePrompt, negativePrompt, lightImage, DEFAULT_USER_ICON, null);
+        GeneratedImageResult lightImage     = avatarService.generateLightAvatarWithFallback(name, basePrompt, negativePrompt, DEFAULT_USER_ICON, null, imageGenerationSeed);
+        GeneratedImageResult darkImage      = avatarService.generateDarkAvatarWithFallback(name, basePrompt, negativePrompt, lightImage, DEFAULT_USER_ICON, null);
 
         user.setLightAvatarHash(AvatarUtil.computeHash(lightImage.getResizedImage()));
         user.setDarkAvatarHash(AvatarUtil.computeHash(darkImage.getResizedImage()));
@@ -1201,6 +1225,24 @@ public class PersistingEntityGenerator {
         worklogApi.update(worklog);
         getWorklogs().remove(worklog);
         getWorklogs().add(worklog);//replace old products with the updated one
+    }
+
+    private String userColorToString(Color color) {
+        if (color == null) {
+            return "";
+        }
+
+        float[] hsb = Color.RGBtoHSB(color.getRed(), color.getGreen(), color.getBlue(), null);
+        String hue = hsb[1] < 0.18f ? "gray" :
+                hsb[0] < 0.04f || hsb[0] >= 0.94f ? "red" :
+                        hsb[0] < 0.13f ? "orange" :
+                                hsb[0] < 0.20f ? "yellow" :
+                                        hsb[0] < 0.42f ? "green" :
+                                                hsb[0] < 0.54f ? "teal" :
+                                                        hsb[0] < 0.70f ? "blue" :
+                                                                hsb[0] < 0.83f ? "purple" : "pink";
+        String shade = hsb[2] < 0.35f ? "dark" : hsb[2] > 0.85f ? "light" : hsb[1] < 0.4f ? "muted" : "vivid";
+        return shade + " " + hue;
     }
 
 }
