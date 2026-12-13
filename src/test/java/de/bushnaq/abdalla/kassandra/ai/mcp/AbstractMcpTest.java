@@ -17,7 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.ai.mcp;
 
-import de.bushnaq.abdalla.kassandra.ai.lmstudio.LmStudioService;
+import de.bushnaq.abdalla.kassandra.ai.AiModelLifecycleService;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsCatalogue.Keys;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
@@ -52,7 +52,7 @@ public class AbstractMcpTest extends AbstractUiTestUtil {
     @Autowired
     private                ServerSettingsService serverSettingsService;
     @Autowired
-    protected              LmStudioService     lmStudioService;
+    protected              AiModelLifecycleService aiModelLifecycleService;
 
     @BeforeAll
     static void beforeAll() {
@@ -107,7 +107,7 @@ public class AbstractMcpTest extends AbstractUiTestUtil {
     protected void setupTest() {
         String mcpModel = serverSettingsService.value(Keys.AI_MCP_MODEL);
         assertTrue(mcpModel != null && !mcpModel.isBlank(), "Assistant model must be configured");
-        assertTrue(lmStudioService.ensureModelLoaded(mcpModel), "Failed to load assistant model: " + mcpModel);
+        aiModelLifecycleService.ensureModelLoaded(mcpModel);
         aiAssistantService.clearConversation(TEST_CONVERSATION_ID);
         log.info("{}=== Running test with model: {} ==={}", ANSI_BLUE, aiAssistantService.getModelName(), ANSI_RESET);
     }

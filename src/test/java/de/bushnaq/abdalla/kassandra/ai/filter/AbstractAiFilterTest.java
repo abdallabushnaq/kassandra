@@ -18,7 +18,7 @@
 package de.bushnaq.abdalla.kassandra.ai.filter;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import de.bushnaq.abdalla.kassandra.ai.lmstudio.LmStudioService;
+import de.bushnaq.abdalla.kassandra.ai.AiModelLifecycleService;
 import de.bushnaq.abdalla.kassandra.config.KassandraProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.slf4j.Logger;
@@ -44,7 +44,7 @@ public class AbstractAiFilterTest<T> {
     @Autowired
     private         KassandraProperties kassandraProperties;
     @Autowired
-    private         LmStudioService     lmStudioService;
+    private         AiModelLifecycleService aiModelLifecycleService;
     protected final Logger              logger = LoggerFactory.getLogger(this.getClass());
     protected final LocalDate           now;
     protected       String              regexString;
@@ -104,7 +104,7 @@ public class AbstractAiFilterTest<T> {
     void ensureCorrectModelLoaded() {
         String filterModel = kassandraProperties.getAi().getFilterModel();
         if (filterModel != null && !filterModel.isBlank()) {
-            lmStudioService.ensureModelLoaded(filterModel);
+            aiModelLifecycleService.ensureModelLoaded(filterModel);
         }
     }
 

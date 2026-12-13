@@ -17,7 +17,6 @@
 
 package de.bushnaq.abdalla.kassandra.ai.insights;
 
-import de.bushnaq.abdalla.kassandra.ai.lmstudio.LmStudioService;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsCatalogue.Keys;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
 import org.slf4j.Logger;
@@ -166,7 +165,6 @@ public class SprintInsightsGenerator {
 
     private static final Logger                logger = LoggerFactory.getLogger(SprintInsightsGenerator.class);
     private final        ChatModel             chatModel;
-    private final        LmStudioService       lmStudioService;
     private final        ServerSettingsService serverSettingsService;
 
     /**
@@ -174,13 +172,11 @@ public class SprintInsightsGenerator {
      *
      * @param chatModel             the OpenAI-compatible chat model
      * @param serverSettingsService administrator-managed settings
-     * @param lmStudioService       the LM Studio model lifecycle service
      */
     @Autowired
-    public SprintInsightsGenerator(ChatModel chatModel, ServerSettingsService serverSettingsService, LmStudioService lmStudioService) {
+    public SprintInsightsGenerator(ChatModel chatModel, ServerSettingsService serverSettingsService) {
         this.chatModel             = chatModel;
         this.serverSettingsService = serverSettingsService;
-        this.lmStudioService       = lmStudioService;
     }
 
     private OpenAiChatOptions buildChatOptions(String insightsModel) {
@@ -245,13 +241,8 @@ public class SprintInsightsGenerator {
         }
         return Flux.defer(() -> {
                     String model = value(Keys.AI_INSIGHTS_MODEL, "");
-                    if (lmStudioService.isEnabledForChat()) {
-                        if (model == null || model.isBlank()) {
-                            throw new IllegalStateException("Configure an Insights model before loading it in LM Studio.");
-                        }
-                        if (!lmStudioService.ensureModelLoaded(model)) {
-                            throw new IllegalStateException("Failed to load Insights model '" + model + "' in LM Studio. Check the server logs.");
-                        }
+                    if (model == null || model.isBlank()) {
+                        throw new IllegalStateException("Configure an Insights model before generating insights.");
                     }
                     return chatModel.stream(buildPrompt(text, model));
                 })

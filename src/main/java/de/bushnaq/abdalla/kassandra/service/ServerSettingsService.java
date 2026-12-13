@@ -23,6 +23,7 @@ import de.bushnaq.abdalla.kassandra.dto.ServerSettingTestResult;
 import de.bushnaq.abdalla.kassandra.repository.ServerSettingRepository;
 import de.bushnaq.abdalla.kassandra.security.SecuritySecretService;
 import jakarta.transaction.Transactional;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.ContextRefreshedEvent;
 import org.springframework.context.event.EventListener;
@@ -36,6 +37,7 @@ import java.util.List;
  * Validates, persists, and safely exposes administrator-managed server settings.
  */
 @Service
+@Slf4j
 public class ServerSettingsService {
 
     private static final String CATEGORY_ENABLED_KEY_PREFIX = "kassandra.server-settings.category.";
@@ -80,11 +82,16 @@ public class ServerSettingsService {
     @EventListener(ContextRefreshedEvent.class)
     @Transactional
     public void initializeMissingSettings() {
+        migrateLegacyAiProvider();
         for (ServerSettingsCatalogue.Definition definition : serverSettingsCatalogue.list()) {
             if (serverSettingRepository.existsById(definition.key())) {
                 continue;
             }
             String value = environment.getProperty(definition.key(), definition.defaultValue());
+            if (ServerSettingsCatalogue.Keys.AI_PROVIDER.equals(definition.key()) && "openai".equalsIgnoreCase(value)) {
+                log.warn("Migrating legacy AI provider 'openai' to LM Studio model management");
+                value = "lm-studio";
+            }
             definition.validate(value);
             ServerSettingDAO setting = newSetting(definition);
             setting.setEncrypted(definition.secret() && !value.isBlank());
@@ -96,6 +103,17 @@ public class ServerSettingsService {
         serverSettingsCatalogue.list().stream()
                 .filter(definition -> !definition.secret())
                 .forEach(definition -> definition.update(value(definition.key(), definition.defaultValue())));
+    }
+
+    private void migrateLegacyAiProvider() {
+        serverSettingRepository.findById(ServerSettingsCatalogue.Keys.AI_PROVIDER)
+                .filter(setting -> "openai".equalsIgnoreCase(setting.getValue()))
+                .ifPresent(setting -> {
+                    log.warn("Migrating legacy AI provider 'openai' to LM Studio model management");
+                    setting.setValue("lm-studio");
+                    setting.setAuditValue("lm-studio");
+                    serverSettingRepository.save(setting);
+                });
     }
 
     /**

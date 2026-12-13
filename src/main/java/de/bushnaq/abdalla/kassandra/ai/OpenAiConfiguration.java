@@ -20,13 +20,20 @@ package de.bushnaq.abdalla.kassandra.ai;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsCatalogue.Keys;
 import io.micrometer.observation.ObservationRegistry;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.observation.ChatModelObservationConvention;
+import org.springframework.ai.chat.prompt.ChatOptions;
+import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
+import reactor.core.publisher.Flux;
 
 import java.time.Duration;
 import java.util.Locale;
@@ -35,13 +42,14 @@ import java.util.Locale;
  * Creates the OpenAI-compatible chat client from persisted administrator settings.
  */
 @Configuration
+@Slf4j
 public class OpenAiConfiguration {
 
     /**
      * Chat provider selected at application startup.
      */
     public enum AiProvider {
-        OPENAI, UNSLOTH
+        LM_STUDIO, UNSLOTH
     }
 
     @Autowired
@@ -54,7 +62,17 @@ public class OpenAiConfiguration {
      */
     @Bean
     public AiProvider aiProvider() {
-        return AiProvider.valueOf(value(Keys.AI_PROVIDER).toUpperCase(Locale.ROOT));
+        String provider = value(Keys.AI_PROVIDER).trim().toLowerCase(Locale.ROOT);
+        return switch (provider) {
+            case "lm-studio", "lmstudio" -> AiProvider.LM_STUDIO;
+            case "unsloth" -> AiProvider.UNSLOTH;
+            case "openai" -> {
+                log.warn("Migrating legacy AI provider 'openai' to LM Studio model management");
+                yield AiProvider.LM_STUDIO;
+            }
+            default -> throw new IllegalStateException("Unsupported AI provider '" + provider
+                    + "'. Choose LM Studio or Unsloth.");
+        };
     }
 
     /**
@@ -77,9 +95,22 @@ public class OpenAiConfiguration {
         return chatModel;
     }
 
+    /**
+     * Adds provider model management around every Spring AI chat request.
+     *
+     * @param delegate configured OpenAI-compatible inference client
+     * @param lifecycleService serializes and manages provider model requests
+     * @return the model exposed to all AI features
+     */
+    @Bean
+    @Primary
+    public ChatModel lifecycleManagedChatModel(OpenAiChatModel delegate, AiModelLifecycleService lifecycleService) {
+        return new LifecycleManagedChatModel(delegate, lifecycleService);
+    }
+
     private OpenAiChatOptions defaultChatOptions(AiProvider provider) {
-        String baseUrlKey = provider == AiProvider.UNSLOTH ? Keys.UNSLOTH_BASE_URL : Keys.OPENAI_BASE_URL;
-        String apiKeyKey = provider == AiProvider.UNSLOTH ? Keys.UNSLOTH_API_KEY : Keys.OPENAI_API_KEY;
+        String baseUrlKey = provider == AiProvider.UNSLOTH ? Keys.UNSLOTH_BASE_URL : Keys.LM_STUDIO_API_URL;
+        String apiKeyKey = provider == AiProvider.UNSLOTH ? Keys.UNSLOTH_API_KEY : Keys.LM_STUDIO_API_KEY;
         return OpenAiChatOptions.builder()
                 .baseUrl(value(baseUrlKey).replaceAll("/+$", "") + "/v1")
                 .apiKey(serverSettingsService.secretValue(apiKeyKey))
@@ -97,5 +128,37 @@ public class OpenAiConfiguration {
 
     private String value(String key) {
         return serverSettingsService.value(key);
+    }
+
+    private static final class LifecycleManagedChatModel implements ChatModel {
+        private final OpenAiChatModel delegate;
+        private final AiModelLifecycleService lifecycleService;
+
+        private LifecycleManagedChatModel(OpenAiChatModel delegate, AiModelLifecycleService lifecycleService) {
+            this.delegate = delegate;
+            this.lifecycleService = lifecycleService;
+        }
+
+        @Override
+        public ChatResponse call(Prompt prompt) {
+            return lifecycleService.withModel(modelFor(prompt), () -> delegate.call(prompt));
+        }
+
+        @Override
+        public Flux<ChatResponse> stream(Prompt prompt) {
+            String model = modelFor(prompt);
+            return lifecycleService.withModelStream(model, () -> delegate.stream(prompt));
+        }
+
+        @Override
+        public ChatOptions getOptions() {
+            return delegate.getOptions();
+        }
+
+        private String modelFor(Prompt prompt) {
+            ChatOptions promptOptions = prompt.getOptions();
+            String model = promptOptions == null ? null : promptOptions.getModel();
+            return model == null || model.isBlank() ? delegate.getOptions().getModel() : model;
+        }
     }
 }

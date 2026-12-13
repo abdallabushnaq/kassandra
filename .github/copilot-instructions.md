@@ -265,6 +265,13 @@ check availability retain their existing behavior.
 Start Chatterbox: `cd docker/chatterbox && chatterbox-helper.bat start`
 Start Stable Diffusion: `cd docker/stable-diffusion && docker-compose up -d`
 
+V14 introduction videos use Unsloth for agent interactions. Configure `kassandra.unsloth.api-key` in the gitignored
+`.demo-local.properties`; V14 reapplies it to the restored test settings, where it is encrypted. Set
+`KASSANDRA_INTRODUCTION_VIDEO_AGENT_ENABLED=false` (or JVM property
+`kassandra.introduction-video.agent.enabled=false`) to record narration without loading an LLM; this unloads loaded
+models and skips agent requests while retaining the normal narration/audio-cache flow. Agent interactions are enabled
+by default.
+
 The interactive `Demo` defaults to the Unsloth server at `http://127.0.0.1:8888`. Create the gitignored
 `.demo-local.properties` file in the project root and set `kassandra.unsloth.api-key` to its API key there;
 the file is required even when using another provider. Override the server root with

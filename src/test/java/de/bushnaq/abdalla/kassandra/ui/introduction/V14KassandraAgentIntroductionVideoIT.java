@@ -17,6 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.ui.introduction;
 
+import de.bushnaq.abdalla.kassandra.ai.AiModelLifecycleService;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
@@ -25,6 +26,8 @@ import de.bushnaq.abdalla.kassandra.dto.Feature;
 import de.bushnaq.abdalla.kassandra.dto.Product;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Version;
+import de.bushnaq.abdalla.kassandra.service.ServerSettingsCatalogue.Keys;
+import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.ProductListView;
@@ -42,13 +45,21 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.core.env.Environment;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
+import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -61,6 +72,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
         webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT,
         properties = {
                 "server.port=${test.server.port:0}",
+                "kassandra.ai.provider=unsloth",
                 // Disable basic authentication for these tests
                 "spring.security.basic.enabled=false"
         }
@@ -74,6 +86,12 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
     public static final NarratorAttribute NORMAL  = new NarratorAttribute().withExaggeration(.5f).withCfgWeight(.5f).withTemperature(1f)/*.withVoice("chatterbox")*/;
     @Autowired
     AboutViewTester aboutViewTester;
+    @Autowired
+    private AiModelLifecycleService aiModelLifecycleService;
+    @Autowired
+    private Environment environment;
+    @Autowired
+    private ServerSettingsService serverSettingsService;
     //    @Autowired
 //    private             AvailabilityListViewTester availabilityListViewTester;
     private Feature               feature;
@@ -104,6 +122,26 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
     private VersionListViewTester versionListViewTester;
     private String                versionName;
 
+    @DynamicPropertySource
+    static void configureLocalProperties(DynamicPropertyRegistry registry) {
+        Path propertiesFile = Path.of(".demo-local.properties");
+        if (!Files.exists(propertiesFile)) {
+            return;
+        }
+
+        Properties properties = new Properties();
+        try (var reader = Files.newBufferedReader(propertiesFile)) {
+            properties.load(reader);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not load .demo-local.properties", e);
+        }
+        properties.forEach((key, value) -> {
+            String propertyName = key.toString();
+            String propertyValue = value.toString();
+            registry.add(propertyName, () -> propertyValue);
+        });
+    }
+
     @BeforeAll
     static void beforeAll() {
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
@@ -123,9 +161,17 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
         setTestCaseName(this.getClass().getName(), testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
         configureStableDiffusionForIntroduction();
         generateProductsIfNeeded(testInfo, randomCase);
+        boolean agentEnabled = isAgentEnabled();
+        if (agentEnabled) {
+            configureUnslothApiKey();
+        }
         HumanizedSeleniumHandler.setHumanize(true);
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);
         startRecording();
+        if (!agentEnabled) {
+            aiModelLifecycleService.unloadAllModels();
+            log.info("AI agent interactions are disabled; continuing narration-only run.");
+        }
         Narrator paul = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
         product     = peg.productApi.getAll().stream()
                 .filter(candidate -> !DefaultEntitiesInitializer.DEFAULT_NAME.equals(candidate.getName()))
@@ -161,34 +207,42 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
             return;
         }
 
-        processQueryAndWaitForAnswer("Hi, give me a brief idea what you can do.");
+        if (agentEnabled) {
+            processQueryAndWaitForAnswer("Hi, give me a brief idea what you can do.");
+        }
 
         paul.narrate(NORMAL, "Everything we can do via the user interface, we can also do with the help of the Kassandra AI.").pause();
 
-        processQueryAndWaitForAnswer("Add following new products Andromeda, Maestro and Hannibal and give the Team group access to all of them.");
+        if (agentEnabled) {
+            processQueryAndWaitForAnswer("Add following new products Andromeda, Maestro and Hannibal and give the Team group access to all of them.");
+        }
         paul.narrate(NORMAL, "As you can see, kassandra does not have only read access. It is acting in my behalf using my security context. It is allowed to do anything I am allowed to do.").pause();
         paul.narrate(NORMAL, "The user interface is updated automatically. It will always show what Kassandra changed").pause();
 
-        if (seleniumHandler.isEnabled()) {
+        if (agentEnabled && seleniumHandler.isEnabled()) {
             assertTrue(peg.productApi.getByName("Andromeda").isPresent());//test
             assertTrue(peg.productApi.getByName("Maestro").isPresent());//test
             assertTrue(peg.productApi.getByName("Hannibal").isPresent());//test
         }
 
         paul.narrate(NORMAL, "Good, lets see if Kassandra can remember what it did. Lets delete the last 3 products.").pause();
-        processQueryAndWaitForAnswer("Please delete the last 3 products you just created.");
-        if (peg.productApi.getByName("Hannibal").isPresent()) {
+        if (agentEnabled) {
+            processQueryAndWaitForAnswer("Please delete the last 3 products you just created.");
+        }
+        if (agentEnabled && peg.productApi.getByName("Hannibal").isPresent()) {
             //nothing was done
             approveAiPlan();//assuming the ai has a question
         }
-        if (seleniumHandler.isEnabled()) {
+        if (agentEnabled && seleniumHandler.isEnabled()) {
             assertTrue(peg.productApi.getByName("Andromeda").isEmpty());//test
             assertTrue(peg.productApi.getByName("Maestro").isEmpty());//test
             assertTrue(peg.productApi.getByName("Hannibal").isEmpty());//test
         }
 
         paul.narrate(NORMAL, "Lets ask for something a little bit more complex involving reformatting.").pause();
-        String        response    = processQueryAndWaitForAnswer("List all products with their versions and features in a table so that every row has only one feature.");
+        String        response    = agentEnabled
+                ? processQueryAndWaitForAnswer("List all products with their versions and features in a table so that every row has only one feature.")
+                : "";
         List<Product> allProducts = peg.productApi.getAll();
         log.info("Total products in system: {}", allProducts.size());
         List<Version> allVersions = peg.versionApi.getAll();
@@ -201,7 +255,7 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
                 .filter(product -> !product.getName().equals("Andromeda") && !product.getName().equals("Maestro"))
                 .toList();
 
-        if (seleniumHandler.isEnabled()) {
+        if (agentEnabled && seleniumHandler.isEnabled()) {
             allProducts.forEach(product -> assertTrue(response.toLowerCase(Locale.ROOT).contains(product.getName().toLowerCase()), "Product name missing: " + product.getName()));
             allVersions.forEach(version -> assertTrue(response.toLowerCase(Locale.ROOT).contains(version.getName().toLowerCase()), "Version name missing: " + version.getName()));
             allFeatures.forEach(feature -> assertTrue(response.toLowerCase(Locale.ROOT).contains(feature.getName().toLowerCase()), "Feature name missing: " + feature.getName()));
@@ -216,8 +270,10 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
         //---------------------------------------------------------------------------------------
 
         paul.narrateAsync(NORMAL, "Kassandra AI knows the context of where you are and therefore knows that we are currently looking at the versions of Product " + productName + ". I do not need to add that information to my question.");
-        processQueryAndWaitForAnswer("Add version 2.0.0.");
-        if (seleniumHandler.isEnabled()) {
+        if (agentEnabled) {
+            processQueryAndWaitForAnswer("Add version 2.0.0.");
+        }
+        if (agentEnabled && seleniumHandler.isEnabled()) {
             assertTrue(peg.versionApi.getByName(product.getId(), "2.0.0").isPresent()); //test
         }
         paul.narrate(NORMAL, "Lets go to the Features page.");
@@ -228,21 +284,25 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
         logHeader("Feature AI");
         //---------------------------------------------------------------------------------------
 
-        processQueryAndWaitForAnswer("please rename '" + featureName + "' to 'Game Dashboard'.");
-        if (seleniumHandler.isEnabled()) {
+        if (agentEnabled) {
+            processQueryAndWaitForAnswer("please rename '" + featureName + "' to 'Game Dashboard'.");
+        }
+        if (agentEnabled && seleniumHandler.isEnabled()) {
             assertTrue(peg.featureApi.getByName(version.getId(), "Game Dashboard").isPresent()); //test
         }
         paul.narrate(NORMAL, "Again, context aware agent.");
         paul.narrate(NORMAL, "Lets visit the Sprints page...");
-        featureListViewTester.selectFeature("Game Dashboard");
+        featureListViewTester.selectFeature(agentEnabled ? "Game Dashboard" : featureName);
         //---------------------------------------------------------------------------------------
 
         //---------------------------------------------------------------------------------------
         logHeader("Sprint AI");
         //---------------------------------------------------------------------------------------
 
-        processQueryAndWaitForAnswer("add sprint 'Muenchen'.");
-        if (seleniumHandler.isEnabled()) {
+        if (agentEnabled) {
+            processQueryAndWaitForAnswer("add sprint 'Muenchen'.");
+        }
+        if (agentEnabled && seleniumHandler.isEnabled()) {
             assertTrue(peg.sprintApi.getByName(feature.getId(), "Muenchen").isPresent()); //test
         }
 
@@ -250,7 +310,7 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
         logHeader("User AI");
         //---------------------------------------------------------------------------------------
         paul.narrateAsync(NORMAL, "Lets open the user menu and switch to the Users page. This menu item is only visible to administrators.");
-        if (seleniumHandler.isEnabled()) {
+        if (agentEnabled && seleniumHandler.isEnabled()) {
             userListViewTester.switchToUserListView(testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo), "christopher.paul@kassandra.org", "password");
             processQueryAndWaitForAnswer("please add the users Ahmet Mustafa, ahmet.mustafa@kassandra.org and Elke Mueller, elke.mueller@kassandra.org and add them to the Team group.");
             assertTrue(peg.userApi.getByEmail("ahmet.mustafa@kassandra.org").isPresent(), "User ahmet.mustafa@kassandra.org should exist");
@@ -260,7 +320,7 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
         }
 
         paul.narrateAsync(NORMAL, "Next we ask Kassandra to update a user.");
-        if (seleniumHandler.isEnabled()) {
+        if (agentEnabled && seleniumHandler.isEnabled()) {
             processQueryAndWaitForAnswer("please rename Elke Mueller to Elke Mustafa, her email address has also changed to elke.mustafa@kassandra.org.");
             assertTrue(peg.userApi.getByEmail("elke.mustafa@kassandra.org").isPresent(), "User elke.mustafa@kassandra.org should exist");
             assertEquals("Elke Mustafa", peg.userApi.getByEmail("elke.mustafa@kassandra.org").get().getName(), "User elke.mueller@kassandra.org should have name =Elke Mustafa");
@@ -276,6 +336,24 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.COPYLEFT_SUBTITLE);
         seleniumHandler.waitUntilBrowserClosed(5000);
 
+    }
+
+    private boolean isAgentEnabled() {
+        String configured = System.getenv("KASSANDRA_INTRODUCTION_VIDEO_AGENT_ENABLED");
+        if (configured == null) {
+            configured = System.getProperty("kassandra.introduction-video.agent.enabled");
+        }
+        return configured == null || Boolean.parseBoolean(configured);
+    }
+
+    private void configureUnslothApiKey() {
+        String configuredKey = environment.getProperty(Keys.UNSLOTH_API_KEY, "");
+        if (!configuredKey.isBlank()) {
+            serverSettingsService.update(Keys.UNSLOTH_API_KEY, configuredKey, false);
+        }
+        if (serverSettingsService.secretValue(Keys.UNSLOTH_API_KEY).isBlank()) {
+            throw new IllegalStateException("Set kassandra.unsloth.api-key in .demo-local.properties or server settings before running the V14 agent.");
+        }
     }
 
 }

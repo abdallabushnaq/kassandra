@@ -18,6 +18,7 @@
 package de.bushnaq.abdalla.kassandra.ai.insights;
 
 import de.bushnaq.abdalla.kassandra.ai.lmstudio.LmStudioService;
+import de.bushnaq.abdalla.kassandra.service.ServerSettingsCatalogue.Keys;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
 import de.bushnaq.abdalla.kassandra.service.insights.QualityBoardUtil;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintSimulationBrief;
@@ -90,9 +91,10 @@ class BurndownNarrativeGeneratorTest {
         ChatModel chatModel = mock(ChatModel.class);
         ServerSettingsService settings = mock(ServerSettingsService.class);
         when(settings.value(anyString(), anyString())).thenAnswer(invocation -> invocation.getArgument(1));
+        when(settings.value(Keys.AI_INSIGHTS_MODEL, "")).thenReturn("test-model");
         when(chatModel.stream(any(Prompt.class))).thenReturn(
                 Flux.just(new ChatResponse(List.of(new Generation(new AssistantMessage("Summary"))))));
-        SprintInsightsGenerator generator = new SprintInsightsGenerator(chatModel, settings, mock(LmStudioService.class));
+        SprintInsightsGenerator generator = new SprintInsightsGenerator(chatModel, settings);
         SprintSimulationBrief brief = new SprintSimulationBrief(null, null, null,
                 new CascadingDelaySummary(null, null, null, null, 0, 0, 0));
         String json = new JsonMapper().writeValueAsString(Map.of("simulation", brief));

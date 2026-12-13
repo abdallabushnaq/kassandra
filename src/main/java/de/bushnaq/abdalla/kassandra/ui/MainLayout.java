@@ -45,7 +45,6 @@ import com.vaadin.flow.server.menu.MenuEntry;
 import com.vaadin.flow.shared.Registration;
 import com.vaadin.flow.spring.security.AuthenticationContext;
 import com.vaadin.flow.theme.lumo.Lumo;
-import de.bushnaq.abdalla.kassandra.ai.lmstudio.LmStudioService;
 import de.bushnaq.abdalla.kassandra.ai.mcp.AiAssistantService;
 import de.bushnaq.abdalla.kassandra.config.KassandraProperties;
 import de.bushnaq.abdalla.kassandra.dto.Product;
@@ -157,7 +156,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     MainLayout(ProductApi productApi, UserApi userApi, ThemeSessionState themeSessionState, UndoRedoApi undoRedoApi,
                KassandraProperties kassandraProperties,
                ServerSettingsService serverSettingsService, AiAssistantService aiAssistantService,
-               ChatPanelSessionState chatSessionState, LmStudioService lmStudioService) {
+               ChatPanelSessionState chatSessionState) {
         this.authenticationContext = authenticationContext;
         this.productApi            = productApi;
         this.userApi               = userApi;
@@ -172,7 +171,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
                 this::cacheUserAvatar);
         this.historyPane           = createHistoryPane();
         this.chatSessionState      = chatSessionState;
-        this.chatAgentPanel        = new ChatAgentPanel(aiAssistantService, userApi, chatSessionState, serverSettingsService, lmStudioService);
+        this.chatAgentPanel        = new ChatAgentPanel(aiAssistantService, userApi, chatSessionState, serverSettingsService);
         this.chatAgentPanel.restoreOrStart("shared");
         this.chatPane = new Div(chatAgentPanel);
         this.chatPane.getStyle().set("height", "100%").set("overflow", "hidden").set("min-width", "0");

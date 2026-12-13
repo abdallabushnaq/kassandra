@@ -78,7 +78,7 @@ public class LmStudioService {
      * @return whether the existing provider and LM Studio integration are active
      */
     public boolean isEnabledForChat() {
-        return aiProvider == AiProvider.OPENAI && serverSettingsService.isCategoryEnabled(ServerSettingsCatalogue.LM_STUDIO.key());
+        return aiProvider == AiProvider.LM_STUDIO && serverSettingsService.isCategoryEnabled(ServerSettingsCatalogue.LM_STUDIO.key());
     }
 
     private WebClient webClient() {
@@ -136,9 +136,6 @@ public class LmStudioService {
         boolean targetReady = false;
         // Unload other models and target instances with an incompatible context length.
         for (LmStudioModel model : models) {
-            if (!"llm".equals(model.type()) && !"vlm".equals(model.type())) {
-                continue; // leave embedding models alone
-            }
             if (!model.isLoaded()) {
                 continue;
             }
@@ -159,6 +156,29 @@ public class LmStudioService {
         }
 
         log.info("Model '{}' is ready", requiredModelId);
+        return true;
+    }
+
+    /**
+     * Unloads every loaded model instance known to LM Studio.
+     *
+     * @return whether all model instances were unloaded successfully
+     */
+    public boolean unloadAllModels() {
+        List<LmStudioModel> models = listModels();
+        if (models == null) {
+            return false;
+        }
+        for (LmStudioModel model : models) {
+            if (!model.isLoaded()) {
+                continue;
+            }
+            for (LmStudioLoadedInstance instance : model.loadedInstances()) {
+                if (!unloadModel(instance.id())) {
+                    return false;
+                }
+            }
+        }
         return true;
     }
 

@@ -33,7 +33,6 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.splitlayout.SplitLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.theme.lumo.LumoUtility;
-import de.bushnaq.abdalla.kassandra.ai.lmstudio.LmStudioService;
 import de.bushnaq.abdalla.kassandra.ai.mcp.AiAssistantService;
 import de.bushnaq.abdalla.kassandra.ai.mcp.SessionToolActivityContext;
 import de.bushnaq.abdalla.kassandra.dto.User;
@@ -78,7 +77,6 @@ public class ChatAgentPanel extends VerticalLayout {
      */
     @Setter
     private             User                                          currentUser;
-    private final       LmStudioService                               lmStudioService;
     /**
      * Called on the UI thread after every successful AI reply — use to refresh the host view's grid.
      * -- SETTER --
@@ -114,11 +112,10 @@ public class ChatAgentPanel extends VerticalLayout {
      * @param aiAssistantService    the AI assistant service for streaming queries
      * @param userApi               the user REST API for avatar/name lookup
      * @param serverSettingsService persisted configuration (provides the MCP model name)
-     * @param lmStudioService       service used to ensure the required model is loaded before querying
      */
     public ChatAgentPanel(AiAssistantService aiAssistantService, UserApi userApi,
-                          ServerSettingsService serverSettingsService, LmStudioService lmStudioService) {
-        this(aiAssistantService, userApi, null, serverSettingsService, lmStudioService);
+                          ServerSettingsService serverSettingsService) {
+        this(aiAssistantService, userApi, null, serverSettingsService);
     }
 
     /**
@@ -128,15 +125,13 @@ public class ChatAgentPanel extends VerticalLayout {
      * @param userApi               the user REST API for avatar/name lookup
      * @param sessionState          session-scoped bean that persists conversation history across reloads; may be null
      * @param serverSettingsService persisted configuration (provides the MCP model name)
-     * @param lmStudioService       service used to ensure the required model is loaded before querying
      */
     public ChatAgentPanel(AiAssistantService aiAssistantService, UserApi userApi, ChatPanelSessionState sessionState,
-                          ServerSettingsService serverSettingsService, LmStudioService lmStudioService) {
+                          ServerSettingsService serverSettingsService) {
         this.aiAssistantService    = aiAssistantService;
         this.userApi               = userApi;
         this.sessionState          = sessionState;
         this.serverSettingsService = serverSettingsService;
-        this.lmStudioService       = lmStudioService;
         // sessionMessages and conversationId are set by restoreOrStart() on first afterNavigation call.
         // Start with null / a temporary UUID so the component is valid before restoreOrStart() fires.
         this.sessionMessages = null;
@@ -412,12 +407,6 @@ public class ChatAgentPanel extends VerticalLayout {
         final String    username                = SecurityUtils.getUserEmail();
 
         getUI().ifPresent(ui -> {
-            String mcpModel = serverSettingsService.value(Keys.AI_MCP_MODEL);
-            if (lmStudioService.isEnabledForChat() && mcpModel != null && !mcpModel.isBlank()) {
-                lmStudioService.ensureModelLoaded(mcpModel);
-            }
-
-
             // Set up tool activity streaming listener before subscribing
             SessionToolActivityContext activityContext = aiAssistantService.getActivityContext(conversationId);
             activityStreaming = true;

@@ -18,7 +18,7 @@
 package de.bushnaq.abdalla.kassandra.ui;
 
 import de.bushnaq.abdalla.kassandra.ai.OpenAiConfiguration.AiProvider;
-import de.bushnaq.abdalla.kassandra.ai.lmstudio.LmStudioService;
+import de.bushnaq.abdalla.kassandra.ai.AiModelLifecycleService;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.rest.api.ServerSettingsApi;
@@ -83,7 +83,7 @@ public class Demo extends AbstractKeycloakUiTestUtil {
     @Autowired
     private FeatureListViewTester    featureListViewTester;
     @Autowired
-    private LmStudioService          lmStudioService;
+    private AiModelLifecycleService aiModelLifecycleService;
     @Autowired
     private ProductListViewTester    productListViewTester;
     @Autowired
@@ -173,9 +173,7 @@ public class Demo extends AbstractKeycloakUiTestUtil {
         if (aiProvider == AiProvider.UNSLOTH && serverSettingsService.secretValue(Keys.UNSLOTH_API_KEY).isBlank()) {
             throw new IllegalStateException("Set kassandra.unsloth.api-key in .demo-local.properties before running the Demo.");
         }
-        if (lmStudioService.isEnabledForChat() && !lmStudioService.ensureModelLoaded(savedModel.getValue())) {
-            throw new IllegalStateException("Could not load the Demo Insights model in LM Studio: " + savedModel.getValue());
-        }
+        aiModelLifecycleService.ensureModelLoaded(savedModel.getValue());
         StableDiffusionService.setEnabled(true);
         generateProductsIfNeeded(testInfo, randomCase);
         printTables();

@@ -121,8 +121,8 @@ public class ServerSettingsCatalogue {
 
         // Per-request AI model options.
         add(result, text(Keys.AI_PROVIDER, AI_MODELS, "Chat provider", "Connection used by AI chat, Insights and filters. Changing it requires a restart.")
-                .defaultValue("openai")
-                .options("openai", "unsloth")
+                .defaultValue("lm-studio")
+                .options("lm-studio", "unsloth")
                 .restartRequired()
                 .build());
         add(result, text(Keys.AI_INSIGHTS_MODEL, AI_MODELS, "Insights model", "Model identifier used to generate sprint insights.")

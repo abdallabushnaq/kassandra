@@ -115,7 +115,7 @@ class AiMarkdownRenderingTest extends AbstractTestUtil {
     void providerSelectionKeepsLmStudioManagementConsistentWithStartup() {
         ServerSettingsService settings = mock(ServerSettingsService.class);
         when(settings.isCategoryEnabled("lm-studio")).thenReturn(true);
-        assertTrue(new LmStudioService(settings, AiProvider.OPENAI).isEnabledForChat());
+        assertTrue(new LmStudioService(settings, AiProvider.LM_STUDIO).isEnabledForChat());
         assertFalse(new LmStudioService(settings, AiProvider.UNSLOTH).isEnabledForChat());
         verify(settings, times(1)).isCategoryEnabled("lm-studio");
     }
@@ -251,22 +251,18 @@ class AiMarkdownRenderingTest extends AbstractTestUtil {
     @Test
     void insightsLoadsConfiguredModelBeforeStreamingWithConfiguredOptions() {
         ChatModel             model    = mock(ChatModel.class);
-        LmStudioService       lmStudio = mock(LmStudioService.class);
         ServerSettingsService settings = mock(ServerSettingsService.class);
         when(settings.value(anyString(), anyString())).thenAnswer(invocation -> invocation.getArgument(1));
         when(settings.value(Keys.AI_INSIGHTS_MODEL, "")).thenReturn("insights-model", "another-model");
         when(settings.value(Keys.AI_INSIGHTS_REASONING_EFFORT, "")).thenReturn("medium");
         when(settings.value(Keys.AI_TEMPERATURE, "0.0")).thenReturn("0.5");
-        when(lmStudio.isEnabledForChat()).thenReturn(true);
-        when(lmStudio.ensureModelLoaded("insights-model")).thenReturn(true);
         when(model.stream(any(Prompt.class))).thenReturn(Flux.empty());
-        SprintInsightsGenerator generator = new SprintInsightsGenerator(model, settings, lmStudio);
+        SprintInsightsGenerator generator = new SprintInsightsGenerator(model, settings);
 
         generator.streamSprintSummary("{}").blockLast();
 
         ArgumentCaptor<Prompt> prompt = ArgumentCaptor.forClass(Prompt.class);
-        InOrder                order  = inOrder(lmStudio, model);
-        order.verify(lmStudio).ensureModelLoaded("insights-model");
+        InOrder                order  = inOrder(model);
         order.verify(model).stream(prompt.capture());
         OpenAiChatOptions options = (OpenAiChatOptions) prompt.getValue().getOptions();
         assertEquals("insights-model", options.getModel());
@@ -298,35 +294,29 @@ class AiMarkdownRenderingTest extends AbstractTestUtil {
     @Test
     void insightsReportsModelLoadingFailureWithoutStartingARequest() {
         ChatModel             model    = mock(ChatModel.class);
-        LmStudioService       lmStudio = mock(LmStudioService.class);
         ServerSettingsService settings = mock(ServerSettingsService.class);
         when(settings.value(anyString(), anyString())).thenAnswer(invocation -> invocation.getArgument(1));
-        when(settings.value(Keys.AI_INSIGHTS_MODEL, "")).thenReturn("insights-model");
-        when(lmStudio.isEnabledForChat()).thenReturn(true);
-        SprintInsightsGenerator generator = new SprintInsightsGenerator(model, settings, lmStudio);
+        when(settings.value(Keys.AI_INSIGHTS_MODEL, "")).thenReturn("");
+        SprintInsightsGenerator generator = new SprintInsightsGenerator(model, settings);
 
         IllegalStateException error = assertThrows(IllegalStateException.class,
                 () -> generator.streamInsights("[]", null).blockLast());
 
-        assertTrue(error.getMessage().contains("Failed to load Insights model 'insights-model'"));
-        verify(lmStudio).ensureModelLoaded("insights-model");
+        assertTrue(error.getMessage().contains("Configure an Insights model"));
         verifyNoInteractions(model);
     }
 
     @Test
     void insightsSkipsLmStudioWhenDisabledAndLeavesReasoningAtModelDefault() {
         ChatModel             model    = mock(ChatModel.class);
-        LmStudioService       lmStudio = mock(LmStudioService.class);
         ServerSettingsService settings = mock(ServerSettingsService.class);
         when(settings.value(anyString(), anyString())).thenAnswer(invocation -> invocation.getArgument(1));
         when(settings.value(Keys.AI_INSIGHTS_MODEL, "")).thenReturn("other-provider-model");
         when(model.stream(any(Prompt.class))).thenReturn(Flux.empty());
-        SprintInsightsGenerator generator = new SprintInsightsGenerator(model, settings, lmStudio);
+        SprintInsightsGenerator generator = new SprintInsightsGenerator(model, settings);
 
         generator.streamInsights("[]", null).blockLast();
 
-        verify(lmStudio).isEnabledForChat();
-        verifyNoMoreInteractions(lmStudio);
         ArgumentCaptor<Prompt> prompt = ArgumentCaptor.forClass(Prompt.class);
         verify(model).stream(prompt.capture());
         OpenAiChatOptions options = (OpenAiChatOptions) prompt.getValue().getOptions();
@@ -372,7 +362,7 @@ class AiMarkdownRenderingTest extends AbstractTestUtil {
 
     private ChatAgentPanel panel(ChatPanelSessionState state) {
         return new ChatAgentPanel(mock(AiAssistantService.class), mock(UserApi.class), state,
-                mock(ServerSettingsService.class), mock(LmStudioService.class));
+                mock(ServerSettingsService.class));
     }
 
     @Test
@@ -380,8 +370,9 @@ class AiMarkdownRenderingTest extends AbstractTestUtil {
         ChatModel             model    = mock(ChatModel.class);
         ServerSettingsService settings = mock(ServerSettingsService.class);
         when(settings.value(anyString(), anyString())).thenAnswer(invocation -> invocation.getArgument(1));
+        when(settings.value(Keys.AI_INSIGHTS_MODEL, "")).thenReturn("test-model");
         when(model.stream(any(Prompt.class))).thenReturn(Flux.error(new IllegalStateException("Model unavailable")));
-        SprintInsightsGenerator generator = new SprintInsightsGenerator(model, settings, mock(LmStudioService.class));
+        SprintInsightsGenerator generator = new SprintInsightsGenerator(model, settings);
         IllegalStateException error = assertThrows(IllegalStateException.class,
                 () -> generator.streamInsights("[]", "Which sprint is at risk?").collectList().block());
         assertEquals("Model unavailable", error.getMessage());
@@ -456,10 +447,11 @@ class AiMarkdownRenderingTest extends AbstractTestUtil {
         ChatModel             model    = mock(ChatModel.class);
         ServerSettingsService settings = mock(ServerSettingsService.class);
         when(settings.value(anyString(), anyString())).thenAnswer(invocation -> invocation.getArgument(1));
+        when(settings.value(Keys.AI_INSIGHTS_MODEL, "")).thenReturn("test-model");
         when(model.stream(any(Prompt.class))).thenReturn(Flux.just(
                 new ChatResponse(List.of(new Generation(new AssistantMessage("## Selected")))),
                 new ChatResponse(List.of(new Generation(new AssistantMessage("\nDetails"))))));
-        SprintInsightsGenerator generator = new SprintInsightsGenerator(model, settings, mock(LmStudioService.class));
+        SprintInsightsGenerator generator = new SprintInsightsGenerator(model, settings);
         assertEquals(List.of("## Selected", "\nDetails"),
                 generator.streamSprintSummary("{\"sprint\":\"Selected\"}").collectList().block());
         ArgumentCaptor<Prompt> prompt = ArgumentCaptor.forClass(Prompt.class);
@@ -495,12 +487,13 @@ class AiMarkdownRenderingTest extends AbstractTestUtil {
         ChatModel             model    = mock(ChatModel.class);
         ServerSettingsService settings = mock(ServerSettingsService.class);
         when(settings.value(anyString(), anyString())).thenAnswer(invocation -> invocation.getArgument(1));
+        when(settings.value(Keys.AI_INSIGHTS_MODEL, "")).thenReturn("test-model");
         ChatResponse chunk = new ChatResponse(List.of(new Generation(new AssistantMessage("Partial response"))));
         when(model.stream(any(Prompt.class))).thenReturn(
                 Flux.just(chunk),
                 Flux.concat(Flux.just(chunk), Flux.error(new IllegalStateException("Model unavailable"))),
                 Flux.concat(Flux.just(chunk), Flux.never()));
-        SprintInsightsGenerator     generator     = new SprintInsightsGenerator(model, settings, mock(LmStudioService.class));
+        SprintInsightsGenerator     generator     = new SprintInsightsGenerator(model, settings);
         Logger                      logger        = (Logger) LoggerFactory.getLogger(SprintInsightsGenerator.class);
         Level                       previousLevel = logger.getLevel();
         ListAppender<ILoggingEvent> appender      = new ListAppender<>();

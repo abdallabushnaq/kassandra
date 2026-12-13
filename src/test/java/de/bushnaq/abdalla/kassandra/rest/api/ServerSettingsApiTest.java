@@ -103,8 +103,8 @@ public class ServerSettingsApiTest extends AbstractUiTestUtil {
         ServerSetting provider = settings.stream().filter(setting -> Keys.AI_PROVIDER.equals(setting.getKey())).findFirst().orElseThrow();
         ServerSetting url = settings.stream().filter(setting -> Keys.UNSLOTH_BASE_URL.equals(setting.getKey())).findFirst().orElseThrow();
         ServerSetting secret = settings.stream().filter(setting -> Keys.UNSLOTH_API_KEY.equals(setting.getKey())).findFirst().orElseThrow();
-        assertEquals("openai", provider.getValue());
-        assertEquals(List.of("openai", "unsloth"), provider.getOptions());
+        assertEquals("lm-studio", provider.getValue());
+        assertEquals(List.of("lm-studio", "unsloth"), provider.getOptions());
         assertTrue(provider.isRestartRequired());
         assertEquals("http://127.0.0.1:8888", url.getValue());
         assertTrue(url.isRestartRequired());

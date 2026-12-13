@@ -21,7 +21,6 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
-import de.bushnaq.abdalla.kassandra.ai.lmstudio.LmStudioService;
 import de.bushnaq.abdalla.kassandra.ai.mcp.AiAssistantService;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
 import de.bushnaq.abdalla.kassandra.dto.*;
@@ -99,8 +98,6 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
     private StableDiffusionService   stableDiffusionService;
     @MockitoSpyBean
     private AiAssistantService       aiAssistantService;
-    @MockitoSpyBean
-    private LmStudioService         lmStudioService;
     @Autowired
     private UndoRedoApi              undoRedoApi;
     @Autowired
@@ -210,7 +207,6 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
     void testAssistantReplyContinuesAcrossNavigation() throws Exception {
         Sinks.Many<String> response = Sinks.many().unicast().onBackpressureBuffer();
         doReturn(response.asFlux()).when(aiAssistantService).streamQuery(anyString(), anyString(), anyString(), any());
-        doReturn(true).when(lmStudioService).ensureModelLoaded(anyString());
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
         productListViewTester.switchToProductListView();
         seleniumHandler.click(MainLayout.ID_AI_PANEL_BUTTON);
@@ -233,7 +229,6 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
     void testAssistantMermaidStreamingAndReplay() throws Exception {
         Sinks.Many<String> response = Sinks.many().unicast().onBackpressureBuffer();
         doReturn(response.asFlux()).when(aiAssistantService).streamQuery(anyString(), anyString(), anyString(), any());
-        doReturn(true).when(lmStudioService).ensureModelLoaded(anyString());
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
         productListViewTester.switchToProductListView();
         seleniumHandler.click(MainLayout.ID_AI_PANEL_BUTTON);
