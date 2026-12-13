@@ -173,9 +173,9 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
         browserWait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("#chart svg")));
         browserWait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("#chart .gantt-inspection-viewport")));
 
-        logHeader("Zooming in to one hundred percent");
+        logHeader("Zooming in to one hundred twenty-one percent");
         narrator.narrate(NORMAL,
-                "Let us zoom in to one hundred percent. At this scale more of the schedule detail becomes readable, including task keys, "
+                "Let us zoom in to one hundred twenty-one percent. At this scale more of the schedule detail becomes readable, including task keys, "
                         + "progress bars, finer calendar divisions, and the task relationships that are too dense at a wider view.");
         dispatchAltWheel(driver, -100, 5);
         waitForZoomIndicator(browserWait, "121%");
@@ -193,9 +193,13 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
                 .findFirst()
                 .orElse(null));
         String     taskId   = task.getAttribute("data-task-id");
-        WebElement taskBody = task.findElement(By.cssSelector(".task-body"));
-        seleniumHandler.moveMouseToElement(taskBody);
-        taskBody.click();
+        WebElement taskTarget = task.findElements(By.cssSelector(".task-body, text"))
+                .stream()
+                .filter(WebElement::isDisplayed)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Task T-36 has no visible body or label to select"));
+        seleniumHandler.moveMouseToElement(taskTarget);
+        taskTarget.click();
         browserWait.until(webDriver -> webDriver.findElements(By.cssSelector("#chart .gantt-inspection-layout"))
                 .stream()
                 .anyMatch(layout -> taskId.equals(layout.getAttribute("data-selected-task-id"))));
@@ -212,7 +216,7 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
 
         logHeader("Zoom-o-meter and user values");
         dispatchAltWheel(driver, 100, 1);
-        waitForZoomIndicator(browserWait, "91%");
+        waitForZoomIndicator(browserWait, "110%");
         WebElement zoomIndicator = browserWait.until(ExpectedConditions.visibilityOfElementLocated(
                 By.cssSelector("#chart .chart-zoom-indicator")));
         seleniumHandler.moveMouseToElement(zoomIndicator);
@@ -220,13 +224,13 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
                 "The zoom-o-meter at the top shows the available scale and our current position. Its threshold marks indicate when extra "
                         + "calendar and Gantt details become visible. Use Alt plus the mouse wheel to zoom in or out; the current marker moves "
                         + "along the meter as the scale changes.");
-        narrator.narrate(NORMAL, "Here we have zoomed out one step.").pause();
+        narrator.narrate(NORMAL, "Here we have zoomed out one step to one hundred ten percent.").pause();
         dispatchAltWheel(driver, -100, 1);
-        waitForZoomIndicator(browserWait, "100%");
+        waitForZoomIndicator(browserWait, "121%");
         zoomIndicator = browserWait.until(ExpectedConditions.visibilityOfElementLocated(
                 By.cssSelector("#chart .chart-zoom-indicator")));
         seleniumHandler.moveMouseToElement(zoomIndicator);
-        narrator.narrate(NORMAL, "And one step back in brings us to one hundred percent again.").pause();
+        narrator.narrate(NORMAL, "And one step back in brings us to one hundred twenty-one percent again.").pause();
         narrator.narrate(NORMAL, "The zoom level can be seen in the right upper corner of every chart.").pause();
 
         showUserPointTooltips(driver, narrator);

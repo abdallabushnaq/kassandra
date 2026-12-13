@@ -591,7 +591,7 @@
 | kassandra.ui.introduction                 | V13LoggingWorkIntroductionVideoIT.java                        | src      |      101 |        0 |       76 |      320 |      497 |
 | kassandra.ui.introduction                 | V14KassandraAgentIntroductionVideoIT.java                     | src      |       36 |        0 |       48 |      197 |      281 |
 | kassandra.ui.introduction                 | V15InitialSetupIntroductionVideoIT.java                       | src      |       45 |       18 |       27 |      432 |      522 |
-| kassandra.ui.introduction                 | V16BurndownGanttChartIntroductionVideoIT.java                 | src      |       34 |       13 |       16 |      326 |      389 |
+| kassandra.ui.introduction                 | V16BurndownGanttChartIntroductionVideoIT.java                 | src      |       34 |       13 |       17 |      330 |      394 |
 +-------------------------------------------+---------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
 | kassandra.ui.util.selenium                | FrontendCoverageCollector.java                                | src      |        6 |       12 |       19 |       45 |       82 |
 | kassandra.ui.util.selenium                | HumanizedSeleniumHandler.java                                 | src      |      156 |      216 |      171 |      851 |     1394 |
@@ -780,5 +780,5 @@
 | util                                      | TaskUtil.java                                                 | src      |       17 |       13 |      139 |      108 |      277 |
 | util                                      | Util.java                                                     | src      |       21 |        0 |       30 |      171 |      222 |
 +-------------------------------------------+---------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
-| 79 package(s)                             | 700 file(s)                                                   | java     |    13941 |    16336 |    17969 |    83346 |   131592 |
+| 79 package(s)                             | 700 file(s)                                                   | java     |    13941 |    16336 |    17970 |    83350 |   131597 |
 +-------------------------------------------+---------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
