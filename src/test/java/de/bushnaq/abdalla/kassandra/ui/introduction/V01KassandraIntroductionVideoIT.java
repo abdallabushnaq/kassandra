@@ -161,6 +161,7 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         sprintName  = sprint.getName();
 
         Narrator paul = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
+        paul.setEnabled(false);
         HumanizedSeleniumHandler.setHumanize(true);
 
         //---------------------------------------------------------------------------------------
@@ -282,7 +283,7 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         seleniumHandler.click(ActiveSprints.MENU_ITEM_ID);
         seleniumHandler.waitForElementToBeClickable(ActiveSprints.ID_CLEAR_FILTERS_BUTTON);
 
-        paul.narrate(NORMAL, "Each task appears as a card in one of three lanes: To-Do, In-Progress, and Done. Developers move tasks between lanes by dragging them as they work.").pause();
+        paul.narrate(NORMAL, "Each task appears as a card in one of three lanes: 'To Do', 'In-Progress', and 'Done'. Developers move tasks between lanes by dragging them as they work.").pause();
         paul.narrate(NORMAL, "By clicking a task card, you open the Worklog dialog. There you record the time spent and update how much work remains. This keeps the entire team informed about real progress — not just what was planned.").pause();
         paul.narrate(NORMAL, "The board can be filtered by user and by sprint, and organised by feature or story — so each team member sees exactly the tasks relevant to them.").pause();
 
