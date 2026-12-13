@@ -253,8 +253,7 @@ public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
                 .withAdminUsername("admin")
                 .withAdminPassword("admin")
                 .withEnv("KC_HOSTNAME_STRICT", "false")
-                .withEnv("KC_HOSTNAME_STRICT_HTTPS", "false")
-                .withReuse(true);
+                .withEnv("KC_HOSTNAME_STRICT_HTTPS", "false");
     }
 
     private OidcClientConfiguration createKeycloakClient(Narrator narrator) throws Exception {
@@ -454,6 +453,9 @@ public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
             System.clearProperty("test.server.port");
         } else {
             System.setProperty("test.server.port", PREVIOUS_TEST_SERVER_PORT);
+        }
+        if (KEYCLOAK.isRunning()) {
+            KEYCLOAK.stop();
         }
     }
 
