@@ -26,6 +26,7 @@ import de.bushnaq.abdalla.kassandra.dto.Version;
 import de.bushnaq.abdalla.kassandra.rest.api.ProductAclApi;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.TaskGrid;
+import de.bushnaq.abdalla.kassandra.ui.component.UserSessionState;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.DependencyDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
@@ -40,14 +41,20 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -70,6 +77,8 @@ class BacklogIT extends AbstractKeycloakUiTestUtil {
     private ProductAclApi            productAclApi;
     @Autowired
     private HumanizedSeleniumHandler seleniumHandler;
+    @Autowired
+    private UserSessionState         userSessionState;
 
     private Sprint createSprint(String name) {
         Product product = new Product();
@@ -165,6 +174,9 @@ class BacklogIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.setComboBoxValue(Backlog.SPRINT_SELECTOR_ID, "Second sprint");
         seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("sprint=" + second.getId()));
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Second sprint story");
+        seleniumHandler.getAndCheck("http://localhost:" + allocatedPort + "/ui/" + Backlog.ROUTE);
+        seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("sprint=" + second.getId()));
+        seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Second sprint story");
         seleniumHandler.getDriver().navigate().refresh();
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_CHART);
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Second sprint story");
@@ -190,7 +202,47 @@ class BacklogIT extends AbstractKeycloakUiTestUtil {
             assertTrue(savedCoverageStatements() >= savedBeforePopup + popupStatements,
                     "Coverage from the detached chart must survive closing its window");
         }
+
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_CHART);
+    }
+
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    void deletedSessionSprintFallsBackToAnAvailableSprint() throws Exception {
+        Sprint first = createSprint("Available sprint");
+        Sprint deleted = createSprint(peg.featureApi.getById(first.getFeatureId()), "Deleted sprint");
+
+        openSprint(deleted);
+        peg.sprintApi.deleteById(deleted.getId());
+        seleniumHandler.getAndCheck("http://localhost:" + allocatedPort + "/ui/" + Backlog.ROUTE);
+        seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("sprint=")
+                && !driver.getCurrentUrl().contains(deleted.getId().toString()));
+        seleniumHandler.waitForChartRendered(ChartIds.GANTT_CHART);
+    }
+
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    void selectedSprintIsIsolatedBetweenSessions() {
+        RequestAttributes previous = RequestContextHolder.getRequestAttributes();
+        MockHttpServletRequest first = new MockHttpServletRequest();
+        MockHttpServletRequest second = new MockHttpServletRequest();
+        first.setSession(new MockHttpSession());
+        second.setSession(new MockHttpSession());
+        UUID firstSprint = UUID.randomUUID();
+        UUID secondSprint = UUID.randomUUID();
+        try {
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(first));
+            userSessionState.setLastSelectedSprintId(firstSprint);
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(second));
+            assertNull(userSessionState.getLastSelectedSprintId());
+            userSessionState.setLastSelectedSprintId(secondSprint);
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(first));
+            assertEquals(firstSprint, userSessionState.getLastSelectedSprintId());
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(second));
+            assertEquals(secondSprint, userSessionState.getLastSelectedSprintId());
+        } finally {
+            RequestContextHolder.setRequestAttributes(previous);
+        }
     }
 
     private long savedCoverageStatements() {
