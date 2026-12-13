@@ -456,15 +456,15 @@ export class BurndownRenderer extends AbstractRenderer {
             // Optimal burn down rate
 
             if (this.isPlannedBurnDownGuideAvailable()) {
-                this.drawPlannedBurnDownGuide(svg, firstDayX, this.ganttWorkWithoutBufferPerDayAccumulated!);
-                this.drawPlannedBurnDownGuide(svg, firstDayX, this.ganttWorkWithBufferPerDayAccumulated!);
+                this.drawPlannedBurnDownGuide(svg, firstDayX, this.ganttWorkWithoutBufferPerDayAccumulated!, 'min-effort-guide');
+                this.drawPlannedBurnDownGuide(svg, firstDayX, this.ganttWorkWithBufferPerDayAccumulated!, 'max-effort-guide');
             } else {
                 // ---linear guide
-                this.drawOptimalBurnDownGuide(svg, firstDayX, this.eBestWork);
+                this.drawOptimalBurnDownGuide(svg, firstDayX, this.eBestWork, 'min-effort-guide');
             }
 
             if (this.eWorstWork != null) {
-                this.drawOptimalBurnDownGuide(svg, firstDayX, this.eWorstWork);
+                this.drawOptimalBurnDownGuide(svg, firstDayX, this.eWorstWork, 'max-effort-guide');
             }
 
             // release extrapolation (Velocity)
@@ -473,7 +473,9 @@ export class BurndownRenderer extends AbstractRenderer {
                 const x1 = startX - this.dayWidth / 2 + 1;
                 const y1 = this.diagram.y + this.diagram.height - this.calculateGraphHeight(this.maxActualWorked);
                 const x = firstDayX + (DateUtils.calculateDays(firstDay, releaseMilestone.time) - this.scrollOffset + this.calendarXAxes.priRun) * this.dayWidth + this.dayWidth / 2;
-                this.drawDottedGuideLine(svg, x1, y1, x, this.diagram.y + this.diagram.height, ColorUtils.intToHex(this.extrapolationColor));
+                this.drawDottedGuideLine(
+                    svg, x1, y1, x, this.diagram.y + this.diagram.height,
+                    ColorUtils.intToHex(this.extrapolationColor), 'extrapolation-line');
                 // svg.appendChild(SvgUtils.createLine(x1, y1, x, this.diagram.y + this.diagram.height, {
                 //     stroke: ColorUtils.intToHex(this.extrapolationColor),
                 //     'stroke-width': STANDARD_LINE_STROKE_WIDTH,
@@ -688,7 +690,7 @@ export class BurndownRenderer extends AbstractRenderer {
     }
 
     // ── Java: protected void drawOptimalBurnDownGuide(int firstDayX, Duration estimatedWork) ──
-    private drawOptimalBurnDownGuide(svg: SVGElement, firstDayX: number, estimatedWork: number): void {
+    private drawOptimalBurnDownGuide(svg: SVGElement, firstDayX: number, estimatedWork: number, className: string): void {
         const firstDay = this.milestones.get('S')!.time;
         const lastDay = this.milestones.get('E')!.time;
         const workingDays = DateUtils.calculateWorkingDaysIncluding(firstDay, lastDay);
@@ -706,7 +708,7 @@ export class BurndownRenderer extends AbstractRenderer {
             if (dow !== 6 && dow !== 0) workingdays++;
             const work = estimatedWork - workingdays * workPerWorkingDay;
             const y = this.diagram.y + this.diagram.height - this.calculateGraphHeight(work);
-            this.drawDottedGuideLine(svg, lastX, lastY, daysX, y, color);
+            this.drawDottedGuideLine(svg, lastX, lastY, daysX, y, color, className);
             lastX = daysX;
             lastY = y;
         }
@@ -716,7 +718,7 @@ export class BurndownRenderer extends AbstractRenderer {
      * Draw the burn down guide taken from the gantt chart.
      * Mirrors Java: private void drawPlannedBurnDownGuide(int firstDayX, BurnDownGuide guide)
      */
-    private drawPlannedBurnDownGuide(svg: SVGElement, firstDayX: number, guide: number[]): void {
+    private drawPlannedBurnDownGuide(svg: SVGElement, firstDayX: number, guide: number[], className: string): void {
         let lastX = 0;
         let lastY: number = 0;
         if (this.isPlannedBurnDownGuideAvailable()) {
@@ -733,19 +735,19 @@ export class BurndownRenderer extends AbstractRenderer {
             const x = firstDayX + (i - this.scrollOffset + this.calendarXAxes.priRun) * this.calendarXAxes.dayOfWeek.getWidth() - this.calendarXAxes.dayOfWeek.getWidth() / 2 + 1;
             const y = this.diagram.y + this.diagram.height - this.calculateGraphHeight(r);
             if (i !== 0) {
-                this.drawDottedGuideLine(svg, lastX, lastY, x, y, color);
+                this.drawDottedGuideLine(svg, lastX, lastY, x, y, color, className);
             }
             lastX = x;
             lastY = y;
         }
     }
 
-    private drawDottedGuideLine(svg: SVGElement, x1: number, y1: number, x2: number, y2: number, color: string): void {
+    private drawDottedGuideLine(svg: SVGElement, x1: number, y1: number, x2: number, y2: number, color: string, className: string): void {
         svg.appendChild(SvgUtils.createLine(x1, y1, x2, y2, {
             stroke: '#ffffff', 'stroke-width': STANDARD_LINE_STROKE_WIDTH - 1,
         }));
         svg.appendChild(SvgUtils.createLine(x1, y1, x2, y2, {
-            stroke: color, 'stroke-width': STANDARD_LINE_STROKE_WIDTH, 'stroke-dasharray': '3',
+            stroke: color, 'stroke-width': STANDARD_LINE_STROKE_WIDTH, 'stroke-dasharray': '3', class: className,
         }));
     }
 

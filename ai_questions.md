@@ -1,5 +1,24 @@
 # AI Questions
 
+# BurndownGanttChar Introduction Video
+
+let's add a new introduction video V16 that will explain our BurndownGanttChar located on the QualityBoard view.
+Use the same randomcase as the V01 video.
+Open London Sprint as our example.
+Explain what this chart is for.
+Open it into a new window so that we have teh while video size for the chart.
+Make that window match teh video size and location.
+Now we want to show the zooming ability by zooming in to 100%.
+Explain what new details are now visible.
+select a task T-36 and explain the side-car panel that shows all the details of this task.
+Explain the zoom-o-meter and how it can be used to zoom in and out.
+Hover over the top values of
+all 3 user chart point to show off the tooltip and value marker.
+Show horizontal scrolling using the mouse.
+Explain both min/max guides, how they are calculated and why we use them.
+Explain the extrapolation line.
+Explain all the milestones.
+
 # Remove Deprecated Dependencies
 
 # Insights Improvements

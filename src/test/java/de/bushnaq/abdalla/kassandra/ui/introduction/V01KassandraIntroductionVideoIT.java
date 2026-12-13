@@ -161,7 +161,6 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         sprintName  = sprint.getName();
 
         Narrator paul = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
-        paul.setEnabled(false);
         HumanizedSeleniumHandler.setHumanize(true);
 
         //---------------------------------------------------------------------------------------

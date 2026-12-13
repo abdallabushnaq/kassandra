@@ -778,7 +778,7 @@ public class HumanizedSeleniumHandler extends SeleniumHandler {
      *
      * @param element the WebElement to move the mouse to
      */
-    protected void moveMouseToElement(WebElement element) {
+    public void moveMouseToElement(WebElement element) {
         // Skip if humanize is disabled, or we're in headless mode
         if (!isHumanize() || isSeleniumHeadless() || !isMoveMouse()) {
             return;

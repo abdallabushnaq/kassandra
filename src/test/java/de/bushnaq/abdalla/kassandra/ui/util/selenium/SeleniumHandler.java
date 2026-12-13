@@ -430,6 +430,13 @@ class SeleniumHandler {
         return browserChromeHeight;
     }
 
+    /**
+     * Clears the cached browser chrome height after switching to a window with different decorations.
+     */
+    public void resetBrowserChromeHeightCache() {
+        browserChromeHeight = null;
+    }
+
     public boolean getCheckbox(String id) {
         if (!isEnabled())
             return false;

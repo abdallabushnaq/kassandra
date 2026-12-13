@@ -129,7 +129,6 @@ public class Backlog extends Main implements AfterNavigationObserver, BeforeEnte
     private final       HorizontalLayout             headerLayout;
     private             boolean                      isRestoringFromUrl         = false;
     private final       JsonMapper                   jsonMapper;
-    private static      UUID                         lastShownSprintId          = null;  // Static to persist across navigation
     private             User                         loggedInUser               = null;
     /**
      * Page title component updated to reflect the current sprint selection.
@@ -154,6 +153,8 @@ public class Backlog extends Main implements AfterNavigationObserver, BeforeEnte
     private final       TaskApi                      taskApi;
     private             Registration                 themeChangedRegistration;
     private final       UserApi                      userApi;
+    @Autowired
+    private             UserSessionState             userSessionState;
     private             MultiSelectComboBox<User>    userSelector;
     private             List<User>                   users                      = new ArrayList<>();
     private final       VersionApi                   versionApi;
@@ -319,13 +320,9 @@ public class Backlog extends Main implements AfterNavigationObserver, BeforeEnte
         if (queryParameters.getParameters().containsKey("feature")) {
             this.featureId = UUID.fromString(queryParameters.getParameters().get("feature").getFirst());
         }
-        if (queryParameters.getParameters().containsKey("sprint")) {
-            this.sprintId = UUID.fromString(queryParameters.getParameters().get("sprint").getFirst());
-        }
-        if (sprintId != null && sprintApi.getAll().stream().noneMatch(candidate -> candidate.getId().equals(sprintId))) {
-            log.info("Selected sprint {} no longer exists; selecting an available sprint", sprintId);
-            sprintId = null;
-        }
+        sprintId = queryParameters.getParameters().containsKey("sprint")
+                ? UUID.fromString(queryParameters.getParameters().get("sprint").getFirst())
+                : null;
         // Capture requested users from URL for initial user-selector preselection.
         // Cleared here so each navigation cycle starts fresh.
         requestedUserIds = null;
@@ -333,39 +330,28 @@ public class Backlog extends Main implements AfterNavigationObserver, BeforeEnte
             requestedUserIds = queryParameters.getParameters().get("users").getFirst();
         }
 
-        // If no sprint ID provided, use last shown sprint or find first non-Backlog sprint
-        if (this.sprintId == null) {
-            if (lastShownSprintId != null) {
-                // Use last shown sprint
-                this.sprintId = lastShownSprintId;
-                log.info("No sprint ID provided, using last shown sprint (ID: {})", this.sprintId);
+        List<Sprint> sprints = sprintApi.getAll();
+        if (sprintId != null && sprints.stream().noneMatch(candidate -> candidate.getId().equals(sprintId))) {
+            log.info("Selected sprint {} is not available; selecting an available sprint", sprintId);
+            sprintId = null;
+        }
+        if (sprintId == null) {
+            UUID lastSelectedSprintId = userSessionState.getLastSelectedSprintId();
+            if (lastSelectedSprintId != null && sprints.stream().anyMatch(candidate -> candidate.getId().equals(lastSelectedSprintId))) {
+                sprintId = lastSelectedSprintId;
             } else {
-                // Find first non-Backlog sprint
-                try {
-                    List<Sprint> sprints = sprintApi.getAll();
-                    Sprint firstNonBacklog = sprints.stream()
-                            .filter(s -> !"Backlog".equals(s.getName()))
-                            .findFirst()
-                            .orElse(null);
-
-                    if (firstNonBacklog != null) {
-                        this.sprintId = firstNonBacklog.getId();
-                        log.info("No sprint ID provided, using first non-Backlog sprint: {} (ID: {})",
-                                firstNonBacklog.getName(), this.sprintId);
-                    } else {
-                        // No sprints available at all
-                        log.warn("No sprints found");
-                        return;
-                    }
-                } catch (Exception e) {
-                    log.error("Error fetching sprints", e);
-                    return;
-                }
+                sprintId = sprints.stream()
+                        .filter(candidate -> !"Backlog".equals(candidate.getName()))
+                        .map(Sprint::getId)
+                        .findFirst()
+                        .orElse(null);
             }
         }
-
-        // Remember this sprint for next time
-        lastShownSprintId = this.sprintId;
+        userSessionState.setLastSelectedSprintId(sprintId);
+        if (sprintId == null) {
+            log.warn("No sprints found");
+            return;
+        }
 
         ganttUtil = new GanttUtil();
         loadData();
@@ -1264,6 +1250,7 @@ public class Backlog extends Main implements AfterNavigationObserver, BeforeEnte
 
         // Update sprintId to the selected sprint
         this.sprintId = selectedSprint.getId();
+        userSessionState.setLastSelectedSprintId(sprintId);
 
         // Reload data for the new sprint
         loadData();
