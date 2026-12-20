@@ -18,6 +18,7 @@
 package de.bushnaq.abdalla.kassandra.ai.mcp;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.module.SimpleModule;
@@ -70,8 +71,8 @@ public class KassandraToolCallResultConverter implements ToolCallResultConverter
         }
         try {
             return MAPPER.writeValueAsString(result);
-        } catch (Exception e) {
-            return "\"Error serializing tool result: " + e.getMessage() + "\"";
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Could not serialize tool result", e);
         }
     }
 

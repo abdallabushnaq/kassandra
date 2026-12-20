@@ -17,6 +17,9 @@
 
 package de.bushnaq.abdalla.kassandra.ai.mcp;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
@@ -25,17 +28,19 @@ import org.springframework.ai.chat.client.advisor.api.StreamAdvisorChain;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
 import org.springframework.core.Ordered;
 import reactor.core.publisher.Flux;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /**
- * Retries explicit claims of completed actions when no tool was called.
+ * Retries unsupported completion claims only before any tool call, and reports
+ * uncertain outcomes without replaying requests that may have changed data.
  */
 @Slf4j
 class AgentHarnessService implements StreamAdvisor {
@@ -61,12 +66,15 @@ class AgentHarnessService implements StreamAdvisor {
     private static final String  RETRY_MESSAGE       = "Your previous answer claimed an action was completed, "
             + "but you did not call a tool. Call the appropriate tool before claiming success, "
             + "or ask the user for any information you need.";
+    private static final ObjectMapper INPUT_MAPPER = new ObjectMapper();
+    private static final List<String> TARGET_FIELDS = List.of(
+            "id", "productId", "versionId", "featureId", "sprintId", "userId", "groupId", "name", "email", "partialName");
 
-    private final AtomicBoolean            toolCalled;
+    private final ToolOutcomeTracker       outcomeTracker;
     private final Function<String, String> answerExtractor;
 
-    AgentHarnessService(AtomicBoolean toolCalled, Function<String, String> answerExtractor) {
-        this.toolCalled      = toolCalled;
+    AgentHarnessService(ToolOutcomeTracker outcomeTracker, Function<String, String> answerExtractor) {
+        this.outcomeTracker  = outcomeTracker;
         this.answerExtractor = answerExtractor;
     }
 
@@ -80,7 +88,14 @@ class AgentHarnessService implements StreamAdvisor {
                 .reduce((first, second) -> second)
                 .map(message -> ACTION_REQUEST.matcher(message.getText()).find())
                 .orElse(false);
-        return Flux.defer(() -> attempt(request, chain, 0, actionRequested));
+        return Flux.defer(() -> attempt(request, chain, 0, actionRequested)).onErrorMap(error -> {
+            List<ToolOutcomeTracker.Outcome> outcomes = outcomeTracker.snapshot();
+            if (outcomes.stream().anyMatch(outcome ->
+                    outcome.kind() != ToolOutcomeTracker.Kind.READ && outcome.state() != ToolOutcomeTracker.State.RETURNED)) {
+                return new IllegalStateException(summarize(outcomes), error);
+            }
+            return error;
+        });
     }
 
     private Flux<ChatClientResponse> attempt(ChatClientRequest request, StreamAdvisorChain chain, int retries,
@@ -95,7 +110,26 @@ class AgentHarnessService implements StreamAdvisor {
                 }
             }
             String answer = answerExtractor.apply(text.toString());
-            if (toolCalled.get() || !claimsCompletedAction(answer, actionRequested)) {
+            List<ToolOutcomeTracker.Outcome> outcomes = outcomeTracker.snapshot();
+            boolean claimsCompletion = claimsCompletedAction(answer, actionRequested);
+            if (!outcomes.isEmpty()) {
+                boolean uncertainWrite = outcomes.stream().anyMatch(outcome ->
+                        outcome.kind() != ToolOutcomeTracker.Kind.READ && outcome.state() != ToolOutcomeTracker.State.RETURNED);
+                boolean failedCall = outcomes.stream().anyMatch(outcome -> outcome.state() != ToolOutcomeTracker.State.RETURNED);
+                boolean unknownCall = outcomes.stream().anyMatch(outcome -> outcome.kind() == ToolOutcomeTracker.Kind.UNKNOWN);
+                boolean returnedWrite = outcomes.stream().anyMatch(outcome ->
+                        outcome.kind() == ToolOutcomeTracker.Kind.WRITE && outcome.state() == ToolOutcomeTracker.State.RETURNED);
+                if (uncertainWrite || claimsCompletion && (failedCall || unknownCall || !returnedWrite)) {
+                    ChatClientResponse last = responses.isEmpty() ? null : responses.getLast();
+                    ChatResponse chatResponse = last == null ? null : last.chatResponse();
+                    ChatResponse replacement = new ChatResponse(
+                            List.of(new Generation(new AssistantMessage(summarize(outcomes)))),
+                            chatResponse == null ? null : chatResponse.getMetadata());
+                    return Flux.just(new ChatClientResponse(replacement, last == null ? request.context() : last.context()));
+                }
+                return Flux.fromIterable(responses);
+            }
+            if (!claimsCompletion) {
                 return Flux.fromIterable(responses);
             }
             if (retries >= MAX_RETRIES) {
@@ -111,6 +145,46 @@ class AgentHarnessService implements StreamAdvisor {
                     .build();
             return attempt(retryRequest, chain, retries + 1, actionRequested);
         });
+    }
+
+    private static String summarize(List<ToolOutcomeTracker.Outcome> outcomes) {
+        StringBuilder text = new StringBuilder("The requested action could not be fully confirmed. "
+                + "A returned tool call does not independently verify the final state.\n\nTool outcomes:");
+        for (ToolOutcomeTracker.Outcome outcome : outcomes) {
+            text.append("\n- ").append(outcome.toolName()).append(target(outcome.input())).append(": ");
+            if (outcome.state() == ToolOutcomeTracker.State.RETURNED) {
+                text.append(outcome.kind() == ToolOutcomeTracker.Kind.READ ? "read returned without error"
+                        : outcome.kind() == ToolOutcomeTracker.Kind.WRITE ? "write returned without error"
+                        : "unclassified tool returned without error; its effects are unknown");
+            } else if (outcome.kind() == ToolOutcomeTracker.Kind.READ) {
+                text.append("read did not return successfully");
+            } else {
+                text.append("outcome uncertain; the operation may have changed data");
+            }
+        }
+        return text.toString();
+    }
+
+    private static String target(String input) {
+        if (input == null || input.isBlank()) {
+            return "";
+        }
+        try {
+            JsonNode node = INPUT_MAPPER.readTree(input);
+            if (node == null || !node.isObject()) {
+                return " (invalid arguments)";
+            }
+            List<String> fields = new ArrayList<>();
+            for (String field : TARGET_FIELDS) {
+                JsonNode value = node.get(field);
+                if (value != null && value.isValueNode() && !value.isNull()) {
+                    fields.add(field + "=" + value.toString().replace("`", "\\`"));
+                }
+            }
+            return fields.isEmpty() ? "" : " (" + String.join(", ", fields) + ")";
+        } catch (JsonProcessingException e) {
+            return " (invalid arguments)";
+        }
     }
 
     static boolean claimsCompletedAction(String answer, boolean actionRequested) {

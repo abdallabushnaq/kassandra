@@ -21,6 +21,7 @@ import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.ai.insights.BurndownNarrativeGenerator;
 import de.bushnaq.abdalla.kassandra.ai.mcp.KassandraToolCallResultConverter;
 import de.bushnaq.abdalla.kassandra.ai.mcp.ToolActivityContextHolder;
+import de.bushnaq.abdalla.kassandra.ai.mcp.ToolEffect;
 import de.bushnaq.abdalla.kassandra.dto.Feature;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Version;
@@ -62,6 +63,7 @@ public class SprintTools {
     @Autowired
     private SprintExplanationService sprintExplanationService;
 
+    @ToolEffect(ToolEffect.Type.WRITE)
     @Tool(description = "Create a new sprint for a feature.", resultConverter = KassandraToolCallResultConverter.class)
     public SprintDto createSprint(
             @ToolParam(description = "Unique sprint name") String name,
@@ -74,6 +76,7 @@ public class SprintTools {
         return SprintDto.from(savedSprint);
     }
 
+    @ToolEffect(ToolEffect.Type.WRITE)
     @Tool(description = "Delete a sprint by its sprintId.", resultConverter = KassandraToolCallResultConverter.class)
     public void deleteSprint(
             @ToolParam(description = "The sprintId") UUID sprintId) {
@@ -94,6 +97,7 @@ public class SprintTools {
      * @throws IllegalArgumentException if the sprint does not exist
      * @throws IllegalStateException if its feature or version is missing
      */
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Explain a sprint's delays using sick-leave, estimate-overrun and Cascading Delays simulations. Use a known sprintId and summarize the returned evidence.", resultConverter = KassandraToolCallResultConverter.class)
     public String explainSprintSimulation(@ToolParam(description = "The sprintId") UUID sprintId) {
         var now = ParameterOptions.getLocalNow();
@@ -114,6 +118,7 @@ public class SprintTools {
         return evidence;
     }
 
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Get all sprints accessible to the current user.", resultConverter = KassandraToolCallResultConverter.class)
     public List<SprintDto> getAllSprints() {
         List<Sprint> sprints = sprintApi.getAll();
@@ -121,6 +126,7 @@ public class SprintTools {
         return sprints.stream().map(SprintDto::from).collect(Collectors.toList());
     }
 
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Get all sprints for a feature.", resultConverter = KassandraToolCallResultConverter.class)
     public List<SprintDto> getAllSprintsByFeatureId(
             @ToolParam(description = "The featureId") UUID featureId) {
@@ -129,6 +135,7 @@ public class SprintTools {
         return sprints.stream().map(SprintDto::from).collect(Collectors.toList());
     }
 
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Get a sprint by its sprintId.", resultConverter = KassandraToolCallResultConverter.class)
     public SprintDto getSprintById(
             @ToolParam(description = "The sprintId") UUID sprintId) {
@@ -139,6 +146,7 @@ public class SprintTools {
         return SprintDto.from(sprint);
     }
 
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Get a sprint by name within a feature.", resultConverter = KassandraToolCallResultConverter.class)
     public SprintDto getSprintByName(
             @ToolParam(description = "The featureId the sprint belongs to") UUID featureId,
@@ -148,6 +156,7 @@ public class SprintTools {
                 .orElseThrow(() -> new IllegalArgumentException("Sprint '" + name + "' not found in feature " + featureId));
     }
 
+    @ToolEffect(ToolEffect.Type.WRITE)
     @Tool(description = "Update a sprint name by its sprintId.", resultConverter = KassandraToolCallResultConverter.class)
     public SprintDto updateSprint(
             @ToolParam(description = "The sprintId") UUID sprintId,

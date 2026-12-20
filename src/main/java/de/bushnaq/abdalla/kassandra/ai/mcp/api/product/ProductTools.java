@@ -19,6 +19,7 @@ package de.bushnaq.abdalla.kassandra.ai.mcp.api.product;
 
 import de.bushnaq.abdalla.kassandra.ai.mcp.KassandraToolCallResultConverter;
 import de.bushnaq.abdalla.kassandra.ai.mcp.ToolActivityContextHolder;
+import de.bushnaq.abdalla.kassandra.ai.mcp.ToolEffect;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.AvatarService;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.GeneratedImageResult;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionException;
@@ -64,6 +65,7 @@ public class ProductTools {
     @Autowired
     private   AvatarService          avatarService;
 
+    @ToolEffect(ToolEffect.Type.WRITE)
     @Tool(description = "Create a new product. Returns the created Product including its productId.", resultConverter = KassandraToolCallResultConverter.class)
     public ProductDto createProduct(
             @ToolParam(description = "Unique product name") String name,
@@ -91,6 +93,7 @@ public class ProductTools {
         return ProductDto.from(savedProduct);
     }
 
+    @ToolEffect(ToolEffect.Type.WRITE)
     @Tool(description = "Delete a product and all its ACL entries by productId.", resultConverter = KassandraToolCallResultConverter.class)
     public void deleteProductById(
             @ToolParam(description = "The productId") UUID id) {
@@ -103,6 +106,7 @@ public class ProductTools {
         ToolActivityContextHolder.reportActivity("Deleted product '" + product.getName() + "' (ID: " + id + ")");
     }
 
+    @ToolEffect(ToolEffect.Type.WRITE)
     @Tool(description = "Delete a product and all its ACL entries by name.", resultConverter = KassandraToolCallResultConverter.class)
     public void deleteProductByName(
             @ToolParam(description = "The product name") String name) {
@@ -117,6 +121,7 @@ public class ProductTools {
         return avatarService.generateLightAvatar(name, prompt, IconPrompt.getDefaultAvatarNegativePrompt(), null, null);
     }
 
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Get all products accessible to the current user.", resultConverter = KassandraToolCallResultConverter.class)
     public List<ProductDto> getAllProducts() {
         List<Product> products = productApi.getAll();
@@ -124,6 +129,7 @@ public class ProductTools {
         return products.stream().map(ProductDto::from).collect(Collectors.toList());
     }
 
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Get a product by its productId.", resultConverter = KassandraToolCallResultConverter.class)
     public ProductDto getProductById(
             @ToolParam(description = "The productId") UUID productId) {
@@ -135,6 +141,7 @@ public class ProductTools {
         return ProductDto.from(product);
     }
 
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Get a product by its name.", resultConverter = KassandraToolCallResultConverter.class)
     public ProductDto getProductByName(
             @ToolParam(description = "The product name") String name) {
@@ -144,6 +151,7 @@ public class ProductTools {
         return ProductDto.from(product);
     }
 
+    @ToolEffect(ToolEffect.Type.WRITE)
     @Tool(description = "Update an existing product by its productId.", resultConverter = KassandraToolCallResultConverter.class)
     public ProductDto updateProduct(
             @ToolParam(description = "The productId") UUID productId,

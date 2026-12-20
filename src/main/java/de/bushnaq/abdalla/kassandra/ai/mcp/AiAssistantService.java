@@ -29,6 +29,7 @@ import de.bushnaq.abdalla.kassandra.service.ServerSettingsCatalogue.Keys;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
 import de.bushnaq.abdalla.profiler.TimeKeeping;
 import de.bushnaq.abdalla.util.date.DateUtil;
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
@@ -53,7 +54,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 
 import static de.bushnaq.abdalla.util.AnsiColorConstants.*;
@@ -112,6 +112,7 @@ public class AiAssistantService {
     private              UserTools                               userTools;
     @Autowired
     private              VersionTools                            versionTools;
+    private              Map<String, ToolOutcomeTracker.Kind>    toolKinds;
 
     private String augmentSystemPrompt(String systemPrompt) {
         return "Today is " + DateUtil.createDateString(ParameterOptions.getNow().toLocalDate(), DateTimeFormatter.ISO_LOCAL_DATE) + ". " + systemPrompt;
@@ -159,7 +160,7 @@ public class AiAssistantService {
     }
 
     private List<ToolCallbackProvider> createToolCallbackProviders(Object[] userTools, List<ThinkingStep> thinkingSteps,
-                                                                   Runnable beforeToolCall, Runnable onToolCall) {
+                                                                   Runnable beforeToolCall, ToolOutcomeTracker outcomeTracker) {
         List<ToolCallbackProvider> providers = new ArrayList<>();
         for (Object userTool : userTools) {
             AugmentedToolCallbackProvider<AgentThinking> augmented = AugmentedToolCallbackProvider
@@ -174,9 +175,18 @@ public class AiAssistantService {
                     })
                     .removeExtraArgumentsAfterProcessing(true)
                     .build();
-            providers.add(new ContextPropagatingToolCallbackProvider(augmented, onToolCall));
+            providers.add(new ContextPropagatingToolCallbackProvider(augmented, outcomeTracker));
         }
         return providers;
+    }
+
+    private Object[] assistantToolBeans() {
+        return new Object[]{userTools, userGroupTools, productTools, productAclTools, versionTools, featureTools, sprintTools};
+    }
+
+    @PostConstruct
+    private void validateToolEffects() {
+        toolKinds = ToolOutcomeTracker.discoverKinds(assistantToolBeans());
     }
 
     private double decimal(String key, double fallback) {
@@ -359,10 +369,8 @@ public class AiAssistantService {
             MessageChatMemoryAdvisor memoryAdvisor = MessageChatMemoryAdvisor.builder(chatMemory)
                     .build();
 
-            Object[] userTools = {this.userTools, userGroupTools, productTools, productAclTools, versionTools, featureTools, sprintTools};
-            List<ToolCallbackProvider> toolProviders = createToolCallbackProviders(userTools, thinkingSteps, () -> {
-            }, () -> {
-            });
+            List<ToolCallbackProvider> toolProviders = createToolCallbackProviders(assistantToolBeans(), thinkingSteps, () -> {
+            }, new ToolOutcomeTracker(toolKinds));
 
             // Create ChatClient with:
             // - System prompt defining the assistant's role
@@ -371,7 +379,7 @@ public class AiAssistantService {
             ChatClient chatClient = ChatClient.builder(chatModel)
                     .defaultSystem(augmentSystemPrompt(SYSTEM_PROMPT))
                     .defaultAdvisors(memoryAdvisor)
-                    .defaultToolCallbacks(toolProviders.get(0), toolProviders.get(1), toolProviders.get(2), toolProviders.get(3), toolProviders.get(4), toolProviders.get(5), toolProviders.get(6))
+                    .defaultToolCallbacks(toolProviders.toArray(ToolCallbackProvider[]::new))
                     .build();
 
             // Build toolContext with SecurityContext and activity context for propagation
@@ -516,21 +524,20 @@ public class AiAssistantService {
         boolean[]     thinkingLogged      = {false};
         boolean[]     toolCallActive      = {false};
         boolean[]     responseStarted     = {false};
-        AtomicBoolean toolCalled          = new AtomicBoolean();
+        ToolOutcomeTracker outcomeTracker = new ToolOutcomeTracker(toolKinds);
         String[]      lastLoggedThinking  = {null};
         Runnable flushThinkingBeforeTool = () -> {
             long elapsedMs = (System.nanoTime() - startNano) / 1_000_000;
             thinkingLogged[0] |= logThinking(accumulatedThinking, elapsedMs, modelName, lastLoggedThinking);
         };
 
-        Object[]                   toolBeans     = {this.userTools, userGroupTools, productTools, productAclTools, versionTools, featureTools, sprintTools};
-        List<ToolCallbackProvider> toolProviders = createToolCallbackProviders(toolBeans, thinkingSteps, flushThinkingBeforeTool,
-                () -> toolCalled.set(true));
+        List<ToolCallbackProvider> toolProviders = createToolCallbackProviders(assistantToolBeans(), thinkingSteps, flushThinkingBeforeTool,
+                outcomeTracker);
 
         ChatClient chatClient = ChatClient.builder(chatModel)
                 .defaultSystem(augmentSystemPrompt(SYSTEM_PROMPT))
-                .defaultAdvisors(memoryAdvisor, new AgentHarnessService(toolCalled, this::removeThinkingFromResponse))
-                .defaultToolCallbacks(toolProviders.get(0), toolProviders.get(1), toolProviders.get(2), toolProviders.get(3), toolProviders.get(4), toolProviders.get(5), toolProviders.get(6))
+                .defaultAdvisors(memoryAdvisor, new AgentHarnessService(outcomeTracker, this::removeThinkingFromResponse))
+                .defaultToolCallbacks(toolProviders.toArray(ToolCallbackProvider[]::new))
                 .build();
 
         // Build toolContext with SecurityContext and activity context — propagated to every

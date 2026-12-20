@@ -20,6 +20,7 @@ package de.bushnaq.abdalla.kassandra.ai.mcp.api.usergroup;
 import java.util.UUID;
 import de.bushnaq.abdalla.kassandra.ai.mcp.KassandraToolCallResultConverter;
 import de.bushnaq.abdalla.kassandra.ai.mcp.ToolActivityContextHolder;
+import de.bushnaq.abdalla.kassandra.ai.mcp.ToolEffect;
 import de.bushnaq.abdalla.kassandra.dto.UserGroup;
 import de.bushnaq.abdalla.kassandra.rest.api.UserGroupApi;
 import lombok.extern.slf4j.Slf4j;
@@ -57,6 +58,7 @@ public class UserGroupTools {
     @Qualifier("aiUserGroupApi")
     private UserGroupApi userGroupApi;
 
+    @ToolEffect(ToolEffect.Type.WRITE)
     @Tool(description = "Add a user to a group (requires ADMIN).", resultConverter = KassandraToolCallResultConverter.class)
     public void addMemberToGroup(
             @ToolParam(description = "The groupId") UUID groupId,
@@ -65,6 +67,7 @@ public class UserGroupTools {
         ToolActivityContextHolder.reportActivity("Added user " + userId + " to group " + groupId);
     }
 
+    @ToolEffect(ToolEffect.Type.WRITE)
     @Tool(description = "Create a new user group (requires ADMIN).", resultConverter = KassandraToolCallResultConverter.class)
     public UserGroupDto createUserGroup(
             @ToolParam(description = "Unique group name") String name,
@@ -74,6 +77,7 @@ public class UserGroupTools {
         return UserGroupDto.from(group);
     }
 
+    @ToolEffect(ToolEffect.Type.WRITE)
     @Tool(description = "Delete a user group by its groupId (requires ADMIN).", resultConverter = KassandraToolCallResultConverter.class)
     public void deleteUserGroup(
             @ToolParam(description = "The groupId") UUID groupId) {
@@ -86,6 +90,7 @@ public class UserGroupTools {
         ToolActivityContextHolder.reportActivity("Deleted user group '" + group.getName() + "' (ID: " + groupId + ")");
     }
 
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Get all user groups (requires ADMIN).", resultConverter = KassandraToolCallResultConverter.class)
     public List<UserGroupDto> getAllUserGroups() {
         List<UserGroup> groups = userGroupApi.getAll();
@@ -93,6 +98,7 @@ public class UserGroupTools {
         return groups.stream().map(UserGroupDto::from).collect(Collectors.toList());
     }
 
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Get a user group by its groupId (requires ADMIN).", resultConverter = KassandraToolCallResultConverter.class)
     public UserGroupDto getUserGroupById(
             @ToolParam(description = "The groupId") UUID groupId) {
@@ -103,6 +109,7 @@ public class UserGroupTools {
         return UserGroupDto.from(group);
     }
 
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Get a user group by its name (requires ADMIN).", resultConverter = KassandraToolCallResultConverter.class)
     public UserGroupDto getUserGroupByName(
             @ToolParam(description = "The group name") String name) {
@@ -111,6 +118,7 @@ public class UserGroupTools {
                 .orElseThrow(() -> new IllegalArgumentException("User group not found with name: " + name));
     }
 
+    @ToolEffect(ToolEffect.Type.WRITE)
     @Tool(description = "Remove a user from a group (requires ADMIN).", resultConverter = KassandraToolCallResultConverter.class)
     public void removeMemberFromGroup(
             @ToolParam(description = "The groupId") UUID groupId,
@@ -119,6 +127,7 @@ public class UserGroupTools {
         ToolActivityContextHolder.reportActivity("Removed user " + userId + " from group " + groupId);
     }
 
+    @ToolEffect(ToolEffect.Type.WRITE)
     @Tool(description = "Update a user group's name and/or description (requires ADMIN).", resultConverter = KassandraToolCallResultConverter.class)
     public UserGroupDto updateUserGroup(
             @ToolParam(description = "The groupId") UUID groupId,

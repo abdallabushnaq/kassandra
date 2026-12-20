@@ -20,6 +20,7 @@ package de.bushnaq.abdalla.kassandra.ai.mcp.api.user;
 import java.util.UUID;
 import de.bushnaq.abdalla.kassandra.ai.mcp.KassandraToolCallResultConverter;
 import de.bushnaq.abdalla.kassandra.ai.mcp.ToolActivityContextHolder;
+import de.bushnaq.abdalla.kassandra.ai.mcp.ToolEffect;
 import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.rest.api.UserApi;
 import lombok.extern.slf4j.Slf4j;
@@ -61,6 +62,7 @@ public class UserTools {
     @Qualifier("aiUserApi")
     private UserApi    userApi;
 
+    @ToolEffect(ToolEffect.Type.WRITE)
     @Tool(description = "Create a new user.", resultConverter = KassandraToolCallResultConverter.class)
     public UserDto createUser(
             @ToolParam(description = "The user name") String name,
@@ -85,6 +87,7 @@ public class UserTools {
         return UserDto.from(createdUser);
     }
 
+    @ToolEffect(ToolEffect.Type.WRITE)
     @Tool(description = "Delete a user by their userId.", resultConverter = KassandraToolCallResultConverter.class)
     public void deleteUser(
             @ToolParam(description = "The userId") UUID userId) {
@@ -109,6 +112,7 @@ public class UserTools {
 //            return "Error: " + e.getMessage();
 //        }
 //    }
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Get all users in the system.", resultConverter = KassandraToolCallResultConverter.class)
     public List<UserDto> getAllUsers() {
         List<User> users = userApi.getAll();
@@ -117,6 +121,7 @@ public class UserTools {
     }
 
 
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Get a user by their email address.", resultConverter = KassandraToolCallResultConverter.class)
     public UserDto getUserByEmail(
             @ToolParam(description = "The user email address") String email) {
@@ -125,6 +130,7 @@ public class UserTools {
                 .orElseThrow(() -> new IllegalArgumentException("User not found with email: " + email));
     }
 
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Get a user by their userId.", resultConverter = KassandraToolCallResultConverter.class)
     public UserDto getUserById(
             @ToolParam(description = "The userId") UUID userId) {
@@ -135,6 +141,7 @@ public class UserTools {
         return UserDto.from(user);
     }
 
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Get a user by their name.", resultConverter = KassandraToolCallResultConverter.class)
     public UserDto getUserByName(
             @ToolParam(description = "The user name") String name) {
@@ -163,6 +170,7 @@ public class UserTools {
         }
     }
 
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Search for users by partial name (case-insensitive).", resultConverter = KassandraToolCallResultConverter.class)
     public List<UserDto> searchUsers(
             @ToolParam(description = "Partial name to search for") String partialName) {
@@ -170,6 +178,7 @@ public class UserTools {
         return users.stream().map(UserDto::from).toList();
     }
 
+    @ToolEffect(ToolEffect.Type.WRITE)
     @Tool(description = "Update an existing user by their userId.", resultConverter = KassandraToolCallResultConverter.class)
     public UserDto updateUser(
             @ToolParam(description = "The userId") UUID userId,

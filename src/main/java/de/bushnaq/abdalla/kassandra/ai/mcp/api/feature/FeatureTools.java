@@ -19,6 +19,7 @@ package de.bushnaq.abdalla.kassandra.ai.mcp.api.feature;
 
 import de.bushnaq.abdalla.kassandra.ai.mcp.KassandraToolCallResultConverter;
 import de.bushnaq.abdalla.kassandra.ai.mcp.ToolActivityContextHolder;
+import de.bushnaq.abdalla.kassandra.ai.mcp.ToolEffect;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.AvatarService;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.GeneratedImageResult;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionException;
@@ -66,6 +67,7 @@ public class FeatureTools {
     @Autowired
     private   AvatarService          avatarService;
 
+    @ToolEffect(ToolEffect.Type.WRITE)
     @Tool(description = "Create a new feature for a version.", resultConverter = KassandraToolCallResultConverter.class)
     public FeatureDto createFeature(
             @ToolParam(description = "Unique feature name") String name,
@@ -101,6 +103,7 @@ public class FeatureTools {
         return FeatureDto.from(savedFeature);
     }
 
+    @ToolEffect(ToolEffect.Type.WRITE)
     @Tool(description = "Delete a feature by its featureId.", resultConverter = KassandraToolCallResultConverter.class)
     public void deleteFeature(
             @ToolParam(description = "The featureId") UUID featureId) {
@@ -118,6 +121,7 @@ public class FeatureTools {
         return avatarService.generateLightAvatar(name, prompt, IconPrompt.getDefaultAvatarNegativePrompt(), null, null);
     }
 
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Get all features accessible to the current user.", resultConverter = KassandraToolCallResultConverter.class)
     public List<FeatureDto> getAllFeatures() {
         List<Feature> features = featureApi.getAll();
@@ -125,6 +129,7 @@ public class FeatureTools {
         return features.stream().map(FeatureDto::from).collect(Collectors.toList());
     }
 
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Get all features for a version.", resultConverter = KassandraToolCallResultConverter.class)
     public List<FeatureDto> getAllFeaturesByVersionId(
             @ToolParam(description = "The versionId") UUID versionId) {
@@ -133,6 +138,7 @@ public class FeatureTools {
         return features.stream().map(FeatureDto::from).collect(Collectors.toList());
     }
 
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Get a feature by its featureId.", resultConverter = KassandraToolCallResultConverter.class)
     public FeatureDto getFeatureById(
             @ToolParam(description = "The featureId") UUID featureId) {
@@ -143,6 +149,7 @@ public class FeatureTools {
         return FeatureDto.from(feature);
     }
 
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Get a feature by name within a version.", resultConverter = KassandraToolCallResultConverter.class)
     public FeatureDto getFeatureByName(
             @ToolParam(description = "The versionId the feature belongs to") UUID versionId,
@@ -152,6 +159,7 @@ public class FeatureTools {
                 .orElseThrow(() -> new IllegalArgumentException("Feature '" + name + "' not found in version " + versionId));
     }
 
+    @ToolEffect(ToolEffect.Type.WRITE)
     @Tool(description = "Update a feature name by its featureId.", resultConverter = KassandraToolCallResultConverter.class)
     public FeatureDto updateFeature(
             @ToolParam(description = "The featureId") UUID id,

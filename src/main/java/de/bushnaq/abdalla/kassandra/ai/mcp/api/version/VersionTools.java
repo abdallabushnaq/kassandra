@@ -20,6 +20,7 @@ package de.bushnaq.abdalla.kassandra.ai.mcp.api.version;
 import java.util.UUID;
 import de.bushnaq.abdalla.kassandra.ai.mcp.KassandraToolCallResultConverter;
 import de.bushnaq.abdalla.kassandra.ai.mcp.ToolActivityContextHolder;
+import de.bushnaq.abdalla.kassandra.ai.mcp.ToolEffect;
 import de.bushnaq.abdalla.kassandra.dto.Version;
 import de.bushnaq.abdalla.kassandra.rest.api.VersionApi;
 import lombok.extern.slf4j.Slf4j;
@@ -54,6 +55,7 @@ public class VersionTools {
     @Qualifier("aiVersionApi")
     private VersionApi versionApi;
 
+    @ToolEffect(ToolEffect.Type.WRITE)
     @Tool(description = "Create a new version for a product.", resultConverter = KassandraToolCallResultConverter.class)
     public VersionDto createVersion(
             @ToolParam(description = "Unique version name") String name,
@@ -66,6 +68,7 @@ public class VersionTools {
         return VersionDto.from(savedVersion);
     }
 
+    @ToolEffect(ToolEffect.Type.WRITE)
     @Tool(description = "Delete a version by its versionId.", resultConverter = KassandraToolCallResultConverter.class)
     public void deleteVersion(
             @ToolParam(description = "The versionId") UUID versionId) {
@@ -78,6 +81,7 @@ public class VersionTools {
         ToolActivityContextHolder.reportActivity("Deleted version '" + version.getName() + "' (ID: " + versionId + ")");
     }
 
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Get all versions accessible to the current user.", resultConverter = KassandraToolCallResultConverter.class)
     public List<VersionDto> getAllVersions() {
         List<Version> versions = versionApi.getAll();
@@ -85,6 +89,7 @@ public class VersionTools {
         return versions.stream().map(VersionDto::from).collect(Collectors.toList());
     }
 
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Get all versions for a product.", resultConverter = KassandraToolCallResultConverter.class)
     public List<VersionDto> getAllVersionsByProductId(
             @ToolParam(description = "The productId") UUID productId) {
@@ -93,6 +98,7 @@ public class VersionTools {
         return versions.stream().map(VersionDto::from).collect(Collectors.toList());
     }
 
+    @ToolEffect(ToolEffect.Type.READ)
     @Tool(description = "Get a version by its versionId.", resultConverter = KassandraToolCallResultConverter.class)
     public VersionDto getVersionById(
             @ToolParam(description = "The versionId") UUID versionId) {
@@ -103,6 +109,7 @@ public class VersionTools {
         return VersionDto.from(version);
     }
 
+    @ToolEffect(ToolEffect.Type.WRITE)
     @Tool(description = "Update a version name by its versionId.", resultConverter = KassandraToolCallResultConverter.class)
     public VersionDto updateVersion(
             @ToolParam(description = "The versionId") UUID versionId,

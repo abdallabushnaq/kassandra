@@ -48,16 +48,20 @@ public class ContextPropagatingToolCallbackProvider implements ToolCallbackProvi
     private static final Logger log = LoggerFactory.getLogger(ContextPropagatingToolCallbackProvider.class);
 
     private final ToolCallbackProvider delegate;
-    private final Runnable             onToolCall;
+    private final ToolOutcomeTracker   outcomeTracker;
 
+    /**
+     * Wrap a provider with request context propagation.
+     *
+     * @param delegate provider supplying the callbacks to wrap
+     */
     public ContextPropagatingToolCallbackProvider(ToolCallbackProvider delegate) {
-        this(delegate, () -> {
-        });
+        this(delegate, new ToolOutcomeTracker());
     }
 
-    ContextPropagatingToolCallbackProvider(ToolCallbackProvider delegate, Runnable onToolCall) {
-        this.delegate = delegate;
-        this.onToolCall = onToolCall;
+    ContextPropagatingToolCallbackProvider(ToolCallbackProvider delegate, ToolOutcomeTracker outcomeTracker) {
+        this.delegate       = delegate;
+        this.outcomeTracker = outcomeTracker;
     }
 
     @Override
@@ -76,9 +80,10 @@ public class ContextPropagatingToolCallbackProvider implements ToolCallbackProvi
 
             @Override
             public String call(String toolInput, ToolContext toolContext) {
-                onToolCall.run();
-                ToolContextHelper.setup(toolContext);
+                int     invocation = outcomeTracker.start(cb.getToolDefinition().name(), toolInput);
+                boolean returned   = false;
                 try {
+                    ToolContextHelper.setup(toolContext);
                     String result = cb.call(toolInput, toolContext);
                     int    len    = result == null ? 0 : result.length();
                     log.debug("[tool-result] tool={} inputChars={} resultChars={} result={}",
@@ -86,8 +91,10 @@ public class ContextPropagatingToolCallbackProvider implements ToolCallbackProvi
                             toolInput == null ? 0 : toolInput.length(),
                             len,
                             result);
+                    returned = true;
                     return result;
                 } finally {
+                    outcomeTracker.finish(invocation, returned);
                     ToolContextHelper.cleanup();
                 }
             }
