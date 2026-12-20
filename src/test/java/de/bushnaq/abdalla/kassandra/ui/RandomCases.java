@@ -45,7 +45,12 @@ public class RandomCases {
         return Arrays.stream(randomCases).toList();
     }
 
-    private static List<RandomCase> listRandomCases() {
+    /**
+     * Returns the standard deterministic fixtures.
+     *
+     * @return the fixture cases
+     */
+    public static List<RandomCase> listRandomCases() {
         RandomCase[] randomCases = new RandomCase[]{//
                 RandomCase.builder()
                         .testCaseIndex(4)

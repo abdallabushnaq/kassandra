@@ -22,22 +22,35 @@ import de.bushnaq.abdalla.kassandra.ai.mcp.api.sprint.SprintTools;
 import de.bushnaq.abdalla.kassandra.util.AbstractTestUtil;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
+import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.api.StreamAdvisorChain;
+import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.chat.memory.InMemoryChatMemoryRepository;
+import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
+import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.definition.ToolDefinition;
 import org.springframework.ai.tool.method.MethodToolCallbackProvider;
 import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import reactor.core.publisher.Flux;
 
@@ -229,6 +242,151 @@ class AgentHarnessServiceTest extends AbstractTestUtil {
         assertTrue(duplicate.getMessage().contains("customName"));
     }
 
+    @Test
+    void judgeReceivesOnlyExplicitlyReadOnlyTools() {
+        ToolCallbackProvider allTools = MethodToolCallbackProvider.builder()
+                .toolObjects(new FeatureTools(), new SprintTools()).build();
+        Map<String, ToolOutcomeTracker.Kind> kinds = ToolOutcomeTracker.discoverKinds(new FeatureTools(), new SprintTools());
+        Set<String> names = Arrays.stream(AiAssistantService.readOnlyTools(allTools, kinds).getToolCallbacks())
+                .map(callback -> callback.getToolDefinition().name()).collect(Collectors.toSet());
+        assertTrue(names.contains("getFeatureByName"));
+        assertFalse(names.contains("createSprint"));
+        assertTrue(Arrays.stream(AiAssistantService.readOnlyTools(allTools, Map.of()).getToolCallbacks()).findAny().isEmpty());
+    }
+
+    @Test
+    void judgeCanReadStateWithTheRequestingUsersSecurityContext() {
+        JudgeTools tools = new JudgeTools();
+        ToolCallbackProvider callbacks = MethodToolCallbackProvider.builder().toolObjects(tools).build();
+        ToolCallbackProvider readOnly = AiAssistantService.readOnlyTools(callbacks, ToolOutcomeTracker.discoverKinds(tools));
+        ChatModel model = mock(ChatModel.class);
+        when(model.getOptions()).thenReturn(OpenAiChatOptions.builder().model("test").build());
+        AssistantMessage toolCall = AssistantMessage.builder()
+                .toolCalls(List.of(new AssistantMessage.ToolCall("1", "function", "checkUser", "{}"))).build();
+        when(model.call(any(Prompt.class))).thenReturn(
+                new ChatResponse(List.of(new Generation(toolCall))),
+                new ChatResponse(List.of(new Generation(new AssistantMessage(
+                        "{\"rating\":4,\"evaluation\":\"User exists\",\"feedback\":\"No changes needed\"}")))));
+        ChatClient judgeClient = ChatClient.builder(model)
+                .defaultToolCallbacks(new ContextPropagatingToolCallbackProvider(readOnly)).build();
+        SecurityContext security = SecurityContextHolder.createEmptyContext();
+        security.setAuthentication(new UsernamePasswordAuthenticationToken("judge-user", "credentials"));
+        SelfRefineEvaluationAdvisor judge = new SelfRefineEvaluationAdvisor(judgeClient,
+                OpenAiChatOptions.builder().model("test").temperature(0.0),
+                ToolContextHelper.buildContextMap(security, null), "createUser: Create a new user", newTracker(), text -> text);
+        StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
+        when(chain.copy(judge)).thenReturn(chain);
+        when(chain.nextStream(any())).thenReturn(Flux.just(response("User exists")));
+
+        ChatClientRequest conversation = new ChatClientRequest(new Prompt(List.of(
+                new SystemMessage("Original assistant instructions"),
+                new UserMessage("Create a user"), new AssistantMessage("Which user?"),
+                new UserMessage("Create Alice"))), Map.of());
+        assertNotNull(judge.adviseStream(conversation, chain).collectList().block());
+        assertEquals("judge-user", tools.username);
+        ArgumentCaptor<Prompt> prompts = ArgumentCaptor.forClass(Prompt.class);
+        verify(model, times(2)).call(prompts.capture());
+        Prompt evaluationPrompt = prompts.getAllValues().getFirst();
+        String instructions = evaluationPrompt.getInstructions().stream().map(message -> message.getText())
+                .collect(Collectors.joining("\n"));
+        assertTrue(instructions.contains("Create a user"));
+        assertTrue(instructions.contains("Which user?"));
+        assertTrue(instructions.contains("Create Alice"));
+        assertTrue(instructions.contains("User exists"));
+        assertTrue(instructions.contains("createUser: Create a new user"));
+        assertFalse(instructions.contains("Original assistant instructions"));
+        ToolCallingChatOptions judgeOptions = (ToolCallingChatOptions) evaluationPrompt.getOptions();
+        assertEquals(List.of("checkUser"), judgeOptions.getToolCallbacks().stream()
+                .map(callback -> callback.getToolDefinition().name()).toList());
+    }
+
+    @Test
+    void judgeRetriesWithFeedbackAndReturnsOnlyTheAcceptedAnswer() {
+        List<ChatClientRequest> requests = new ArrayList<>();
+        SelfRefineEvaluationAdvisor judge = new SelfRefineEvaluationAdvisor(
+                (request, answer) -> answer.equals("wrong")
+                        ? new SelfRefineEvaluationAdvisor.Evaluation(2, "Incomplete", "Include the feature")
+                        : new SelfRefineEvaluationAdvisor.Evaluation(4, "Correct", "No changes needed"),
+                newTracker(), text -> text);
+        StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
+        when(chain.copy(judge)).thenReturn(chain);
+        when(chain.nextStream(any())).thenAnswer(invocation -> {
+            requests.add(invocation.getArgument(0));
+            return Flux.just(response(requests.size() == 1 ? "wrong" : "correct"));
+        });
+
+        List<ChatClientResponse> result = judge.adviseStream(request(), chain).collectList().block();
+
+        assertNotNull(result);
+        assertEquals("correct", result.getFirst().chatResponse().getResult().getOutput().getText());
+        assertEquals(2, requests.size());
+        assertTrue(requests.getLast().prompt().getInstructions().getLast().getText().contains("Include the feature"));
+    }
+
+    @Test
+    void judgeRetriesInsideMemoryWithoutSavingRejectedAnswers() {
+        ChatModel model = mock(ChatModel.class);
+        when(model.getOptions()).thenReturn(OpenAiChatOptions.builder().model("test").build());
+        when(model.stream(any(Prompt.class))).thenReturn(
+                Flux.just(new ChatResponse(List.of(new Generation(new AssistantMessage("wrong"))))),
+                Flux.just(new ChatResponse(List.of(new Generation(new AssistantMessage("correct"))))));
+        ToolOutcomeTracker outcomes = newTracker();
+        SelfRefineEvaluationAdvisor judge = new SelfRefineEvaluationAdvisor(
+                (request, answer) -> answer.equals("wrong")
+                        ? new SelfRefineEvaluationAdvisor.Evaluation(2, "Incomplete", "Include the feature")
+                        : new SelfRefineEvaluationAdvisor.Evaluation(4, "Correct", "No changes needed"),
+                outcomes, text -> text);
+        ChatMemory memory = MessageWindowChatMemory.builder().chatMemoryRepository(new InMemoryChatMemoryRepository()).build();
+        ChatClient client = ChatClient.builder(model)
+                .defaultAdvisors(MessageChatMemoryAdvisor.builder(memory).build(),
+                        new AgentHarnessService(outcomes, text -> text), judge)
+                .build();
+
+        List<String> result = client.prompt("List features")
+                .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID, "judge-test"))
+                .stream().content().collectList().block();
+
+        assertEquals(List.of("correct"), result);
+        assertEquals(List.of("List features", "correct"),
+                memory.get("judge-test").stream().map(message -> message.getText()).toList());
+        verify(model, times(2)).stream(any(Prompt.class));
+    }
+
+    @Test
+    void judgeDoesNotReplayWritesOrUncertainCalls() {
+        for (String tool : List.of("createSprint", "newTool", "getFeatureByName")) {
+            ToolOutcomeTracker outcomes = newTracker();
+            record(outcomes, tool, "{}", !tool.equals("getFeatureByName"));
+            SelfRefineEvaluationAdvisor judge = new SelfRefineEvaluationAdvisor(
+                    (request, answer) -> new SelfRefineEvaluationAdvisor.Evaluation(1, "Incorrect", "Check state"),
+                    outcomes, text -> text);
+            StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
+            when(chain.copy(judge)).thenReturn(chain);
+            when(chain.nextStream(any())).thenReturn(Flux.just(response("wrong")));
+
+            IllegalStateException error = assertThrows(IllegalStateException.class,
+                    () -> judge.adviseStream(request(), chain).collectList().block());
+            assertTrue(error.getMessage().contains("not repeated"));
+            verify(chain, times(1)).nextStream(any());
+        }
+    }
+
+    @Test
+    void judgeEnforcesRetryLimitAndRejectsMissingEvaluations() {
+        SelfRefineEvaluationAdvisor judge = new SelfRefineEvaluationAdvisor(
+                (request, answer) -> new SelfRefineEvaluationAdvisor.Evaluation(1, "Incorrect", "Try again"),
+                newTracker(), text -> text);
+        StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
+        when(chain.copy(judge)).thenReturn(chain);
+        when(chain.nextStream(any())).thenReturn(Flux.just(response("wrong")));
+        assertThrows(IllegalStateException.class, () -> judge.adviseStream(request(), chain).collectList().block());
+        verify(chain, times(3)).nextStream(any());
+
+        SelfRefineEvaluationAdvisor emptyJudge = new SelfRefineEvaluationAdvisor((request, answer) -> null, newTracker(), text -> text);
+        when(chain.copy(emptyJudge)).thenReturn(chain);
+        assertThrows(IllegalStateException.class, () -> emptyJudge.adviseStream(request(), chain).collectList().block());
+    }
+
     private static ToolOutcomeTracker newTracker() {
         return new ToolOutcomeTracker(ToolOutcomeTracker.discoverKinds(new FeatureTools(), new SprintTools()));
     }
@@ -257,6 +415,18 @@ class AgentHarnessServiceTest extends AbstractTestUtil {
         @ToolEffect(ToolEffect.Type.WRITE)
         String write() {
             return "";
+        }
+    }
+
+    private static class JudgeTools {
+        private String username;
+
+        /** @return an example user */
+        @Tool(description = "Check whether a user exists")
+        @ToolEffect(ToolEffect.Type.READ)
+        public String checkUser() {
+            username = SecurityContextHolder.getContext().getAuthentication().getName();
+            return "User exists";
         }
     }
 

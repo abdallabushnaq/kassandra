@@ -272,6 +272,12 @@ V14 introduction videos use Unsloth for agent interactions. Configure `kassandra
 models and skips agent requests while retaining the normal narration/audio-cache flow. Agent interactions are enabled
 by default.
 
+`V14AgentSmokeIT` runs each fixture with and without a response-evaluation advisor. The judge uses a separate context,
+the same configured MCP model, and authenticated read-only tools to check answers against application state. It retries
+failed evaluations at most twice only when no write or uncertain tool outcome occurred; otherwise it reports the failure
+without replaying the request. The judge is not an independent model and can still make mistakes. Set
+`-Dkassandra.v14.judge=true` or `-Dkassandra.v14.judge=false` to run only one mode.
+
 The interactive `Demo` defaults to the Unsloth server at `http://127.0.0.1:8888`. Create the gitignored
 `.demo-local.properties` file in the project root and set `kassandra.unsloth.api-key` to its API key there;
 the file is required even when using another provider. Override the server root with

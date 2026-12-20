@@ -39,9 +39,11 @@ import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.openai.OpenAiChatOptions;
+import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.augment.AugmentedToolCallbackProvider;
+import org.springframework.ai.tool.method.MethodToolCallbackProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -51,6 +53,7 @@ import reactor.core.publisher.Flux;
 import java.lang.reflect.Method;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -170,7 +173,7 @@ public class AiAssistantService {
                     .argumentConsumer(event -> {
                         beforeToolCall.run();
                         AgentThinking thinking = event.arguments();
-                        log.info("{}Tool {}{}: {}{}{}", ANSI_GRAY, event.toolDefinition().name(), ANSI_RESET, ANSI_DARK_GRAY, thinking.innerThought(), ANSI_RESET);
+                        log.info("{}🔨 Tool {}{}: {}{}{}", ANSI_GRAY, event.toolDefinition().name(), ANSI_RESET, ANSI_DARK_GRAY, thinking.innerThought(), ANSI_RESET);
                         thinkingSteps.add(ThinkingStep.create(event.toolDefinition().name(), thinking));
                     })
                     .removeExtraArgumentsAfterProcessing(true)
@@ -182,6 +185,12 @@ public class AiAssistantService {
 
     private Object[] assistantToolBeans() {
         return new Object[]{userTools, userGroupTools, productTools, productAclTools, versionTools, featureTools, sprintTools};
+    }
+
+    static ToolCallbackProvider readOnlyTools(ToolCallbackProvider allTools, Map<String, ToolOutcomeTracker.Kind> kinds) {
+        return () -> Arrays.stream(allTools.getToolCallbacks())
+                .filter(callback -> kinds.get(callback.getToolDefinition().name()) == ToolOutcomeTracker.Kind.READ)
+                .toArray(ToolCallback[]::new);
     }
 
     @PostConstruct
@@ -510,6 +519,21 @@ public class AiAssistantService {
      */
     public Flux<String> streamQuery(String username, String userQuery, String conversationId,
                                     SecurityContext capturedSecurityContext) {
+        return streamQuery(username, userQuery, conversationId, capturedSecurityContext, false);
+    }
+
+    /**
+     * Stream an assistant response, optionally evaluating it with a separate read-only judge.
+     *
+     * @param username the requesting user
+     * @param userQuery the user's query
+     * @param conversationId the conversation identifier
+     * @param capturedSecurityContext the requesting user's security context
+     * @param useJudge whether to evaluate responses using the configured model
+     * @return the response chunks
+     */
+    public Flux<String> streamQuery(String username, String userQuery, String conversationId,
+                                    SecurityContext capturedSecurityContext, boolean useJudge) {
         log.info("{}{}: {}{}{} [streaming]", ANSI_YELLOW, username, ANSI_BLUE, userQuery, ANSI_RESET);
 
         List<ThinkingStep> thinkingSteps = new ArrayList<>();
@@ -534,11 +558,22 @@ public class AiAssistantService {
         List<ToolCallbackProvider> toolProviders = createToolCallbackProviders(assistantToolBeans(), thinkingSteps, flushThinkingBeforeTool,
                 outcomeTracker);
 
-        ChatClient chatClient = ChatClient.builder(chatModel)
+        ChatClient.Builder clientBuilder = ChatClient.builder(chatModel)
                 .defaultSystem(augmentSystemPrompt(SYSTEM_PROMPT))
                 .defaultAdvisors(memoryAdvisor, new AgentHarnessService(outcomeTracker, this::removeThinkingFromResponse))
-                .defaultToolCallbacks(toolProviders.toArray(ToolCallbackProvider[]::new))
-                .build();
+                .defaultToolCallbacks(toolProviders.toArray(ToolCallbackProvider[]::new));
+
+        if (useJudge) {
+            ToolCallbackProvider allTools = MethodToolCallbackProvider.builder().toolObjects(assistantToolBeans()).build();
+            ToolCallbackProvider readTools = readOnlyTools(allTools, toolKinds);
+            ChatClient judgeClient = ChatClient.builder(chatModel)
+                    .defaultToolCallbacks(new ContextPropagatingToolCallbackProvider(readTools))
+                    .build();
+            clientBuilder.defaultAdvisors(new SelfRefineEvaluationAdvisor(judgeClient, buildChatOptions().temperature(0.0),
+                    ToolContextHelper.buildContextMap(capturedSecurityContext, null), getAvailableTools(),
+                    outcomeTracker, this::removeThinkingFromResponse));
+        }
+        ChatClient chatClient = clientBuilder.build();
 
         // Build toolContext with SecurityContext and activity context — propagated to every
         // @Tool method by Spring AI regardless of which thread executes the tool.

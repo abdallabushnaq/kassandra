@@ -24,6 +24,7 @@ import de.bushnaq.abdalla.kassandra.dto.Product;
 import de.bushnaq.abdalla.kassandra.dto.Version;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsCatalogue.Keys;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
+import de.bushnaq.abdalla.kassandra.ui.RandomCases;
 import de.bushnaq.abdalla.kassandra.util.AbstractGanttTestUtil;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +32,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestInfo;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
@@ -52,6 +54,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -81,11 +84,12 @@ public class V14AgentSmokeIT extends AbstractGanttTestUtil {
     private              Environment             environment;
     @Autowired
     private              ServerSettingsService   serverSettingsService;
+    private              boolean                 useJudge;
 
     private String ask(String question, String viewContext) {
         String effectiveQuery = "[Context: " + viewContext + "]\n" + question;
         List<String> chunks = aiAssistantService.streamQuery(USERNAME, effectiveQuery, CONVERSATION_ID,
-                        SecurityContextHolder.getContext())
+                        SecurityContextHolder.getContext(), useJudge)
                 .collectList()
                 .block(QUERY_TIMEOUT);
         assertNotNull(chunks, "The assistant should complete the query before the timeout");
@@ -142,23 +146,37 @@ public class V14AgentSmokeIT extends AbstractGanttTestUtil {
                 "Set kassandra.unsloth.api-key in .demo-local.properties or server settings before running the V14 smoke test.");
     }
 
+    private static Stream<Arguments> judgeCases() {
+//        List<Boolean> modes = switch (System.getProperty("kassandra.v14.judge", "both")) {
+//            case "both" -> List.of(false, true);
+//            case "false" -> List.of(false);
+//            case "true" -> List.of(true);
+//            default -> throw new IllegalArgumentException("kassandra.v14.judge must be both, true, or false");
+//        };
+        List<Boolean> modes = List.of(true);
+        return RandomCases.listRandomCases().stream()
+                .flatMap(randomCase -> modes.stream().map(useJudge -> Arguments.of(randomCase, useJudge)));
+    }
+
     /**
      * Replays V14's prompts and assertions through the streaming assistant service.
      *
      * @param randomCase deterministic data fixture used by V14
+     * @param useJudge   whether to evaluate the agent's answers
      * @param testInfo   test metadata used by fixture generation
      * @throws Exception if fixture generation or the model interaction fails
      */
     @ParameterizedTest
-    @MethodSource("de.bushnaq.abdalla.kassandra.ui.RandomCases#listRandomCases")
+    @MethodSource("judgeCases")
     @WithMockUser(username = USERNAME, roles = "ADMIN")
-    public void reproducesV14AgentScenario(RandomCase randomCase, TestInfo testInfo) throws Exception {
+    public void reproducesV14AgentScenario(RandomCase randomCase, boolean useJudge, TestInfo testInfo) throws Exception {
+        this.useJudge = useJudge;
         generateProductsIfNeeded(testInfo, randomCase);
         configureUnslothSettings();
         String model           = serverSettingsService.value(Keys.AI_MCP_MODEL);
         String reasoningEffort = serverSettingsService.value(Keys.AI_MCP_REASONING_EFFORT);
-        log.info("V14 MCP agent settings: model={}, reasoning effort={}",
-                model, reasoningEffort.isBlank() ? "model default (unset)" : reasoningEffort);
+        log.info("V14 MCP agent settings: model={}, reasoning effort={}, judge={}",
+                model, reasoningEffort.isBlank() ? "model default (unset)" : reasoningEffort, useJudge);
         aiModelLifecycleService.ensureModelLoaded(model);
         aiAssistantService.clearConversation(CONVERSATION_ID);
 
