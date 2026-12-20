@@ -25,8 +25,8 @@ import de.bushnaq.abdalla.kassandra.ai.mcp.api.sprint.SprintTools;
 import de.bushnaq.abdalla.kassandra.ai.mcp.api.user.UserTools;
 import de.bushnaq.abdalla.kassandra.ai.mcp.api.usergroup.UserGroupTools;
 import de.bushnaq.abdalla.kassandra.ai.mcp.api.version.VersionTools;
-import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsCatalogue.Keys;
+import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
 import de.bushnaq.abdalla.profiler.TimeKeeping;
 import de.bushnaq.abdalla.util.date.DateUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -53,6 +53,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 
 import static de.bushnaq.abdalla.util.AnsiColorConstants.*;
 
@@ -75,6 +76,7 @@ public class AiAssistantService {
             - You are Kassandra an AI assistant that helps manage a project management system.
             - Keep your answers short and to the point. Use tools to get information instead of making assumptions.
             - Responses support Markdown; use headings, lists, emphasis, tables, or code blocks when helpful.
+            - If the user asks what you can do or asks general questions about your capabilities, answer directly without calling any tools. If the user asks you to look up data or perform an action, you MUST invoke the corresponding tool—never claim an action succeeded without a tool response."
             - Careful when you are using an ID in a tool, make sure it is the correct one, you will not be able to guess an ID.
             - The ID is the unique identifier of an entity in the system, for example a product, version, feature or sprint. You can only get an ID by using a tool that returns it, you cannot make up an ID or guess it.
             - updating or deleting operations need an ID. You can get elements by name to obtain their ID. 
@@ -96,11 +98,11 @@ public class AiAssistantService {
     @Autowired
     private              FeatureTools                            featureTools;
     @Autowired
-    private              ServerSettingsService                   serverSettingsService;
-    @Autowired
     private              ProductAclTools                         productAclTools;
     @Autowired
     private              ProductTools                            productTools;
+    @Autowired
+    private              ServerSettingsService                   serverSettingsService;
     @Autowired
     private              SprintTools                             sprintTools;
     @Autowired
@@ -130,18 +132,6 @@ public class AiAssistantService {
         return optionsBuilder;
     }
 
-    private double decimal(String key, double fallback) {
-        return Double.parseDouble(value(key, Double.toString(fallback)));
-    }
-
-    private int integer(String key, int fallback) {
-        return Integer.parseInt(value(key, Integer.toString(fallback)));
-    }
-
-    private String value(String key, String fallback) {
-        return serverSettingsService.value(key, fallback);
-    }
-
     /**
      * Clear the conversation history for a specific conversation ID
      */
@@ -167,7 +157,8 @@ public class AiAssistantService {
         return methods;
     }
 
-    private List<ToolCallbackProvider> createToolCallbackProviders(Object[] userTools, List<ThinkingStep> thinkingSteps) {
+    private List<ToolCallbackProvider> createToolCallbackProviders(Object[] userTools, List<ThinkingStep> thinkingSteps,
+                                                                   Runnable beforeToolCall) {
         List<ToolCallbackProvider> providers = new ArrayList<>();
         for (Object userTool : userTools) {
             AugmentedToolCallbackProvider<AgentThinking> augmented = AugmentedToolCallbackProvider
@@ -175,6 +166,7 @@ public class AiAssistantService {
                     .toolObject(userTool)
                     .argumentType(AgentThinking.class)
                     .argumentConsumer(event -> {
+                        beforeToolCall.run();
                         AgentThinking thinking = event.arguments();
                         log.info("{}Tool {}{}: {}{}{}", ANSI_GRAY, event.toolDefinition().name(), ANSI_RESET, ANSI_DARK_GRAY, thinking.innerThought(), ANSI_RESET);
                         thinkingSteps.add(ThinkingStep.create(event.toolDefinition().name(), thinking));
@@ -184,6 +176,20 @@ public class AiAssistantService {
             providers.add(new ContextPropagatingToolCallbackProvider(augmented));
         }
         return providers;
+    }
+
+    private double decimal(String key, double fallback) {
+        return Double.parseDouble(value(key, Double.toString(fallback)));
+    }
+
+    private String extractThinkingFromMetadata(Function<String, Object> metadataValue) {
+        for (String key : List.of("thinking", "reasoning", "reasoning_content", "reasoningContent")) {
+            Object value = metadataValue.apply(key);
+            if (value != null && !value.toString().isBlank()) {
+                return value.toString();
+            }
+        }
+        return null;
     }
 
     /**
@@ -211,18 +217,24 @@ public class AiAssistantService {
                 return null;
             }
 
-            // Try to get thinking from metadata
+            // Providers use different names for reasoning fields in OpenAI-compatible responses.
             if (chatResponse.getMetadata() != null) {
-                Object thinking = chatResponse.getMetadata().get("thinking");
+                String thinking = extractThinkingFromMetadata(chatResponse.getMetadata()::get);
                 if (thinking != null) {
-                    return thinking.toString();
+                    return thinking;
                 }
             }
 
-            // Some models include thinking in the raw content between special tags
             if (chatResponse.getResult() != null &&
                     chatResponse.getResult().getOutput() != null) {
-                String rawContent = chatResponse.getResult().getOutput().getText();
+                var output = chatResponse.getResult().getOutput();
+                if (output.getMetadata() != null) {
+                    String thinking = extractThinkingFromMetadata(output.getMetadata()::get);
+                    if (thinking != null) {
+                        return thinking;
+                    }
+                }
+                String rawContent = output.getText();
                 return extractThinkingFromText(rawContent);
             }
 
@@ -287,6 +299,38 @@ public class AiAssistantService {
         return collectToolMethods().size();
     }
 
+    private int integer(String key, int fallback) {
+        return Integer.parseInt(value(key, Integer.toString(fallback)));
+    }
+
+    private boolean isInsideThinkingBlock(String text) {
+        return text.lastIndexOf("<think>") > text.lastIndexOf("</think>");
+    }
+
+    private boolean logThinking(StringBuilder accumulatedThinking, long elapsedMs, String modelName, String[] lastLoggedThinking) {
+        if (accumulatedThinking.length() == 0) {
+            return false;
+        }
+        String thinking     = accumulatedThinking.toString();
+        String fullThinking = thinking;
+        accumulatedThinking.setLength(0);
+
+        if (lastLoggedThinking[0] != null) {
+            if (thinking.startsWith(lastLoggedThinking[0])) {
+                thinking = thinking.substring(lastLoggedThinking[0].length()).stripLeading();
+            } else if (lastLoggedThinking[0].contains(thinking)) {
+                return false;
+            }
+        }
+        if (thinking.isEmpty()) {
+            return false;
+        }
+
+        log.info("{}({}ms) {}: {}THINKING: {}{}", ANSI_BLUE, elapsedMs, modelName, ANSI_BRIGHT_MAGENTA, thinking, ANSI_RESET);
+        lastLoggedThinking[0] = fullThinking;
+        return true;
+    }
+
     /**
      * Process a user query using the AI assistant with Spring AI native tool calling.
      * Returns the full ChatResponse which includes metadata and thinking process for reasoning models.
@@ -314,8 +358,9 @@ public class AiAssistantService {
             MessageChatMemoryAdvisor memoryAdvisor = MessageChatMemoryAdvisor.builder(chatMemory)
                     .build();
 
-            Object[]                   userTools     = {this.userTools, userGroupTools, productTools, productAclTools, versionTools, featureTools, sprintTools};
-            List<ToolCallbackProvider> toolProviders = createToolCallbackProviders(userTools, thinkingSteps);
+            Object[] userTools = {this.userTools, userGroupTools, productTools, productAclTools, versionTools, featureTools, sprintTools};
+            List<ToolCallbackProvider> toolProviders = createToolCallbackProviders(userTools, thinkingSteps, () -> {
+            });
 
             // Create ChatClient with:
             // - System prompt defining the assistant's role
@@ -386,7 +431,7 @@ public class AiAssistantService {
 //                }
 //            }
             if (thinking != null && !thinking.isEmpty())
-                log.info("{}({}ms) {}: {}{}{}", ANSI_BLUE, t.getDelta().getNano() / 1000000, modelName, ANSI_YELLOW, thinking, ANSI_RESET);
+                log.info("{}({}ms) {}: {}THINKING: {}{}", ANSI_BLUE, t.getDelta().getNano() / 1000000, modelName, ANSI_BRIGHT_MAGENTA, thinking, ANSI_RESET);
             log.info("{}({}ms) {}: {}{}{}", ANSI_YELLOW, t.getDelta().getNano() / 1000000, modelName, ANSI_GREEN, response, ANSI_RESET);
             return queryResult;
         }
@@ -462,8 +507,21 @@ public class AiAssistantService {
         MessageChatMemoryAdvisor memoryAdvisor = MessageChatMemoryAdvisor.builder(chatMemory)
                 .build();
 
+        long          startNano           = System.nanoTime();
+        final String  modelName           = getModelName();
+        StringBuilder accumulated         = new StringBuilder();
+        StringBuilder accumulatedThinking = new StringBuilder();
+        boolean[]     thinkingLogged      = {false};
+        boolean[]     toolCallActive      = {false};
+        boolean[]     responseStarted     = {false};
+        String[]      lastLoggedThinking  = {null};
+        Runnable flushThinkingBeforeTool = () -> {
+            long elapsedMs = (System.nanoTime() - startNano) / 1_000_000;
+            thinkingLogged[0] |= logThinking(accumulatedThinking, elapsedMs, modelName, lastLoggedThinking);
+        };
+
         Object[]                   toolBeans     = {this.userTools, userGroupTools, productTools, productAclTools, versionTools, featureTools, sprintTools};
-        List<ToolCallbackProvider> toolProviders = createToolCallbackProviders(toolBeans, thinkingSteps);
+        List<ToolCallbackProvider> toolProviders = createToolCallbackProviders(toolBeans, thinkingSteps, flushThinkingBeforeTool);
 
         ChatClient chatClient = ChatClient.builder(chatModel)
                 .defaultSystem(augmentSystemPrompt(SYSTEM_PROMPT))
@@ -476,16 +534,44 @@ public class AiAssistantService {
         SessionToolActivityContext    activityCtx    = activityContexts.computeIfAbsent(conversationId, id -> new SessionToolActivityContext());
         java.util.Map<String, Object> toolContextMap = ToolContextHelper.buildContextMap(capturedSecurityContext, activityCtx);
 
-        long          startNano   = System.nanoTime();
-        final String  modelName   = getModelName();
-        StringBuilder accumulated = new StringBuilder();
-
         return chatClient.prompt(userQuery)
                 .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, conversationId))
                 .toolContext(toolContextMap)
                 .options(buildChatOptions())
                 .stream()
                 .chatResponse()
+                .doOnNext(r -> {
+                    if (r == null) {
+                        return;
+                    }
+                    var     output          = r.getResult() != null ? r.getResult().getOutput() : null;
+                    String  outputText      = output != null ? output.getText() : null;
+                    String  fullText        = accumulated + (outputText != null ? outputText : "");
+                    boolean toolCallStarted = output != null && output.getToolCalls() != null && !output.getToolCalls().isEmpty();
+
+                    if (toolCallStarted) {
+                        if (!toolCallActive[0]) {
+                            updateStreamedThinking(accumulatedThinking, r, fullText);
+                            long elapsedMs = (System.nanoTime() - startNano) / 1_000_000;
+                            thinkingLogged[0] |= logThinking(accumulatedThinking, elapsedMs, modelName, lastLoggedThinking);
+                        }
+                        toolCallActive[0] = true;
+                        return;
+                    }
+
+                    toolCallActive[0] = false;
+                    if (responseStarted[0]) {
+                        return;
+                    }
+
+                    updateStreamedThinking(accumulatedThinking, r, fullText);
+                    boolean assistantResponseStarted = outputText != null && !outputText.isBlank() && !isInsideThinkingBlock(fullText);
+                    if (assistantResponseStarted) {
+                        long elapsedMs = (System.nanoTime() - startNano) / 1_000_000;
+                        thinkingLogged[0] |= logThinking(accumulatedThinking, elapsedMs, modelName, lastLoggedThinking);
+                        responseStarted[0] = true;
+                    }
+                })
                 .filter(r -> r != null
                         && r.getResult() != null
                         && r.getResult().getOutput() != null
@@ -500,13 +586,35 @@ public class AiAssistantService {
                 .doOnComplete(() -> {
                     long   elapsedMs = (System.nanoTime() - startNano) / 1_000_000;
                     String fullText  = accumulated.toString();
-                    String thinking  = extractThinkingFromText(fullText);
                     String response  = removeThinkingFromResponse(fullText);
-                    if (thinking != null && !thinking.isEmpty())
-                        log.info("{}({}ms) {}: {}{}{}", ANSI_BLUE, elapsedMs, modelName, ANSI_YELLOW, thinking, ANSI_RESET);
+                    if (accumulatedThinking.length() == 0 && !thinkingLogged[0]) {
+                        String thinking = extractThinkingFromText(fullText);
+                        if (thinking != null && !thinking.isEmpty()) {
+                            accumulatedThinking.append(thinking);
+                        } else {
+                            log.debug("{}({}ms) {}: no reasoning metadata or <think> content was returned", ANSI_BLUE, elapsedMs, modelName);
+                        }
+                    }
+                    logThinking(accumulatedThinking, elapsedMs, modelName, lastLoggedThinking);
                     log.info("{}({}ms) {}: {}{}{}", ANSI_YELLOW, elapsedMs, modelName, ANSI_GREEN, response, ANSI_RESET);
                 })
                 .doOnError(e -> log.error("{}streamQuery error after {}ms: {}{}", ANSI_YELLOW,
                         (System.nanoTime() - startNano) / 1_000_000, e.getMessage(), ANSI_RESET));
+    }
+
+    private void updateStreamedThinking(StringBuilder accumulatedThinking, ChatResponse response, String fullText) {
+        String metadataThinking = extractThinkingProcess(response);
+        String thinking = metadataThinking != null && !metadataThinking.isBlank()
+                ? metadataThinking
+                : extractThinkingFromText(fullText);
+        if (thinking != null && !thinking.isBlank()) {
+            // Unsloth streams cumulative reasoning snapshots, so retain the latest value rather than concatenating chunks.
+            accumulatedThinking.setLength(0);
+            accumulatedThinking.append(thinking);
+        }
+    }
+
+    private String value(String key, String fallback) {
+        return serverSettingsService.value(key, fallback);
     }
 }

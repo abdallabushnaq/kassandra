@@ -153,9 +153,8 @@ public class ServerSettingsCatalogue {
                 .build());
         add(result, text(Keys.AI_MCP_MODEL, AI_MODELS, "Assistant model", "Model identifier used by the AI assistant.")
 //                .defaultValue("ministral-3-8b-reasoning-2512")
-//                .defaultValue("qwen/qwen3.8-27b")
-                .defaultValue("unsloth/Qwen4-35B-A3B-GGUF")
-//                .defaultValue("unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS")
+                .defaultValue("unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS")
+//                .defaultValue("unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_XL")
                 .maximumLength(200)
                 .build());
         add(result, text(Keys.AI_MCP_REASONING_EFFORT, AI_MODELS, "Assistant reasoning effort",

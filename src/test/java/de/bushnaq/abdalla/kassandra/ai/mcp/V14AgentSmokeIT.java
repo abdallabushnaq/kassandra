@@ -1,0 +1,232 @@
+/*
+ *
+ * Copyright (C) 2025-2026 Abdalla Bushnaq
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *       http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *   Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ */
+
+package de.bushnaq.abdalla.kassandra.ai.mcp;
+
+import de.bushnaq.abdalla.kassandra.ai.AiModelLifecycleService;
+import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
+import de.bushnaq.abdalla.kassandra.dto.Feature;
+import de.bushnaq.abdalla.kassandra.dto.Product;
+import de.bushnaq.abdalla.kassandra.dto.Version;
+import de.bushnaq.abdalla.kassandra.service.ServerSettingsCatalogue.Keys;
+import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
+import de.bushnaq.abdalla.kassandra.util.AbstractGanttTestUtil;
+import de.bushnaq.abdalla.kassandra.util.RandomCase;
+import lombok.extern.slf4j.Slf4j;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.TestInfo;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.env.Environment;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+import java.util.Locale;
+import java.util.Properties;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Runs the V14 agent conversation directly against the model, without the browser or narration.
+ */
+@Tag("AiUnitTest")
+@Slf4j
+@ExtendWith(SpringExtension.class)
+@ActiveProfiles("test")
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = {"kassandra.ai.provider=unsloth"}
+
+)
+@AutoConfigureTestRestTemplate
+@DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
+public class V14AgentSmokeIT extends AbstractGanttTestUtil {
+    private static final String                  CONVERSATION_ID = "v14-agent-smoke-test";
+    private static final Duration                QUERY_TIMEOUT   = Duration.ofMinutes(8);
+    private static final String                  USERNAME        = "christopher.paul@kassandra.org";
+    @Autowired
+    private              AiAssistantService      aiAssistantService;
+    @Autowired
+    private              AiModelLifecycleService aiModelLifecycleService;
+    @Autowired
+    private              Environment             environment;
+    @Autowired
+    private              ServerSettingsService   serverSettingsService;
+
+    private String ask(String question, String viewContext) {
+        String effectiveQuery = "[Context: " + viewContext + "]\n" + question;
+        List<String> chunks = aiAssistantService.streamQuery(USERNAME, effectiveQuery, CONVERSATION_ID,
+                        SecurityContextHolder.getContext())
+                .collectList()
+                .block(QUERY_TIMEOUT);
+        assertNotNull(chunks, "The assistant should complete the query before the timeout");
+//        String response = aiAssistantService.removeThinkingFromResponse(String.join("", chunks));
+        String response = String.join("", chunks);
+        assertFalse(response.isBlank(), "The assistant should return a response for: " + question);
+        return response;
+    }
+
+    private static boolean asksForConfirmation(String response) {
+        String lowerCaseResponse = response.toLowerCase(Locale.ROOT);
+        return List.of("are you sure", "please confirm", "do you want me to", "shall i", "would you like me to",
+                        "do you confirm", "can you confirm", "confirm")
+                .stream()
+                .anyMatch(lowerCaseResponse::contains);
+    }
+
+    private static void assertContains(String response, String expected) {
+        assertTrue(response.toLowerCase(Locale.ROOT).contains(expected.toLowerCase(Locale.ROOT)),
+                "Expected response to contain: " + expected);
+    }
+
+    @DynamicPropertySource
+    static void configureLocalProperties(DynamicPropertyRegistry registry) {
+        Path propertiesFile = Path.of(".demo-local.properties");
+        if (!Files.exists(propertiesFile)) {
+            return;
+        }
+
+        Properties properties = new Properties();
+        try (var reader = Files.newBufferedReader(propertiesFile)) {
+            properties.load(reader);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not load .demo-local.properties", e);
+        }
+        properties.forEach((key, value) -> {
+            String propertyName  = key.toString();
+            String propertyValue = value.toString();
+            registry.add(propertyName, () -> propertyValue);
+        });
+    }
+
+    private void configureUnslothSettings() {
+        serverSettingsService.update(Keys.AI_PROVIDER, "unsloth", false);
+        serverSettingsService.update(Keys.AI_MCP_REASONING_EFFORT, "high", false);
+        serverSettingsService.update(Keys.AI_MCP_MODEL, "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL", false);
+//        serverSettingsService.update(Keys.AI_MCP_MODEL, "unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_XL", false);
+
+        String configuredKey = environment.getProperty(Keys.UNSLOTH_API_KEY, "");
+        if (!configuredKey.isBlank()) {
+            serverSettingsService.update(Keys.UNSLOTH_API_KEY, configuredKey, false);
+        }
+        assertFalse(serverSettingsService.secretValue(Keys.UNSLOTH_API_KEY).isBlank(),
+                "Set kassandra.unsloth.api-key in .demo-local.properties or server settings before running the V14 smoke test.");
+    }
+
+    /**
+     * Replays V14's prompts and assertions through the streaming assistant service.
+     *
+     * @param randomCase deterministic data fixture used by V14
+     * @param testInfo   test metadata used by fixture generation
+     * @throws Exception if fixture generation or the model interaction fails
+     */
+    @ParameterizedTest
+    @MethodSource("de.bushnaq.abdalla.kassandra.ui.RandomCases#listRandomCases")
+    @WithMockUser(username = USERNAME, roles = "ADMIN")
+    public void reproducesV14AgentScenario(RandomCase randomCase, TestInfo testInfo) throws Exception {
+        generateProductsIfNeeded(testInfo, randomCase);
+        configureUnslothSettings();
+        String model           = serverSettingsService.value(Keys.AI_MCP_MODEL);
+        String reasoningEffort = serverSettingsService.value(Keys.AI_MCP_REASONING_EFFORT);
+        log.info("V14 MCP agent settings: model={}, reasoning effort={}",
+                model, reasoningEffort.isBlank() ? "model default (unset)" : reasoningEffort);
+        aiModelLifecycleService.ensureModelLoaded(model);
+        aiAssistantService.clearConversation(CONVERSATION_ID);
+
+        Product product = peg.productApi.getAll().stream()
+                .filter(candidate -> !DefaultEntitiesInitializer.DEFAULT_NAME.equals(candidate.getName()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No visible product is available for the V14 scenario."));
+        Version version = peg.versionApi.getAll(product.getId()).getFirst();
+        Feature feature = peg.featureApi.getAll(version.getId()).getFirst();
+
+        String productListContext = "The user is viewing the Product List Page page.";
+        ask("Hi, give me a brief idea what you can do.", productListContext);
+
+        ask("Add following new products Andromeda, Maestro and Hannibal and give the Team group access to all of them.", productListContext);
+        assertTrue(peg.productApi.getByName("Andromeda").isPresent());
+        assertTrue(peg.productApi.getByName("Maestro").isPresent());
+        assertTrue(peg.productApi.getByName("Hannibal").isPresent());
+
+        String deleteResponse = ask("Please delete the last 3 products you just created.", productListContext);
+        if (peg.productApi.getByName("Hannibal").isPresent() && asksForConfirmation(deleteResponse)) {
+            ask("yes", productListContext);
+        }
+        assertTrue(peg.productApi.getByName("Andromeda").isEmpty());
+        assertTrue(peg.productApi.getByName("Maestro").isEmpty());
+        assertTrue(peg.productApi.getByName("Hannibal").isEmpty());
+
+        String response = ask("List all products with their versions and features in a table so that every row has only one feature.", productListContext);
+        List<Product> allProducts = peg.productApi.getAll().stream()
+                .filter(candidate -> !candidate.getName().equals("Andromeda") && !candidate.getName().equals("Maestro"))
+                .toList();
+        List<Version> allVersions = peg.versionApi.getAll();
+        List<Feature> allFeatures = peg.featureApi.getAll();
+        allProducts.forEach(candidate -> assertContains(response, candidate.getName()));
+        allVersions.forEach(candidate -> assertContains(response, candidate.getName()));
+        allFeatures.forEach(candidate -> assertContains(response, candidate.getName()));
+
+        String versionContext = "The user is viewing the version list. The visible versions are filtered to these products: "
+                + product.getName() + " (productId=" + product.getId() + "). Use productId=" + product.getId()
+                + " when calling createVersion or another version tool that requires a productId.";
+        ask("Add version 2.0.0.", versionContext);
+        assertTrue(peg.versionApi.getByName(product.getId(), "2.0.0").isPresent());
+
+        String featureContext = "The user is viewing the feature list. The visible features are filtered to these versions: "
+                + product.getName() + " / " + version.getName() + " (versionId=" + version.getId()
+                + "). Use versionId=" + version.getId()
+                + " when calling createFeature, updateFeature, or another feature tool that requires a versionId.";
+        ask("please rename '" + feature.getName() + "' to 'Game Dashboard'.", featureContext);
+        assertTrue(peg.featureApi.getByName(version.getId(), "Game Dashboard").isPresent());
+
+        String sprintContext = "The user is viewing the sprint list. The visible sprints are filtered to these features: "
+                + product.getName() + " / " + version.getName() + " / Game Dashboard (featureId=" + feature.getId()
+                + "). Use featureId=" + feature.getId()
+                + " when calling createSprint or another sprint tool that requires a featureId.";
+        ask("add sprint 'Muenchen'.", sprintContext);
+        assertTrue(peg.sprintApi.getByName(feature.getId(), "Muenchen").isPresent());
+
+        String userListContext = "The user is viewing the User List Page page.";
+        ask("please add the users Ahmet Mustafa, ahmet.mustafa@kassandra.org and Elke Mueller, elke.mueller@kassandra.org and add them to the Team group.", userListContext);
+        assertTrue(peg.userApi.getByEmail("ahmet.mustafa@kassandra.org").isPresent(), "Ahmet Mustafa should exist");
+        assertEquals("Ahmet Mustafa", peg.userApi.getByEmail("ahmet.mustafa@kassandra.org").orElseThrow().getName());
+        assertTrue(peg.userApi.getByEmail("elke.mueller@kassandra.org").isPresent(), "Elke Mueller should exist");
+        assertEquals("Elke Mueller", peg.userApi.getByEmail("elke.mueller@kassandra.org").orElseThrow().getName());
+
+        ask("please rename Elke Mueller to Elke Mustafa, her email address has also changed to elke.mustafa@kassandra.org.", userListContext);
+        assertTrue(peg.userApi.getByEmail("elke.mustafa@kassandra.org").isPresent(), "Elke Mustafa should exist");
+        assertEquals("Elke Mustafa", peg.userApi.getByEmail("elke.mustafa@kassandra.org").orElseThrow().getName());
+
+        ask("delete Elke Mustafa she is no longer working with us.", userListContext);
+        assertTrue(peg.userApi.getByEmail("elke.mustafa@kassandra.org").isEmpty(), "Elke Mustafa should no longer exist");
+    }
+}

@@ -193,6 +193,9 @@ public class UnslothModelService {
             String modelId = model.path("id").asText("");
             String modelPath = model.path("model_path").asText(modelId);
             String loadedVariant = model.path("gguf_variant").asText("");
+            if (loadedVariant.isBlank()) {
+                loadedVariant = model.path("quant").stringValueOpt().orElse("");
+            }
             int idVariantSeparator = modelId.lastIndexOf(':');
             if (idVariantSeparator >= 0) {
                 loadedVariant = modelId.substring(idVariantSeparator + 1);
