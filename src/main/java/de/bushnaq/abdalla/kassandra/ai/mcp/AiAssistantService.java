@@ -53,6 +53,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 
 import static de.bushnaq.abdalla.util.AnsiColorConstants.*;
@@ -158,7 +159,7 @@ public class AiAssistantService {
     }
 
     private List<ToolCallbackProvider> createToolCallbackProviders(Object[] userTools, List<ThinkingStep> thinkingSteps,
-                                                                   Runnable beforeToolCall) {
+                                                                   Runnable beforeToolCall, Runnable onToolCall) {
         List<ToolCallbackProvider> providers = new ArrayList<>();
         for (Object userTool : userTools) {
             AugmentedToolCallbackProvider<AgentThinking> augmented = AugmentedToolCallbackProvider
@@ -173,7 +174,7 @@ public class AiAssistantService {
                     })
                     .removeExtraArgumentsAfterProcessing(true)
                     .build();
-            providers.add(new ContextPropagatingToolCallbackProvider(augmented));
+            providers.add(new ContextPropagatingToolCallbackProvider(augmented, onToolCall));
         }
         return providers;
     }
@@ -360,6 +361,7 @@ public class AiAssistantService {
 
             Object[] userTools = {this.userTools, userGroupTools, productTools, productAclTools, versionTools, featureTools, sprintTools};
             List<ToolCallbackProvider> toolProviders = createToolCallbackProviders(userTools, thinkingSteps, () -> {
+            }, () -> {
             });
 
             // Create ChatClient with:
@@ -480,8 +482,8 @@ public class AiAssistantService {
 
     /**
      * Stream a user query using the AI assistant with Spring AI native tool calling.
-     * Returns a Flux of text token chunks that can be subscribed to for progressive UI updates.
-     * Tool calls are still executed synchronously before text tokens begin streaming.
+     * Buffers each candidate answer until the harness has checked it, then emits its text chunks.
+     * Tool activity can still be displayed while the answer is being generated.
      * <p>
      * Authentication and activity context are propagated to @Tool methods via Spring AI's
      * {@link org.springframework.ai.chat.model.ToolContext}, not ThreadLocals.
@@ -514,6 +516,7 @@ public class AiAssistantService {
         boolean[]     thinkingLogged      = {false};
         boolean[]     toolCallActive      = {false};
         boolean[]     responseStarted     = {false};
+        AtomicBoolean toolCalled          = new AtomicBoolean();
         String[]      lastLoggedThinking  = {null};
         Runnable flushThinkingBeforeTool = () -> {
             long elapsedMs = (System.nanoTime() - startNano) / 1_000_000;
@@ -521,11 +524,12 @@ public class AiAssistantService {
         };
 
         Object[]                   toolBeans     = {this.userTools, userGroupTools, productTools, productAclTools, versionTools, featureTools, sprintTools};
-        List<ToolCallbackProvider> toolProviders = createToolCallbackProviders(toolBeans, thinkingSteps, flushThinkingBeforeTool);
+        List<ToolCallbackProvider> toolProviders = createToolCallbackProviders(toolBeans, thinkingSteps, flushThinkingBeforeTool,
+                () -> toolCalled.set(true));
 
         ChatClient chatClient = ChatClient.builder(chatModel)
                 .defaultSystem(augmentSystemPrompt(SYSTEM_PROMPT))
-                .defaultAdvisors(memoryAdvisor)
+                .defaultAdvisors(memoryAdvisor, new AgentHarnessService(toolCalled, this::removeThinkingFromResponse))
                 .defaultToolCallbacks(toolProviders.get(0), toolProviders.get(1), toolProviders.get(2), toolProviders.get(3), toolProviders.get(4), toolProviders.get(5), toolProviders.get(6))
                 .build();
 

@@ -48,9 +48,16 @@ public class ContextPropagatingToolCallbackProvider implements ToolCallbackProvi
     private static final Logger log = LoggerFactory.getLogger(ContextPropagatingToolCallbackProvider.class);
 
     private final ToolCallbackProvider delegate;
+    private final Runnable             onToolCall;
 
     public ContextPropagatingToolCallbackProvider(ToolCallbackProvider delegate) {
+        this(delegate, () -> {
+        });
+    }
+
+    ContextPropagatingToolCallbackProvider(ToolCallbackProvider delegate, Runnable onToolCall) {
         this.delegate = delegate;
+        this.onToolCall = onToolCall;
     }
 
     @Override
@@ -69,6 +76,7 @@ public class ContextPropagatingToolCallbackProvider implements ToolCallbackProvi
 
             @Override
             public String call(String toolInput, ToolContext toolContext) {
+                onToolCall.run();
                 ToolContextHelper.setup(toolContext);
                 try {
                     String result = cb.call(toolInput, toolContext);
