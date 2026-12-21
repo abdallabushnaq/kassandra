@@ -32,7 +32,12 @@ import de.bushnaq.abdalla.util.date.DateUtil;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.ChatClientRequest;
+import org.springframework.ai.chat.client.ChatClientResponse;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
+import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
+import org.springframework.ai.chat.client.advisor.api.StreamAdvisor;
+import org.springframework.ai.chat.client.advisor.api.StreamAdvisorChain;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.memory.InMemoryChatMemoryRepository;
 import org.springframework.ai.chat.memory.MessageWindowChatMemory;
@@ -57,6 +62,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 import static de.bushnaq.abdalla.util.AnsiColorConstants.*;
@@ -167,7 +173,7 @@ public class AiAssistantService {
     }
 
     private List<ToolCallbackProvider> createToolCallbackProviders(Object[] userTools, List<ThinkingStep> thinkingSteps,
-                                                                   Runnable beforeToolCall, ToolOutcomeTracker outcomeTracker) {
+                                                                   ToolOutcomeTracker outcomeTracker) {
         List<ToolCallbackProvider> providers = new ArrayList<>();
         for (Object userTool : userTools) {
             AugmentedToolCallbackProvider<AgentThinking> augmented = AugmentedToolCallbackProvider
@@ -175,7 +181,6 @@ public class AiAssistantService {
                     .toolObject(userTool)
                     .argumentType(AgentThinking.class)
                     .argumentConsumer(event -> {
-                        beforeToolCall.run();
                         AgentThinking thinking = event.arguments();
                         log.info("{}🔨 Tool {}{}: {}{}{}", ANSI_GRAY, event.toolDefinition().name(), ANSI_RESET, ANSI_DARK_GRAY, thinking.innerThought(), ANSI_RESET);
                         thinkingSteps.add(ThinkingStep.create(event.toolDefinition().name(), thinking));
@@ -191,7 +196,7 @@ public class AiAssistantService {
         return Double.parseDouble(value(key, Double.toString(fallback)));
     }
 
-    private String extractThinkingFromMetadata(Function<String, Object> metadataValue) {
+    private static String extractThinkingFromMetadata(Function<String, Object> metadataValue) {
         for (String key : List.of("thinking", "reasoning", "reasoning_content", "reasoningContent")) {
             Object value = metadataValue.apply(key);
             if (value != null && !value.toString().isBlank()) {
@@ -204,7 +209,7 @@ public class AiAssistantService {
     /**
      * Extract the thinking content from raw text between {@code <think>…</think>} tags.
      */
-    private String extractThinkingFromText(String rawContent) {
+    private static String extractThinkingFromText(String rawContent) {
         if (rawContent != null && rawContent.contains("<think>") && rawContent.contains("</think>")) {
             int startIdx = rawContent.indexOf("<think>");
             int endIdx   = rawContent.indexOf("</think>") + 8;
@@ -219,7 +224,7 @@ public class AiAssistantService {
      * Extract thinking/reasoning process from ChatResponse.
      * For reasoning models like DeepSeek-R1, this extracts the thinking tokens.
      */
-    private String extractThinkingProcess(ChatResponse chatResponse) {
+    private static String extractThinkingProcess(ChatResponse chatResponse) {
         try {
             // Null-safe checks for LMStudio compatibility
             if (chatResponse == null) {
@@ -312,34 +317,6 @@ public class AiAssistantService {
         return Integer.parseInt(value(key, Integer.toString(fallback)));
     }
 
-    private boolean isInsideThinkingBlock(String text) {
-        return text.lastIndexOf("<think>") > text.lastIndexOf("</think>");
-    }
-
-    private boolean logThinking(StringBuilder accumulatedThinking, long elapsedMs, String modelName, String[] lastLoggedThinking) {
-        if (accumulatedThinking.length() == 0) {
-            return false;
-        }
-        String thinking     = accumulatedThinking.toString();
-        String fullThinking = thinking;
-        accumulatedThinking.setLength(0);
-
-        if (lastLoggedThinking[0] != null) {
-            if (thinking.startsWith(lastLoggedThinking[0])) {
-                thinking = thinking.substring(lastLoggedThinking[0].length()).stripLeading();
-            } else if (lastLoggedThinking[0].contains(thinking)) {
-                return false;
-            }
-        }
-        if (thinking.isEmpty()) {
-            return false;
-        }
-
-        log.info("{}({}ms) {}: {}THINKING: {}{}", ANSI_BLUE, elapsedMs, modelName, ANSI_BRIGHT_MAGENTA, thinking, ANSI_RESET);
-        lastLoggedThinking[0] = fullThinking;
-        return true;
-    }
-
     /**
      * Process a user query using the AI assistant with Spring AI native tool calling.
      * Returns the full ChatResponse which includes metadata and thinking process for reasoning models.
@@ -367,8 +344,7 @@ public class AiAssistantService {
             MessageChatMemoryAdvisor memoryAdvisor = MessageChatMemoryAdvisor.builder(chatMemory)
                     .build();
 
-            List<ToolCallbackProvider> toolProviders = createToolCallbackProviders(assistantToolBeans(), thinkingSteps, () -> {
-            }, new ToolOutcomeTracker(toolKinds));
+            List<ToolCallbackProvider> toolProviders = createToolCallbackProviders(assistantToolBeans(), thinkingSteps, new ToolOutcomeTracker(toolKinds));
 
             // Create ChatClient with:
             // - System prompt defining the assistant's role
@@ -536,26 +512,20 @@ public class AiAssistantService {
         MessageChatMemoryAdvisor memoryAdvisor = MessageChatMemoryAdvisor.builder(chatMemory)
                 .build();
 
-        long               startNano           = System.nanoTime();
-        final String       modelName           = getModelName();
-        StringBuilder      accumulated         = new StringBuilder();
-        StringBuilder      accumulatedThinking = new StringBuilder();
-        boolean[]          thinkingLogged      = {false};
-        boolean[]          toolCallActive      = {false};
-        boolean[]          responseStarted     = {false};
-        ToolOutcomeTracker outcomeTracker      = new ToolOutcomeTracker(toolKinds);
-        String[]           lastLoggedThinking  = {null};
-        Runnable flushThinkingBeforeTool = () -> {
+        long               startNano      = System.nanoTime();
+        final String       modelName      = getModelName();
+        StringBuilder      accumulated    = new StringBuilder();
+        ToolOutcomeTracker outcomeTracker = new ToolOutcomeTracker(toolKinds);
+        ThinkingLoggingAdvisor thinkingAdvisor = new ThinkingLoggingAdvisor(thinking -> {
             long elapsedMs = (System.nanoTime() - startNano) / 1_000_000;
-            thinkingLogged[0] |= logThinking(accumulatedThinking, elapsedMs, modelName, lastLoggedThinking);
-        };
+            log.info("{}({}ms) {}: {}THINKING: {}{}", ANSI_BLUE, elapsedMs, modelName, ANSI_BRIGHT_MAGENTA, thinking, ANSI_RESET);
+        });
 
-        List<ToolCallbackProvider> toolProviders = createToolCallbackProviders(assistantToolBeans(), thinkingSteps, flushThinkingBeforeTool,
-                outcomeTracker);
+        List<ToolCallbackProvider> toolProviders = createToolCallbackProviders(assistantToolBeans(), thinkingSteps, outcomeTracker);
 
         ChatClient.Builder clientBuilder = ChatClient.builder(chatModel)
                 .defaultSystem(augmentSystemPrompt(SYSTEM_PROMPT))
-                .defaultAdvisors(memoryAdvisor, new AgentHarnessAdvisor(outcomeTracker, this::removeThinkingFromResponse))
+                .defaultAdvisors(memoryAdvisor, new AgentHarnessAdvisor(outcomeTracker, this::removeThinkingFromResponse), thinkingAdvisor)
                 .defaultToolCallbacks(toolProviders.toArray(ToolCallbackProvider[]::new));
 
         if (useJudge) {
@@ -581,38 +551,6 @@ public class AiAssistantService {
                 .options(buildChatOptions())
                 .stream()
                 .chatResponse()
-                .doOnNext(r -> {
-                    if (r == null) {
-                        return;
-                    }
-                    var     output          = r.getResult() != null ? r.getResult().getOutput() : null;
-                    String  outputText      = output != null ? output.getText() : null;
-                    String  fullText        = accumulated + (outputText != null ? outputText : "");
-                    boolean toolCallStarted = output != null && output.getToolCalls() != null && !output.getToolCalls().isEmpty();
-
-                    if (toolCallStarted) {
-                        if (!toolCallActive[0]) {
-                            updateStreamedThinking(accumulatedThinking, r, fullText);
-                            long elapsedMs = (System.nanoTime() - startNano) / 1_000_000;
-                            thinkingLogged[0] |= logThinking(accumulatedThinking, elapsedMs, modelName, lastLoggedThinking);
-                        }
-                        toolCallActive[0] = true;
-                        return;
-                    }
-
-                    toolCallActive[0] = false;
-                    if (responseStarted[0]) {
-                        return;
-                    }
-
-                    updateStreamedThinking(accumulatedThinking, r, fullText);
-                    boolean assistantResponseStarted = outputText != null && !outputText.isBlank() && !isInsideThinkingBlock(fullText);
-                    if (assistantResponseStarted) {
-                        long elapsedMs = (System.nanoTime() - startNano) / 1_000_000;
-                        thinkingLogged[0] |= logThinking(accumulatedThinking, elapsedMs, modelName, lastLoggedThinking);
-                        responseStarted[0] = true;
-                    }
-                })
                 .filter(r -> r != null
                         && r.getResult() != null
                         && r.getResult().getOutput() != null
@@ -628,30 +566,64 @@ public class AiAssistantService {
                     long   elapsedMs = (System.nanoTime() - startNano) / 1_000_000;
                     String fullText  = accumulated.toString();
                     String response  = removeThinkingFromResponse(fullText);
-                    if (accumulatedThinking.length() == 0 && !thinkingLogged[0]) {
-                        String thinking = extractThinkingFromText(fullText);
-                        if (thinking != null && !thinking.isEmpty()) {
-                            accumulatedThinking.append(thinking);
-                        } else {
-                            log.debug("{}({}ms) {}: no reasoning metadata or <think> content was returned", ANSI_BLUE, elapsedMs, modelName);
-                        }
-                    }
-                    logThinking(accumulatedThinking, elapsedMs, modelName, lastLoggedThinking);
                     log.info("{}({}ms) {}: {}{}{}", ANSI_YELLOW, elapsedMs, modelName, ANSI_GREEN, response, ANSI_RESET);
                 })
                 .doOnError(e -> log.error("{}streamQuery error after {}ms: {}{}", ANSI_YELLOW,
                         (System.nanoTime() - startNano) / 1_000_000, e.getMessage(), ANSI_RESET));
     }
 
-    private void updateStreamedThinking(StringBuilder accumulatedThinking, ChatResponse response, String fullText) {
-        String metadataThinking = extractThinkingProcess(response);
-        String thinking = metadataThinking != null && !metadataThinking.isBlank()
-                ? metadataThinking
-                : extractThinkingFromText(fullText);
-        if (thinking != null && !thinking.isBlank()) {
-            // Unsloth streams cumulative reasoning snapshots, so retain the latest value rather than concatenating chunks.
-            accumulatedThinking.setLength(0);
-            accumulatedThinking.append(thinking);
+    static class ThinkingLoggingAdvisor implements StreamAdvisor {
+        private final Consumer<String> thinkingLogger;
+
+        ThinkingLoggingAdvisor(Consumer<String> thinkingLogger) {
+            this.thinkingLogger = thinkingLogger;
+        }
+
+        /**
+         * {@inheritDoc}
+         */
+        @Override
+        public Flux<ChatClientResponse> adviseStream(ChatClientRequest request, StreamAdvisorChain chain) {
+            return Flux.defer(() -> {
+                StringBuilder text     = new StringBuilder();
+                String[]      thinking = {null};
+                return chain.nextStream(request)
+                        .doOnNext(response -> {
+                            ChatResponse chatResponse = response.chatResponse();
+                            String       snapshot     = extractThinkingProcess(chatResponse);
+                            if (snapshot != null && !snapshot.isBlank()) {
+                                thinking[0] = snapshot;
+                            }
+                            if (chatResponse != null && chatResponse.getResult() != null
+                                    && chatResponse.getResult().getOutput() != null
+                                    && chatResponse.getResult().getOutput().getText() != null) {
+                                text.append(chatResponse.getResult().getOutput().getText());
+                            }
+                        })
+                        .doOnComplete(() -> {
+                            String result = thinking[0] != null ? thinking[0] : extractThinkingFromText(text.toString());
+                            if (result != null && !result.isBlank()) {
+                                thinkingLogger.accept(result);
+                            }
+                        });
+            });
+        }
+
+        /**
+         * {@inheritDoc}
+         */
+        @Override
+        public String getName() {
+            return "ThinkingLoggingAdvisor";
+        }
+
+        /**
+         * {@inheritDoc}
+         */
+        @Override
+        public int getOrder() {
+            // Observe each model response inside the tool loop, before its tools run.
+            return ToolCallingAdvisor.DEFAULT_ORDER + 1;
         }
     }
 

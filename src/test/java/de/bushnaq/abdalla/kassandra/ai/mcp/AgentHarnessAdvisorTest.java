@@ -278,6 +278,65 @@ class AgentHarnessAdvisorTest extends AbstractTestUtil {
         assertTrue(requests.getLast().prompt().getInstructions().getLast().getText().contains("Include the feature"));
     }
 
+    @Test
+    void logsEachModelRoundsThinkingBeforeItsToolsAndAfterTheLastTool() {
+        List<String> events = Collections.synchronizedList(new ArrayList<>());
+        ChatModel model = mock(ChatModel.class);
+        when(model.getOptions()).thenReturn(OpenAiChatOptions.builder().model("test").build());
+        AssistantMessage firstTools = AssistantMessage.builder()
+                .properties(Map.of("reasoning_content", "First plan"))
+                .toolCalls(List.of(new AssistantMessage.ToolCall("1", "function", "checkThinking", "{}"),
+                        new AssistantMessage.ToolCall("2", "function", "checkThinking", "{}")))
+                .build();
+        AssistantMessage nextTool = AssistantMessage.builder()
+                .properties(Map.of("reasoning_content", "First plan"))
+                .toolCalls(List.of(new AssistantMessage.ToolCall("3", "function", "checkThinking", "{}")))
+                .build();
+        when(model.stream(any(Prompt.class))).thenReturn(
+                Flux.just(new ChatResponse(List.of(new Generation(AssistantMessage.builder()
+                                .content("").properties(Map.of("reasoning_content", "First")).build()))),
+                        new ChatResponse(List.of(new Generation(firstTools)))),
+                Flux.just(new ChatResponse(List.of(new Generation(nextTool)))),
+                Flux.just(new ChatResponse(List.of(new Generation(new AssistantMessage("<think>After ")))),
+                        new ChatResponse(List.of(new Generation(new AssistantMessage("the tools</think>Finished"))))));
+
+        ToolOutcomeTracker outcomes = new ToolOutcomeTracker();
+        SelfRefineEvaluationAdvisor judge = new SelfRefineEvaluationAdvisor((request, answer) -> {
+            events.add("judge");
+            return new SelfRefineEvaluationAdvisor.Evaluation(4, "Correct", "No changes needed");
+        }, outcomes, text -> text);
+        ChatClient client = ChatClient.builder(model)
+                .defaultAdvisors(new AgentHarnessAdvisor(outcomes, text -> text), judge,
+                        new AiAssistantService.ThinkingLoggingAdvisor(thinking -> events.add("thinking: " + thinking)))
+                .defaultTools(new ThinkingTools(events))
+                .build();
+
+        String answer = client.prompt("Check state").stream().content().collectList().block().stream()
+                .collect(Collectors.joining());
+
+        assertEquals("<think>After the tools</think>Finished", answer);
+        assertEquals(List.of("thinking: First plan", "tool", "tool",
+                "thinking: First plan", "tool", "thinking: After the tools", "judge"), events);
+    }
+
+    @Test
+    void logsThinkingWithoutToolsAndSkipsMissingThinking() {
+        List<String> events = Collections.synchronizedList(new ArrayList<>());
+        ChatModel model = mock(ChatModel.class);
+        when(model.getOptions()).thenReturn(OpenAiChatOptions.builder().model("test").build());
+        when(model.stream(any(Prompt.class))).thenReturn(
+                Flux.just(new ChatResponse(List.of(new Generation(AssistantMessage.builder().content("Answer")
+                        .properties(Map.of("reasoning_content", "Answer plan")).build())))),
+                Flux.just(new ChatResponse(List.of(new Generation(new AssistantMessage("No reasoning"))))));
+        ChatClient client = ChatClient.builder(model)
+                .defaultAdvisors(new AiAssistantService.ThinkingLoggingAdvisor(events::add))
+                .build();
+
+        assertEquals(List.of("Answer"), client.prompt("First").stream().content().collectList().block());
+        assertEquals(List.of("No reasoning"), client.prompt("Second").stream().content().collectList().block());
+        assertEquals(List.of("Answer plan"), events);
+    }
+
     private static ToolOutcomeTracker newTracker() {
         return new ToolOutcomeTracker(ToolOutcomeTracker.discoverKinds(new FeatureTools(), new SprintTools()));
     }
@@ -441,6 +500,21 @@ class AgentHarnessAdvisorTest extends AbstractTestUtil {
         public String checkUser() {
             username = SecurityContextHolder.getContext().getAuthentication().getName();
             return "User exists";
+        }
+    }
+
+    private static class ThinkingTools {
+        private final List<String> events;
+
+        ThinkingTools(List<String> events) {
+            this.events = events;
+        }
+
+        /** @return an example result */
+        @Tool(description = "Check state")
+        public String checkThinking() {
+            events.add("tool");
+            return "Done";
         }
     }
 

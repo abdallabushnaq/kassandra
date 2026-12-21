@@ -39,48 +39,47 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 
+import static de.bushnaq.abdalla.util.AnsiColorConstants.ANSI_RED;
+import static de.bushnaq.abdalla.util.AnsiColorConstants.ANSI_RESET;
+
 /**
  * Retries unsupported completion claims only before any tool call, and reports
  * uncertain outcomes without replaying requests that may have changed data.
  */
 @Slf4j
 class AgentHarnessAdvisor implements StreamAdvisor {
-    private static final AtomicLong INTERVENTIONS = new AtomicLong();
-    private static final String       ACTIONS             = "created|added|updated|renamed|deleted|removed|granted|assigned|changed";
-    private static final Pattern      ACTION_REQUEST      = Pattern.compile(
+    private static final String                   ACTIONS             = "created|added|updated|renamed|deleted|removed|granted|assigned|changed";
+    private static final Pattern                  ACTION_REQUEST      = Pattern.compile(
             "\\b(?:create|add|update|rename|delete|remove|grant|assign|change)\\b",
             Pattern.CASE_INSENSITIVE);
-    private static final Pattern      COMPLETED_ACTION    = Pattern.compile(
+    private static final Pattern                  COMPLETED_ACTION    = Pattern.compile(
             "\\b(?:has|have|was|were)\\s+been\\s+(?:successfully\\s+)?(?:" + ACTIONS + ")\\b",
             Pattern.CASE_INSENSITIVE);
-    private static final Pattern      COMPLETION_STATUS   = Pattern.compile(
+    private static final Pattern                  COMPLETION_STATUS   = Pattern.compile(
             "^\\s*(?:\\*{1,2})?(?:all\\s+)?(?:done|completed|successful|successfully|" + ACTIONS + ")\\b",
             Pattern.CASE_INSENSITIVE);
-    private static final Pattern      FIRST_PERSON_ACTION = Pattern.compile(
+    private static final Pattern                  FIRST_PERSON_ACTION = Pattern.compile(
             "\\b(?:i|we)(?:['’]ve| have)?\\s+(?:(?:just|successfully)\\s+)*(?:" + ACTIONS + ")\\b",
             Pattern.CASE_INSENSITIVE);
-    private static final ObjectMapper INPUT_MAPPER        = new ObjectMapper();
-    private static final int          MAX_RETRIES         = 2;
-    private static final Pattern      PASSIVE_ACTION      = Pattern.compile(
+    private static final ObjectMapper             INPUT_MAPPER        = new ObjectMapper();
+    private static final AtomicLong               INTERVENTIONS       = new AtomicLong();
+    private static final int                      MAX_RETRIES         = 2;
+    private static final Pattern                  PASSIVE_ACTION      = Pattern.compile(
             "\\b(?:products?|versions?|features?|sprints?|users?|groups?|access|permissions?)\\b"
                     + "(?:(?!\\b(?:can|could|will|would|should|may|might|not|be)\\b)[^\\n!?]){0,120}"
                     + "\\b(?:" + ACTIONS + ")\\b",
             Pattern.CASE_INSENSITIVE);
-    private static final String       RETRY_MESSAGE       = "Your previous answer claimed an action was completed, "
+    private static final String                   RETRY_MESSAGE       = "Your previous answer claimed an action was completed, "
             + "but you did not call a tool. Call the appropriate tool before claiming success, "
             + "or ask the user for any information you need.";
-    private static final List<String> TARGET_FIELDS       = List.of(
+    private static final List<String>             TARGET_FIELDS       = List.of(
             "id", "productId", "versionId", "featureId", "sprintId", "userId", "groupId", "name", "email", "partialName");
-    private final Function<String, String> answerExtractor;
-    private final ToolOutcomeTracker       outcomeTracker;
+    private final        Function<String, String> answerExtractor;
+    private final        ToolOutcomeTracker       outcomeTracker;
 
     AgentHarnessAdvisor(ToolOutcomeTracker outcomeTracker, Function<String, String> answerExtractor) {
         this.outcomeTracker  = outcomeTracker;
         this.answerExtractor = answerExtractor;
-    }
-
-    static long interventionCount() {
-        return INTERVENTIONS.get();
     }
 
     /**
@@ -143,7 +142,7 @@ class AgentHarnessAdvisor implements StreamAdvisor {
                         "The assistant claimed an action without calling a tool and could not correct its response."));
             }
             INTERVENTIONS.incrementAndGet();
-            log.warn("Assistant claimed an action without calling a tool; retrying ({}/{})", retries + 1, MAX_RETRIES);
+            log.warn("{}Harness ❌ Failed{} Assistant claimed an action without calling a tool; retrying ({}/{})", ANSI_RED, ANSI_RESET, retries + 1, MAX_RETRIES);
             List<Message> messages = new ArrayList<>(request.prompt().getInstructions());
             messages.add(new AssistantMessage(text.toString()));
             messages.add(new UserMessage(RETRY_MESSAGE));
@@ -185,6 +184,10 @@ class AgentHarnessAdvisor implements StreamAdvisor {
     @Override
     public int getOrder() {
         return Ordered.HIGHEST_PRECEDENCE + 250;
+    }
+
+    static long interventionCount() {
+        return INTERVENTIONS.get();
     }
 
     private static String summarize(List<ToolOutcomeTracker.Outcome> outcomes) {
