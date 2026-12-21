@@ -125,8 +125,10 @@ class AgentHarnessAdvisorTest extends AbstractTestUtil {
         ToolOutcomeTracker  empty        = newTracker();
         AgentHarnessAdvisor retryHarness = new AgentHarnessAdvisor(empty, text -> text);
         when(chain.copy(retryHarness)).thenReturn(chain);
+        long initialInterventions = AgentHarnessAdvisor.interventionCount();
         assertThrows(IllegalStateException.class, () -> retryHarness.adviseStream(request(), chain).collectList().block());
         verify(chain, times(4)).nextStream(any());
+        assertEquals(2, AgentHarnessAdvisor.interventionCount() - initialInterventions);
     }
 
     @Test
@@ -196,6 +198,7 @@ class AgentHarnessAdvisorTest extends AbstractTestUtil {
 
     @Test
     void judgeEnforcesRetryLimitAndRejectsMissingEvaluations() {
+        long initialInterventions = SelfRefineEvaluationAdvisor.interventionCount();
         SelfRefineEvaluationAdvisor judge = new SelfRefineEvaluationAdvisor(
                 (request, answer) -> new SelfRefineEvaluationAdvisor.Evaluation(1, "Incorrect", "Try again"),
                 newTracker(), text -> text);
@@ -204,6 +207,7 @@ class AgentHarnessAdvisorTest extends AbstractTestUtil {
         when(chain.nextStream(any())).thenReturn(Flux.just(response("wrong")));
         assertThrows(IllegalStateException.class, () -> judge.adviseStream(request(), chain).collectList().block());
         verify(chain, times(3)).nextStream(any());
+        assertEquals(2, SelfRefineEvaluationAdvisor.interventionCount() - initialInterventions);
 
         SelfRefineEvaluationAdvisor emptyJudge = new SelfRefineEvaluationAdvisor((request, answer) -> null, newTracker(), text -> text);
         when(chain.copy(emptyJudge)).thenReturn(chain);

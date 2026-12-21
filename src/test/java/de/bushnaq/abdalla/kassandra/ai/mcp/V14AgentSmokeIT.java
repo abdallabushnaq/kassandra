@@ -28,6 +28,8 @@ import de.bushnaq.abdalla.kassandra.ui.RandomCases;
 import de.bushnaq.abdalla.kassandra.util.AbstractGanttTestUtil;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import lombok.extern.slf4j.Slf4j;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestInfo;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -53,7 +55,9 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -73,18 +77,30 @@ import static org.junit.jupiter.api.Assertions.*;
 @AutoConfigureTestRestTemplate
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 public class V14AgentSmokeIT extends AbstractGanttTestUtil {
-    private static final String                  CONVERSATION_ID = "v14-agent-smoke-test";
-    private static final Duration                QUERY_TIMEOUT   = Duration.ofMinutes(8);
-    private static final String                  USERNAME        = "christopher.paul@kassandra.org";
+    private static final String                   CONVERSATION_ID = "v14-agent-smoke-test";
+    private static final String                   IQ4_XS_MODEL    = "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS";
+    private static final List<McpModel>            MCP_MODELS      = List.of(
+            new McpModel("unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S", "23 GB"),
+            new McpModel("unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS", "25 GB"),
+            new McpModel(IQ4_XS_MODEL, "33 GB"),
+            new McpModel("unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL", "38 GB"));
+    private static final Map<String, ModelResult> MODEL_RESULTS   = new ConcurrentHashMap<>();
+    private static final Duration                 QUERY_TIMEOUT   = Duration.ofMinutes(8);
+    private static final String                   USERNAME        = "christopher.paul@kassandra.org";
     @Autowired
-    private              AiAssistantService      aiAssistantService;
+    private              AiAssistantService       aiAssistantService;
     @Autowired
-    private              AiModelLifecycleService aiModelLifecycleService;
+    private              AiModelLifecycleService  aiModelLifecycleService;
     @Autowired
-    private              Environment             environment;
+    private              Environment              environment;
+    private              long                     initialAgentHarnessInterventions;
+    private              long                     initialSelfRefineInterventions;
+    private              String                   modelUnderTest;
+    private              boolean                  scenarioPassed;
+    private              long                     scenarioStartedAtNanos;
     @Autowired
-    private              ServerSettingsService   serverSettingsService;
-    private              boolean                 useJudge;
+    private              ServerSettingsService    serverSettingsService;
+    private              boolean                  useJudge;
 
     private String ask(String question, String viewContext) {
         String effectiveQuery = "[Context: " + viewContext + "]\n" + question;
@@ -132,15 +148,11 @@ public class V14AgentSmokeIT extends AbstractGanttTestUtil {
         });
     }
 
-    private void configureUnslothSettings() {
+    private void configureUnslothSettings(String model) {
         serverSettingsService.update(Keys.AI_PROVIDER, "unsloth", false);
         serverSettingsService.update(Keys.AI_MCP_REASONING_EFFORT, "high", false);
 
-        serverSettingsService.update(Keys.AI_MCP_MODEL, "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S", false);//23GB
-//        serverSettingsService.update(Keys.AI_MCP_MODEL, "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS", false);//25GB
-//        serverSettingsService.update(Keys.AI_MCP_MODEL, "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS", false);//33GB
-//        serverSettingsService.update(Keys.AI_MCP_MODEL, "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL", false);//38GB
-
+        serverSettingsService.update(Keys.AI_MCP_MODEL, model, false);
 
         String configuredKey = environment.getProperty(Keys.UNSLOTH_API_KEY, "");
         if (!configuredKey.isBlank()) {
@@ -158,8 +170,35 @@ public class V14AgentSmokeIT extends AbstractGanttTestUtil {
 //            default -> throw new IllegalArgumentException("kassandra.v14.judge must be both, true, or false");
 //        };
         List<Boolean> modes = List.of(true);
+        return MCP_MODELS.stream()
+                .flatMap(model -> RandomCases.listRandomCases().stream()
+                        .flatMap(randomCase -> modes.stream().map(useJudge -> Arguments.of(randomCase, useJudge, model.name()))));
+    }
+
+    private static Stream<Arguments> iq4XsJudgeCases() {
         return RandomCases.listRandomCases().stream()
-                .flatMap(randomCase -> modes.stream().map(useJudge -> Arguments.of(randomCase, useJudge)));
+                .map(randomCase -> Arguments.of(randomCase, true, IQ4_XS_MODEL));
+    }
+
+    @AfterAll
+    static void logModelComparison() {
+        StringBuilder table = new StringBuilder("V14 MCP model comparison (corrective retries and safety replacements)\n");
+        table.append(String.format(Locale.ROOT, "| %-42s | %-8s | %-14s | %-18s | %-34s | %-22s |%n",
+                "Model", "Size", "Pass status", "Total duration", "SelfRefineEvaluationAdvisor", "AgentHarnessAdvisor"));
+        table.append("|--------------------------------------------|----------|----------------|--------------------|------------------------------------|------------------------|\n");
+        MCP_MODELS.forEach(model -> table.append(MODEL_RESULTS.getOrDefault(model.name(), new ModelResult()).tableRow(model)));
+        log.info("\n{}", table);
+    }
+
+    @AfterEach
+    void recordModelResult() {
+        if (modelUnderTest != null) {
+            MODEL_RESULTS.computeIfAbsent(modelUnderTest, ignored -> new ModelResult())
+                    .record(scenarioPassed,
+                            SelfRefineEvaluationAdvisor.interventionCount() - initialSelfRefineInterventions,
+                            AgentHarnessAdvisor.interventionCount() - initialAgentHarnessInterventions,
+                            System.nanoTime() - scenarioStartedAtNanos);
+        }
     }
 
     /**
@@ -167,21 +206,46 @@ public class V14AgentSmokeIT extends AbstractGanttTestUtil {
      *
      * @param randomCase deterministic data fixture used by V14
      * @param useJudge   whether to evaluate the agent's answers
+     * @param model      MCP model used for the conversation
      * @param testInfo   test metadata used by fixture generation
      * @throws Exception if fixture generation or the model interaction fails
      */
     @ParameterizedTest
     @MethodSource("judgeCases")
     @WithMockUser(username = USERNAME, roles = "ADMIN")
-    public void reproducesV14AgentScenario(RandomCase randomCase, boolean useJudge, TestInfo testInfo) throws Exception {
-        this.useJudge = useJudge;
+    public void reproducesV14AgentScenario(RandomCase randomCase, boolean useJudge, String model, TestInfo testInfo) throws Exception {
+        runV14AgentScenario(randomCase, useJudge, model, testInfo);
+    }
+
+    /**
+     * Replays every V14 fixture using the IQ4_XS MCP model with response evaluation enabled.
+     *
+     * @param randomCase deterministic data fixture used by V14
+     * @param useJudge   whether to evaluate the agent's answers
+     * @param model      MCP model used for the conversation
+     * @param testInfo   test metadata used by fixture generation
+     * @throws Exception if fixture generation or the model interaction fails
+     */
+    @ParameterizedTest
+    @MethodSource("iq4XsJudgeCases")
+    @WithMockUser(username = USERNAME, roles = "ADMIN")
+    public void reproducesV14AgentScenarioWithIq4XsAndJudge(RandomCase randomCase, boolean useJudge, String model, TestInfo testInfo)
+            throws Exception {
+        runV14AgentScenario(randomCase, useJudge, model, testInfo);
+    }
+
+    private void runV14AgentScenario(RandomCase randomCase, boolean useJudge, String model, TestInfo testInfo) throws Exception {
+        scenarioStartedAtNanos            = System.nanoTime();
+        modelUnderTest                   = model;
+        initialSelfRefineInterventions   = SelfRefineEvaluationAdvisor.interventionCount();
+        initialAgentHarnessInterventions = AgentHarnessAdvisor.interventionCount();
+        this.useJudge                    = useJudge;
         generateProductsIfNeeded(testInfo, randomCase);
-        configureUnslothSettings();
-        String model           = serverSettingsService.value(Keys.AI_MCP_MODEL);
-        String reasoningEffort = serverSettingsService.value(Keys.AI_MCP_REASONING_EFFORT);
-        log.info("V14 MCP agent settings: model={}, reasoning effort={}, judge={}",
-                model, reasoningEffort.isBlank() ? "model default (unset)" : reasoningEffort, useJudge);
-        aiModelLifecycleService.ensureModelLoaded(model);
+        configureUnslothSettings(model);
+//        String configuredModel = serverSettingsService.value(Keys.AI_MCP_MODEL);
+//        String reasoningEffort = serverSettingsService.value(Keys.AI_MCP_REASONING_EFFORT);
+//        log.info("V14 MCP agent settings: model={}, reasoning effort={}, judge={}", configuredModel, reasoningEffort.isBlank() ? "model default (unset)" : reasoningEffort, useJudge);
+//        aiModelLifecycleService.ensureModelLoaded(configuredModel);
         aiAssistantService.clearConversation(CONVERSATION_ID);
 
         Product product = peg.productApi.getAll().stream()
@@ -298,5 +362,35 @@ public class V14AgentSmokeIT extends AbstractGanttTestUtil {
             }
         }
 
+        scenarioPassed = true;
     }
+
+    private static final class ModelResult {
+        private long agentHarnessInterventions;
+        private long durationNanos;
+        private int  passed;
+        private long selfRefineInterventions;
+        private int  total;
+
+        synchronized void record(boolean scenarioPassed, long selfRefine, long agentHarness, long durationNanos) {
+            total++;
+            if (scenarioPassed) {
+                passed++;
+            }
+            selfRefineInterventions += selfRefine;
+            agentHarnessInterventions += agentHarness;
+            this.durationNanos += durationNanos;
+        }
+
+        synchronized String tableRow(McpModel model) {
+            String status = total == 0 ? "NOT RUN" : (passed == total ? "PASS" : "FAIL") + " (" + passed + "/" + total + ")";
+            Duration duration = Duration.ofNanos(durationNanos);
+            String formattedDuration = String.format(Locale.ROOT, "%02d:%02d:%02d.%03d",
+                    duration.toHours(), duration.toMinutesPart(), duration.toSecondsPart(), duration.toMillisPart());
+            return String.format(Locale.ROOT, "| %-42s | %-8s | %-14s | %-18s | %34d | %22d |%n",
+                    model.name(), model.size(), status, formattedDuration, selfRefineInterventions, agentHarnessInterventions);
+        }
+    }
+
+    private record McpModel(String name, String size) {}
 }

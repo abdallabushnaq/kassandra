@@ -35,6 +35,7 @@ import reactor.core.scheduler.Schedulers;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 
 import static de.bushnaq.abdalla.util.AnsiColorConstants.ANSI_GREEN;
@@ -46,6 +47,7 @@ import static de.bushnaq.abdalla.util.AnsiColorConstants.ANSI_RESET;
  */
 @Slf4j
 class SelfRefineEvaluationAdvisor implements StreamAdvisor {
+    private static final AtomicLong INTERVENTIONS = new AtomicLong();
     private static final int MAX_RETRIES = 2;
     private static final int SUCCESS_RATING = 3;
     private final ToolOutcomeTracker outcomes;
@@ -69,6 +71,10 @@ class SelfRefineEvaluationAdvisor implements StreamAdvisor {
         this.outcomes = outcomes;
         this.answerExtractor = answerExtractor;
         this.evaluator = evaluator;
+    }
+
+    static long interventionCount() {
+        return INTERVENTIONS.get();
     }
 
     /** {@inheritDoc} */
@@ -121,6 +127,7 @@ class SelfRefineEvaluationAdvisor implements StreamAdvisor {
                                     + (unsafeToRetry ? "a write was attempted or a tool outcome was uncertain, so the request was not repeated. "
                                     : "the retry limit was reached. ") + evaluation.feedback()));
                         }
+                        INTERVENTIONS.incrementAndGet();
                         List<Message> messages = new ArrayList<>(request.prompt().getInstructions());
                         messages.add(new AssistantMessage(text.toString()));
                         messages.add(new UserMessage("The previous answer was evaluated as inadequate. "

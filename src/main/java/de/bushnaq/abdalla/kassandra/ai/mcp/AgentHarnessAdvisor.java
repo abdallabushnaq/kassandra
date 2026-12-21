@@ -35,6 +35,7 @@ import reactor.core.publisher.Flux;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 
@@ -44,6 +45,7 @@ import java.util.regex.Pattern;
  */
 @Slf4j
 class AgentHarnessAdvisor implements StreamAdvisor {
+    private static final AtomicLong INTERVENTIONS = new AtomicLong();
     private static final String       ACTIONS             = "created|added|updated|renamed|deleted|removed|granted|assigned|changed";
     private static final Pattern      ACTION_REQUEST      = Pattern.compile(
             "\\b(?:create|add|update|rename|delete|remove|grant|assign|change)\\b",
@@ -75,6 +77,10 @@ class AgentHarnessAdvisor implements StreamAdvisor {
     AgentHarnessAdvisor(ToolOutcomeTracker outcomeTracker, Function<String, String> answerExtractor) {
         this.outcomeTracker  = outcomeTracker;
         this.answerExtractor = answerExtractor;
+    }
+
+    static long interventionCount() {
+        return INTERVENTIONS.get();
     }
 
     /**
@@ -119,6 +125,7 @@ class AgentHarnessAdvisor implements StreamAdvisor {
                 boolean returnedWrite = outcomes.stream().anyMatch(outcome ->
                         outcome.kind() == ToolOutcomeTracker.Kind.WRITE && outcome.state() == ToolOutcomeTracker.State.RETURNED);
                 if (uncertainWrite || claimsCompletion && (failedCall || unknownCall || !returnedWrite)) {
+                    INTERVENTIONS.incrementAndGet();
                     ChatClientResponse last         = responses.isEmpty() ? null : responses.getLast();
                     ChatResponse       chatResponse = last == null ? null : last.chatResponse();
                     ChatResponse replacement = new ChatResponse(
@@ -135,6 +142,7 @@ class AgentHarnessAdvisor implements StreamAdvisor {
                 return Flux.error(new IllegalStateException(
                         "The assistant claimed an action without calling a tool and could not correct its response."));
             }
+            INTERVENTIONS.incrementAndGet();
             log.warn("Assistant claimed an action without calling a tool; retrying ({}/{})", retries + 1, MAX_RETRIES);
             List<Message> messages = new ArrayList<>(request.prompt().getInstructions());
             messages.add(new AssistantMessage(text.toString()));
