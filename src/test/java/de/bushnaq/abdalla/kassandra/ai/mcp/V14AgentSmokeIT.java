@@ -279,23 +279,24 @@ public class V14AgentSmokeIT extends AbstractGanttTestUtil {
             assertTrue(peg.userApi.getByEmail("elke.mueller@kassandra.org").isPresent(), "Elke Mueller should exist");
             assertEquals("Elke Mueller", peg.userApi.getByEmail("elke.mueller@kassandra.org").orElseThrow().getName());
             log.info("TestCase 7 completed: Created users Ahmet Mustafa and Elke Mueller and added them to the Team group.");
+
+            // TestCase 8: Rename Elke and update her email address.
+            {
+                ask("please rename Elke Mueller to Elke Mustafa, her email address has also changed to elke.mustafa@kassandra.org.", userListContext);
+                //evaluate
+                assertTrue(peg.userApi.getByEmail("elke.mustafa@kassandra.org").isPresent(), "Elke Mustafa should exist");
+                assertEquals("Elke Mustafa", peg.userApi.getByEmail("elke.mustafa@kassandra.org").orElseThrow().getName());
+                log.info("TestCase 8 completed: Renamed Elke Mueller to Elke Mustafa and updated her email address.");
+            }
+
+            // TestCase 9: Delete the user who is no longer working with the team.
+            {
+                ask("delete Elke Mustafa she is no longer working with us.", userListContext);
+                //evaluate
+                assertTrue(peg.userApi.getByEmail("elke.mustafa@kassandra.org").isEmpty(), "Elke Mustafa should no longer exist");
+                log.info("TestCase 9 completed: Deleted user Elke Mustafa who is no longer working with the team.");
+            }
         }
 
-        // TestCase 8: Rename Elke and update her email address.
-        {
-            ask("please rename Elke Mueller to Elke Mustafa, her email address has also changed to elke.mustafa@kassandra.org.", userListContext);
-            //evaluate
-            assertTrue(peg.userApi.getByEmail("elke.mustafa@kassandra.org").isPresent(), "Elke Mustafa should exist");
-            assertEquals("Elke Mustafa", peg.userApi.getByEmail("elke.mustafa@kassandra.org").orElseThrow().getName());
-            log.info("TestCase 8 completed: Renamed Elke Mueller to Elke Mustafa and updated her email address.");
-        }
-
-        // TestCase 9: Delete the user who is no longer working with the team.
-        {
-            ask("delete Elke Mustafa she is no longer working with us.", userListContext);
-            //evaluate
-            assertTrue(peg.userApi.getByEmail("elke.mustafa@kassandra.org").isEmpty(), "Elke Mustafa should no longer exist");
-            log.info("TestCase 9 completed: Deleted user Elke Mustafa who is no longer working with the team.");
-        }
     }
 }
