@@ -43,37 +43,36 @@ import java.util.regex.Pattern;
  * uncertain outcomes without replaying requests that may have changed data.
  */
 @Slf4j
-class AgentHarnessService implements StreamAdvisor {
-    private static final int     MAX_RETRIES         = 2;
-    private static final String  ACTIONS             = "created|added|updated|renamed|deleted|removed|granted|assigned|changed";
-    private static final Pattern FIRST_PERSON_ACTION = Pattern.compile(
+class AgentHarnessAdvisor implements StreamAdvisor {
+    private static final String       ACTIONS             = "created|added|updated|renamed|deleted|removed|granted|assigned|changed";
+    private static final Pattern      ACTION_REQUEST      = Pattern.compile(
+            "\\b(?:create|add|update|rename|delete|remove|grant|assign|change)\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern      COMPLETED_ACTION    = Pattern.compile(
+            "\\b(?:has|have|was|were)\\s+been\\s+(?:successfully\\s+)?(?:" + ACTIONS + ")\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern      COMPLETION_STATUS   = Pattern.compile(
+            "^\\s*(?:\\*{1,2})?(?:all\\s+)?(?:done|completed|successful|successfully|" + ACTIONS + ")\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern      FIRST_PERSON_ACTION = Pattern.compile(
             "\\b(?:i|we)(?:['’]ve| have)?\\s+(?:(?:just|successfully)\\s+)*(?:" + ACTIONS + ")\\b",
             Pattern.CASE_INSENSITIVE);
-    private static final Pattern PASSIVE_ACTION      = Pattern.compile(
+    private static final ObjectMapper INPUT_MAPPER        = new ObjectMapper();
+    private static final int          MAX_RETRIES         = 2;
+    private static final Pattern      PASSIVE_ACTION      = Pattern.compile(
             "\\b(?:products?|versions?|features?|sprints?|users?|groups?|access|permissions?)\\b"
                     + "(?:(?!\\b(?:can|could|will|would|should|may|might|not|be)\\b)[^\\n!?]){0,120}"
                     + "\\b(?:" + ACTIONS + ")\\b",
             Pattern.CASE_INSENSITIVE);
-    private static final Pattern COMPLETED_ACTION    = Pattern.compile(
-            "\\b(?:has|have|was|were)\\s+been\\s+(?:successfully\\s+)?(?:" + ACTIONS + ")\\b",
-            Pattern.CASE_INSENSITIVE);
-    private static final Pattern ACTION_REQUEST      = Pattern.compile(
-            "\\b(?:create|add|update|rename|delete|remove|grant|assign|change)\\b",
-            Pattern.CASE_INSENSITIVE);
-    private static final Pattern COMPLETION_STATUS   = Pattern.compile(
-            "^\\s*(?:\\*{1,2})?(?:all\\s+)?(?:done|completed|successful|successfully|" + ACTIONS + ")\\b",
-            Pattern.CASE_INSENSITIVE);
-    private static final String  RETRY_MESSAGE       = "Your previous answer claimed an action was completed, "
+    private static final String       RETRY_MESSAGE       = "Your previous answer claimed an action was completed, "
             + "but you did not call a tool. Call the appropriate tool before claiming success, "
             + "or ask the user for any information you need.";
-    private static final ObjectMapper INPUT_MAPPER = new ObjectMapper();
-    private static final List<String> TARGET_FIELDS = List.of(
+    private static final List<String> TARGET_FIELDS       = List.of(
             "id", "productId", "versionId", "featureId", "sprintId", "userId", "groupId", "name", "email", "partialName");
-
-    private final ToolOutcomeTracker       outcomeTracker;
     private final Function<String, String> answerExtractor;
+    private final ToolOutcomeTracker       outcomeTracker;
 
-    AgentHarnessService(ToolOutcomeTracker outcomeTracker, Function<String, String> answerExtractor) {
+    AgentHarnessAdvisor(ToolOutcomeTracker outcomeTracker, Function<String, String> answerExtractor) {
         this.outcomeTracker  = outcomeTracker;
         this.answerExtractor = answerExtractor;
     }
@@ -109,19 +108,19 @@ class AgentHarnessService implements StreamAdvisor {
                     text.append(response.chatResponse().getResult().getOutput().getText());
                 }
             }
-            String answer = answerExtractor.apply(text.toString());
-            List<ToolOutcomeTracker.Outcome> outcomes = outcomeTracker.snapshot();
-            boolean claimsCompletion = claimsCompletedAction(answer, actionRequested);
+            String                           answer           = answerExtractor.apply(text.toString());
+            List<ToolOutcomeTracker.Outcome> outcomes         = outcomeTracker.snapshot();
+            boolean                          claimsCompletion = claimsCompletedAction(answer, actionRequested);
             if (!outcomes.isEmpty()) {
                 boolean uncertainWrite = outcomes.stream().anyMatch(outcome ->
                         outcome.kind() != ToolOutcomeTracker.Kind.READ && outcome.state() != ToolOutcomeTracker.State.RETURNED);
-                boolean failedCall = outcomes.stream().anyMatch(outcome -> outcome.state() != ToolOutcomeTracker.State.RETURNED);
+                boolean failedCall  = outcomes.stream().anyMatch(outcome -> outcome.state() != ToolOutcomeTracker.State.RETURNED);
                 boolean unknownCall = outcomes.stream().anyMatch(outcome -> outcome.kind() == ToolOutcomeTracker.Kind.UNKNOWN);
                 boolean returnedWrite = outcomes.stream().anyMatch(outcome ->
                         outcome.kind() == ToolOutcomeTracker.Kind.WRITE && outcome.state() == ToolOutcomeTracker.State.RETURNED);
                 if (uncertainWrite || claimsCompletion && (failedCall || unknownCall || !returnedWrite)) {
-                    ChatClientResponse last = responses.isEmpty() ? null : responses.getLast();
-                    ChatResponse chatResponse = last == null ? null : last.chatResponse();
+                    ChatClientResponse last         = responses.isEmpty() ? null : responses.getLast();
+                    ChatResponse       chatResponse = last == null ? null : last.chatResponse();
                     ChatResponse replacement = new ChatResponse(
                             List.of(new Generation(new AssistantMessage(summarize(outcomes)))),
                             chatResponse == null ? null : chatResponse.getMetadata());
@@ -145,6 +144,39 @@ class AgentHarnessService implements StreamAdvisor {
                     .build();
             return attempt(retryRequest, chain, retries + 1, actionRequested);
         });
+    }
+
+    static boolean claimsCompletedAction(String answer, boolean actionRequested) {
+        if (answer == null || answer.isBlank()) {
+            return false;
+        }
+        if (actionRequested && !answer.contains("?") && COMPLETION_STATUS.matcher(answer).find()) {
+            return true;
+        }
+        for (String sentence : answer.split("(?<=[!?\\n])|(?<=\\.)(?=\\s|$)")) {
+            if (!sentence.stripTrailing().endsWith("?")
+                    && (FIRST_PERSON_ACTION.matcher(sentence).find() || PASSIVE_ACTION.matcher(sentence).find()
+                    || COMPLETED_ACTION.matcher(sentence).find())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public String getName() {
+        return "AgentHarnessAdvisor";
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public int getOrder() {
+        return Ordered.HIGHEST_PRECEDENCE + 250;
     }
 
     private static String summarize(List<ToolOutcomeTracker.Outcome> outcomes) {
@@ -185,38 +217,5 @@ class AgentHarnessService implements StreamAdvisor {
         } catch (JsonProcessingException e) {
             return " (invalid arguments)";
         }
-    }
-
-    static boolean claimsCompletedAction(String answer, boolean actionRequested) {
-        if (answer == null || answer.isBlank()) {
-            return false;
-        }
-        if (actionRequested && !answer.contains("?") && COMPLETION_STATUS.matcher(answer).find()) {
-            return true;
-        }
-        for (String sentence : answer.split("(?<=[!?\\n])|(?<=\\.)(?=\\s|$)")) {
-            if (!sentence.stripTrailing().endsWith("?")
-                    && (FIRST_PERSON_ACTION.matcher(sentence).find() || PASSIVE_ACTION.matcher(sentence).find()
-                    || COMPLETED_ACTION.matcher(sentence).find())) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public String getName() {
-        return "AgentHarnessService";
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public int getOrder() {
-        return Ordered.HIGHEST_PRECEDENCE + 250;
     }
 }

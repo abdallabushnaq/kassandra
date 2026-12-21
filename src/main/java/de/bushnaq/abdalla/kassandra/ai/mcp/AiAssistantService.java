@@ -109,13 +109,17 @@ public class AiAssistantService {
     private              ServerSettingsService                   serverSettingsService;
     @Autowired
     private              SprintTools                             sprintTools;
+    private              Map<String, ToolOutcomeTracker.Kind>    toolKinds;
     @Autowired
     private              UserGroupTools                          userGroupTools;
     @Autowired
     private              UserTools                               userTools;
     @Autowired
     private              VersionTools                            versionTools;
-    private              Map<String, ToolOutcomeTracker.Kind>    toolKinds;
+
+    private Object[] assistantToolBeans() {
+        return new Object[]{userTools, userGroupTools, productTools, productAclTools, versionTools, featureTools, sprintTools};
+    }
 
     private String augmentSystemPrompt(String systemPrompt) {
         return "Today is " + DateUtil.createDateString(ParameterOptions.getNow().toLocalDate(), DateTimeFormatter.ISO_LOCAL_DATE) + ". " + systemPrompt;
@@ -181,21 +185,6 @@ public class AiAssistantService {
             providers.add(new ContextPropagatingToolCallbackProvider(augmented, outcomeTracker));
         }
         return providers;
-    }
-
-    private Object[] assistantToolBeans() {
-        return new Object[]{userTools, userGroupTools, productTools, productAclTools, versionTools, featureTools, sprintTools};
-    }
-
-    static ToolCallbackProvider readOnlyTools(ToolCallbackProvider allTools, Map<String, ToolOutcomeTracker.Kind> kinds) {
-        return () -> Arrays.stream(allTools.getToolCallbacks())
-                .filter(callback -> kinds.get(callback.getToolDefinition().name()) == ToolOutcomeTracker.Kind.READ)
-                .toArray(ToolCallback[]::new);
-    }
-
-    @PostConstruct
-    private void validateToolEffects() {
-        toolKinds = ToolOutcomeTracker.discoverKinds(assistantToolBeans());
     }
 
     private double decimal(String key, double fallback) {
@@ -456,6 +445,12 @@ public class AiAssistantService {
         }
     }
 
+    static ToolCallbackProvider readOnlyTools(ToolCallbackProvider allTools, Map<String, ToolOutcomeTracker.Kind> kinds) {
+        return () -> Arrays.stream(allTools.getToolCallbacks())
+                .filter(callback -> kinds.get(callback.getToolDefinition().name()) == ToolOutcomeTracker.Kind.READ)
+                .toArray(ToolCallback[]::new);
+    }
+
     /**
      * Extract the actual answer from AI response by removing thinking process.
      * Public so that {@link de.bushnaq.abdalla.kassandra.ui.component.ChatAgentPanel}
@@ -525,11 +520,11 @@ public class AiAssistantService {
     /**
      * Stream an assistant response, optionally evaluating it with a separate read-only judge.
      *
-     * @param username the requesting user
-     * @param userQuery the user's query
-     * @param conversationId the conversation identifier
+     * @param username                the requesting user
+     * @param userQuery               the user's query
+     * @param conversationId          the conversation identifier
      * @param capturedSecurityContext the requesting user's security context
-     * @param useJudge whether to evaluate responses using the configured model
+     * @param useJudge                whether to evaluate responses using the configured model
      * @return the response chunks
      */
     public Flux<String> streamQuery(String username, String userQuery, String conversationId,
@@ -541,15 +536,15 @@ public class AiAssistantService {
         MessageChatMemoryAdvisor memoryAdvisor = MessageChatMemoryAdvisor.builder(chatMemory)
                 .build();
 
-        long          startNano           = System.nanoTime();
-        final String  modelName           = getModelName();
-        StringBuilder accumulated         = new StringBuilder();
-        StringBuilder accumulatedThinking = new StringBuilder();
-        boolean[]     thinkingLogged      = {false};
-        boolean[]     toolCallActive      = {false};
-        boolean[]     responseStarted     = {false};
-        ToolOutcomeTracker outcomeTracker = new ToolOutcomeTracker(toolKinds);
-        String[]      lastLoggedThinking  = {null};
+        long               startNano           = System.nanoTime();
+        final String       modelName           = getModelName();
+        StringBuilder      accumulated         = new StringBuilder();
+        StringBuilder      accumulatedThinking = new StringBuilder();
+        boolean[]          thinkingLogged      = {false};
+        boolean[]          toolCallActive      = {false};
+        boolean[]          responseStarted     = {false};
+        ToolOutcomeTracker outcomeTracker      = new ToolOutcomeTracker(toolKinds);
+        String[]           lastLoggedThinking  = {null};
         Runnable flushThinkingBeforeTool = () -> {
             long elapsedMs = (System.nanoTime() - startNano) / 1_000_000;
             thinkingLogged[0] |= logThinking(accumulatedThinking, elapsedMs, modelName, lastLoggedThinking);
@@ -560,11 +555,11 @@ public class AiAssistantService {
 
         ChatClient.Builder clientBuilder = ChatClient.builder(chatModel)
                 .defaultSystem(augmentSystemPrompt(SYSTEM_PROMPT))
-                .defaultAdvisors(memoryAdvisor, new AgentHarnessService(outcomeTracker, this::removeThinkingFromResponse))
+                .defaultAdvisors(memoryAdvisor, new AgentHarnessAdvisor(outcomeTracker, this::removeThinkingFromResponse))
                 .defaultToolCallbacks(toolProviders.toArray(ToolCallbackProvider[]::new));
 
         if (useJudge) {
-            ToolCallbackProvider allTools = MethodToolCallbackProvider.builder().toolObjects(assistantToolBeans()).build();
+            ToolCallbackProvider allTools  = MethodToolCallbackProvider.builder().toolObjects(assistantToolBeans()).build();
             ToolCallbackProvider readTools = readOnlyTools(allTools, toolKinds);
             ChatClient judgeClient = ChatClient.builder(chatModel)
                     .defaultToolCallbacks(new ContextPropagatingToolCallbackProvider(readTools))
@@ -658,6 +653,11 @@ public class AiAssistantService {
             accumulatedThinking.setLength(0);
             accumulatedThinking.append(thinking);
         }
+    }
+
+    @PostConstruct
+    private void validateToolEffects() {
+        toolKinds = ToolOutcomeTracker.discoverKinds(assistantToolBeans());
     }
 
     private String value(String key, String fallback) {

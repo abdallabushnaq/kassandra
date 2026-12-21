@@ -17,8 +17,8 @@
 
 package de.bushnaq.abdalla.kassandra.ui;
 
-import de.bushnaq.abdalla.kassandra.ai.OpenAiConfiguration.AiProvider;
 import de.bushnaq.abdalla.kassandra.ai.AiModelLifecycleService;
+import de.bushnaq.abdalla.kassandra.ai.OpenAiConfiguration.AiProvider;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.rest.api.ServerSettingsApi;
@@ -62,14 +62,18 @@ import java.util.List;
                 "spring.security.basic.enabled=false",// Disable basic authentication for these tests
                 "kassandra.ai.provider=${KASSANDRA_AI_PROVIDER:unsloth}",
 //                "kassandra.ai.insights-model=${KASSANDRA_AI_INSIGHTS_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS}",
-                "kassandra.ai.insights-model=${KASSANDRA_AI_INSIGHTS_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS}",
-                "kassandra.ai.insights-reasoning-effort=${KASSANDRA_AI_INSIGHTS_REASONING_EFFORT:none}",
-//                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS}",
-                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS}",
-                "kassandra.ai.mcp-reasoning-effort=${KASSANDRA_AI_MCP_REASONING_EFFORT:none}",
+//                "kassandra.ai.insights-model=${KASSANDRA_AI_INSIGHTS_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS}",
+//                "kassandra.ai.insights-model=${KASSANDRA_AI_INSIGHTS_MODEL:unsloth/unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL}",
+//                "kassandra.ai.insights-reasoning-effort=${KASSANDRA_AI_INSIGHTS_REASONING_EFFORT:none}",
+
+                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S}",//23GB
+//                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS}",//25GB
+//                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS}",//33GB
+//                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL}",//38GB
+                "kassandra.ai.mcp-reasoning-effort=${KASSANDRA_AI_MCP_REASONING_EFFORT:high}",
 //                "kassandra.ai.filter-model=${KASSANDRA_AI_FILTER_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS}",
-                "kassandra.ai.filter-model=${KASSANDRA_AI_FILTER_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS}",
-                "kassandra.ai.filter-reasoning-effort=${KASSANDRA_AI_FILTER_REASONING_EFFORT:none}"
+//                "kassandra.ai.filter-model=${KASSANDRA_AI_FILTER_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS}",
+//                "kassandra.ai.filter-reasoning-effort=${KASSANDRA_AI_FILTER_REASONING_EFFORT:none}"
         }
 )
 @AutoConfigureMockMvc
@@ -79,11 +83,11 @@ public class Demo extends AbstractKeycloakUiTestUtil {
     @Autowired
     private AboutViewTester          aboutViewTester;
     @Autowired
+    private AiModelLifecycleService  aiModelLifecycleService;
+    @Autowired
     private AiProvider               aiProvider;
     @Autowired
     private FeatureListViewTester    featureListViewTester;
-    @Autowired
-    private AiModelLifecycleService aiModelLifecycleService;
     @Autowired
     private ProductListViewTester    productListViewTester;
     @Autowired
@@ -165,10 +169,10 @@ public class Demo extends AbstractKeycloakUiTestUtil {
         TestInfoUtil.setTestMethod(testInfo, testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
         TestInfoUtil.setTestCaseIndex(testInfo, randomCase.getTestCaseIndex());
         setTestCaseName(this.getClass().getName(), testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
-        String                     insightsModel = serverSettingsService.value(Keys.AI_INSIGHTS_MODEL);
+        String                     insightsModel = serverSettingsService.value(Keys.AI_MCP_MODEL);
         ServerSettingUpdateRequest modelRequest  = new ServerSettingUpdateRequest();
         modelRequest.setValue(insightsModel);
-        ServerSetting savedModel = serverSettingsApi.update(Keys.AI_INSIGHTS_MODEL, modelRequest);
+        ServerSetting savedModel = serverSettingsApi.update(Keys.AI_MCP_MODEL, modelRequest);
         log.info("Demo configured Insights model: {}", savedModel.getValue());
         if (aiProvider == AiProvider.UNSLOTH && serverSettingsService.secretValue(Keys.UNSLOTH_API_KEY).isBlank()) {
             throw new IllegalStateException("Set kassandra.unsloth.api-key in .demo-local.properties before running the Demo.");

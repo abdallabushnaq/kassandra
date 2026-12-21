@@ -157,7 +157,7 @@ public class V14AgentSmokeIT extends AbstractGanttTestUtil {
 //            case "true" -> List.of(true);
 //            default -> throw new IllegalArgumentException("kassandra.v14.judge must be both, true, or false");
 //        };
-        List<Boolean> modes = List.of(false);
+        List<Boolean> modes = List.of(true);
         return RandomCases.listRandomCases().stream()
                 .flatMap(randomCase -> modes.stream().map(useJudge -> Arguments.of(randomCase, useJudge)));
     }
