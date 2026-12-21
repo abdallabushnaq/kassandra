@@ -38,11 +38,10 @@ import java.util.Map;
 @Service
 @Slf4j
 public class UnslothModelService {
-    private static final Duration REQUEST_TIMEOUT = Duration.ofMinutes(10);
-    private static final Duration LOAD_TIMEOUT    = Duration.ofMinutes(10);
-    private static final long     POLL_INTERVAL   = 1000;
-
-    private final ServerSettingsService serverSettingsService;
+    private static final Duration              LOAD_TIMEOUT    = Duration.ofMinutes(10);
+    private static final long                  POLL_INTERVAL   = 1000;
+    private static final Duration              REQUEST_TIMEOUT = Duration.ofMinutes(10);
+    private final        ServerSettingsService serverSettingsService;
 
     /**
      * Creates the Unsloth model manager.
@@ -64,7 +63,7 @@ public class UnslothModelService {
         log.info("Ensuring Unsloth has model '{}' loaded", modelReference);
 
         List<JsonNode> loadedModels = listLoadedModels();
-        boolean targetLoaded = false;
+        boolean        targetLoaded = false;
         for (JsonNode model : loadedModels) {
             String modelId = model.path("id").asText("");
             if (modelId.isBlank()) {
@@ -93,34 +92,6 @@ public class UnslothModelService {
 
         log.error("Unsloth did not report model '{}' as loaded within {}", modelReference, LOAD_TIMEOUT);
         return false;
-    }
-
-    /**
-     * Unloads every model reported by Unsloth's loaded-models endpoint.
-     *
-     * @return whether all loaded models were unloaded successfully
-     */
-    public boolean unloadAllModels() {
-        boolean successful = true;
-        for (JsonNode model : listLoadedModels()) {
-            String modelId = model.path("id").asText("");
-            if (modelId.isBlank()) {
-                throw new IllegalStateException("Unsloth returned a loaded model without an id");
-            }
-            successful &= unloadModel(modelId);
-        }
-        return successful;
-    }
-
-    private WebClient webClient() {
-        WebClient.Builder builder = WebClient.builder()
-                .baseUrl(serverSettingsService.value(Keys.UNSLOTH_BASE_URL))
-                .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
-        String apiKey = serverSettingsService.secretValue(Keys.UNSLOTH_API_KEY);
-        if (!apiKey.isBlank()) {
-            builder.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey);
-        }
-        return builder.build();
     }
 
     private List<JsonNode> listLoadedModels() {
@@ -152,6 +123,32 @@ public class UnslothModelService {
                 .block(REQUEST_TIMEOUT);
     }
 
+    private void sleepBeforePoll() {
+        try {
+            Thread.sleep(POLL_INTERVAL);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while waiting for Unsloth to load a model", e);
+        }
+    }
+
+    /**
+     * Unloads every model reported by Unsloth's loaded-models endpoint.
+     *
+     * @return whether all loaded models were unloaded successfully
+     */
+    public boolean unloadAllModels() {
+        boolean successful = true;
+        for (JsonNode model : listLoadedModels()) {
+            String modelId = model.path("id").asText("");
+            if (modelId.isBlank()) {
+                throw new IllegalStateException("Unsloth returned a loaded model without an id");
+            }
+            successful &= unloadModel(modelId);
+        }
+        return successful;
+    }
+
     private boolean unloadModel(String modelId) {
         try {
             webClient().post()
@@ -167,16 +164,34 @@ public class UnslothModelService {
         }
     }
 
-    private void sleepBeforePoll() {
-        try {
-            Thread.sleep(POLL_INTERVAL);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted while waiting for Unsloth to load a model", e);
+    private WebClient webClient() {
+        WebClient.Builder builder = WebClient.builder()
+                .baseUrl(serverSettingsService.value(Keys.UNSLOTH_BASE_URL))
+                .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
+        String apiKey = serverSettingsService.secretValue(Keys.UNSLOTH_API_KEY);
+        if (!apiKey.isBlank()) {
+            builder.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey);
         }
+        return builder.build();
     }
 
     private record ModelReference(String path, String variant) {
+        private boolean matches(JsonNode model) {
+            String modelId       = model.path("id").asText("");
+            String modelPath     = model.path("model_path").asText(modelId);
+            String loadedVariant = model.path("gguf_variant").asText("");
+            if (loadedVariant.isBlank()) {
+                loadedVariant = model.path("quant").stringValueOpt().orElse("");
+            }
+            int idVariantSeparator = modelId.lastIndexOf(':');
+            if (idVariantSeparator >= 0) {
+                loadedVariant = modelId.substring(idVariantSeparator + 1);
+                modelPath     = modelId.substring(0, idVariantSeparator);
+            }
+            return path.equals(modelPath)
+                    && (variant.isBlank() ? loadedVariant.isBlank() : variant.equals(loadedVariant));
+        }
+
         private static ModelReference parse(String modelReference) {
             if (modelReference == null || modelReference.isBlank()) {
                 throw new IllegalArgumentException("Unsloth model reference must not be blank");
@@ -187,22 +202,6 @@ public class UnslothModelService {
             }
             return new ModelReference(modelReference.substring(0, variantSeparator),
                     modelReference.substring(variantSeparator + 1));
-        }
-
-        private boolean matches(JsonNode model) {
-            String modelId = model.path("id").asText("");
-            String modelPath = model.path("model_path").asText(modelId);
-            String loadedVariant = model.path("gguf_variant").asText("");
-            if (loadedVariant.isBlank()) {
-                loadedVariant = model.path("quant").stringValueOpt().orElse("");
-            }
-            int idVariantSeparator = modelId.lastIndexOf(':');
-            if (idVariantSeparator >= 0) {
-                loadedVariant = modelId.substring(idVariantSeparator + 1);
-                modelPath = modelId.substring(0, idVariantSeparator);
-            }
-            return path.equals(modelPath)
-                    && (variant.isBlank() ? loadedVariant.isBlank() : variant.equals(loadedVariant));
         }
     }
 }

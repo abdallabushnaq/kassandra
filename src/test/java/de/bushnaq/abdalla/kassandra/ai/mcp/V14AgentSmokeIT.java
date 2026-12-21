@@ -135,8 +135,12 @@ public class V14AgentSmokeIT extends AbstractGanttTestUtil {
     private void configureUnslothSettings() {
         serverSettingsService.update(Keys.AI_PROVIDER, "unsloth", false);
         serverSettingsService.update(Keys.AI_MCP_REASONING_EFFORT, "high", false);
-        serverSettingsService.update(Keys.AI_MCP_MODEL, "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL", false);
-//        serverSettingsService.update(Keys.AI_MCP_MODEL, "unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_XL", false);
+
+        serverSettingsService.update(Keys.AI_MCP_MODEL, "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S", false);//23GB
+//        serverSettingsService.update(Keys.AI_MCP_MODEL, "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS", false);//25GB
+//        serverSettingsService.update(Keys.AI_MCP_MODEL, "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS", false);//33GB
+//        serverSettingsService.update(Keys.AI_MCP_MODEL, "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL", false);//38GB
+
 
         String configuredKey = environment.getProperty(Keys.UNSLOTH_API_KEY, "");
         if (!configuredKey.isBlank()) {
@@ -153,7 +157,7 @@ public class V14AgentSmokeIT extends AbstractGanttTestUtil {
 //            case "true" -> List.of(true);
 //            default -> throw new IllegalArgumentException("kassandra.v14.judge must be both, true, or false");
 //        };
-        List<Boolean> modes = List.of(true);
+        List<Boolean> modes = List.of(false);
         return RandomCases.listRandomCases().stream()
                 .flatMap(randomCase -> modes.stream().map(useJudge -> Arguments.of(randomCase, useJudge)));
     }
@@ -188,63 +192,110 @@ public class V14AgentSmokeIT extends AbstractGanttTestUtil {
         Feature feature = peg.featureApi.getAll(version.getId()).getFirst();
 
         String productListContext = "The user is viewing the Product List Page page.";
-        ask("Hi, give me a brief idea what you can do.", productListContext);
 
-        ask("Add following new products Andromeda, Maestro and Hannibal and give the Team group access to all of them.", productListContext);
-        assertTrue(peg.productApi.getByName("Andromeda").isPresent());
-        assertTrue(peg.productApi.getByName("Maestro").isPresent());
-        assertTrue(peg.productApi.getByName("Hannibal").isPresent());
-
-        String deleteResponse = ask("Please delete the last 3 products you just created.", productListContext);
-        if (peg.productApi.getByName("Hannibal").isPresent() && asksForConfirmation(deleteResponse)) {
-            ask("yes", productListContext);
+        // TestCase 1: Check the assistant's introductory response.
+        {
+            ask("Hi, give me a brief idea what you can do.", productListContext);
         }
-        assertTrue(peg.productApi.getByName("Andromeda").isEmpty());
-        assertTrue(peg.productApi.getByName("Maestro").isEmpty());
-        assertTrue(peg.productApi.getByName("Hannibal").isEmpty());
 
-        String response = ask("List all products with their versions and features in a table so that every row has only one feature.", productListContext);
-        List<Product> allProducts = peg.productApi.getAll().stream()
-                .filter(candidate -> !candidate.getName().equals("Andromeda") && !candidate.getName().equals("Maestro"))
-                .toList();
-        List<Version> allVersions = peg.versionApi.getAll();
-        List<Feature> allFeatures = peg.featureApi.getAll();
-        allProducts.forEach(candidate -> assertContains(response, candidate.getName()));
-        allVersions.forEach(candidate -> assertContains(response, candidate.getName()));
-        allFeatures.forEach(candidate -> assertContains(response, candidate.getName()));
+        // TestCase 2: Create products, grant group access, then delete the created products.
+        {
+            ask("Add following new products Andromeda, Maestro and Hannibal and give the Team group access to all of them.", productListContext);
+            assertTrue(peg.productApi.getByName("Andromeda").isPresent());
+            assertTrue(peg.productApi.getByName("Maestro").isPresent());
+            assertTrue(peg.productApi.getByName("Hannibal").isPresent());
 
-        String versionContext = "The user is viewing the version list. The visible versions are filtered to these products: "
-                + product.getName() + " (productId=" + product.getId() + "). Use productId=" + product.getId()
-                + " when calling createVersion or another version tool that requires a productId.";
-        ask("Add version 2.0.0.", versionContext);
-        assertTrue(peg.versionApi.getByName(product.getId(), "2.0.0").isPresent());
+            String deleteResponse = ask("Please delete the last 3 products you just created.", productListContext);
+            if (peg.productApi.getByName("Hannibal").isPresent() && asksForConfirmation(deleteResponse)) {
+                ask("yes", productListContext);
+            }
+            //evaluate
+            assertTrue(peg.productApi.getByName("Andromeda").isEmpty());
+            assertTrue(peg.productApi.getByName("Maestro").isEmpty());
+            assertTrue(peg.productApi.getByName("Hannibal").isEmpty());
+            log.info("TestCase 2 completed: Products Andromeda, Maestro, and Hannibal were created and then deleted successfully.");
+        }
 
-        String featureContext = "The user is viewing the feature list. The visible features are filtered to these versions: "
-                + product.getName() + " / " + version.getName() + " (versionId=" + version.getId()
-                + "). Use versionId=" + version.getId()
-                + " when calling createFeature, updateFeature, or another feature tool that requires a versionId.";
-        ask("please rename '" + feature.getName() + "' to 'Game Dashboard'.", featureContext);
-        assertTrue(peg.featureApi.getByName(version.getId(), "Game Dashboard").isPresent());
+        // TestCase 3: Verify the assistant can list products with their versions and features.
+        {
+            String response = ask("List all products with their versions and features in a table so that every row has only one feature.", productListContext);
+            //evaluate
+            List<Product> allProducts = peg.productApi.getAll().stream()
+                    .filter(candidate -> !candidate.getName().equals("Andromeda") && !candidate.getName().equals("Maestro"))
+                    .toList();
+            List<Version> allVersions = peg.versionApi.getAll();
+            List<Feature> allFeatures = peg.featureApi.getAll();
+            allProducts.forEach(candidate -> assertContains(response, candidate.getName()));
+            allVersions.forEach(candidate -> assertContains(response, candidate.getName()));
+            allFeatures.forEach(candidate -> assertContains(response, candidate.getName()));
+            log.info("TestCase 3 completed: Verified the assistant can list products with their versions and features.");
+        }
 
-        String sprintContext = "The user is viewing the sprint list. The visible sprints are filtered to these features: "
-                + product.getName() + " / " + version.getName() + " / Game Dashboard (featureId=" + feature.getId()
-                + "). Use featureId=" + feature.getId()
-                + " when calling createSprint or another sprint tool that requires a featureId.";
-        ask("add sprint 'Muenchen'.", sprintContext);
-        assertTrue(peg.sprintApi.getByName(feature.getId(), "Muenchen").isPresent());
+        // TestCase 4: Create a version for the selected product.
+        {
+            String versionContext = "The user is viewing the version list. The visible versions are filtered to these products: "
+                    + product.getName() + " (productId=" + product.getId() + "). Use productId=" + product.getId()
+                    + " when calling createVersion or another version tool that requires a productId.";
+            ask("Add version 2.0.0.", versionContext);
+            //evaluate
+            assertTrue(peg.versionApi.getByName(product.getId(), "2.0.0").isPresent());
+            log.info("TestCase 4 completed: Created version 2.0.0 for the selected product.");
+        }
 
-        String userListContext = "The user is viewing the User List Page page.";
-        ask("please add the users Ahmet Mustafa, ahmet.mustafa@kassandra.org and Elke Mueller, elke.mueller@kassandra.org and add them to the Team group.", userListContext);
-        assertTrue(peg.userApi.getByEmail("ahmet.mustafa@kassandra.org").isPresent(), "Ahmet Mustafa should exist");
-        assertEquals("Ahmet Mustafa", peg.userApi.getByEmail("ahmet.mustafa@kassandra.org").orElseThrow().getName());
-        assertTrue(peg.userApi.getByEmail("elke.mueller@kassandra.org").isPresent(), "Elke Mueller should exist");
-        assertEquals("Elke Mueller", peg.userApi.getByEmail("elke.mueller@kassandra.org").orElseThrow().getName());
 
-        ask("please rename Elke Mueller to Elke Mustafa, her email address has also changed to elke.mustafa@kassandra.org.", userListContext);
-        assertTrue(peg.userApi.getByEmail("elke.mustafa@kassandra.org").isPresent(), "Elke Mustafa should exist");
-        assertEquals("Elke Mustafa", peg.userApi.getByEmail("elke.mustafa@kassandra.org").orElseThrow().getName());
+        // TestCase 5: Rename a feature in the selected version.
+        {
+            String featureContext = "The user is viewing the feature list. The visible features are filtered to these versions: "
+                    + product.getName() + " / " + version.getName() + " (versionId=" + version.getId()
+                    + "). Use versionId=" + version.getId()
+                    + " when calling createFeature, updateFeature, or another feature tool that requires a versionId.";
+            ask("please rename '" + feature.getName() + "' to 'Game Dashboard'.", featureContext);
+            //evaluate
+            assertTrue(peg.featureApi.getByName(version.getId(), "Game Dashboard").isPresent());
+            log.info("TestCase 5 completed: Renamed feature to 'Game Dashboard'.");
+        }
 
-        ask("delete Elke Mustafa she is no longer working with us.", userListContext);
-        assertTrue(peg.userApi.getByEmail("elke.mustafa@kassandra.org").isEmpty(), "Elke Mustafa should no longer exist");
+        // TestCase 6: Create a sprint under the renamed feature.
+        {
+            String sprintContext = "The user is viewing the sprint list. The visible sprints are filtered to these features: "
+                    + product.getName() + " / " + version.getName() + " / Game Dashboard (featureId=" + feature.getId()
+                    + "). Use featureId=" + feature.getId()
+                    + " when calling createSprint or another sprint tool that requires a featureId.";
+            ask("add sprint 'Muenchen'.", sprintContext);
+            //evaluate
+            assertTrue(peg.sprintApi.getByName(feature.getId(), "Muenchen").isPresent());
+            log.info("TestCase 6 completed: Created sprint 'Muenchen' under the renamed feature.");
+
+        }
+
+
+        // TestCase 7: Create users and add them to the Team group.
+        {
+            String userListContext = "The user is viewing the User List Page page.";
+            ask("please add the users Ahmet Mustafa, ahmet.mustafa@kassandra.org and Elke Mueller, elke.mueller@kassandra.org and add them to the Team group.", userListContext);
+            //evaluate
+            assertTrue(peg.userApi.getByEmail("ahmet.mustafa@kassandra.org").isPresent(), "Ahmet Mustafa should exist");
+            assertEquals("Ahmet Mustafa", peg.userApi.getByEmail("ahmet.mustafa@kassandra.org").orElseThrow().getName());
+            assertTrue(peg.userApi.getByEmail("elke.mueller@kassandra.org").isPresent(), "Elke Mueller should exist");
+            assertEquals("Elke Mueller", peg.userApi.getByEmail("elke.mueller@kassandra.org").orElseThrow().getName());
+            log.info("TestCase 7 completed: Created users Ahmet Mustafa and Elke Mueller and added them to the Team group.");
+        }
+
+        // TestCase 8: Rename Elke and update her email address.
+        {
+            ask("please rename Elke Mueller to Elke Mustafa, her email address has also changed to elke.mustafa@kassandra.org.", userListContext);
+            //evaluate
+            assertTrue(peg.userApi.getByEmail("elke.mustafa@kassandra.org").isPresent(), "Elke Mustafa should exist");
+            assertEquals("Elke Mustafa", peg.userApi.getByEmail("elke.mustafa@kassandra.org").orElseThrow().getName());
+            log.info("TestCase 8 completed: Renamed Elke Mueller to Elke Mustafa and updated her email address.");
+        }
+
+        // TestCase 9: Delete the user who is no longer working with the team.
+        {
+            ask("delete Elke Mustafa she is no longer working with us.", userListContext);
+            //evaluate
+            assertTrue(peg.userApi.getByEmail("elke.mustafa@kassandra.org").isEmpty(), "Elke Mustafa should no longer exist");
+            log.info("TestCase 9 completed: Deleted user Elke Mustafa who is no longer working with the team.");
+        }
     }
 }
