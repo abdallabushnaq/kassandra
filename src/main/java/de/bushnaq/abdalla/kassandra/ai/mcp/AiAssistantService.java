@@ -36,6 +36,8 @@ import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
+import org.springframework.ai.chat.client.advisor.api.CallAdvisor;
+import org.springframework.ai.chat.client.advisor.api.CallAdvisorChain;
 import org.springframework.ai.chat.client.advisor.api.StreamAdvisor;
 import org.springframework.ai.chat.client.advisor.api.StreamAdvisorChain;
 import org.springframework.ai.chat.memory.ChatMemory;
@@ -532,6 +534,8 @@ public class AiAssistantService {
             ToolCallbackProvider allTools  = MethodToolCallbackProvider.builder().toolObjects(assistantToolBeans()).build();
             ToolCallbackProvider readTools = readOnlyTools(allTools, toolKinds);
             ChatClient judgeClient = ChatClient.builder(chatModel)
+                    .defaultAdvisors(new ThinkingLoggingAdvisor(thinking ->
+                            log.info("{}Judge {}THINKING: {}{}", ANSI_BLUE, ANSI_BRIGHT_MAGENTA, thinking, ANSI_RESET)))
                     .defaultToolCallbacks(new ContextPropagatingToolCallbackProvider(readTools))
                     .build();
             clientBuilder.defaultAdvisors(new SelfRefineEvaluationAdvisor(judgeClient, buildChatOptions().temperature(0.0),
@@ -572,11 +576,24 @@ public class AiAssistantService {
                         (System.nanoTime() - startNano) / 1_000_000, e.getMessage(), ANSI_RESET));
     }
 
-    static class ThinkingLoggingAdvisor implements StreamAdvisor {
+    static class ThinkingLoggingAdvisor implements CallAdvisor, StreamAdvisor {
         private final Consumer<String> thinkingLogger;
 
         ThinkingLoggingAdvisor(Consumer<String> thinkingLogger) {
             this.thinkingLogger = thinkingLogger;
+        }
+
+        /**
+         * {@inheritDoc}
+         */
+        @Override
+        public ChatClientResponse adviseCall(ChatClientRequest request, CallAdvisorChain chain) {
+            ChatClientResponse response = chain.nextCall(request);
+            String thinking = extractThinkingProcess(response.chatResponse());
+            if (thinking != null && !thinking.isBlank()) {
+                thinkingLogger.accept(thinking);
+            }
+            return response;
         }
 
         /**

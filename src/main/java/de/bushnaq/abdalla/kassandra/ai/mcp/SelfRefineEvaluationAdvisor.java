@@ -94,7 +94,10 @@ class SelfRefineEvaluationAdvisor implements StreamAdvisor {
                 }
             }
             String answer = answerExtractor.apply(text.toString());
-            return Mono.fromCallable(() -> evaluator.evaluate(request, answer))
+            return Mono.fromCallable(() -> {
+                        log.info("Judge STARTED (attempt {}/{})", retries + 1, MAX_RETRIES + 1);
+                        return evaluator.evaluate(request, answer);
+                    })
                     .switchIfEmpty(Mono.error(new IllegalStateException("Judge returned no evaluation")))
                     .subscribeOn(Schedulers.boundedElastic())
                     .flatMapMany(evaluation -> {

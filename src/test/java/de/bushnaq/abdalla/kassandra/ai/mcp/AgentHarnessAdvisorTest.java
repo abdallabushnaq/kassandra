@@ -17,12 +17,16 @@
 
 package de.bushnaq.abdalla.kassandra.ai.mcp;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import de.bushnaq.abdalla.kassandra.ai.mcp.api.feature.FeatureTools;
 import de.bushnaq.abdalla.kassandra.ai.mcp.api.sprint.SprintTools;
 import de.bushnaq.abdalla.kassandra.util.AbstractTestUtil;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
@@ -175,6 +179,72 @@ class AgentHarnessAdvisorTest extends AbstractTestUtil {
         ToolCallingChatOptions judgeOptions = (ToolCallingChatOptions) evaluationPrompt.getOptions();
         assertEquals(List.of("checkUser"), judgeOptions.getToolCallbacks().stream()
                 .map(callback -> callback.getToolDefinition().name()).toList());
+    }
+
+    @Test
+    void judgeLogsStartAndThinkingBeforeItsToolCalls() {
+        List<String> events = Collections.synchronizedList(new ArrayList<>());
+        Logger logger = (Logger) LoggerFactory.getLogger(SelfRefineEvaluationAdvisor.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            ChatModel model = mock(ChatModel.class);
+            when(model.getOptions()).thenReturn(OpenAiChatOptions.builder().model("test").build());
+            AssistantMessage toolCall = AssistantMessage.builder()
+                    .properties(Map.of("reasoning_content", "Check the state"))
+                    .toolCalls(List.of(new AssistantMessage.ToolCall("1", "function", "checkThinking", "{}"))).build();
+            AssistantMessage evaluation = AssistantMessage.builder()
+                    .properties(Map.of("reasoning_content", "The state is correct"))
+                    .content("{\"rating\":4,\"evaluation\":\"Correct\",\"feedback\":\"No changes needed\"}").build();
+            when(model.call(any(Prompt.class))).thenAnswer(invocation -> {
+                assertTrue(appender.list.stream().anyMatch(event -> event.getFormattedMessage().contains("Judge STARTED")));
+                return new ChatResponse(List.of(new Generation(toolCall)));
+            }).thenReturn(new ChatResponse(List.of(new Generation(evaluation))));
+            ToolCallbackProvider callbacks = MethodToolCallbackProvider.builder().toolObjects(new ThinkingTools(events)).build();
+            ChatClient judgeClient = ChatClient.builder(model)
+                    .defaultAdvisors(new AiAssistantService.ThinkingLoggingAdvisor(thinking -> events.add("thinking: " + thinking)))
+                    .defaultToolCallbacks(new ContextPropagatingToolCallbackProvider(callbacks)).build();
+            SelfRefineEvaluationAdvisor judge = new SelfRefineEvaluationAdvisor(judgeClient,
+                    OpenAiChatOptions.builder().model("test"), Map.of(), "checkThinking: Check state", newTracker(), text -> text);
+            StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
+            when(chain.copy(judge)).thenReturn(chain);
+            when(chain.nextStream(any())).thenReturn(Flux.just(response("Correct")));
+
+            assertNotNull(judge.adviseStream(request(), chain).collectList().block());
+            assertEquals(List.of("thinking: Check the state", "tool", "thinking: The state is correct"), events);
+            List<String> messages = appender.list.stream().map(ILoggingEvent::getFormattedMessage).toList();
+            assertTrue(messages.getFirst().contains("Judge STARTED (attempt 1/3)"));
+            assertTrue(messages.getLast().contains("Judge"));
+            assertTrue(messages.getLast().contains("PASSED"));
+        } finally {
+            logger.detachAppender(appender);
+            appender.stop();
+        }
+    }
+
+    @Test
+    void harnessLogsOnlyPassedChecksAsSuccess() {
+        Logger logger = (Logger) LoggerFactory.getLogger(AgentHarnessAdvisor.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            assertEquals("Which feature?", answer(newTracker(), "Which feature?"));
+            ToolOutcomeTracker outcomes = newTracker();
+            record(outcomes, "getFeatureByName", "{}", true);
+            assertEquals("Feature found.", answer(outcomes, "Feature found."));
+            ToolOutcomeTracker failed = newTracker();
+            record(failed, "createSprint", "{}", false);
+            assertTrue(answer(failed, "Done!").contains("outcome uncertain"));
+            List<String> messages = appender.list.stream().map(ILoggingEvent::getFormattedMessage).toList();
+            assertEquals(2, messages.stream().filter(message -> message.contains("Agent harness PASSED")).count());
+            assertTrue(messages.stream().anyMatch(message -> message.contains("no unsupported completion claim")));
+            assertTrue(messages.stream().anyMatch(message -> message.contains("response passed tool-outcome checks")));
+        } finally {
+            logger.detachAppender(appender);
+            appender.stop();
+        }
     }
 
     @Test

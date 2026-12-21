@@ -39,6 +39,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 
+import static de.bushnaq.abdalla.util.AnsiColorConstants.ANSI_GREEN;
 import static de.bushnaq.abdalla.util.AnsiColorConstants.ANSI_RED;
 import static de.bushnaq.abdalla.util.AnsiColorConstants.ANSI_RESET;
 
@@ -132,9 +133,11 @@ class AgentHarnessAdvisor implements StreamAdvisor {
                             chatResponse == null ? null : chatResponse.getMetadata());
                     return Flux.just(new ChatClientResponse(replacement, last == null ? request.context() : last.context()));
                 }
+                log.info("{}✅ Agent harness PASSED: response passed tool-outcome checks{}", ANSI_GREEN, ANSI_RESET);
                 return Flux.fromIterable(responses);
             }
             if (!claimsCompletion) {
+                log.info("{}✅ Agent harness PASSED: no unsupported completion claim{}", ANSI_GREEN, ANSI_RESET);
                 return Flux.fromIterable(responses);
             }
             if (retries >= MAX_RETRIES) {

@@ -66,10 +66,10 @@ import java.util.List;
 //                "kassandra.ai.insights-model=${KASSANDRA_AI_INSIGHTS_MODEL:unsloth/unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL}",
 //                "kassandra.ai.insights-reasoning-effort=${KASSANDRA_AI_INSIGHTS_REASONING_EFFORT:none}",
 
-                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S}",//23GB
+//                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S}",//23GB
 //                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS}",//25GB
 //                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS}",//33GB
-//                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL}",//38GB
+                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL}",//38GB
                 "kassandra.ai.mcp-reasoning-effort=${KASSANDRA_AI_MCP_REASONING_EFFORT:high}",
 //                "kassandra.ai.filter-model=${KASSANDRA_AI_FILTER_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS}",
 //                "kassandra.ai.filter-model=${KASSANDRA_AI_FILTER_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS}",
