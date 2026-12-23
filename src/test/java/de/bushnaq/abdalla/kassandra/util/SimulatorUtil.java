@@ -132,15 +132,10 @@ public final class SimulatorUtil {
     public static void appendSprintSummaryRow(StringBuilder csv, Sprint sprint, LocalDateTime now) {
         sprint.recalculate(now);
         Duration estimation = DateUtil.add(sprint.getWorked(), sprint.getRemaining());
-        String currentEffortDelay = ReportUtil.calcualteManDelayString(sprint.getStart(), now, sprint.getEnd(),
-                sprint.getWorked(), estimation);
-        Duration scheduleDelay;
-        if (sprint.isClosed() || (sprint.getRemaining() != null && sprint.getRemaining().isZero())) {
-            scheduleDelay = ReportUtil.calculateCompletedSprintScheduleDelay(sprint.getEnd(), sprint.getReleaseDate());
-        } else {
-            scheduleDelay = ReportUtil.calculateWorkDaysMillisecondsDelay(sprint.getStart(), now, sprint.getEnd(),
-                    sprint.getWorked(), sprint.getOriginalEstimation(), estimation, sprint.getRemaining());
-        }
+        String currentEffortDelay = ReportUtil.calculateEffortDelayString(sprint.getStart(), now, sprint.getEnd(),
+                sprint.getWorked(), estimation, sprint.isClosed(), sprint.getReleaseDate());
+        Duration scheduleDelay = ReportUtil.calculateWorkDaysMillisecondsDelay(sprint.getStart(), now, sprint.getEnd(),
+                sprint.getWorked(), sprint.getOriginalEstimation(), estimation, sprint.getRemaining(), sprint.isClosed(), sprint.getReleaseDate());
         String currentScheduleDelay = DateUtil.createDurationString(scheduleDelay, false, true, false);
         appendCsvRow(csv, sprint.getName(), "NA", sprint.getStart(), sprint.getEnd(), "",
                 currentEffortDelay, currentScheduleDelay);

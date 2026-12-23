@@ -68,8 +68,8 @@ import java.util.List;
 
 //                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S}",//23GB
 //                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS}",//25GB
-//                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS}",//33GB
-                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL}",//38GB
+//                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS}",//33GB
+                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL}",//38GB
                 "kassandra.ai.mcp-reasoning-effort=${KASSANDRA_AI_MCP_REASONING_EFFORT:high}",
 //                "kassandra.ai.filter-model=${KASSANDRA_AI_FILTER_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS}",
 //                "kassandra.ai.filter-model=${KASSANDRA_AI_FILTER_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS}",
@@ -165,7 +165,7 @@ public class Demo extends AbstractKeycloakUiTestUtil {
     @MethodSource("de.bushnaq.abdalla.kassandra.ui.RandomCases#listRandomCases")
     @WithMockUser(username = "admin-user", roles = "ADMIN")
     public void testDemo(RandomCase randomCase, TestInfo testInfo) throws Exception {
-        randomCase = randomCase.withProbabilities(builder -> builder.sickSprintProbability(1f).overrunProbability(0f));
+        randomCase = randomCase.withProbabilities(builder -> builder.resourceContention(true));
         TestInfoUtil.setTestMethod(testInfo, testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
         TestInfoUtil.setTestCaseIndex(testInfo, randomCase.getTestCaseIndex());
         setTestCaseName(this.getClass().getName(), testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
@@ -177,7 +177,7 @@ public class Demo extends AbstractKeycloakUiTestUtil {
         if (aiProvider == AiProvider.UNSLOTH && serverSettingsService.secretValue(Keys.UNSLOTH_API_KEY).isBlank()) {
             throw new IllegalStateException("Set kassandra.unsloth.api-key in .demo-local.properties before running the Demo.");
         }
-        aiModelLifecycleService.ensureModelLoaded(savedModel.getValue());
+//        aiModelLifecycleService.ensureModelLoaded(savedModel.getValue());
         StableDiffusionService.setEnabled(true);
         generateProductsIfNeeded(testInfo, randomCase);
         printTables();

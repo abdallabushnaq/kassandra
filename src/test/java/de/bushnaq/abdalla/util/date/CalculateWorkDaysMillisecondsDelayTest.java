@@ -27,6 +27,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 @Tag("UnitTest")
 public class CalculateWorkDaysMillisecondsDelayTest {
@@ -53,13 +54,62 @@ public class CalculateWorkDaysMillisecondsDelayTest {
         logger.info(String.format("worked =    %s", DateUtil.createDurationString(worked, false, true, true)));
         logger.info(String.format("remaining = %s", DateUtil.createDurationString(remaining, false, true, true)));
 
-        Duration calcualteWorkDaysMiliseconsDelay = ReportUtil.calculateWorkDaysMillisecondsDelay(start, now, end, worked, null, null, remaining);
+        Duration calcualteWorkDaysMiliseconsDelay = ReportUtil.calculateWorkDaysMillisecondsDelay(start, now, end, worked, null, null, remaining, false, null);
 
         logger.info(String.format("Effort Estimate = %s", DateUtil.createWorkDayDurationString(worked.plus(remaining), false, true, false)));
 
         logger.info(String.format("Current sprint delay = %s", DateUtil.createDurationString(calcualteWorkDaysMiliseconsDelay, false, true, false)));
 
         assertEquals("4d 03h 46m", DateUtil.createDurationString(calcualteWorkDaysMiliseconsDelay, false, true, false));
+    }
+
+    @Test
+    void overdueSprintCountsElapsedWorkingDaysInsteadOfRemainingWork() {
+        LocalDateTime start = LocalDateTime.parse("2026-03-02T08:00");
+        LocalDateTime end = LocalDateTime.parse("2026-03-06T09:00");
+        Duration day = Duration.ofMinutes(450);
+        Duration worked = day.multipliedBy(4);
+        Duration remaining = day;
+
+        assertEquals(Duration.ZERO, ReportUtil.calculateWorkDaysMillisecondsDelay(start, end.plusHours(1), end, worked, null, null, remaining, false, null));
+        assertEquals(Duration.ZERO, ReportUtil.calculateWorkDaysMillisecondsDelay(start, end.plusDays(2), end, worked, null, null, remaining, false, null));
+        assertEquals(day, ReportUtil.calculateWorkDaysMillisecondsDelay(start, end.plusDays(3), end, worked, null, null, remaining, false, null));
+        assertEquals(day.multipliedBy(6), ReportUtil.calculateWorkDaysMillisecondsDelay(start, end.plusDays(10), end, worked, null, null, remaining, false, null));
+        assertEquals(6.0 / 5.0, ReportUtil.calculateCurrentScheduleDelayFraction(start, end.plusDays(10), end, worked, null, worked.plus(remaining), remaining, false, null));
+        assertEquals(day.multipliedBy(6), ReportUtil.calculateWorkDaysMillisecondsDelay(start, end.plusDays(10), end, Duration.ZERO, null, null, remaining, false, null));
+        assertEquals(day.multipliedBy(6), ReportUtil.calculateWorkDaysMillisecondsDelay(start, end.plusDays(10), end, null, null, null, null, false, null));
+    }
+
+    @Test
+    void finishedSprintUsesReleaseInsteadOfReportingDate() {
+        LocalDateTime start = LocalDateTime.parse("2026-03-02T08:00");
+        LocalDateTime end = LocalDateTime.parse("2026-03-06T09:00");
+        LocalDateTime now = end.plusWeeks(5);
+        Duration day = Duration.ofMinutes(450);
+
+        assertEquals(Duration.ZERO, ReportUtil.calculateWorkDaysMillisecondsDelay(start, now, end, day, null, null, Duration.ZERO, false, end.minusDays(1)));
+        assertEquals(Duration.ZERO, ReportUtil.calculateWorkDaysMillisecondsDelay(start, now, end, day, null, null, Duration.ZERO, false, end));
+        assertEquals(day, ReportUtil.calculateWorkDaysMillisecondsDelay(start, now, end, day, null, null, Duration.ZERO, false, end.plusDays(3)));
+        assertEquals(day, ReportUtil.calculateWorkDaysMillisecondsDelay(start, now, end, day, null, null, day, true, end.plusDays(3)));
+        assertNull(ReportUtil.calculateWorkDaysMillisecondsDelay(start, now, end, day, null, null, Duration.ZERO, false, null));
+        assertNull(ReportUtil.calculateWorkDaysMillisecondsDelay(start, now, end, day, null, null, day, true, null));
+        assertNull(ReportUtil.calculateCurrentScheduleDelayFraction(start, now, end, day, null, day, day, true, null));
+    }
+
+    @Test
+    void unavailableScheduleInputsAreNotReportedAsZeroDelay() {
+        LocalDateTime start = LocalDateTime.parse("2026-03-02T08:00");
+        LocalDateTime end = LocalDateTime.parse("2026-03-06T09:00");
+        Duration day = Duration.ofMinutes(450);
+
+        assertNull(ReportUtil.calculateWorkDaysMillisecondsDelay(null, start, end, day, null, null, day, false, null));
+        assertNull(ReportUtil.calculateWorkDaysMillisecondsDelay(start, null, end, day, null, null, day, false, null));
+        assertNull(ReportUtil.calculateWorkDaysMillisecondsDelay(start, start, null, day, null, null, day, false, null));
+        assertNull(ReportUtil.calculateWorkDaysMillisecondsDelay(start.plusDays(5), end.plusDays(4), start.plusDays(6), day, null, null, day, false, null));
+        assertNull(ReportUtil.calculateWorkDaysMillisecondsDelay(start, start.minusDays(1), end, day, null, null, day, false, null));
+        assertNull(ReportUtil.calculateWorkDaysMillisecondsDelay(start, start, end, Duration.ZERO, null, null, day, false, null));
+        assertNull(ReportUtil.calculateWorkDaysMillisecondsDelay(start, start, end, Duration.ofMillis(1), null, null, day, false, null));
+        assertNull(ReportUtil.calculateWorkDaysMillisecondsDelay(start, start, end, day, null, null, null, false, null));
     }
 
 }

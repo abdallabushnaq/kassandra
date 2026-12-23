@@ -28,22 +28,17 @@ import lombok.extern.slf4j.Slf4j;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 @Slf4j
 public class BurnDownUtil {
-    private static final float MAX_DELAY_FACTOR = 0.6f;
-    private static final long SECONDS_PER_WORKING_DAY = 75 * 6 * 60;
+    private static final float MAX_DELAY_FACTOR        = 1.0f;//up to 100% delay
+    private static final long  SECONDS_PER_WORKING_DAY = 75 * 6 * 60;
 
     /**
      * Generates worklogs for all sprints with the configured seeded workload and capacity policy.
      *
-     * @param peg generator containing the sprints
+     * @param peg        generator containing the sprints
      * @param randomCase simulation settings
      * @throws Exception if worklog generation fails
      */
@@ -60,34 +55,14 @@ public class BurnDownUtil {
     /**
      * Generates worklogs for a single sprint through the exclusive cutoff.
      *
-     * @param peg generator used to persist worklogs
+     * @param peg    generator used to persist worklogs
      * @param sprint sprint to simulate
-     * @param delay overrun factor
-     * @param now exclusive worklog cutoff
+     * @param delay  overrun factor
+     * @param now    exclusive worklog cutoff
      */
     public static void generateWorklogs(PersistingEntityGenerator peg, Sprint sprint, float delay, LocalDateTime now) {
         initializeWork(peg, sprint, delay, null);
         generateWorklogs(peg, List.of(sprint), now, false);
-    }
-
-    private static void initializeWork(PersistingEntityGenerator peg, Sprint sprint, float delay, RandomCase randomCase) {
-        if (delay <= 0f) {
-            return;
-        }
-        for (Task task : sprint.getTasks()) {
-            if (task.isTask() && task.isImpactOnCost()) {
-                Duration maxEstimate = task.getMaxEstimate();
-                if (maxEstimate != null && !maxEstimate.isZero()) {
-                    long extraSeconds = (long) (delay * maxEstimate.getSeconds() * peg.random.nextFloat());
-                    boolean capped = randomCase != null && randomCase.isCapOverrunAtMaximum();
-                    Duration inflated = randomCase != null && randomCase.getMinimumEstimateTaskKeys().contains(task.getKey())
-                            ? task.getMinEstimate() : capped ? maxEstimate : maxEstimate.plusSeconds(extraSeconds);
-                    log.debug("Inflating task '{}': minEstimate={}, inflated remainingEstimate={} (delay={})",
-                            task.getName(), task.getMinEstimate(), inflated, delay);
-                    task.setRemainingEstimate(inflated);
-                }
-            }
-        }
     }
 
     private static void generateWorklogs(PersistingEntityGenerator peg, List<Sprint> sprints, LocalDateTime now,
@@ -118,11 +93,11 @@ public class BurnDownUtil {
                                 continue;
                             }
                             Duration maxWork = TaskUtil.getTaskWorkPerDay(sprint, day, task, true);
-                            UUID userId = task.getResourceId();
+                            UUID     userId  = task.getResourceId();
                             // TODO use user calendar for working day length
                             Duration dailyLimit = Duration.ofSeconds((long) (SECONDS_PER_WORKING_DAY * task.getAvailability()));
-                            Duration available = dailyLimit.minus(userWorkToday.getOrDefault(userId, Duration.ZERO));
-                            Duration work = maxWork.compareTo(available) < 0 ? maxWork : available;
+                            Duration available  = dailyLimit.minus(userWorkToday.getOrDefault(userId, Duration.ZERO));
+                            Duration work       = maxWork.compareTo(available) < 0 ? maxWork : available;
                             if (work.compareTo(task.getRemainingEstimate()) > 0) {
                                 work = task.getRemainingEstimate();
                             }
@@ -142,6 +117,26 @@ public class BurnDownUtil {
                 sprint.recalculate(ParameterOptions.getLocalNow());
                 peg.flushWorklogBuffer(sprint);
                 peg.persistTasksAndSprint(sprint);
+            }
+        }
+    }
+
+    private static void initializeWork(PersistingEntityGenerator peg, Sprint sprint, float delay, RandomCase randomCase) {
+        if (delay <= 0f) {
+            return;
+        }
+        for (Task task : sprint.getTasks()) {
+            if (task.isTask() && task.isImpactOnCost()) {
+                Duration maxEstimate = task.getMaxEstimate();
+                if (maxEstimate != null && !maxEstimate.isZero()) {
+                    long    extraSeconds = (long) (delay * maxEstimate.getSeconds() * peg.random.nextFloat());
+                    boolean capped       = randomCase != null && randomCase.isCapOverrunAtMaximum();
+                    Duration inflated = randomCase != null && randomCase.getMinimumEstimateTaskKeys().contains(task.getKey())
+                            ? task.getMinEstimate() : capped ? maxEstimate : maxEstimate.plusSeconds(extraSeconds);
+                    log.debug("Inflating task '{}': minEstimate={}, inflated remainingEstimate={} (delay={})",
+                            task.getName(), task.getMinEstimate(), inflated, delay);
+                    task.setRemainingEstimate(inflated);
+                }
             }
         }
     }

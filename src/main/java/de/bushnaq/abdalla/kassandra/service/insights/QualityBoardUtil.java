@@ -39,35 +39,31 @@ public final class QualityBoardUtil {
      * Calculates the Quality Board sprint details for the supplied reporting timestamp.
      *
      * @param sprint sprint whose details should be calculated
-     * @param now timestamp used for current progress and delay calculations
+     * @param now    timestamp used for current progress and delay calculations
      * @return formatted sprint details and the status colors used by the layout
      */
     public static SprintDetails calculateSprintDetails(Sprint sprint, LocalDateTime now) {
-        Duration estimation = DateUtil.add(sprint.getWorked(), sprint.getRemaining());
-        String manDelayString = ReportUtil.calcualteManDelayString(sprint.getStart(), now, sprint.getEnd(),
-                sprint.getWorked(), DateUtil.add(sprint.getWorked(), sprint.getRemaining()));
-        double delayFraction = ReportUtil.calculateDelayFraction(sprint.getStart(), now, sprint.getEnd(),
-                sprint.getWorked(), DateUtil.add(sprint.getWorked(), sprint.getRemaining()));
-        String status = HtmlColor.calculateStatusColor(delayFraction);
-        Double extrapolatedDelayFraction = ReportUtil.calculateExtrapolatedScheduleDelayFraction(sprint.getStart(),
-                sprint.getEnd(), sprint.getReleaseDate());
-        String extrapolatedStatus = HtmlColor.calculateStatusColor(extrapolatedDelayFraction);
-        String extrapolatedScheduleDelayString = ReportUtil.calculateExtrapolatedScheduleDelayString(sprint.getStart(),
-                sprint.getEnd(), sprint.getReleaseDate());
-        boolean actualRelease = sprint.getRemaining() == null || sprint.getRemaining().equals(Duration.ZERO);
+        Duration estimation                      = DateUtil.add(sprint.getWorked(), sprint.getRemaining());
+        Double   delayFraction                   = ReportUtil.calculateDelayFraction(sprint.getStart(), now, sprint.getEnd(), sprint.getWorked(), estimation, sprint.isClosed(), sprint.getReleaseDate());
+        String   manDelayString                  = ReportUtil.calculateEffortDelayString(sprint.getStart(), now, sprint.getEnd(), sprint.getWorked(), estimation, sprint.isClosed(), sprint.getReleaseDate());
+        String   status                          = HtmlColor.calculateStatusColor(delayFraction);
+        boolean  actualRelease                   = sprint.isClosed() || (sprint.getRemaining() != null && sprint.getRemaining().isZero());
+        Double   extrapolatedDelayFraction       = ReportUtil.calculateExtrapolatedScheduleDelayFraction(sprint.getStart(), sprint.getEnd(), sprint.getReleaseDate(), sprint.getRemaining(), sprint.isClosed());
+        String   extrapolatedStatus              = HtmlColor.calculateStatusColor(extrapolatedDelayFraction);
+        String   extrapolatedScheduleDelayString = ReportUtil.calculateExtrapolatedScheduleDelayString(sprint.getStart(), sprint.getEnd(), sprint.getReleaseDate(), sprint.getRemaining(), sprint.isClosed());
+        String   scheduleStatus                  = HtmlColor.calculateStatusColor(ReportUtil.calculateCurrentScheduleDelayFraction(sprint.getStart(), now, sprint.getEnd(), sprint.getWorked(), sprint.getOriginalEstimation(), estimation, sprint.getRemaining(), sprint.isClosed(), sprint.getReleaseDate()));
+        Duration scheduleDelay                   = ReportUtil.calculateWorkDaysMillisecondsDelay(sprint.getStart(), now, sprint.getEnd(), sprint.getWorked(), sprint.getOriginalEstimation(), estimation, sprint.getRemaining(), sprint.isClosed(), sprint.getReleaseDate());
 
         return new SprintDetails(sprint.getName(), DateUtil.createDateString(sprint.getStart(), DATE_FORMAT),
                 String.valueOf(DateUtil.calculateWorkingDaysIncluding(sprint.getStart().toLocalDate(), sprint.getEnd().toLocalDate())),
                 String.valueOf(DateUtil.calculateWorkingDaysIncluding(now, sprint.getEnd())),
-                String.format("%s (%.0f%%)", manDelayString, 100 * delayFraction),
+                delayFraction == null ? "NA" : String.format("%s (%.0f%%)", manDelayString, 100 * delayFraction),
                 DateUtil.createDurationString(sprint.getWorked(), false, true, false), sprint.getFeature().getName(),
                 DateUtil.createDateString(sprint.getEnd(), DATE_FORMAT),
                 String.format("%.0f%%", 100 * ReportUtil.calculateExpectedProgress(sprint.getStart(), now, sprint.getEnd(),
                         sprint.getWorked(), sprint.getOriginalEstimation(), estimation, sprint.getRemaining())),
                 String.format("%.0f%%", 100 * ReportUtil.calculateProgress(sprint.getWorked(), estimation)),
-                DateUtil.createDurationString(ReportUtil.calculateWorkDaysMillisecondsDelay(sprint.getStart(), now,
-                        sprint.getEnd(), sprint.getWorked(), sprint.getOriginalEstimation(), estimation, sprint.getRemaining()),
-                        false, true, false),
+                DateUtil.createDurationString(scheduleDelay, false, true, false),
                 DateUtil.createWorkDayDurationString(DateUtil.add(sprint.getWorked(), sprint.getRemaining()), false, true, false),
                 sprint.getFeature().getVersion().getName(),
                 actualRelease ? "Actual Sprint Release Date" : "Extrapolated Sprint Release Date",
@@ -75,44 +71,48 @@ public final class QualityBoardUtil {
                 ReportUtil.createPersonDayEfficiencyString(ReportUtil.calculateOptimalEfficiency(sprint.getStart(),
                         sprint.getEnd(), DateUtil.add(sprint.getWorked(), sprint.getRemaining()))),
                 ReportUtil.createPersonDayEfficiencyString(ReportUtil.calculateEfficiency(sprint.getStart(), now,
-                        sprint.getEnd(), sprint.getWorked(), sprint.getRemaining())),
+                        sprint.getEnd(), sprint.getWorked(), sprint.getRemaining(), sprint.isClosed(), sprint.getReleaseDate())),
                 extrapolatedDelayFraction == null ? "NA"
                         : String.format("%s (%.0f%%)", extrapolatedScheduleDelayString, 100 * extrapolatedDelayFraction),
                 DateUtil.createDurationString(sprint.getRemaining(), false, true, false), status, extrapolatedStatus,
-                actualRelease ? status : extrapolatedStatus);
+                actualRelease ? scheduleStatus : extrapolatedStatus, scheduleStatus);
     }
 
     /**
      * Formatted field values and display colors for one Quality Board sprint details layout.
      *
-     * @param sprintName sprint name
-     * @param sprintStartDate formatted sprint start date
-     * @param totalWorkDays total planned working days
-     * @param remainingWorkDays working days remaining from the reporting timestamp
-     * @param currentEffortDelay current effort-delay value and percentage
-     * @param effortSpent formatted completed effort
-     * @param featureName feature name
-     * @param sprintEndDate formatted sprint end date
-     * @param expectedProgress expected progress percentage
-     * @param progress actual progress percentage
-     * @param currentScheduleDelay current schedule-delay value
-     * @param effortEstimate formatted total effort estimate
-     * @param versionName version name
-     * @param releaseDateLabel actual or extrapolated release-date label
-     * @param releaseDate formatted sprint release date
-     * @param optimalEfficiency optimal efficiency value
-     * @param efficiency current efficiency value
+     * @param sprintName                sprint name
+     * @param sprintStartDate           formatted sprint start date
+     * @param totalWorkDays             total planned working days
+     * @param remainingWorkDays         working days remaining from the reporting timestamp
+     * @param currentEffortDelay        current effort-delay value and percentage
+     * @param effortSpent               formatted completed effort
+     * @param featureName               feature name
+     * @param sprintEndDate             formatted sprint end date
+     * @param expectedProgress          expected progress percentage
+     * @param progress                  actual progress percentage
+     * @param currentScheduleDelay      current schedule-delay value
+     * @param effortEstimate            formatted total effort estimate
+     * @param versionName               version name
+     * @param releaseDateLabel          actual or extrapolated release-date label
+     * @param releaseDate               formatted sprint release date
+     * @param optimalEfficiency         optimal efficiency value
+     * @param efficiency                current efficiency value
      * @param extrapolatedScheduleDelay extrapolated schedule-delay value and percentage
-     * @param remainingEffortEstimate formatted remaining effort estimate
-     * @param status status color for current sprint metrics
-     * @param extrapolatedStatus status color for extrapolated metrics
-     * @param releaseDateStatus status color for the release-date value
+     * @param remainingEffortEstimate   formatted remaining effort estimate
+     * @param status                    status color for current sprint metrics
+     * @param extrapolatedStatus        status color for extrapolated metrics
+     * @param releaseDateStatus         status color for the release-date value
+     * @param scheduleStatus            status color for the current schedule delay
      */
-    public record SprintDetails(String sprintName, String sprintStartDate, String totalWorkDays, String remainingWorkDays,
+    public record SprintDetails(String sprintName, String sprintStartDate, String totalWorkDays,
+                                String remainingWorkDays,
                                 String currentEffortDelay, String effortSpent, String featureName, String sprintEndDate,
-                                String expectedProgress, String progress, String currentScheduleDelay, String effortEstimate,
-                                String versionName, String releaseDateLabel, String releaseDate, String optimalEfficiency,
+                                String expectedProgress, String progress, String currentScheduleDelay,
+                                String effortEstimate,
+                                String versionName, String releaseDateLabel, String releaseDate,
+                                String optimalEfficiency,
                                 String efficiency, String extrapolatedScheduleDelay, String remainingEffortEstimate,
-                                String status, String extrapolatedStatus, String releaseDateStatus) {
+                                String status, String extrapolatedStatus, String releaseDateStatus, String scheduleStatus) {
     }
 }

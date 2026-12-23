@@ -99,11 +99,9 @@ public class OverrunSimulationIT extends AbstractKeycloakUiTestUtil {
     private Metrics metrics(Sprint sprint, LocalDateTime now) {
         sprint.recalculate(now);
         Duration estimation = DateUtil.add(sprint.getWorked(), sprint.getRemaining());
-        Duration effort     = ReportUtil.calculateManDelay(sprint.getStart(), now, sprint.getEnd(), sprint.getWorked(), estimation);
-        Duration schedule = sprint.isClosed() || (sprint.getRemaining() != null && sprint.getRemaining().isZero())
-                ? ReportUtil.calculateCompletedSprintScheduleDelay(sprint.getEnd(), sprint.getReleaseDate())
-                : ReportUtil.calculateWorkDaysMillisecondsDelay(sprint.getStart(), now, sprint.getEnd(), sprint.getWorked(),
-                sprint.getOriginalEstimation(), estimation, sprint.getRemaining());
+        Duration effort     = ReportUtil.calculateManDelay(sprint.getStart(), now, sprint.getEnd(), sprint.getWorked(), estimation, sprint.isClosed(), sprint.getReleaseDate());
+        Duration schedule = ReportUtil.calculateWorkDaysMillisecondsDelay(sprint.getStart(), now, sprint.getEnd(), sprint.getWorked(),
+                sprint.getOriginalEstimation(), estimation, sprint.getRemaining(), sprint.isClosed(), sprint.getReleaseDate());
         return new Metrics(effort, schedule);
     }
 

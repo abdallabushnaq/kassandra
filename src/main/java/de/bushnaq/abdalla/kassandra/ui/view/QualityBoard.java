@@ -475,7 +475,7 @@ public class QualityBoard extends Main implements AfterNavigationObserver {
         gridContainer.add(createFieldDisplay("Sprint End Date", details.sprintEndDate()));//column 2
         gridContainer.add(createFieldDisplay("Expected Progress", details.expectedProgress()));//column 3
         gridContainer.add(createFieldDisplay("Progress", details.progress(), details.status()));//column 4
-        gridContainer.add(createFieldDisplay("Current Schedule Delay", details.currentScheduleDelay(), details.status()));//column 6
+        gridContainer.add(createFieldDisplay("Current Schedule Delay", details.currentScheduleDelay(), details.scheduleStatus()));//column 6
         gridContainer.add(createFieldDisplay("&Sigma; Effort Estimate", details.effortEstimate()));//column 7
 
 

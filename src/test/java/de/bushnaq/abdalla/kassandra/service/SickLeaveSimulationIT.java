@@ -179,14 +179,9 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
         sprint.recalculate(now);
         Duration estimation = DateUtil.add(sprint.getWorked(), sprint.getRemaining());
         Duration effortDelay = ReportUtil.calculateManDelay(sprint.getStart(), now, sprint.getEnd(),
-                sprint.getWorked(), estimation);
-        Duration scheduleDelay;
-        if (sprint.isClosed() || (sprint.getRemaining() != null && sprint.getRemaining().isZero())) {
-            scheduleDelay = ReportUtil.calculateCompletedSprintScheduleDelay(sprint.getEnd(), sprint.getReleaseDate());
-        } else {
-            scheduleDelay = ReportUtil.calculateWorkDaysMillisecondsDelay(sprint.getStart(), now, sprint.getEnd(),
-                    sprint.getWorked(), sprint.getOriginalEstimation(), estimation, sprint.getRemaining());
-        }
+                sprint.getWorked(), estimation, sprint.isClosed(), sprint.getReleaseDate());
+        Duration scheduleDelay = ReportUtil.calculateWorkDaysMillisecondsDelay(sprint.getStart(), now, sprint.getEnd(),
+                sprint.getWorked(), sprint.getOriginalEstimation(), estimation, sprint.getRemaining(), sprint.isClosed(), sprint.getReleaseDate());
         return new DelayMetrics(effortDelay, scheduleDelay);
     }
 

@@ -27,14 +27,24 @@ public class ReportUtil {
     private static final Logger logger                  = LoggerFactory.getLogger(ReportUtil.class);
     static               long   ONE_WORKING_DAY_MINUTES = 75 * 6;
 
-    public static String calcualteManDelayString(LocalDateTime start, LocalDateTime now, LocalDateTime end, Duration worked, Duration estimated) {
-        Duration duration = Duration.between(start, end);
-        if (!duration.isZero() && estimated != null) {
-            Duration manDaysDelay = calculateManDelay(start, now, end, worked, estimated);
-            String   delay        = DateUtil.createWorkDayDurationString(manDaysDelay, false, true, false);
-            return delay;
+    /**
+     * Formats the current effort delay.
+     *
+     * @param start sprint start
+     * @param now reporting timestamp
+     * @param end planned sprint end
+     * @param worked effort already spent
+     * @param estimated total estimated effort
+     * @param closed whether the sprint was explicitly closed
+     * @param releaseDate actual release date for a closed sprint
+     * @return formatted effort delay, or {@code NA} if it cannot be calculated
+     */
+    public static String calculateEffortDelayString(LocalDateTime start, LocalDateTime now, LocalDateTime end, Duration worked, Duration estimated,
+                                                    boolean closed, LocalDateTime releaseDate) {
+        if (calculateDelayFraction(start, now, end, worked, estimated, closed, releaseDate) == null) {
+            return "NA";
         }
-        return "";
+        return DateUtil.createWorkDayDurationString(calculateManDelay(start, now, end, worked, estimated, closed, releaseDate), false, true, false);
     }
 
     /**
@@ -53,27 +63,54 @@ public class ReportUtil {
         return Duration.ofMinutes((long) Math.max(0, lateWorkingDays) * ONE_WORKING_DAY_MINUTES);
     }
 
-    public static double calculateDelayFraction(LocalDateTime startDate, LocalDateTime now, LocalDateTime endDate, Duration worked, Duration estimated) {
-        return (double) calculateManDelay(startDate, now, endDate, worked, estimated).getSeconds() / (double) (estimated.getSeconds());
+    /**
+     * Calculates effort delay as a fraction of the total estimated effort.
+     *
+     * @param startDate sprint start
+     * @param now reporting timestamp
+     * @param endDate planned sprint end
+     * @param worked effort already spent
+     * @param estimated total estimated effort
+     * @param closed whether the sprint was explicitly closed
+     * @param releaseDate actual release date for a closed sprint
+     * @return effort-delay fraction, or {@code null} if it cannot be calculated
+     */
+    public static Double calculateDelayFraction(LocalDateTime startDate, LocalDateTime now, LocalDateTime endDate, Duration worked, Duration estimated,
+                                                boolean closed, LocalDateTime releaseDate) {
+        if (startDate == null || now == null || endDate == null || worked == null || estimated == null || estimated.getSeconds() <= 0
+                || (closed && releaseDate == null) || DateUtil.calculateWorkingDaysIncluding(startDate.toLocalDate(), endDate.toLocalDate()) == 0) {
+            return null;
+        }
+        return (double) calculateManDelay(startDate, now, endDate, worked, estimated, closed, releaseDate).getSeconds() / (double) (estimated.getSeconds());
     }
 
     /**
-     * Hardened
+     * Calculates observed effort per working day, stopping at the actual release for completed sprints.
      *
      * @param start
      * @param now
      * @param end
      * @param worked
      * @param remaining
-     * @return
+     * @param closed whether the sprint was explicitly closed
+     * @param releaseDate actual release date for a completed sprint
+     * @return efficiency, or {@code null} when the observation period or worked effort is unavailable
      */
-    public static Double calculateEfficiency(LocalDateTime start, LocalDateTime now, LocalDateTime end, Duration worked, Duration remaining) {
-        Duration duration = Duration.ofMinutes(DateUtil.calculateWorkingDaysIncluding(start.toLocalDate(), now.toLocalDate()) * ONE_WORKING_DAY_MINUTES);
-        if (!duration.isZero() && remaining != null && !worked.isZero()) {
-            double efficiency = ((double) worked.getSeconds()) / duration.getSeconds();
-            return efficiency;
+    public static Double calculateEfficiency(LocalDateTime start, LocalDateTime now, LocalDateTime end, Duration worked, Duration remaining,
+                                             boolean closed, LocalDateTime releaseDate) {
+        boolean completed = isCompleted(closed, remaining);
+        if (completed && releaseDate == null) {
+            return null;
         }
-        return 0d;
+        LocalDateTime observedUntil = completed ? releaseDate : now;
+        if (start == null || observedUntil == null || worked == null) {
+            return null;
+        }
+        Duration duration = Duration.ofMinutes(DateUtil.calculateWorkingDaysIncluding(start.toLocalDate(), observedUntil.toLocalDate()) * ONE_WORKING_DAY_MINUTES);
+        if (duration.isZero()) {
+            return null;
+        }
+        return (double) worked.getSeconds() / duration.getSeconds();
     }
 
     public static double calculateExpectedProgress(LocalDateTime start, LocalDateTime now, LocalDateTime end) {
@@ -93,7 +130,7 @@ public class ReportUtil {
     }
 
     /**
-     * Hardened
+     * Calculates the expected progress at the reporting time.
      *
      * @param start
      * @param now
@@ -135,7 +172,7 @@ public class ReportUtil {
         if (Duration.between(start, end).isZero() || estimated == null) {
             return null;
         }
-        return calculateExtrapolatedScheduleDelayFraction(start, end, calculateReleaseDate(start, now, worked, estimated));
+        return calculateReleaseScheduleDelayFraction(start, end, calculateReleaseDate(start, now, worked, estimated));
     }
 
     /**
@@ -146,13 +183,28 @@ public class ReportUtil {
      * @param releaseDate actual or forecast release date
      * @return delay fraction, or {@code null} if the release date or scheduled working days are unavailable
      */
-    public static Double calculateExtrapolatedScheduleDelayFraction(LocalDateTime start, LocalDateTime end, LocalDateTime releaseDate) {
+    public static Double calculateReleaseScheduleDelayFraction(LocalDateTime start, LocalDateTime end, LocalDateTime releaseDate) {
         Integer delayDays = calculateScheduleDelayDays(start, end, releaseDate);
         if (delayDays == null) {
             return null;
         }
         int scheduledWorkingDays = DateUtil.calculateWorkingDaysIncluding(start.toLocalDate(), end.toLocalDate());
         return (double) delayDays / scheduledWorkingDays;
+    }
+
+    /**
+     * Calculates the forecast delay only while a sprint is unfinished.
+     *
+     * @param start sprint start
+     * @param end planned sprint end
+     * @param releaseDate forecast release date
+     * @param remaining remaining effort
+     * @param closed whether the sprint was explicitly closed
+     * @return forecast delay fraction, or {@code null} if unavailable or completed
+     */
+    public static Double calculateExtrapolatedScheduleDelayFraction(LocalDateTime start, LocalDateTime end, LocalDateTime releaseDate,
+                                                                    Duration remaining, boolean closed) {
+        return isCompleted(closed, remaining) ? null : calculateReleaseScheduleDelayFraction(start, end, releaseDate);
     }
 
     /**
@@ -169,7 +221,7 @@ public class ReportUtil {
         if (Duration.between(start, end).isZero() || estimated == null) {
             return null;
         }
-        return calculateExtrapolatedScheduleDelayString(start, end, calculateReleaseDate(start, now, worked, estimated));
+        return calculateReleaseScheduleDelayString(start, end, calculateReleaseDate(start, now, worked, estimated));
     }
 
     /**
@@ -180,12 +232,31 @@ public class ReportUtil {
      * @param releaseDate actual or forecast release date
      * @return formatted delay, or {@code null} if the release date or scheduled working days are unavailable
      */
-    public static String calculateExtrapolatedScheduleDelayString(LocalDateTime start, LocalDateTime end, LocalDateTime releaseDate) {
+    public static String calculateReleaseScheduleDelayString(LocalDateTime start, LocalDateTime end, LocalDateTime releaseDate) {
         Integer delayDays = calculateScheduleDelayDays(start, end, releaseDate);
         if (delayDays == null) {
             return null;
         }
         return DateUtil.createWorkDayDurationString(Duration.ofMinutes(delayDays * ONE_WORKING_DAY_MINUTES), false, true, false);
+    }
+
+    /**
+     * Formats the forecast delay only while a sprint is unfinished.
+     *
+     * @param start sprint start
+     * @param end planned sprint end
+     * @param releaseDate forecast release date
+     * @param remaining remaining effort
+     * @param closed whether the sprint was explicitly closed
+     * @return formatted forecast delay, or {@code null} if unavailable or completed
+     */
+    public static String calculateExtrapolatedScheduleDelayString(LocalDateTime start, LocalDateTime end, LocalDateTime releaseDate,
+                                                                   Duration remaining, boolean closed) {
+        return isCompleted(closed, remaining) ? null : calculateReleaseScheduleDelayString(start, end, releaseDate);
+    }
+
+    private static boolean isCompleted(boolean closed, Duration remaining) {
+        return closed || (remaining != null && remaining.isZero());
     }
 
     public static Duration calculateExtrapolatedTimeSpent(LocalDateTime start, LocalDateTime now, LocalDateTime end, Duration spent, Duration planned) {
@@ -199,17 +270,27 @@ public class ReportUtil {
     }
 
     /**
-     * Hardened
+     * Calculates expected effort minus completed effort, using the release date when closed.
      *
      * @param start
      * @param now
      * @param end
      * @param worked
-     * @return
+     * @param total total estimated effort
+     * @param closed whether the sprint was explicitly closed
+     * @param releaseDate actual release date for a closed sprint
+     * @return effort delay, or {@code null} when the required data is unavailable
      */
-    public static Duration calculateManDelay(LocalDateTime start, LocalDateTime now, LocalDateTime end, Duration worked, Duration total) {
+    public static Duration calculateManDelay(LocalDateTime start, LocalDateTime now, LocalDateTime end, Duration worked, Duration total,
+                                             boolean closed, LocalDateTime releaseDate) {
+        if (start == null || now == null || end == null || worked == null || total == null || (closed && releaseDate == null)) {
+            return null;
+        }
+        if (closed) {
+            now = releaseDate;
+        }
         long totalSprintWorkingDays = DateUtil.calculateWorkingDaysIncluding(start.toLocalDate(), end.toLocalDate());
-        if (totalSprintWorkingDays != 0 && total != null) {
+        if (totalSprintWorkingDays != 0) {
             double timeProgress;
             if (now.isAfter(end) || total.minus(worked).isNegative() || total.minus(worked).isZero()) {
                 timeProgress = 1.0d;
@@ -221,7 +302,7 @@ public class ReportUtil {
             Duration manDaysDelay = expectedWork.minus(worked);
             return manDaysDelay;
         }
-        return Duration.ZERO;
+        return null;
     }
 
     /**
@@ -316,23 +397,48 @@ public class ReportUtil {
         return Duration.ZERO;
     }
 
+    /**
+     * Calculates the current schedule delay in working time.
+     *
+     * @param start sprint start
+     * @param now reporting timestamp
+     * @param end planned sprint end
+     * @param worked effort already spent
+     * @param originalEstimation original estimated effort
+     * @param estimation current total estimated effort
+     * @param remaining remaining effort
+     * @param closed whether the sprint was explicitly closed
+     * @param releaseDate actual release date for a completed sprint
+     * @return current delay, or {@code null} if it cannot be calculated
+     */
     public static Duration calculateWorkDaysMillisecondsDelay(LocalDateTime start, LocalDateTime now, LocalDateTime end, Duration worked,
-                                                              Duration originalEstimation, Duration estimation, Duration remaining) {
+                                                              Duration originalEstimation, Duration estimation, Duration remaining,
+                                                              boolean closed, LocalDateTime releaseDate) {
+        if (start == null || now == null || end == null) {
+            return null;
+        }
+        if (isCompleted(closed, remaining)) {
+            return calculateCompletedSprintScheduleDelay(end, releaseDate);
+        }
+        int sprintDays = DateUtil.calculateWorkingDaysIncluding(start.toLocalDate(), end.toLocalDate());
+        if (sprintDays == 0) {
+            return null;
+        }
+        if (now.isAfter(end)) {
+            return calculateCompletedSprintScheduleDelay(end, now);
+        }
 
-        int      sprintDays     = DateUtil.calculateWorkingDaysIncluding(start.toLocalDate(), end.toLocalDate());
         Duration sprintDuration = Duration.ofMinutes(sprintDays * ONE_WORKING_DAY_MINUTES);
         //        logger.info(DateUtil.createWorkDayDurationString(sprintDuration, false, true, false));
-        if (!sprintDuration.isZero() && remaining != null && !worked.isZero()) {
+        if (!sprintDuration.isZero() && remaining != null && worked != null && worked.getSeconds() > 0) {
             int      daysSpent = DateUtil.calculateWorkingDaysIncluding(start.toLocalDate(), now.toLocalDate());
+            if (daysSpent == 0) {
+                return null;
+            }
             Duration timePast  = Duration.ofMinutes(daysSpent * ONE_WORKING_DAY_MINUTES);
             double   workforce = ((double) worked.getSeconds()) / timePast.getSeconds();//how much work per working days duration
 
-            double timeProgress;
-            if (now.isAfter(end)) {
-                timeProgress = 1.0d;
-            } else {
-                timeProgress = (double) (timePast.getSeconds()) / (double) sprintDuration.getSeconds();
-            }
+            double timeProgress = (double) timePast.getSeconds() / sprintDuration.getSeconds();
             Duration expectedWork = Duration.ofSeconds((long) (timeProgress * (worked.getSeconds() + remaining.getSeconds())));
             if (expectedWork.compareTo(remaining.plus(worked)) > 0) {
                 logger.error("Exception!!!!!");
@@ -345,9 +451,37 @@ public class ReportUtil {
         return null;
     }
 
+    /**
+     * Calculates the status fraction for the current schedule delay.
+     *
+     * @param start sprint start
+     * @param now reporting timestamp
+     * @param end planned sprint end
+     * @param worked effort already spent
+     * @param originalEstimation original estimated effort
+     * @param estimation current total estimated effort
+     * @param remaining remaining effort
+     * @param closed whether the sprint was explicitly closed
+     * @param releaseDate actual release date for a completed sprint
+     * @return delay fraction, or {@code null} if unavailable
+     */
+    public static Double calculateCurrentScheduleDelayFraction(LocalDateTime start, LocalDateTime now, LocalDateTime end, Duration worked,
+                                                               Duration originalEstimation, Duration estimation, Duration remaining,
+                                                               boolean closed, LocalDateTime releaseDate) {
+        Duration delay = calculateWorkDaysMillisecondsDelay(start, now, end, worked, originalEstimation, estimation, remaining, closed, releaseDate);
+        if (delay == null) {
+            return null;
+        }
+        if (!isCompleted(closed, remaining) && !now.isAfter(end)) {
+            return calculateDelayFraction(start, now, end, worked, estimation, closed, releaseDate);
+        }
+        long plannedDays = DateUtil.calculateWorkingDaysIncluding(start.toLocalDate(), end.toLocalDate());
+        return plannedDays == 0 ? null : (double) delay.getSeconds() / (plannedDays * ONE_WORKING_DAY_MINUTES * 60);
+    }
+
     public static String createPersonDayEfficiencyString(Double efficiency) {
         if (efficiency == null) {
-            return "";
+            return "NA";
         } else {
             return String.format("%d%% Person", Math.round(efficiency.doubleValue() * 100));
         }

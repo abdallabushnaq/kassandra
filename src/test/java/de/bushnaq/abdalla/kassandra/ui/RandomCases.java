@@ -65,6 +65,8 @@ public class RandomCases {
                         .numberOfUsers(1, 20)
                         .numberOfUsersPerSprint(2, 4)
                         .numberOfTasks(2, 4)
+                        .sickSprintProbability(1.0f)
+                        .overrunProbability(1.0f)
                         .seed(7)
                         .build()//official screenshot data
         };

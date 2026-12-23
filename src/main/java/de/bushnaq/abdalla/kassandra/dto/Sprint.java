@@ -432,9 +432,12 @@ public class Sprint extends AbstractTimeAware implements Comparable<Sprint>, Hea
 
     public void recalculate(LocalDateTime now) {
         propagateTimeTracking();
-        if (getRemaining() != null && getRemaining().isZero() && worklogs != null && !worklogs.isEmpty()) {
-            //if all work has been done, set the release date to the last worklog date
-            releaseDate = worklogs.getLast().getStart();
+        if (isClosed() || (getRemaining() != null && getRemaining().isZero())) {
+            releaseDate = worklogs == null ? null : worklogs.stream()
+                    .map(Worklog::getStart)
+                    .filter(Objects::nonNull)
+                    .max(LocalDateTime::compareTo)
+                    .orElse(null);
         } else {
             //calculate the release date based on the work done and the remaining work
             releaseDate = ReportUtil.calculateReleaseDate(getStart(), now, getWorked(), DateUtil.add(getWorked(), getRemaining()));

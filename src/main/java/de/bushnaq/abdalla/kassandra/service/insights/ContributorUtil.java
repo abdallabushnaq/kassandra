@@ -76,25 +76,19 @@ public final class ContributorUtil {
     /**
      * Calculates delay metrics from the sprint's current state.
      *
-     * <p>Completed or closed sprints use actual release-date lateness for schedule delay; ongoing sprints use the
-     * Quality Board's progress-based calculation. Both original and replayed states must use this same distinction.
+     * <p>Original and replayed states use the same Quality Board schedule-delay calculation.
      *
      * @param sprint sprint state to measure; its derived totals are recalculated
      * @param now    reporting timestamp
-     * @return effort and schedule delays; schedule delay can be {@code null}
+     * @return effort and schedule delays; either delay can be {@code null}
      */
     public static QualityBoardDelayMetrics calculateQualityBoardDelayMetrics(Sprint sprint, LocalDateTime now) {
         sprint.recalculate(now);
         Duration estimation = DateUtil.add(sprint.getWorked(), sprint.getRemaining());
         Duration effortDelay = ReportUtil.calculateManDelay(sprint.getStart(), now, sprint.getEnd(),
-                sprint.getWorked(), estimation);
-        Duration scheduleDelay;
-        if (sprint.isClosed() || (sprint.getRemaining() != null && sprint.getRemaining().isZero())) {
-            scheduleDelay = ReportUtil.calculateCompletedSprintScheduleDelay(sprint.getEnd(), sprint.getReleaseDate());
-        } else {
-            scheduleDelay = ReportUtil.calculateWorkDaysMillisecondsDelay(sprint.getStart(), now, sprint.getEnd(),
-                    sprint.getWorked(), sprint.getOriginalEstimation(), estimation, sprint.getRemaining());
-        }
+                sprint.getWorked(), estimation, sprint.isClosed(), sprint.getReleaseDate());
+        Duration scheduleDelay = ReportUtil.calculateWorkDaysMillisecondsDelay(sprint.getStart(), now, sprint.getEnd(),
+                sprint.getWorked(), sprint.getOriginalEstimation(), estimation, sprint.getRemaining(), sprint.isClosed(), sprint.getReleaseDate());
         return new QualityBoardDelayMetrics(effortDelay, scheduleDelay);
     }
 

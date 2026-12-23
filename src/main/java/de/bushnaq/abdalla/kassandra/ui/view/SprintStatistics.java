@@ -40,7 +40,8 @@ public class SprintStatistics {
     private final        String            currentEfficiency;
     private final        String            currentEffortDelay;
     private final        String            currentScheduleDelay;
-    private final        double            delayFraction;
+    private final        String            currentScheduleStatus;
+    private final        Double            delayFraction;
     @JsonIgnore
     private final        Duration          effortEstimate;
     private final        String            effortEstimateDisplay;
@@ -61,6 +62,7 @@ public class SprintStatistics {
     @JsonIgnore
     private final        Duration          originalEstimation;
     private final        int               remainingWorkDays;
+    private final        String            releaseDateStatus;
     private final        LocalDateTime     sprintEndDate;
     private final        String            sprintName;
     private final        LocalDateTime     sprintStartDate;
@@ -88,25 +90,32 @@ public class SprintStatistics {
         this.actualProgress   = ReportUtil.calculateProgress(sprint.getWorked(), effortEstimate);
 
         // Delay calculations
-        this.currentEffortDelay   = ReportUtil.calcualteManDelayString(sprint.getStart(), currentTime, sprint.getEnd(), sprint.getWorked(), effortEstimate);
-        this.delayFraction        = ReportUtil.calculateDelayFraction(sprint.getStart(), currentTime, sprint.getEnd(), sprint.getWorked(), effortEstimate);
-        this.currentScheduleDelay = DateUtil.createDurationString(ReportUtil.calculateWorkDaysMillisecondsDelay(sprint.getStart(), currentTime, sprint.getEnd(), sprint.getWorked(), sprint.getOriginalEstimation(), effortEstimate, sprint.getRemaining()), false, true, false);
+        this.delayFraction        = ReportUtil.calculateDelayFraction(sprint.getStart(), currentTime, sprint.getEnd(), sprint.getWorked(), effortEstimate, sprint.isClosed(), sprint.getReleaseDate());
+        this.currentEffortDelay   = ReportUtil.calculateEffortDelayString(sprint.getStart(), currentTime, sprint.getEnd(), sprint.getWorked(), effortEstimate, sprint.isClosed(), sprint.getReleaseDate());
+        this.isActualReleaseDate  = sprint.isClosed() || (effortRemaining != null && effortRemaining.isZero());
+        Duration scheduleDelay = ReportUtil.calculateWorkDaysMillisecondsDelay(sprint.getStart(), currentTime, sprint.getEnd(),
+                sprint.getWorked(), sprint.getOriginalEstimation(), effortEstimate, sprint.getRemaining(), sprint.isClosed(), sprint.getReleaseDate());
+        this.currentScheduleDelay = DateUtil.createDurationString(scheduleDelay, false, true, false);
+        this.currentScheduleStatus = HtmlColor.calculateStatusColor(ReportUtil.calculateCurrentScheduleDelayFraction(sprint.getStart(), currentTime, sprint.getEnd(),
+                sprint.getWorked(), sprint.getOriginalEstimation(), effortEstimate, sprint.getRemaining(), sprint.isClosed(), sprint.getReleaseDate()));
 
-        this.extrapolatedDelayFraction = ReportUtil.calculateExtrapolatedScheduleDelayFraction(sprint.getStart(), sprint.getEnd(), sprint.getReleaseDate());
+        this.extrapolatedDelayFraction = ReportUtil.calculateExtrapolatedScheduleDelayFraction(sprint.getStart(), sprint.getEnd(), sprint.getReleaseDate(), sprint.getRemaining(), sprint.isClosed());
         if (extrapolatedDelayFraction != null)
-            this.extrapolatedScheduleDelay = ReportUtil.calculateExtrapolatedScheduleDelayString(sprint.getStart(), sprint.getEnd(), sprint.getReleaseDate());
+            this.extrapolatedScheduleDelay = ReportUtil.calculateExtrapolatedScheduleDelayString(sprint.getStart(), sprint.getEnd(), sprint.getReleaseDate(), sprint.getRemaining(), sprint.isClosed());
         else
             this.extrapolatedScheduleDelay = "NA";
         // Efficiency calculations
         this.optimalEfficiency = ReportUtil.createPersonDayEfficiencyString(ReportUtil.calculateOptimalEfficiency(sprint.getStart(), sprint.getEnd(), effortEstimate));
-        this.currentEfficiency = ReportUtil.createPersonDayEfficiencyString(ReportUtil.calculateEfficiency(sprint.getStart(), currentTime, sprint.getEnd(), sprint.getWorked(), sprint.getRemaining()));
+        this.currentEfficiency = ReportUtil.createPersonDayEfficiencyString(ReportUtil.calculateEfficiency(sprint.getStart(), currentTime, sprint.getEnd(), sprint.getWorked(), sprint.getRemaining(), sprint.isClosed(), sprint.getReleaseDate()));
 
         // Status calculations
         this.status             = HtmlColor.calculateStatusColor(delayFraction);
         this.extrapolatedStatus = HtmlColor.calculateStatusColor(extrapolatedDelayFraction);
+        this.releaseDateStatus  = isActualReleaseDate
+                ? HtmlColor.calculateStatusColor(ReportUtil.calculateReleaseScheduleDelayFraction(sprint.getStart(), sprint.getEnd(), sprint.getReleaseDate()))
+                : extrapolatedStatus;
 
         // Release date calculation
-        this.isActualReleaseDate     = sprint.getRemaining() == null || sprint.getRemaining().equals(Duration.ZERO);
         this.extrapolatedReleaseDate = DateUtil.createDateString(sprint.getReleaseDate(), DATE_FORMATTER);
 
         // Formatted display strings
@@ -120,7 +129,7 @@ public class SprintStatistics {
     }
 
     public String getCurrentEffortDelayDisplay() {
-        return String.format("%s (%.0f%%)", currentEffortDelay, 100 * delayFraction);
+        return delayFraction == null ? "NA" : String.format("%s (%.0f%%)", currentEffortDelay, 100 * delayFraction);
     }
 
     // Formatted display methods for UI
@@ -141,7 +150,7 @@ public class SprintStatistics {
     }
 
     public String getReleaseDateStatus() {
-        return isActualReleaseDate ? status : extrapolatedStatus;
+        return releaseDateStatus;
     }
 
 }

@@ -57,7 +57,7 @@ class BurndownNarrativeGeneratorTest {
         ReflectionTestUtils.setField(generator, "chatModel", chatModel);
         QualityBoardUtil.SprintDetails details = new QualityBoardUtil.SprintDetails("Sprint", "start", "5", "2",
                 "1d", "2d", "Feature", "end", "80%", "50%", "0d", "5d", "Version", "Actual release date",
-                "release", "80%", "90%", "NA", "2d", "status", "status", "status");
+                "release", "80%", "90%", "NA", "2d", "status", "status", "status", "status");
         SprintSimulationBrief brief = new SprintSimulationBrief(details,
                 new SickLeaveSummary(Duration.ofHours(25), Duration.ofHours(23).plusMinutes(30),
                         Duration.ofHours(-1).minusMinutes(30), Duration.ofHours(10),

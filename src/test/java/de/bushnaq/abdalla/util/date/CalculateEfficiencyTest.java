@@ -25,6 +25,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 @Tag("UnitTest")
 public class CalculateEfficiencyTest {
@@ -41,7 +42,7 @@ public class CalculateEfficiencyTest {
         //        Calendar end = new GregorianCalendar(2018, Calendar.APRIL, 2, 8, 0);
         Duration worked    = Duration.ofMinutes(10 * ReportUtil.ONE_WORKING_DAY_MINUTES);
         Duration remaining = Duration.ofMinutes(0L);
-        double   eficency  = ReportUtil.calculateEfficiency(start, now, end, worked, remaining);
+        double   eficency  = ReportUtil.calculateEfficiency(start, now, end, worked, remaining, false, now);
         assertEquals(10d / 30d, eficency, EPSILON);
     }
 
@@ -55,7 +56,7 @@ public class CalculateEfficiencyTest {
         //        Calendar end = new GregorianCalendar(2018, Calendar.APRIL, 2, 8, 0);
         Duration worked    = Duration.ofMinutes(10 * ReportUtil.ONE_WORKING_DAY_MINUTES);
         Duration remaining = Duration.ofMinutes(0L);
-        double   eficency  = ReportUtil.calculateEfficiency(start, now, end, worked, remaining);
+        double   eficency  = ReportUtil.calculateEfficiency(start, now, end, worked, remaining, false, now);
         assertEquals(10d / 30d, eficency, EPSILON);
     }
 
@@ -69,7 +70,7 @@ public class CalculateEfficiencyTest {
         //        Calendar end = new GregorianCalendar(2018, Calendar.MARCH, 16, 8, 0);
         Duration worked    = Duration.ofMinutes(5 * ReportUtil.ONE_WORKING_DAY_MINUTES);
         Duration remaining = Duration.ofMinutes(5 * ReportUtil.ONE_WORKING_DAY_MINUTES);
-        double   eficency  = ReportUtil.calculateEfficiency(start, now, end, worked, remaining);
+        double   eficency  = ReportUtil.calculateEfficiency(start, now, end, worked, remaining, false, now);
         assertEquals(5d / 3d, eficency, EPSILON);
     }
 
@@ -83,7 +84,7 @@ public class CalculateEfficiencyTest {
         //        Calendar end = new GregorianCalendar(2018, Calendar.MARCH, 23, 8, 0);
         Duration worked    = Duration.ofMinutes(4 * ReportUtil.ONE_WORKING_DAY_MINUTES);
         Duration remaining = Duration.ofMinutes(6 * ReportUtil.ONE_WORKING_DAY_MINUTES);
-        double   eficency  = ReportUtil.calculateEfficiency(start, now, end, worked, remaining);
+        double   eficency  = ReportUtil.calculateEfficiency(start, now, end, worked, remaining, false, now);
         assertEquals(4d / 5d, eficency, EPSILON);
     }
 
@@ -97,7 +98,7 @@ public class CalculateEfficiencyTest {
         //        Calendar end = new GregorianCalendar(2018, Calendar.MARCH, 23, 8, 0);
         Duration worked    = Duration.ofMinutes(2 * ReportUtil.ONE_WORKING_DAY_MINUTES);
         Duration remaining = Duration.ofMinutes(8 * ReportUtil.ONE_WORKING_DAY_MINUTES);
-        double   eficency  = ReportUtil.calculateEfficiency(start, now, end, worked, remaining);
+        double   eficency  = ReportUtil.calculateEfficiency(start, now, end, worked, remaining, false, now);
         //        Long worked = new Long(2 * Util.ONE_WORKING_DAY_MILLIS);
         //        Long remaining = new Long(8 * Util.ONE_WORKING_DAY_MILLIS);
         //        double eficency = ReportUtil.calcualteEfficiency(start.getTimeInMillis(), now.getTimeInMillis(), end.getTimeInMillis(), worked, remaining);
@@ -114,11 +115,28 @@ public class CalculateEfficiencyTest {
         //        Calendar end = new GregorianCalendar(2018, Calendar.MARCH, 23, 8, 0);
         Duration worked    = Duration.ofMinutes(10 * ReportUtil.ONE_WORKING_DAY_MINUTES);
         Duration remaining = Duration.ofMinutes(0L);
-        double   eficency  = ReportUtil.calculateEfficiency(start, now, end, worked, remaining);
+        double   eficency  = ReportUtil.calculateEfficiency(start, now, end, worked, remaining, false, now);
         //        Long worked = new Long(10 * Util.ONE_WORKING_DAY_MILLIS);
         //        Long remaining = new Long(0 * Util.ONE_WORKING_DAY_MILLIS);
         //        double eficency = ReportUtil.calcualteEfficiency(start.getTimeInMillis(), now.getTimeInMillis(), end.getTimeInMillis(), worked, remaining);
         assertEquals(2d, eficency, EPSILON);
+    }
+
+    @Test
+    void completedEfficiencyStopsAtActualRelease() {
+        LocalDateTime start = LocalDateTime.parse("2026-03-02T08:00");
+        LocalDateTime end = LocalDateTime.parse("2026-03-06T08:00");
+        LocalDateTime release = LocalDateTime.parse("2026-03-04T08:00");
+        Duration worked = Duration.ofMinutes(3 * ReportUtil.ONE_WORKING_DAY_MINUTES);
+
+        assertEquals(1.0, ReportUtil.calculateEfficiency(start, end.plusWeeks(10), end, worked, Duration.ZERO, false, release), EPSILON);
+        assertEquals(1.0, ReportUtil.calculateEfficiency(start, end.plusWeeks(20), end, worked, Duration.ofHours(1), true, release), EPSILON);
+        assertEquals(3.0 / 5.0, ReportUtil.calculateEfficiency(start, end, end, worked, Duration.ofHours(1), false, release), EPSILON);
+        assertNull(ReportUtil.calculateEfficiency(start, end, end, worked, Duration.ZERO, false, null));
+        assertNull(ReportUtil.calculateEfficiency(start, end, end, worked, Duration.ofHours(1), true, null));
+        assertNull(ReportUtil.calculateEfficiency(start, start.minusDays(1), end, worked, Duration.ofHours(1), false, null));
+        assertNull(ReportUtil.calculateEfficiency(start, end, end, null, Duration.ofHours(1), false, null));
+        assertEquals(0.0, ReportUtil.calculateEfficiency(start, end, end, Duration.ZERO, Duration.ofHours(1), false, null));
     }
 
 }

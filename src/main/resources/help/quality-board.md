@@ -30,10 +30,15 @@ Inspect the displayed sprint information alongside the chart. A missing start
 date produces **No Sprint Data to Show**; an empty selection cannot produce a
 schedule. Set up the sprint and its work before interpreting a missing forecast.
 
-**Extrapolated Schedule Delay** compares the release date with the planned end,
-counting working days after the end date. For a completed sprint it uses the
-actual release date; otherwise it uses the forecast. It shows **NA** when no
-release date or scheduled working days are available.
+**Extrapolated Schedule Delay** compares the forecast release date with the
+planned end, counting working days after the end date. It shows **NA** for a
+closed or completed sprint, or when no forecast or scheduled working days are
+available. For closed or completed sprints, **Current Schedule Delay** instead
+shows the working-day delay between the planned end and the actual release date,
+using the latest worklog as the release date, or **NA** if no worklog is
+available. Completed-sprint efficiency also stops at that date. For an ongoing
+sprint past its planned end, current schedule delay shows the working days
+elapsed since that end.
 
 ## Read the schedule and progress chart
 
@@ -309,8 +314,8 @@ vertically in the chart.
 }
 ```
 
-The effort delay is expected work minus effort spent. The current schedule
-delay divides that effort delay by the observed efficiency. The continuous
+The effort delay is expected work minus effort spent. Before the planned end,
+the current schedule delay divides that effort delay by the observed efficiency. The continuous
 extrapolation reaches zero before the rounded working-day release marker when
 the result is not a whole working day.
 
