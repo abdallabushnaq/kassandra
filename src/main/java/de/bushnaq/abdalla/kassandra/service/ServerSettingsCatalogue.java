@@ -47,6 +47,10 @@ public class ServerSettingsCatalogue {
      */
     public static final  Category                AI_MODELS        = new Category("ai-models", "AI / Models", "MAGIC", 2, false, true);
     /**
+     * Claude Code settings; the AI provider selector controls their use.
+     */
+    public static final  Category                CLAUDE_CODE      = new Category("claude-code", "AI / Claude Code", "CLOUD", 7, false, true);
+    /**
      * Settings categories displayed by the administration UI.
      */
     public static final  Category                GENERAL          = new Category("general", "General", "COG", 0, false, true);
@@ -122,7 +126,7 @@ public class ServerSettingsCatalogue {
         // Per-request AI model options.
         add(result, text(Keys.AI_PROVIDER, AI_MODELS, "Chat provider", "Connection used by AI chat, Insights and filters. Changing it requires a restart.")
                 .defaultValue("lm-studio")
-                .options("lm-studio", "unsloth")
+                .options("lm-studio", "unsloth", "claude-code")
                 .restartRequired()
                 .build());
         add(result, text(Keys.AI_INSIGHTS_MODEL, AI_MODELS, "Insights model", "Model identifier used to generate sprint insights.")
@@ -196,6 +200,18 @@ public class ServerSettingsCatalogue {
                 .build());
         add(result, password(Keys.UNSLOTH_API_KEY, UNSLOTH, "API key", "Unsloth API credential. It is encrypted and never displayed after saving.")
                 .restartRequired()
+                .build());
+
+        // Claude Code CLI, using the subscription signed in on this computer.
+        add(result, text(Keys.CLAUDE_CODE_MODEL, CLAUDE_CODE, "Model",
+                "Model used for chat, Insights and filters when Claude Code is the chat provider: haiku, sonnet, opus or a full model name. Applies to the next request.")
+                .defaultValue("sonnet")
+                .maximumLength(200)
+                .build());
+        add(result, integer(Keys.CLAUDE_CODE_TIMEOUT_SECONDS, CLAUDE_CODE, "Request timeout", "Maximum duration in seconds for one Claude Code request, including its tool calls.")
+                .defaultValue(300)
+                .minimum(1)
+                .maximum(1800)
                 .build());
 
         // LM Studio native API connection and model-load configuration.
@@ -653,6 +669,14 @@ public class ServerSettingsCatalogue {
          * AI sampling temperature.
          */
         public static final String AI_TEMPERATURE                                 = "kassandra.ai.temperature";
+        /**
+         * Claude Code model alias or full name.
+         */
+        public static final String CLAUDE_CODE_MODEL                              = "kassandra.claude-code.model";
+        /**
+         * Claude Code request timeout.
+         */
+        public static final String CLAUDE_CODE_TIMEOUT_SECONDS                    = "kassandra.claude-code.timeout-seconds";
         /**
          * Holiday calculation horizon.
          */

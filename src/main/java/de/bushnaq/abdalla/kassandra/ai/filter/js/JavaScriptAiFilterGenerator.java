@@ -17,6 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.ai.filter.js;
 
+import de.bushnaq.abdalla.kassandra.ai.OpenAiConfiguration.AiProvider;
 import de.bushnaq.abdalla.kassandra.ai.filter.AiFilterGenerator;
 import de.bushnaq.abdalla.kassandra.ai.filter.FilterPromptRegistry;
 import de.bushnaq.abdalla.kassandra.ai.mcp.ToolContextHelper;
@@ -69,8 +70,7 @@ public class JavaScriptAiFilterGenerator implements AiFilterGenerator {
             - Return ONLY the JavaScript function body, no function declaration, no explanations. The returned answer must be a valid JavaScript code.
             - Handle null values gracefully by checking if its methods return non-null values.
             - NEVER use new Date() - always use Java time methods directly.
-            - Explain your thought process within <think></think> tags to indicate your thinking process.
-            - Important: add ```js ``` tags to indicate the actual code you are returning.
+            %s- Important: add ```js ``` tags to indicate the actual code you are returning.
             - NEVER access properties directly like entity.name - always use getter methods like entity.getName().
             - CRITICAL: Do not use LocalDate.now(). For current date/time reference operations, use the 'now' parameter of type LocalDate.
               Example: Use 'now' instead of 'LocalDate.now()' for getting the current date.
@@ -114,6 +114,7 @@ public class JavaScriptAiFilterGenerator implements AiFilterGenerator {
     private final        ChatClient                   chatModel;
     private final        JavaScriptExecutionValidator executionValidator;
     private final        ServerSettingsService        serverSettingsService;
+    private final        AiProvider                   aiProvider;
     private final        JavaScriptSyntaxValidator    syntaxValidator;
     private final        ToolCallbackProvider         validatorToolProvider;
 
@@ -121,12 +122,14 @@ public class JavaScriptAiFilterGenerator implements AiFilterGenerator {
                                        JavaScriptValidatorTools validatorTools,
                                        JavaScriptSyntaxValidator syntaxValidator,
                                        JavaScriptExecutionValidator executionValidator,
-                                       ServerSettingsService serverSettingsService) {
+                                       ServerSettingsService serverSettingsService,
+                                       AiProvider aiProvider) {
         this.chatModel             = builder.build();
         this.validatorToolProvider = MethodToolCallbackProvider.builder().toolObjects(validatorTools).build();
         this.syntaxValidator       = syntaxValidator;
         this.executionValidator    = executionValidator;
         this.serverSettingsService = serverSettingsService;
+        this.aiProvider            = aiProvider;
     }
 
     private OpenAiChatOptions buildChatOptions() {
@@ -195,6 +198,7 @@ public class JavaScriptAiFilterGenerator implements AiFilterGenerator {
                 entityType,                     // Each 'entity' is a Java %s object
                 config.javaClass(),             // Java class structure
                 config.specialConsiderations(), // Special considerations
+                aiProvider.thinkTagInstruction(), // Visible reasoning, for local models only
                 config.javascriptExamples(),    // Examples
                 query);                         // The query
 

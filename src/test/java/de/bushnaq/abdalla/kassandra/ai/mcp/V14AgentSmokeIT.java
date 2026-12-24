@@ -61,9 +61,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 /**
  * Runs the V14 agent conversation directly against the model, without the browser or narration.
+ * <p>
+ * Uses the local Unsloth models by default. To run the same cases with Claude Code, pass
+ * {@code -Dkassandra.v14.provider=claude-code}. {@code -Dkassandra.v14.models=haiku,sonnet} selects the models
+ * to compare for either provider.
  */
 @Tag("AiUnitTest")
 @Slf4j
@@ -71,7 +76,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @ActiveProfiles("test")
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {"kassandra.ai.provider=unsloth"}
+        properties = {"kassandra.ai.provider=${kassandra.v14.provider:unsloth}"}
 
 )
 @AutoConfigureTestRestTemplate
@@ -79,11 +84,8 @@ import static org.junit.jupiter.api.Assertions.*;
 public class V14AgentSmokeIT extends AbstractGanttTestUtil {
     private static final String                   CONVERSATION_ID = "v14-agent-smoke-test";
     private static final String                   IQ4_XS_MODEL    = "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS";
-    private static final List<McpModel>            MCP_MODELS      = List.of(
-            new McpModel("unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S", "23 GB"),
-            new McpModel("unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS", "25 GB"),
-            new McpModel(IQ4_XS_MODEL, "33 GB"),
-            new McpModel("unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL", "38 GB"));
+    private static final boolean                  CLAUDE_CODE     = "claude-code".equals(System.getProperty("kassandra.v14.provider"));
+    private static final List<McpModel>            MCP_MODELS      = selectedModels();
     private static final Map<String, ModelResult> MODEL_RESULTS   = new ConcurrentHashMap<>();
     private static final Duration                 QUERY_TIMEOUT   = Duration.ofMinutes(8);
     private static final String                   USERNAME        = "christopher.paul@kassandra.org";
@@ -146,6 +148,30 @@ public class V14AgentSmokeIT extends AbstractGanttTestUtil {
             String propertyValue = value.toString();
             registry.add(propertyName, () -> propertyValue);
         });
+    }
+
+    private void configureClaudeCodeSettings(String model) {
+        serverSettingsService.update(Keys.AI_PROVIDER, "claude-code", false);
+        serverSettingsService.update(Keys.CLAUDE_CODE_MODEL, model, false);
+    }
+
+    private static List<McpModel> selectedModels() {
+        List<McpModel> defaults = CLAUDE_CODE
+                ? List.of(new McpModel("haiku", "cloud"), new McpModel("sonnet", "cloud"))
+                : List.of(
+                new McpModel("unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S", "23 GB"),
+                new McpModel("unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS", "25 GB"),
+                new McpModel(IQ4_XS_MODEL, "33 GB"),
+                new McpModel("unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL", "38 GB"));
+        String selection = System.getProperty("kassandra.v14.models", "");
+        if (selection.isBlank()) {
+            return defaults;
+        }
+        return Stream.of(selection.split(","))
+                .map(String::trim)
+                .map(name -> defaults.stream().filter(model -> model.name().equals(name)).findFirst()
+                        .orElseGet(() -> new McpModel(name, CLAUDE_CODE ? "cloud" : "?")))
+                .toList();
     }
 
     private void configureUnslothSettings(String model) {
@@ -231,6 +257,7 @@ public class V14AgentSmokeIT extends AbstractGanttTestUtil {
     @WithMockUser(username = USERNAME, roles = "ADMIN")
     public void reproducesV14AgentScenarioWithIq4XsAndJudge(RandomCase randomCase, boolean useJudge, String model, TestInfo testInfo)
             throws Exception {
+        assumeFalse(CLAUDE_CODE, "IQ4_XS is a local model");
         runV14AgentScenario(randomCase, useJudge, model, testInfo);
     }
 
@@ -241,7 +268,11 @@ public class V14AgentSmokeIT extends AbstractGanttTestUtil {
         initialAgentHarnessInterventions = AgentHarnessAdvisor.interventionCount();
         this.useJudge                    = useJudge;
         generateProductsIfNeeded(testInfo, randomCase);
-        configureUnslothSettings(model);
+        if (CLAUDE_CODE) {
+            configureClaudeCodeSettings(model);
+        } else {
+            configureUnslothSettings(model);
+        }
 //        String configuredModel = serverSettingsService.value(Keys.AI_MCP_MODEL);
 //        String reasoningEffort = serverSettingsService.value(Keys.AI_MCP_REASONING_EFFORT);
 //        log.info("V14 MCP agent settings: model={}, reasoning effort={}, judge={}", configuredModel, reasoningEffort.isBlank() ? "model default (unset)" : reasoningEffort, useJudge);

@@ -46,6 +46,7 @@ flowchart LR
     Backend <--> Database[(H2 database)]
     Backend -->|WebUI API| StableDiffusion[Stable Diffusion]
     Mcp -->|OpenAI - compatible API| LmStudio[LM Studio]
+    Mcp -->|local CLI, optional| ClaudeCode[Claude Code]
     Backend -->|text - to - speech API| Chatterbox[Chatterbox]
     classDef user fill: #fef3c7, stroke: #d97706, color: #78350f
     classDef portal fill: #dbeafe, stroke: #2563eb, color: #1e3a8a

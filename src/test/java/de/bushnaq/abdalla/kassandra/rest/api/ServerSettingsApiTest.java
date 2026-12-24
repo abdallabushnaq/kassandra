@@ -104,7 +104,7 @@ public class ServerSettingsApiTest extends AbstractUiTestUtil {
         ServerSetting url = settings.stream().filter(setting -> Keys.UNSLOTH_BASE_URL.equals(setting.getKey())).findFirst().orElseThrow();
         ServerSetting secret = settings.stream().filter(setting -> Keys.UNSLOTH_API_KEY.equals(setting.getKey())).findFirst().orElseThrow();
         assertEquals("lm-studio", provider.getValue());
-        assertEquals(List.of("lm-studio", "unsloth"), provider.getOptions());
+        assertEquals(List.of("lm-studio", "unsloth", "claude-code"), provider.getOptions());
         assertTrue(provider.isRestartRequired());
         assertEquals("http://127.0.0.1:8888", url.getValue());
         assertTrue(url.isRestartRequired());

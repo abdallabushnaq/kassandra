@@ -17,6 +17,8 @@
 
 package de.bushnaq.abdalla.kassandra.ai;
 
+import de.bushnaq.abdalla.kassandra.ai.claudecode.ClaudeCodeChatModel;
+import de.bushnaq.abdalla.kassandra.ai.claudecode.ClaudeCodeToolRuns;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsCatalogue.Keys;
 import io.micrometer.observation.ObservationRegistry;
@@ -33,13 +35,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
+import org.springframework.core.env.Environment;
 import reactor.core.publisher.Flux;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Locale;
 
 /**
- * Creates the OpenAI-compatible chat client from persisted administrator settings.
+ * Creates the selected chat client from persisted administrator settings.
  */
 @Configuration
 @Slf4j
@@ -49,7 +53,18 @@ public class OpenAiConfiguration {
      * Chat provider selected at application startup.
      */
     public enum AiProvider {
-        LM_STUDIO, UNSLOTH
+        LM_STUDIO, UNSLOTH, CLAUDE_CODE;
+
+        /**
+         * Gets the prompt line asking local models to show their reasoning. Claude reasons on its own, and its
+         * safeguards refuse requests to write that reasoning out.
+         *
+         * @return complete prompt line, or an empty string for Claude Code
+         */
+        public String thinkTagInstruction() {
+            return this == CLAUDE_CODE ? ""
+                    : "- Explain your thought process within <think></think> tags to indicate your thinking process.\n";
+        }
     }
 
     @Autowired
@@ -66,12 +81,13 @@ public class OpenAiConfiguration {
         return switch (provider) {
             case "lm-studio", "lmstudio" -> AiProvider.LM_STUDIO;
             case "unsloth" -> AiProvider.UNSLOTH;
+            case "claude-code" -> AiProvider.CLAUDE_CODE;
             case "openai" -> {
                 log.warn("Migrating legacy AI provider 'openai' to LM Studio model management");
                 yield AiProvider.LM_STUDIO;
             }
             default -> throw new IllegalStateException("Unsupported AI provider '" + provider
-                    + "'. Choose LM Studio or Unsloth.");
+                    + "'. Choose LM Studio, Unsloth or Claude Code.");
         };
     }
 
@@ -96,15 +112,27 @@ public class OpenAiConfiguration {
     }
 
     /**
-     * Adds provider model management around every Spring AI chat request.
+     * Selects the chat model used by all AI features. Local providers get model management around every request;
+     * Claude Code has no local model to manage.
      *
      * @param delegate configured OpenAI-compatible inference client
      * @param lifecycleService serializes and manages provider model requests
+     * @param provider provider selected at startup
+     * @param toolRuns registry of tools available to active Claude Code runs
+     * @param environment application environment, supplying the Claude Code executable and the local HTTP port
      * @return the model exposed to all AI features
      */
     @Bean
     @Primary
-    public ChatModel lifecycleManagedChatModel(OpenAiChatModel delegate, AiModelLifecycleService lifecycleService) {
+    public ChatModel lifecycleManagedChatModel(OpenAiChatModel delegate, AiModelLifecycleService lifecycleService,
+                                               AiProvider provider, ClaudeCodeToolRuns toolRuns, Environment environment) {
+        if (provider == AiProvider.CLAUDE_CODE) {
+            // Deliberately not an administrator setting: it names a program that this server starts.
+            String executable = environment.getProperty("kassandra.claude-code.path", "claude");
+            return new ClaudeCodeChatModel(List.of(executable), serverSettingsService, toolRuns,
+                    () -> environment.getProperty("local.server.port", Integer.class,
+                            environment.getProperty("server.port", Integer.class, 8080)));
+        }
         return new LifecycleManagedChatModel(delegate, lifecycleService);
     }
 

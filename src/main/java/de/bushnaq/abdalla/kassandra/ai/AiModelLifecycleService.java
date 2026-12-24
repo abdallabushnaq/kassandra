@@ -119,6 +119,7 @@ public class AiModelLifecycleService {
             boolean unloaded = switch (aiProvider) {
                 case LM_STUDIO -> lmStudioService.unloadAllModels();
                 case UNSLOTH -> unslothModelService.unloadAllModels();
+                case CLAUDE_CODE -> true; // Runs remotely; there is nothing to unload.
             };
             if (!unloaded) {
                 throw new IllegalStateException("Failed to unload all models from " + aiProvider);
@@ -135,6 +136,7 @@ public class AiModelLifecycleService {
         boolean loaded = switch (aiProvider) {
             case LM_STUDIO -> lmStudioService.ensureModelLoaded(modelId);
             case UNSLOTH -> unslothModelService.ensureModelLoaded(modelId);
+            case CLAUDE_CODE -> true; // Runs remotely; there is nothing to load.
         };
         if (!loaded) {
             throw new IllegalStateException("Failed to load AI model '" + modelId + "' from " + aiProvider);

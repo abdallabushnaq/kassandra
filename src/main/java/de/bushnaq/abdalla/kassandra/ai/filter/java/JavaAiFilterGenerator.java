@@ -17,6 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.ai.filter.java;
 
+import de.bushnaq.abdalla.kassandra.ai.OpenAiConfiguration.AiProvider;
 import de.bushnaq.abdalla.kassandra.ai.filter.AiFilterGenerator;
 import de.bushnaq.abdalla.kassandra.ai.filter.FilterPromptRegistry;
 import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
@@ -63,8 +64,7 @@ public class JavaAiFilterGenerator implements AiFilterGenerator {
             - The entity parameter is already typed as %s, so you can access its getter methods directly.
             - Never use reflection - only use public getter methods like entity.getName(), entity.getCreated(), etc.
             - Return ONLY the method body code, no method signature, no class declaration.
-            - Explain your thought process within <think></think> tags to indicate your thinking process.
-            - Important: add ```java ``` tags to indicate the actual code you are returning.
+            %s- Important: add ```java ``` tags to indicate the actual code you are returning.
             - CRITICAL: Do not ue LocalDate.now(). For current date/time reference operations, use the 'now' field (LocalDate now) that is available in the class instead of calling LocalDate.now() or similar methods.
               now or getNow() is not a field of the entity, but of the filter class itself.
               Example: Use 'now' instead of 'LocalDate.now()' for getting the current date.
@@ -86,13 +86,16 @@ public class JavaAiFilterGenerator implements AiFilterGenerator {
     public static        int                   compilerExceptionCount = 0;
     private final        JavaFilterCompiler    javaFilterCompiler;
     private final        ServerSettingsService serverSettingsService;
+    private final        AiProvider            aiProvider;
 
     public JavaAiFilterGenerator(ChatClient.Builder builder,
                                  @Lazy JavaFilterCompiler javaFilterCompiler,
-                                 ServerSettingsService serverSettingsService) {
+                                 ServerSettingsService serverSettingsService,
+                                 AiProvider aiProvider) {
         this.chatModel             = builder.build();
         this.javaFilterCompiler    = javaFilterCompiler;
         this.serverSettingsService = serverSettingsService;
+        this.aiProvider            = aiProvider;
     }
 
     private OpenAiChatOptions buildChatOptions() {
@@ -186,6 +189,7 @@ public class JavaAiFilterGenerator implements AiFilterGenerator {
                     entityType,           // Generate ONLY the method body code that goes inside a boolean test(%s entity) method
                     entityType,           // Do not include method signature or class declaration. do not write boolean test(%s entity){}
                     entityType,           // The entity parameter is already typed as %s, so you can access its methods and fields directly
+                    aiProvider.thinkTagInstruction(), // Visible reasoning, for local models only
                     config.javaExamples(),
                     query);
 

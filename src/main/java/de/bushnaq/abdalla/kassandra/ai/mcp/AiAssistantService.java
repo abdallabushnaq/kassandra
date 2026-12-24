@@ -18,6 +18,7 @@
 package de.bushnaq.abdalla.kassandra.ai.mcp;
 
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
+import de.bushnaq.abdalla.kassandra.ai.OpenAiConfiguration.AiProvider;
 import de.bushnaq.abdalla.kassandra.ai.mcp.api.feature.FeatureTools;
 import de.bushnaq.abdalla.kassandra.ai.mcp.api.product.ProductAclTools;
 import de.bushnaq.abdalla.kassandra.ai.mcp.api.product.ProductTools;
@@ -31,6 +32,7 @@ import de.bushnaq.abdalla.profiler.TimeKeeping;
 import de.bushnaq.abdalla.util.date.DateUtil;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.chat.client.AdvisorParams;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
@@ -97,12 +99,13 @@ public class AiAssistantService {
             - Take a deep breath and think step-by-step.
             - Read the question carefully and try to find a solution for it.
             - When asked to delete, update, or create items, you MUST call the appropriate tool. Never fabricate a confirmation message. Never claim you performed an action without calling a tool first.
-            - Explain your thought process within <think></think> tags to indicate your thinking process.
-            - The system is made of a hierarchical structure of a list of Product(s), each product has a list of Version(s), each Version has a list of Feature(s) and each Feature has a list of Sprint(s).
+            %s- The system is made of a hierarchical structure of a list of Product(s), each product has a list of Version(s), each Version has a list of Feature(s) and each Feature has a list of Sprint(s).
             - This hierarchy is linked together using foreign keys. For example, a Version has a productId to its parent Product, a Feature has a versionId to its parent Version and a Sprint has a featureId to its parent Feature.
             """;
     // Store ToolActivityContext per conversation/session for UI streaming
     private final        Map<String, SessionToolActivityContext> activityContexts     = new ConcurrentHashMap<>();
+    @Autowired
+    private              AiProvider                              aiProvider;
     @Autowired
     private              ChatModel                               chatModel;
     // Store ChatMemory per conversation/session
@@ -130,7 +133,7 @@ public class AiAssistantService {
     }
 
     private String augmentSystemPrompt(String systemPrompt) {
-        return "Today is " + DateUtil.createDateString(ParameterOptions.getNow().toLocalDate(), DateTimeFormatter.ISO_LOCAL_DATE) + ". " + systemPrompt;
+        return "Today is " + DateUtil.createDateString(ParameterOptions.getNow().toLocalDate(), DateTimeFormatter.ISO_LOCAL_DATE) + ". " + systemPrompt.formatted(aiProvider.thinkTagInstruction());
     }
 
     private OpenAiChatOptions.Builder buildChatOptions() {
@@ -178,6 +181,12 @@ public class AiAssistantService {
                                                                    ToolOutcomeTracker outcomeTracker) {
         List<ToolCallbackProvider> providers = new ArrayList<>();
         for (Object userTool : userTools) {
+            if (aiProvider == AiProvider.CLAUDE_CODE) {
+                // Like the think-tag instruction, the innerThought argument is not meant for Claude.
+                providers.add(new ContextPropagatingToolCallbackProvider(
+                        MethodToolCallbackProvider.builder().toolObjects(userTool).build(), outcomeTracker));
+                continue;
+            }
             AugmentedToolCallbackProvider<AgentThinking> augmented = AugmentedToolCallbackProvider
                     .<AgentThinking>builder()
                     .toolObject(userTool)
@@ -287,6 +296,9 @@ public class AiAssistantService {
     }
 
     public String getModelName() {
+        if (aiProvider == AiProvider.CLAUDE_CODE) {
+            return "Claude Code (" + serverSettingsService.value(Keys.CLAUDE_CODE_MODEL) + ")";
+        }
         String mcpModel = value(Keys.AI_MCP_MODEL, "");
         if (mcpModel != null && !mcpModel.isBlank()) {
             return mcpModel;
@@ -533,11 +545,15 @@ public class AiAssistantService {
         if (useJudge) {
             ToolCallbackProvider allTools  = MethodToolCallbackProvider.builder().toolObjects(assistantToolBeans()).build();
             ToolCallbackProvider readTools = readOnlyTools(allTools, toolKinds);
-            ChatClient judgeClient = ChatClient.builder(chatModel)
+            ChatClient.Builder judgeBuilder = ChatClient.builder(chatModel)
                     .defaultAdvisors(new ThinkingLoggingAdvisor(thinking ->
                             log.info("{}Judge {}THINKING: {}{}", ANSI_BLUE, ANSI_BRIGHT_MAGENTA, thinking, ANSI_RESET)))
-                    .defaultToolCallbacks(new ContextPropagatingToolCallbackProvider(readTools))
-                    .build();
+                    .defaultToolCallbacks(new ContextPropagatingToolCallbackProvider(readTools));
+            if (aiProvider == AiProvider.CLAUDE_CODE) {
+                // Let the CLI enforce the evaluation's JSON schema instead of relying on prompt instructions.
+                judgeBuilder.defaultAdvisors(AdvisorParams.ENABLE_NATIVE_STRUCTURED_OUTPUT);
+            }
+            ChatClient judgeClient = judgeBuilder.build();
             clientBuilder.defaultAdvisors(new SelfRefineEvaluationAdvisor(judgeClient, buildChatOptions().temperature(0.0),
                     ToolContextHelper.buildContextMap(capturedSecurityContext, null), getAvailableTools(),
                     outcomeTracker, this::removeThinkingFromResponse));
