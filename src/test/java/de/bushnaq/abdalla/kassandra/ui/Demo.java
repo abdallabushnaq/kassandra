@@ -50,6 +50,12 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.util.List;
 
+/**
+ * Interactive demo that stays open until the browser is closed.
+ * Uses the local Unsloth model by default. To use the Claude Code CLI instead, set
+ * {@code kassandra.demo.provider=claude-code} in {@code .demo-local.properties} or pass it with {@code -D}.
+ * {@code kassandra.claude-code.model} selects the Claude model: haiku, sonnet (default), opus or a full model name.
+ */
 @Slf4j
 @ExtendWith(SpringExtension.class)
 @ActiveProfiles("test")
@@ -60,20 +66,13 @@ import java.util.List;
                 //'none', 'minimal', 'low', 'medium', 'high', 'max' or 'xhigh'
                 "server.port=${test.server.port:0}",
                 "spring.security.basic.enabled=false",// Disable basic authentication for these tests
-                "kassandra.ai.provider=${KASSANDRA_AI_PROVIDER:unsloth}",
-//                "kassandra.ai.insights-model=${KASSANDRA_AI_INSIGHTS_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS}",
-//                "kassandra.ai.insights-model=${KASSANDRA_AI_INSIGHTS_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS}",
-//                "kassandra.ai.insights-model=${KASSANDRA_AI_INSIGHTS_MODEL:unsloth/unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL}",
-//                "kassandra.ai.insights-reasoning-effort=${KASSANDRA_AI_INSIGHTS_REASONING_EFFORT:none}",
+                "kassandra.ai.provider=${kassandra.demo.provider:${KASSANDRA_AI_PROVIDER:unsloth}}",// unsloth, lm-studio or claude-code
 
 //                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S}",//23GB
 //                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS}",//25GB
 //                "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS}",//33GB
                 "kassandra.ai.mcp-model=${KASSANDRA_AI_MCP_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL}",//38GB
                 "kassandra.ai.mcp-reasoning-effort=${KASSANDRA_AI_MCP_REASONING_EFFORT:high}",
-//                "kassandra.ai.filter-model=${KASSANDRA_AI_FILTER_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS}",
-//                "kassandra.ai.filter-model=${KASSANDRA_AI_FILTER_MODEL:unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS}",
-//                "kassandra.ai.filter-reasoning-effort=${KASSANDRA_AI_FILTER_REASONING_EFFORT:none}"
         }
 )
 @AutoConfigureMockMvc
@@ -173,7 +172,8 @@ public class Demo extends AbstractKeycloakUiTestUtil {
         ServerSettingUpdateRequest modelRequest  = new ServerSettingUpdateRequest();
         modelRequest.setValue(insightsModel);
         ServerSetting savedModel = serverSettingsApi.update(Keys.AI_MCP_MODEL, modelRequest);
-        log.info("Demo configured Insights model: {}", savedModel.getValue());
+        log.info("Demo uses AI provider {} with model {}", aiProvider, aiProvider == AiProvider.CLAUDE_CODE
+                ? serverSettingsService.value(Keys.CLAUDE_CODE_MODEL) : savedModel.getValue());
         if (aiProvider == AiProvider.UNSLOTH && serverSettingsService.secretValue(Keys.UNSLOTH_API_KEY).isBlank()) {
             throw new IllegalStateException("Set kassandra.unsloth.api-key in .demo-local.properties before running the Demo.");
         }
