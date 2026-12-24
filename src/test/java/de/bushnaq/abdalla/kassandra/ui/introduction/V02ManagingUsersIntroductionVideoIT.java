@@ -96,7 +96,7 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
         TestInfoUtil.setTestMethod(testInfo, testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
         TestInfoUtil.setTestCaseIndex(testInfo, randomCase.getTestCaseIndex());
         setTestCaseName(this.getClass().getName(), testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
-        StableDiffusionService.setEnabled(true);
+        StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
         generateProductsIfNeeded(testInfo, randomCase);
         Narrator paul = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
         HumanizedSeleniumHandler.setHumanize(true);

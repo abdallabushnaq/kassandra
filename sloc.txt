@@ -595,7 +595,7 @@
 | kassandra.ui.introduction.util            | IntroductionVideoNarration.java                               | src      |        6 |       20 |       16 |       16 |       58 |
 +-------------------------------------------+---------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
 | kassandra.ui.introduction                 | AbstractIntroductionVideo.java                                | src      |       22 |       64 |       16 |      137 |      239 |
-| kassandra.ui.introduction                 | V01KassandraIntroductionVideoIT.java                          | src      |       40 |       33 |       70 |      220 |      363 |
+| kassandra.ui.introduction                 | V01KassandraIntroductionVideoIT.java                          | src      |       40 |       33 |       71 |      225 |      369 |
 | kassandra.ui.introduction                 | V02ManagingUsersIntroductionVideoIT.java                      | src      |       45 |        0 |       66 |      161 |      272 |
 | kassandra.ui.introduction                 | V03ManagingUserGroupsIntroductionVideoIT.java                 | src      |       45 |       13 |       63 |      140 |      261 |
 | kassandra.ui.introduction                 | V04UserProfileIntroductionVideoIT.java                        | src      |       54 |        0 |       80 |      158 |      292 |
@@ -610,7 +610,7 @@
 | kassandra.ui.introduction                 | V13LoggingWorkIntroductionVideoIT.java                        | src      |      101 |        0 |       76 |      320 |      497 |
 | kassandra.ui.introduction                 | V14KassandraAgentIntroductionVideoIT.java                     | src      |       40 |        0 |       48 |      271 |      359 |
 | kassandra.ui.introduction                 | V15InitialSetupIntroductionVideoIT.java                       | src      |       45 |       18 |       27 |      432 |      522 |
-| kassandra.ui.introduction                 | V16BurndownGanttChartIntroductionVideoIT.java                 | src      |       34 |       13 |       17 |      330 |      394 |
+| kassandra.ui.introduction                 | V16BurndownGanttChartIntroductionVideoIT.java                 | src      |       34 |       13 |       18 |      333 |      398 |
 +-------------------------------------------+---------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
 | kassandra.ui.util.selenium                | FrontendCoverageCollector.java                                | src      |        6 |       12 |       19 |       45 |       82 |
 | kassandra.ui.util.selenium                | HumanizedSeleniumHandler.java                                 | src      |      156 |      216 |      171 |      851 |     1394 |
@@ -695,10 +695,12 @@
 | kassandra.ui                              | HtmlColor.java                                                | src      |        6 |        0 |       36 |       22 |       64 |
 | kassandra.ui                              | MainErrorHandler.java                                         | src      |        5 |        0 |       16 |       28 |       49 |
 | kassandra.ui                              | MainLayout.java                                               | src      |      111 |      107 |       58 |      860 |     1136 |
-| kassandra.ui                              | PageHelpIT.java                                               | src      |       38 |        3 |       16 |      700 |      757 |
+| kassandra.ui                              | PageHelpIT.java                                               | src      |       38 |        3 |       18 |      699 |      758 |
 | kassandra.ui                              | PageHelpResourcesTest.java                                    | src      |        7 |        3 |       16 |       76 |      102 |
 | kassandra.ui                              | RandomCases.java                                              | src      |        6 |        5 |       16 |       49 |       76 |
 | kassandra.ui                              | SprintStatus.java                                             | src      |        2 |        0 |       16 |        4 |       22 |
+| kassandra.ui                              | TmpNewPageHelpIT.java                                         | src      |       38 |        3 |       18 |      699 |      758 |
+| kassandra.ui                              | TmpOldPageHelpIT.java                                         | src      |       38 |        3 |       16 |      700 |      757 |
 +-------------------------------------------+---------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
 | kassandra.util                            | AbstractGanttTestUtil.java                                    | src      |       59 |       27 |       72 |      585 |      743 |
 | kassandra.util                            | AbstractTestUtil.java                                         | src      |       14 |       16 |       20 |       68 |      118 |
@@ -799,5 +801,5 @@
 | util                                      | TaskUtil.java                                                 | src      |       17 |       13 |      139 |      108 |      277 |
 | util                                      | Util.java                                                     | src      |       21 |        0 |       30 |      171 |      222 |
 +-------------------------------------------+---------------------------------------------------------------+----------+----------+----------+----------+----------+----------+
-| 82 package(s)                             | 716 file(s)                                                   | java     |    14288 |    16754 |    18269 |    86498 |   135809 |
+| 82 package(s)                             | 718 file(s)                                                   | java     |    14364 |    16760 |    18307 |    87904 |   137335 |
 +-------------------------------------------+---------------------------------------------------------------+----------+----------+----------+----------+----------+----------+

@@ -95,7 +95,7 @@ public class V05UserOffDaysIntroductionVideoIT extends AbstractIntroductionVideo
 
     @BeforeAll
     static void beforeAll() {
-        StableDiffusionService.setEnabled(true);
+        StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
         video.setVersion(2);
         video.setTitle("05 User Off Days in Kassandra");
         video.setDescription("Today I am happy to release our first instruction video for our Kassandra project management server.");
@@ -110,7 +110,7 @@ public class V05UserOffDaysIntroductionVideoIT extends AbstractIntroductionVideo
         TestInfoUtil.setTestMethod(testInfo, testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
         TestInfoUtil.setTestCaseIndex(testInfo, randomCase.getTestCaseIndex());
         setTestCaseName(this.getClass().getName(), testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
-        StableDiffusionService.setEnabled(true);
+        StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
         generateProductsIfNeeded(testInfo, randomCase);
         Narrator paul = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
         HumanizedSeleniumHandler.setHumanize(true);

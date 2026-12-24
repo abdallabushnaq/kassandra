@@ -85,7 +85,7 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
      */
     @BeforeAll
     static void beforeAll() {
-        StableDiffusionService.setEnabled(true);
+        StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
         video.setVersion(1);
         video.setTitle("16 Burndown Gantt Chart");
         video.setDescription(
@@ -111,7 +111,7 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
         TestInfoUtil.setTestCaseIndex(testInfo, randomCase.getTestCaseIndex());
         setTestCaseName(this.getClass().getName(), testMethodName + "-" + randomCase.getTestCaseIndex());
 
-        StableDiffusionService.setEnabled(true);
+        StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
         generateProductsIfNeeded(testInfo, randomCase);
 
         Narrator narrator = createIntroductionNarrator("tts/" + testClassName);
@@ -374,6 +374,10 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
                 break;
             }
             seleniumHandler.moveMouseToElement(entry.getValue());
+            if (HumanizedSeleniumHandler.isSeleniumHeadless()) {
+                // The humanized mouse does not move in headless mode, but the tooltip needs a real hover.
+                new Actions(driver).moveToElement(entry.getValue()).perform();
+            }
 
             String author = entry.getKey();
             wait.until(webDriver -> webDriver.findElements(By.cssSelector("#chart .burndown-point-readout")).stream()

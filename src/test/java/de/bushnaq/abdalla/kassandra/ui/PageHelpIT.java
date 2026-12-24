@@ -214,14 +214,14 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.click(ChatAgentPanel.AI_SUBMIT_BUTTON);
         seleniumHandler.waitUntil(driver -> response.currentSubscriberCount() == 1);
         assertEquals(Sinks.EmitResult.OK, response.tryEmitNext("Before navigation. "));
-        seleniumHandler.waitUntil(driver -> driver.findElement(By.id(ChatAgentPanel.AI_LAST_RESPONSE))
-                .getText().contains("Before navigation."));
+        // The reply is replaced while it streams; this condition retries when it reads a replaced element.
+        By reply = By.id(ChatAgentPanel.AI_LAST_RESPONSE);
+        seleniumHandler.waitUntil(ExpectedConditions.textToBePresentInElementLocated(reply, "Before navigation."));
         seleniumHandler.click(MainLayout.ID_TAB_BASE + VersionListView.ROUTE);
         seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains(VersionListView.ROUTE));
         assertEquals(Sinks.EmitResult.OK, response.tryEmitNext("After navigation."));
         assertEquals(Sinks.EmitResult.OK, response.tryEmitComplete());
-        seleniumHandler.waitUntil(driver -> driver.findElement(By.id(ChatAgentPanel.AI_LAST_RESPONSE))
-                .getText().contains("After navigation."));
+        seleniumHandler.waitUntil(ExpectedConditions.textToBePresentInElementLocated(reply, "After navigation."));
     }
 
     @Test
@@ -238,7 +238,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         assertEquals(Sinks.EmitResult.OK, response.tryEmitNext("Diagram:\n\n```mermaid\nflowchart LR\nA -->"));
         WebDriver driver = seleniumHandler.getDriver();
         By markdown = By.id(ChatAgentPanel.AI_LAST_RESPONSE);
-        seleniumHandler.waitUntil(webDriver -> webDriver.findElement(markdown).getText().contains("A -->"));
+        seleniumHandler.waitUntil(ExpectedConditions.textToBePresentInElementLocated(markdown, "A -->"));
         assertTrue(driver.findElements(By.cssSelector("#" + ChatAgentPanel.AI_LAST_RESPONSE + " svg")).isEmpty());
         seleniumHandler.click(MainLayout.ID_TAB_BASE + VersionListView.ROUTE);
         seleniumHandler.waitUntil(webDriver -> webDriver.getCurrentUrl().contains(VersionListView.ROUTE));
@@ -309,8 +309,9 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
                 """, ChatAgentPanel.AI_LAST_RESPONSE));
         String previousId = driver.findElements(diagrams).getFirst().getDomAttribute("id");
         ((JavascriptExecutor) driver).executeScript("document.getElementById(arguments[0]).click()", MainLayout.ID_THEME_TOGGLE);
-        seleniumHandler.waitUntil(webDriver -> webDriver.findElements(diagrams).size() == 3
-                && !previousId.equals(webDriver.findElements(diagrams).getFirst().getDomAttribute("id")));
+        // The theme change replaces the diagrams while this condition reads them.
+        seleniumHandler.waitUntil(ExpectedConditions.refreshed(webDriver -> webDriver.findElements(diagrams).size() == 3
+                && !previousId.equals(webDriver.findElements(diagrams).getFirst().getDomAttribute("id"))));
         assertEquals(Boolean.TRUE, ((JavascriptExecutor) driver).executeScript("""
                 const root = document.getElementById(arguments[0]);
                 return [...root.querySelectorAll('.chat-diagram')].every(pre => getComputedStyle(pre).backgroundColor === 'rgba(0, 0, 0, 0)');
@@ -323,8 +324,8 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         ((JavascriptExecutor) driver).executeScript("""
                 document.getElementById(arguments[0]).content = '```mermaid\\nflowchart LR\\nNew --> Content\\n```';
                 """, ChatAgentPanel.AI_LAST_RESPONSE);
-        seleniumHandler.waitUntil(webDriver -> webDriver.findElements(diagrams).size() == 1
-                && webDriver.findElement(diagrams).getDomProperty("textContent").contains("Content"));
+        seleniumHandler.waitUntil(ExpectedConditions.refreshed(webDriver -> webDriver.findElements(diagrams).size() == 1
+                && webDriver.findElement(diagrams).getDomProperty("textContent").contains("Content")));
         ((JavascriptExecutor) driver).executeScript("""
                 document.getElementById(arguments[0]).content = '```text\\nPlain code\\n```';
                 """, ChatAgentPanel.AI_LAST_RESPONSE);
