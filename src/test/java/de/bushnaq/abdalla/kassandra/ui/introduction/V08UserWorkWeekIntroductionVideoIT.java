@@ -114,7 +114,7 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
 
     @BeforeAll
     static void beforeAll() {
-        StableDiffusionService.setEnabled(true);
+        StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
         video.setVersion(2);
         video.setTitle("08 Work Weeks in Kassandra");
         video.setDescription("Learn how to create a custom work week schedule and assign it to yourself. "
@@ -138,7 +138,7 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
         TestInfoUtil.setTestMethod(testInfo, testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
         TestInfoUtil.setTestCaseIndex(testInfo, randomCase.getTestCaseIndex());
         setTestCaseName(this.getClass().getName(), testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
-        StableDiffusionService.setEnabled(true);
+        StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
         generateProductsIfNeeded(testInfo, randomCase);
 
         Narrator paul = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());

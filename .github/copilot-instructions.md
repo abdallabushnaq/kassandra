@@ -283,6 +283,9 @@ The interactive `Demo` defaults to the Unsloth server at `http://127.0.0.1:8888`
 the file is required even when using another provider. Override the server root with
 `KASSANDRA_UNSLOTH_BASE_URL` and, when needed, the model IDs with `KASSANDRA_AI_INSIGHTS_MODEL`,
 `KASSANDRA_AI_MCP_MODEL`, and `KASSANDRA_AI_FILTER_MODEL`. `KASSANDRA_AI_PROVIDER` can select another provider.
+To chat with Claude through the local Claude Code CLI, set `kassandra.demo.provider=claude-code` in
+`.demo-local.properties` or pass it with `-D`; it takes precedence over `KASSANDRA_AI_PROVIDER`.
+`kassandra.claude-code.model` selects `haiku`, `sonnet` (default), `opus` or a full model name.
 Set `KASSANDRA_AI_INSIGHTS_REASONING_EFFORT`, `KASSANDRA_AI_MCP_REASONING_EFFORT`, and
 `KASSANDRA_AI_FILTER_REASONING_EFFORT` to the exact reasoning-effort values accepted by those models. Each defaults to
 `low`; set one to an empty value to use that model's default.

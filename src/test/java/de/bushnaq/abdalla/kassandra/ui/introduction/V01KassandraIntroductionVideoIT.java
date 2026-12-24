@@ -121,7 +121,7 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
      */
     @BeforeAll
     static void beforeAll() {
-        StableDiffusionService.setEnabled(true);
+        StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
         video.setVersion(2);
         video.setTitle("01 Welcome to Kassandra");
         video.setDescription(
@@ -145,7 +145,7 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         TestInfoUtil.setTestCaseIndex(testInfo, randomCase.getTestCaseIndex());
         setTestCaseName(this.getClass().getName(), testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
 
-        StableDiffusionService.setEnabled(true);
+        StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
         generateProductsIfNeeded(testInfo, randomCase);
 
         product     = peg.productApi.getAll().get(1);
@@ -300,6 +300,8 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         //---------------------------------------------------------------------------------------
         paul.narrateAsync(NORMAL, "The Sprint Quality Board is where managers and product owners monitor the health of a sprint in real time.");
         seleniumHandler.click(QualityBoard.MENU_ITEM_ID);
+        // Active Sprints has a sprint selector with the same id, so wait for an element only this page has.
+        seleniumHandler.waitForElementToBeClickable(QualityBoard.HELP_BUTTON_ID);
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
         seleniumHandler.setComboBoxValue(QualityBoard.SPRINT_SELECTOR_ID, "London");
         assertEquals("London", seleniumHandler.getComboBoxValue(QualityBoard.SPRINT_SELECTOR_ID),
@@ -319,8 +321,12 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         seleniumHandler.click(ProductListView.PRODUCT_AI_PANEL_BUTTON);
 
         paul.narrate(NORMAL, "The agent understands natural language and can perform most management tasks on your behalf — directly in the context of the page you are currently on.").pause();
-        String agentResponse = processQueryAndWaitForAnswer("Briefly summarise what you can do for me in two sentences.");
-        assertTrue(agentResponse != null && !agentResponse.isBlank(), "The Kassandra Agent should return a response");
+        if (HumanizedSeleniumHandler.isSeleniumHeadless()) {
+            log.info("Skipping the AI question in headless mode because no AI service is expected.");
+        } else {
+            String agentResponse = processQueryAndWaitForAnswer("Briefly summarise what you can do for me in two sentences.");
+            assertTrue(agentResponse != null && !agentResponse.isBlank(), "The Kassandra Agent should return a response");
+        }
         paul.narrate(NORMAL, "The agent acts using your security context — it can only see and modify what you are permitted to access. Create products, manage users, add sprints, query reports — all through a conversation. There is a dedicated video for the Kassandra Agent if you want to explore all its capabilities in depth.").pause();
 
         //---------------------------------------------------------------------------------------

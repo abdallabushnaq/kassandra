@@ -18,6 +18,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true # The demo database snapshot is stored in Git LFS
 
       - name: Create Maven settings
         env:

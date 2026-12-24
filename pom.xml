@@ -754,6 +754,7 @@
                             <excludes>
                                 <!-- Require externally operated AI services -->
                                 <exclude>**/ai/**/*IT.java</exclude>
+                                <exclude>**/introduction/V14KassandraAgentIntroductionVideoIT.java</exclude>
                                 <!-- Interactive screenshots -->
                                 <exclude>**/GenerateScreenshotsIT.java</exclude>
                             </excludes>
