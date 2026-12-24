@@ -117,7 +117,8 @@ public class AboutViewTester extends AbstractViewTester {
                     //      username (read-only element id "kc-attempted-username") and only asks for the
                     //      password.  This can happen when prompt=login is sent while a Keycloak SSO
                     //      cookie is still alive (e.g., post_logout_redirect_uri not yet accepted).
-                    seleniumHandler.pushImplicitWait(Duration.ofSeconds(1));
+                    // kc-login is clickable, so the form is complete and there is nothing to wait for.
+                    seleniumHandler.pushImplicitWait(Duration.ZERO);
                     boolean isReAuthentication = seleniumHandler.isElementPresent(By.id("kc-attempted-username"));
                     seleniumHandler.popImplicitWait();
                     if (isReAuthentication

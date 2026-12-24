@@ -144,8 +144,8 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.click(helpId);
         seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(By.id(helpId + "-drawer")));
         seleniumHandler.executeJavaScript("document.getElementById(arguments[0]).click()", cancelId);
-        seleniumHandler.waitUntil(ExpectedConditions.invisibilityOfElementLocated(By.id(dialogId)));
-        seleniumHandler.waitUntil(ExpectedConditions.invisibilityOfElementLocated(By.id(helpId + "-drawer")));
+        seleniumHandler.waitUntilGone(By.id(dialogId));
+        seleniumHandler.waitUntilGone(By.id(helpId + "-drawer"));
     }
 
     private static Stream<Arguments> dialogHelpCases() {
@@ -387,7 +387,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
                 .filter(id -> !MainLayout.ID_USER_MENU_LOGOUT.equals(id)).toList();
         assertEquals(titles.keySet(), new HashSet<>(menuIds));
         seleniumHandler.findElement(By.id(MainLayout.ID_USER_MENU_AVAILABILITY)).sendKeys(Keys.ESCAPE);
-        seleniumHandler.waitUntil(ExpectedConditions.invisibilityOfElementLocated(By.id(MainLayout.ID_USER_MENU_AVAILABILITY)));
+        seleniumHandler.waitUntilGone(By.id(MainLayout.ID_USER_MENU_AVAILABILITY));
         for (String menuId : menuIds) {
             seleniumHandler.click(MainLayout.ID_USER_MENU);
             seleniumHandler.click(menuId);
@@ -697,7 +697,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.waitUntil(driver -> driver.findElements(chapters).stream()
                 .noneMatch(chapter -> chapter.getDomAttribute("opened") != null));
         drawer.findElement(By.cssSelector("vaadin-button[aria-label='Close help']")).sendKeys(Keys.ESCAPE);
-        seleniumHandler.waitUntil(ExpectedConditions.invisibilityOfElementLocated(By.id(drawerId)));
+        seleniumHandler.waitUntilGone(By.id(drawerId));
         assertTrue(seleniumHandler.findElement(By.id(dialogId)).isDisplayed());
         assertEquals("false", seleniumHandler.findElement(By.id(helpId)).getDomAttribute("aria-expanded"));
     }
@@ -715,7 +715,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         assertEquals(admin, text.contains("Saved client secrets are not displayed"));
         assertFalse(drawer.getDomProperty("innerHTML").contains(admin ? "/MainLayout/user/" : "/MainLayout/admin/"));
         drawer.findElement(By.cssSelector("vaadin-button[aria-label='Close help']")).click();
-        seleniumHandler.waitUntil(ExpectedConditions.invisibilityOfElementLocated(By.id(drawerId)));
+        seleniumHandler.waitUntilGone(By.id(drawerId));
     }
 
     private void verifyPageHelp(String helpButtonId, boolean admin) {
@@ -752,7 +752,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         drawer.findElement(By.xpath(".//vaadin-button[normalize-space(.)='Collapse all']")).click();
         wait.until(webDriver -> driver.findElements(chapters).stream().noneMatch(chapter -> chapter.getDomAttribute("opened") != null));
         drawer.findElement(By.cssSelector("vaadin-button[aria-label='Close help']")).click();
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(By.id(drawerId)));
+        seleniumHandler.waitUntilGone(By.id(drawerId));
         assertEquals("false", driver.findElement(By.id(helpButtonId)).getDomAttribute("aria-expanded"));
     }
 }

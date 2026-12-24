@@ -827,7 +827,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
             }
         }
         seleniumHandler.findElement(By.id(MainLayout.ID_USER_MENU_AVAILABILITY)).sendKeys(Keys.ESCAPE);
-        seleniumHandler.waitUntil(ExpectedConditions.invisibilityOfElementLocated(By.id(MainLayout.ID_USER_MENU_AVAILABILITY)));
+        seleniumHandler.waitUntilGone(By.id(MainLayout.ID_USER_MENU_AVAILABILITY));
         seleniumHandler.prepareHelpScreenshots(ProductListView.PRODUCT_LIST_PAGE_TITLE);
     }
 

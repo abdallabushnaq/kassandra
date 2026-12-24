@@ -1,0 +1,8 @@
+**/ui/view/ProductListViewIT.java
+**/ui/view/OffDayListViewIT.java
+**/ui/view/UserGroupListViewIT.java
+**/ui/view/FeatureListViewIT.java
+**/ui/view/WorkWeekListViewIT.java
+**/ui/view/QualityBoardIT.java
+**/ui/view/ActiveSprintsIT.java
+**/ui/view/TaskListViewIT.java
