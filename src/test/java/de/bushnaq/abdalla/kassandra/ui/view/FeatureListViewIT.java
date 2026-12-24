@@ -214,7 +214,7 @@ public class FeatureListViewIT extends AbstractKeycloakUiTestUtil {
                         + ".every(markdown => markdown.getClientRects().length === 0)",
                 FeatureListView.FEATURE_HELP_BUTTON + "-drawer")));
         driver.findElement(close).sendKeys(Keys.ESCAPE);
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(drawer));
+        seleniumHandler.waitUntilGone(drawer);
         wait.until(webDriver -> Boolean.TRUE.equals(javascript.executeScript(
                 "return document.activeElement.id === arguments[0]", FeatureListView.FEATURE_HELP_BUTTON)));
     }

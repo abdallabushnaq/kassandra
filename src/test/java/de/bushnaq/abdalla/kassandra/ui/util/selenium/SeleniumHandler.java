@@ -269,10 +269,12 @@ class SeleniumHandler {
     public void ensureIsNotInList(String id, String name) {
         if (!isEnabled())
             return;
-        Duration implicitTime = getImplicitWaitDuration();
-        setImplicitWaitDuration(Duration.ofSeconds(1));
-        waitUntil(ExpectedConditions.not(ExpectedConditions.elementToBeClickable(By.id(id + name))));
-        setImplicitWaitDuration(implicitTime);
+        pushImplicitWait(Duration.ZERO);
+        try {
+            waitUntil(ExpectedConditions.not(ExpectedConditions.elementToBeClickable(By.id(id + name))));
+        } finally {
+            popImplicitWait();
+        }
         log.trace("Element with ID: " + id + name + " is not in grid");
     }
 
@@ -1821,6 +1823,25 @@ class SeleniumHandler {
         if (!isEnabled())
             return;
         wait.until(condition);
+    }
+
+    /**
+     * Waits until an element is hidden or removed from the page.
+     * <p>
+     * The implicit wait is switched off meanwhile. Otherwise, looking up an element that is already gone would
+     * block for the whole implicit wait before the condition is met.
+     *
+     * @param locator the locator of the element that should disappear
+     */
+    public void waitUntilGone(By locator) {
+        if (!isEnabled())
+            return;
+        pushImplicitWait(Duration.ZERO);
+        try {
+            waitUntil(ExpectedConditions.invisibilityOfElementLocated(locator));
+        } finally {
+            popImplicitWait();
+        }
     }
 
     /**

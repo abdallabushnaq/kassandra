@@ -1,0 +1,8 @@
+**/ui/view/UserListViewIT.java
+**/ui/view/SprintListViewIT.java
+**/ui/view/LocationListViewIT.java
+**/ui/view/AvailabilityListViewIT.java
+**/ui/view/VersionListViewIT.java
+**/ui/view/UserWorkWeekListViewIT.java
+**/ui/view/BacklogIT.java
+**/ui/view/UserProfileViewIT.java

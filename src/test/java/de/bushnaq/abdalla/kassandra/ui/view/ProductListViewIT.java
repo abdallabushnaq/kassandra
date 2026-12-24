@@ -484,7 +484,7 @@ public class ProductListViewIT extends AbstractKeycloakUiTestUtil {
                 + "-drawer']//vaadin-button[normalize-space(.)='Collapse all']")).click();
         wait.until(webDriver -> driver.findElements(chapters).stream().noneMatch(chapter -> chapter.getDomAttribute("opened") != null));
         driver.findElement(close).sendKeys(Keys.ESCAPE);
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(drawer));
+        seleniumHandler.waitUntilGone(drawer);
         assertEquals("false", driver.findElement(toggle).getDomAttribute("aria-expanded"));
         wait.until(webDriver -> Boolean.TRUE.equals(javascript.executeScript(
                 "return document.activeElement.id === arguments[0]", ProductListView.PRODUCT_HELP_BUTTON)));
@@ -492,7 +492,7 @@ public class ProductListViewIT extends AbstractKeycloakUiTestUtil {
         wait.until(ExpectedConditions.visibilityOfElementLocated(drawer));
         wait.until(ExpectedConditions.presenceOfElementLocated(diagram));
         driver.findElement(close).click();
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(drawer));
+        seleniumHandler.waitUntilGone(drawer);
     }
 
     /**
@@ -526,14 +526,14 @@ public class ProductListViewIT extends AbstractKeycloakUiTestUtil {
                         + " return images.length > 0 && images.every(i => i.complete && i.naturalWidth > 0)",
                 ProductDialog.PRODUCT_HELP_BUTTON + "-drawer")));
         driver.findElement(close).sendKeys(Keys.ESCAPE);
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(drawer));
+        seleniumHandler.waitUntilGone(drawer);
         assertTrue(driver.findElement(form).isDisplayed());
         assertEquals("Jupiter help example",
                 driver.findElement(By.id(ProductDialog.PRODUCT_NAME_FIELD)).getDomProperty("value"));
         driver.findElement(toggle).click();
         wait.until(ExpectedConditions.visibilityOfElementLocated(drawer));
         javascript.executeScript("document.getElementById(arguments[0]).click()", ProductDialog.CANCEL_BUTTON);
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(form));
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(drawer));
+        seleniumHandler.waitUntilGone(form);
+        seleniumHandler.waitUntilGone(drawer);
     }
 }

@@ -220,7 +220,7 @@ public class QualityBoardIT extends AbstractKeycloakUiTestUtil {
                         + " return svg && svg.outerHTML.includes(dark ? '#e6edf3' : '#263746');", drawerId)));
         javascript.executeScript("document.getElementById('help-test-valid').remove(); document.getElementById('help-test-invalid').remove();");
         driver.findElement(drawer).findElement(By.cssSelector("vaadin-button[aria-label='Close help']")).click();
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(drawer));
+        seleniumHandler.waitUntilGone(drawer);
         driver.findElement(By.id(QualityBoard.HELP_BUTTON_ID)).click();
         wait.until(ExpectedConditions.visibilityOfElementLocated(drawer));
         wait.until(ExpectedConditions.presenceOfElementLocated(diagram));
