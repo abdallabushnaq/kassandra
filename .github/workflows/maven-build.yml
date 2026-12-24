@@ -39,6 +39,9 @@ jobs:
           java-version: '25'
           distribution: 'temurin'
 
+      - name: Use a Maven mirror if Maven Central refuses this runner
+        run: bash .github/scripts/use-maven-mirror-if-blocked.sh
+
       # Falls back to the cache of an older pom.xml, so that only changed dependencies are downloaded
       - name: Cache Maven dependencies
         uses: actions/cache@v4
@@ -72,19 +75,6 @@ jobs:
         run: |
           mkdir -p test-recordings
           mkdir -p test-results
-
-      # Maven Central can refuse downloads (429) when all groups start without a cache
-      - name: Compile
-        run: |
-          for delay in 30 60 120 0; do
-            mvn test-compile -P integration-test,frontend-coverage -Dfrontend.coverage=true && exit 0
-            echo "::warning::Compiling failed, next attempt in $delay seconds (0 = giving up)."
-            sleep $delay
-          done
-          exit 1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PACKAGES_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
 
       - name: Run tests
         run: |
@@ -133,6 +123,9 @@ jobs:
         with:
           java-version: '25'
           distribution: 'temurin'
+
+      - name: Use a Maven mirror if Maven Central refuses this runner
+        run: bash .github/scripts/use-maven-mirror-if-blocked.sh
 
       # Falls back to the cache of an older pom.xml, so that only changed dependencies are downloaded
       - name: Cache Maven dependencies
