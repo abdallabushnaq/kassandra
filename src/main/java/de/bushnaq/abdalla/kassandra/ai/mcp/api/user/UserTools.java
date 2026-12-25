@@ -21,7 +21,11 @@ import java.util.UUID;
 import de.bushnaq.abdalla.kassandra.ai.mcp.KassandraToolCallResultConverter;
 import de.bushnaq.abdalla.kassandra.ai.mcp.ToolActivityContextHolder;
 import de.bushnaq.abdalla.kassandra.ai.mcp.ToolEffect;
+import de.bushnaq.abdalla.kassandra.ai.stablediffusion.AvatarService;
+import de.bushnaq.abdalla.kassandra.dto.AvatarUpdateRequest;
 import de.bushnaq.abdalla.kassandra.dto.User;
+import de.bushnaq.abdalla.kassandra.dto.util.AvatarPrompt;
+import de.bushnaq.abdalla.kassandra.dto.util.AvatarUtil;
 import de.bushnaq.abdalla.kassandra.rest.api.UserApi;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.tool.annotation.Tool;
@@ -57,6 +61,8 @@ import java.util.List;
 public class UserTools {
 
     @Autowired
+    private AvatarService avatarService;
+    @Autowired
     private JsonMapper jsonMapper;
     @Autowired
     @Qualifier("aiUserApi")
@@ -82,7 +88,13 @@ public class UserTools {
         if (lastWorkingDay != null && !lastWorkingDay.isEmpty()) {
             user.setLastWorkingDay(LocalDate.parse(lastWorkingDay));
         }
+        AvatarUpdateRequest avatar = avatarService.createDefaultAvatar("user");
+        avatar.setAvatarPrompt(AvatarPrompt.getDefaultAvatarPrompt(name));
+        avatar.setNegativePrompt(AvatarPrompt.getDefaultAvatarNegativePrompt());
+        user.setLightAvatarHash(AvatarUtil.computeHash(avatar.getLightAvatarImage()));
+        user.setDarkAvatarHash(AvatarUtil.computeHash(avatar.getDarkAvatarImage()));
         User createdUser = userApi.persist(user);
+        userApi.updateAvatarFull(createdUser.getId(), avatar);
         ToolActivityContextHolder.reportActivity("created user '" + createdUser.getName() + "' with ID: " + createdUser.getId());
         return UserDto.from(createdUser);
     }

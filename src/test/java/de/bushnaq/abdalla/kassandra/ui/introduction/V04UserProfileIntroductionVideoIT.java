@@ -70,7 +70,7 @@ public class V04UserProfileIntroductionVideoIT extends AbstractIntroductionVideo
 
     @BeforeAll
     static void beforeAll() {
-        video.setVersion(2);
+        video.setVersion(3);
         video.setTitle("04 User Profiles in Kassandra");
         video.setDescription("Today we're going to learn about managing your user profile and creating custom avatar icons using AI in Kassandra. Your profile contains important information about how you're identified in the system and displayed in reports.");
     }

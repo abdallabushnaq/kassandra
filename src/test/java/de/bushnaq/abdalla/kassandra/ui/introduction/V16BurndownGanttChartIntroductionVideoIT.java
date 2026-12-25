@@ -48,11 +48,15 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.time.Duration;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -74,8 +78,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroductionVideo {
 
     private static final String            CHART_VIEW_STATE_KEY = "kassandra.chart.quality-board-gantt-burndown.view";
+    /**
+     * Horizontal chart position, at which the guides are far enough apart to point at one of them.
+     */
+    private static final double            GUIDE_POSITION       = .5;
     private static final NarratorAttribute NORMAL               = new NarratorAttribute()
             .withExaggeration(.5f).withCfgWeight(.5f).withTemperature(1f);
+    private static final String            NARRATOR_NAME        = "Christopher Paul";
+    private static final int               REPLAY_DAYS          = 25;
     private static final String            SPRINT_NAME          = "London";
     @Autowired
     private              AboutViewTester   aboutViewTester;
@@ -86,11 +96,11 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
     @BeforeAll
     static void beforeAll() {
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
-        video.setVersion(1);
+        video.setVersion(3);
         video.setTitle("16 Burndown Gantt Chart");
         video.setDescription(
-                "A guided tour of the interactive Gantt and burndown chart on Kassandra's Quality Board, "
-                        + "including task inspection, zooming, work estimates, forecasts, and sprint milestones.");
+                "How to read the Gantt and burndown chart on Kassandra's Quality Board: remaining work, guides, "
+                        + "delivery buffer, critical path, milestones, and release forecast, including zooming and the replay slider.");
     }
 
     /**
@@ -121,10 +131,9 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
         logHeader("Opening and login");
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);
         startRecording();
-        seleniumHandler.wait(3000);
         narrator.narrateAsync(NORMAL,
-                "Hello everyone. In this video we are going to explore the Gantt and burndown chart on Kassandra's Quality Board. "
-                        + "It brings the sprint schedule and real progress together so we can see how the team is tracking.");
+                "Hi everyone, Christopher Paul here from kassandra.org. Today we're going to learn how to read the Gantt and burndown chart. "
+                        + "It answers the two questions that come up in every sprint: are we on track, and when will we be done?");
         seleniumHandler.hideOverlay();
         aboutViewTester.login(
                 "christopher.paul@kassandra.org", "password",
@@ -138,26 +147,29 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
         seleniumHandler.click(QualityBoard.MENU_ITEM_ID);
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
         seleniumHandler.waitForChartRendered(ChartIds.BURNDOWN_CHART);
-        narrator.narrateAsync(NORMAL,
-                "The Quality Board lets us choose a sprint and monitor its schedule and delivery. I have selected the London Sprint. "
-                        + "The lower half is the Gantt schedule, and above it the burndown shows how much effort remains as the team logs work.");
+        narrator.narrateAsync(NORMAL, "You find the chart on the Quality Board. I will select the London sprint, which is still in progress.");
         seleniumHandler.setComboBoxValue(QualityBoard.SPRINT_SELECTOR_ID, SPRINT_NAME);
         assertEquals(SPRINT_NAME, seleniumHandler.getComboBoxValue(QualityBoard.SPRINT_SELECTOR_ID),
                 "The quality board should display the selected London sprint");
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
         seleniumHandler.waitForChartRendered(ChartIds.BURNDOWN_CHART);
-
+        narrator.narrate(NORMAL, "The chart has two halves that share the same dates.").pause();
+        moveMouseTo(seleniumHandler.getDriver(), findMiddleElement(seleniumHandler.getDriver(), ".gantt-task"));
+        narrator.narrate(NORMAL, "The lower half is the Gantt chart. It is our plan: who works on which task, and when.").pause();
+        moveMouseTo(seleniumHandler.getDriver(), findMiddleElement(seleniumHandler.getDriver(), ".burndown-actual-work polygon"));
         narrator.narrate(NORMAL,
-                "The combined view makes it easier to compare what was planned with what is actually happening, and to spot schedule or effort risks early.");
+                "The upper half is the burndown chart. It shows how much work is left, day by day. As the team logs work, it goes down. "
+                        + "When it reaches zero, the sprint is done.").pause();
 
         WebDriver     driver        = seleniumHandler.getDriver();
         WebDriverWait browserWait   = new WebDriverWait(driver, Duration.ofSeconds(30));
         String        mainWindow    = driver.getWindowHandle();
         Point         videoPosition = driver.manage().window().getPosition();
         Dimension     videoSize     = driver.manage().window().getSize();
+        long          mainBarHeight = browserBarHeight(driver);
 
         logHeader("Opening the full-size chart");
-        narrator.narrate(NORMAL, "Lets open the chart in its own browser window. That gives us a much larger canvas to inspect both timelines together.");
+        narrator.narrateAsync(NORMAL, "Let's open the chart in its own window, so that we have more room.");
         Set<String> existingWindows = Set.copyOf(driver.getWindowHandles());
         seleniumHandler.click(QualityBoard.OPEN_GANTT_BURNDOWN_CHART_BUTTON_ID);
         String chartWindow = browserWait.until(webDriver -> webDriver.getWindowHandles().stream()
@@ -166,112 +178,107 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
                 .orElse(null));
         driver.switchTo().window(chartWindow);
         driver.manage().window().setSize(videoSize);
-        driver.manage().window().setPosition(videoPosition);
+        // The recorder keeps capturing the content area of the main window. The bar of a popup window is lower,
+        // so move the popup down, otherwise the top of the page is cut off in the video.
+        Point chartPosition = videoPosition.moveBy(0, (int) (mainBarHeight - browserBarHeight(driver)));
+        driver.manage().window().setPosition(chartPosition);
         seleniumHandler.resetBrowserChromeHeightCache();
         browserWait.until(webDriver -> videoSize.equals(webDriver.manage().window().getSize())
-                && videoPosition.equals(webDriver.manage().window().getPosition()));
+                && chartPosition.equals(webDriver.manage().window().getPosition()));
         browserWait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("#chart svg")));
         browserWait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("#chart .gantt-inspection-viewport")));
 
-        logHeader("Zooming in to one hundred twenty-one percent");
-        narrator.narrate(NORMAL,
-                "Let us zoom in to one hundred twenty-one percent. At this scale more of the schedule detail becomes readable, including task keys, "
-                        + "progress bars, finer calendar divisions, and the task relationships that are too dense at a wider view.");
+        logHeader("Zooming");
+        narrator.narrate(NORMAL, "To zoom in, hold the Alt key and turn the mouse wheel.");
         dispatchAltWheel(driver, -100, 5);
         waitForZoomIndicator(browserWait, "121%");
         narrator.narrate(NORMAL,
-                "We can see now holidays and sick leave days in the Gantt chart. Tasks now show progress percentage and are transparent over weekend days or vacation days."
-                        + " All tasks on the critical path have a red border.");
-
-        logHeader("Inspecting task T-36");
+                "The closer we get, the more detail the chart shows. Now we can see the days of the week, the task keys, the progress of each task "
+                        + "in percent, and arrows between tasks that depend on each other.").pause();
+        moveMouseTo(driver, findChartElement(driver, "#chart .zoom-meter-track"));
         narrator.narrate(NORMAL,
-                "Selecting task T-36 opens this side-car details panel. It shows the task details including the tasks it depends on. "
-                        + "This lets us inspect the task without leaving the chart.");
-        WebElement task = browserWait.until(webDriver -> webDriver
-                .findElements(By.cssSelector(".gantt-task[aria-label^='T-36']"))
-                .stream()
-                .findFirst()
-                .orElse(null));
-        String     taskId   = task.getAttribute("data-task-id");
-        WebElement taskTarget = task.findElements(By.cssSelector(".task-body, text"))
-                .stream()
-                .filter(WebElement::isDisplayed)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("Task T-36 has no visible body or label to select"));
-        seleniumHandler.moveMouseToElement(taskTarget);
-        taskTarget.click();
-        browserWait.until(webDriver -> webDriver.findElements(By.cssSelector("#chart .gantt-inspection-layout"))
-                .stream()
-                .anyMatch(layout -> taskId.equals(layout.getAttribute("data-selected-task-id"))));
-        browserWait.until(webDriver -> webDriver.findElements(By.cssSelector(".gantt-task.is-selected"))
-                .stream()
-                .anyMatch(selected -> taskId.equals(selected.getAttribute("data-task-id"))));
-        WebElement taskDetails = browserWait.until(ExpectedConditions.visibilityOfElementLocated(
-                By.cssSelector("#chart .gantt-task-details")));
-        assertTrue(taskDetails.isDisplayed(), "The task details side-car panel should be visible");
-        assertTrue(taskDetails.getText().contains("T-36"), "The visible side-car should describe task T-36");
-        assertTrue(taskDetails.getText().contains("Assignee"), "The task details should show the assignee");
-        seleniumHandler.wait(5000);
-        taskDetails.findElement(By.cssSelector("button[aria-label='Close task details']")).click();
-
-        logHeader("Zoom-o-meter and user values");
+                "This small scale at the top is the zoom-o-meter. The red marker is our current zoom level. "
+                        + "Every other mark is a level at which more details appear.").pause();
+        narrator.narrateAsync(NORMAL, "When I zoom out one step, the red marker moves to the left, and the task keys and percentages disappear.");
         dispatchAltWheel(driver, 100, 1);
         waitForZoomIndicator(browserWait, "110%");
-        WebElement zoomIndicator = browserWait.until(ExpectedConditions.visibilityOfElementLocated(
-                By.cssSelector("#chart .chart-zoom-indicator")));
-        seleniumHandler.moveMouseToElement(zoomIndicator);
-        narrator.narrate(NORMAL,
-                "The zoom-o-meter at the top shows the available scale and our current position. Its threshold marks indicate when extra "
-                        + "calendar and Gantt details become visible. Use Alt plus the mouse wheel to zoom in or out; the current marker moves "
-                        + "along the meter as the scale changes.");
-        narrator.narrate(NORMAL, "Here we have zoomed out one step to one hundred ten percent.").pause();
+        awaitNarration(narrator);
+        narrator.narrateAsync(NORMAL, "One step back in, and they return.");
         dispatchAltWheel(driver, -100, 1);
         waitForZoomIndicator(browserWait, "121%");
-        zoomIndicator = browserWait.until(ExpectedConditions.visibilityOfElementLocated(
-                By.cssSelector("#chart .chart-zoom-indicator")));
-        seleniumHandler.moveMouseToElement(zoomIndicator);
-        narrator.narrate(NORMAL, "And one step back in brings us to one hundred twenty-one percent again.").pause();
-        narrator.narrate(NORMAL, "The zoom level can be seen in the right upper corner of every chart.").pause();
+        awaitNarration(narrator);
+        narrator.pause();
 
+        logHeader("Reading the burndown");
+        moveMouseTo(driver, findMiddleElement(driver, "#chart .burndown-actual-work polygon"));
+        narrator.narrate(NORMAL,
+                "Let's read the burndown chart first. The scale on the left is the remaining work, here in person weeks. Every color is one person, "
+                        + "and it is the same color as their tasks in the Gantt chart. The yellow line on top is the remaining work of the whole team.").pause();
         showUserPointTooltips(driver, narrator);
 
+        logHeader("Guides");
+        WebElement minEffortGuide = findVisibleGuide(driver, "#chart .min-effort-guide", GUIDE_POSITION);
+        moveMouseTo(driver, minEffortGuide);
+        narrator.narrate(NORMAL,
+                "But is this good or bad? That is what the two gray dotted guides are for. They are calculated from the Gantt chart, "
+                        + "and show how the remaining work should go down if everything goes to plan. "
+                        + "This is the lower guide. It uses the minimum estimate of every task.").pause();
+        WebElement maxEffortGuide = findVisibleGuide(driver, "#chart .max-effort-guide", GUIDE_POSITION);
+        moveMouseTo(driver, maxEffortGuide);
+        narrator.narrate(NORMAL,
+                "The upper guide adds the delivery buffer. That is the gray task at the end of the Gantt chart. "
+                        + "Its size is the difference between the maximum and the minimum estimates of all tasks on the critical path.").pause();
+        narrator.narrate(NORMAL,
+                "So here is how to read it. If the yellow line follows the lower guide, everything goes to plan. Between the guides, we are using up our buffer. "
+                        + "Above the upper guide, the buffer is gone, and the sprint is at risk.").pause();
+        narrator.narrate(NORMAL,
+                "In this sprint, the yellow line is far above the upper guide, from the first day until today. "
+                        + "The tasks turned out to be much bigger than we had estimated. Even our maximum estimates were too optimistic. That is a clear warning.").pause();
+        showRemainingWorkOfToday(driver, narrator);
+
+        logHeader("Gantt chart");
+        moveMouseTo(driver, findMiddleElement(driver, "#chart .gantt-task"));
+        narrator.narrate(NORMAL,
+                "So let's look at the Gantt chart. A red letter marks a day on which somebody is not available: H is a public holiday, S is sick leave, "
+                        + "and V is vacation. Where a task is transparent, nobody is working on it. "
+                        + "Tasks with a red border are on the critical path. If one of them is late, the whole sprint is late.").pause();
+        inspectTask(driver, browserWait, narrator);
+
+        logHeader("Milestones and forecast");
+        narrator.narrate(NORMAL, "Now to the second question: when will we be done? For this, we look at the milestones between the two charts.");
+        moveMouseTo(driver, findMilestone(driver, "S"));
+        narrator.narrate(NORMAL, "S is the start of the sprint.").pause();
+        moveMouseTo(driver, findMilestone(driver, "N"));
+        narrator.narrate(NORMAL, "N is now. The red line marks today in both charts.").pause();
+        moveMouseTo(driver, findMilestone(driver, "E"));
+        narrator.narrate(NORMAL, "E is the planned end of the sprint.").pause();
+        moveMouseTo(driver, findMilestone(driver, "R"));
+        narrator.narrate(NORMAL, "And R is the estimated release date. This is when we expect to be done.").pause();
+        WebElement extrapolationLine = findVisibleGuide(driver, "#chart .extrapolation-line", GUIDE_POSITION);
+        moveMouseTo(driver, extrapolationLine);
+        narrator.narrate(NORMAL,
+                "It comes from this dotted line, the forecast. It takes the average pace of the team since the start of the sprint, and continues it until no work is left. "
+                        + "Here, R is before E, so the line is green. If R was after E, it would be red.").pause();
+        narrator.narrate(NORMAL,
+                "But be careful. This is the average pace of three people, and we have just seen that only one of them still has work to do. "
+                        + "So the forecast is too optimistic here. Always look at the guides and the forecast together.").pause();
+
+        demonstrateReplay(driver, browserWait, narrator);
+
         logHeader("Horizontal scrolling");
-        narrator.narrate(NORMAL,
-                "I will widen the timeline scale so the full schedule extends beyond the window. Now the mouse wheel can move us through "
-                        + "the dates while keeping the burndown and Gantt sections aligned.");
+        narrator.narrateAsync(NORMAL, "For long sprints, hold the Shift key and turn the mouse wheel. This makes the days wider, but keeps the text size.");
+        dispatchShiftWheel(driver, -100, 3);
+        awaitNarration(narrator);
+        narrator.narrateAsync(NORMAL,
+                "If the chart does not fit into the window, scroll sideways, or drag it with the left mouse button. Both halves always move together.");
         demonstrateHorizontalScrolling(driver);
-
-        logHeader("Minimum and maximum guides");
-        WebElement chartViewport  = driver.findElement(By.cssSelector("#chart .gantt-inspection-viewport"));
-        WebElement minEffortGuide = findVisibleGuide(driver, chartViewport, "#chart .min-effort-guide");
-        seleniumHandler.moveMouseToElement(minEffortGuide);
-        narrator.narrate(NORMAL,
-                "The min-effort-guide is the lower bound for the sprint's remaining-work plan. For every task we estimate a minimum effort, "
-                        + "and this guide uses the sum of those minimum estimates.").pause();
-        WebElement maxEffortGuide = findVisibleGuide(driver, chartViewport, "#chart .max-effort-guide");
-        seleniumHandler.moveMouseToElement(maxEffortGuide);
-        narrator.narrate(NORMAL,
-                "The max-effort-guide is the upper bound. It includes the schedule buffer tasks and the additional maximum effort estimated "
-                        + "for tasks on the critical path.").pause();
-        narrator.narrate(NORMAL,
-                "Both guides use each task's scheduled duration and assigned availability, converted into cumulative remaining work day by day. "
-                        + "They stay flat on weekends and holidays and follow the Gantt chart tasks, showing whether actual progress tracks the lean plan, "
-                        + "the buffer-inclusive plan, or falls outside both.").pause();
-
-        logHeader("Extrapolation and milestones");
-        WebElement extrapolationLine = findVisibleGuide(driver, chartViewport, "#chart .extrapolation-line");
-        seleniumHandler.moveMouseToElement(extrapolationLine);
-        narrator.narrate(NORMAL,
-                "The green or red dotted extrapolation line extrapolates the current work rate forward to estimate when the remaining work will finish. Its endpoint "
-                        + "is the estimated release milestone, and its color indicates whether that forecast is before or after the planned sprint end.").pause();
-        narrator.narrate(NORMAL,
-                "The timeline milestones make the dates easy to compare: S is the sprint start, N is today, E is the planned sprint end, "
-                        + "and R is the estimated release.").pause();
+        awaitNarration(narrator);
+        dispatchShiftWheel(driver, 100, 1);
 
         logHeader("Closing");
         narrator.narrate(NORMAL,
-                "The Gantt and burndown chart combines the schedule, actual work, estimates, and forecast in one interactive view. "
-                        + "It gives the team an early warning when the plan needs attention. Thanks for watching.").pause();
+                "Let's sum it up. First, compare the yellow line with the two guides. Then check if R is before E. "
+                        + "And if something looks wrong, the Gantt chart shows you where to look. Thanks for watching!").pause();
         narrator.pauseIfDisabled(3000);
         driver.close();
         driver.switchTo().window(mainWindow);
@@ -279,24 +286,69 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
         seleniumHandler.waitUntilBrowserClosed(5000);
     }
 
+    /**
+     * Waits until the most recent asynchronous narration has been played.
+     */
+    private void awaitNarration(Narrator narrator) throws Exception {
+        if (narrator.getPlayback() != null) {
+            narrator.getPlayback().await();
+        }
+    }
+
+    /**
+     * Returns the height of the title and address bar above the content of the current window.
+     */
+    private long browserBarHeight(WebDriver driver) {
+        return ((Number) ((JavascriptExecutor) driver).executeScript("return window.outerHeight - window.innerHeight;")).longValue();
+    }
+
+    /**
+     * Scrolls the chart sideways and back, and verifies that it moved.
+     */
     private void demonstrateHorizontalScrolling(WebDriver driver) {
-        WebElement   viewport = driver.findElement(By.cssSelector("#chart .gantt-inspection-viewport"));
-        ScrollOrigin origin   = ScrollOrigin.fromElement(viewport);
-        dispatchShiftWheel(driver, -100, 3);
-        double initialOffset = getStoredScrollOffset(driver);
-        int    direction     = 600;
-        new Actions(driver).scrollFromOrigin(origin, direction, 0).perform();
-        seleniumHandler.wait(500);
+        WebElement   viewport      = driver.findElement(By.cssSelector("#chart .gantt-inspection-viewport"));
+        ScrollOrigin origin        = ScrollOrigin.fromElement(viewport);
+        double       initialOffset = getStoredScrollOffset(driver);
+        int          direction     = 1;
+        scrollHorizontally(driver, origin, direction);
         double newOffset = getStoredScrollOffset(driver);
         if (Double.compare(initialOffset, newOffset) == 0) {
             direction = -direction;
-            new Actions(driver).scrollFromOrigin(origin, direction, 0).perform();
-            seleniumHandler.wait(500);
+            scrollHorizontally(driver, origin, direction);
             newOffset = getStoredScrollOffset(driver);
         }
         assertTrue(Double.compare(initialOffset, newOffset) != 0,
                 "Mouse-wheel input should scroll the London sprint chart horizontally; scroll offset remained " + initialOffset);
-        new Actions(driver).scrollFromOrigin(origin, -direction, 0).perform();
+        seleniumHandler.wait(1000);
+        scrollHorizontally(driver, origin, -direction);
+    }
+
+    /**
+     * Moves the replay slider back in time and returns it to today.
+     */
+    private void demonstrateReplay(WebDriver driver, WebDriverWait wait, Narrator narrator) throws Exception {
+        logHeader("Replay slider");
+        int today = getReplayDay(driver);
+        moveMouseTo(driver, findChartElement(driver, "#chart [data-replay-slider] circle"));
+        narrator.narrate(NORMAL,
+                "The chart can also travel back in time. This yellow handle is the replay slider. You can drag it with the mouse, or use the arrow keys.");
+        ((JavascriptExecutor) driver).executeScript("document.querySelector('#chart [data-replay-slider]').focus();");
+        narrator.narrateAsync(NORMAL,
+                "I will go back day by day. The remaining work, the forecast, and the progress of every task are calculated again for the selected day. "
+                        + "The plan and the guides stay as they are.");
+        for (int step = 1; step <= REPLAY_DAYS; step++) {
+            new Actions(driver).sendKeys(Keys.ARROW_LEFT).perform();
+            waitForReplayDay(wait, today - step);
+            seleniumHandler.wait(400);
+        }
+        awaitNarration(narrator);
+        narrator.narrate(NORMAL, "This was the end of February. The total work was still smaller, and the forecast was about a week earlier. "
+                + "This way, you can see how a sprint has changed over time.").pause();
+        narrator.narrateAsync(NORMAL, "The End key brings us back to today.");
+        new Actions(driver).sendKeys(Keys.END).perform();
+        waitForReplayDay(wait, today);
+        awaitNarration(narrator);
+        narrator.pause();
     }
 
     private void dispatchAltWheel(WebDriver driver, int deltaY, int count) {
@@ -318,18 +370,61 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
         seleniumHandler.wait(500);
     }
 
-    private WebElement findVisibleGuide(WebDriver driver, WebElement viewport, String selector) {
-        Rectangle viewportBounds = viewport.getRect();
+    private WebElement findChartElement(WebDriver driver, String selector) {
+        return new WebDriverWait(driver, Duration.ofSeconds(15))
+                .until(ExpectedConditions.presenceOfElementLocated(By.cssSelector(selector)));
+    }
+
+    /**
+     * Returns the middle one of all matching elements, to point at a part of the chart.
+     */
+    private WebElement findMiddleElement(WebDriver driver, String selector) {
+        List<WebElement> elements = driver.findElements(By.cssSelector(selector));
+        assertFalse(elements.isEmpty(), "Expected chart elements matching " + selector);
+        return elements.get(elements.size() / 2);
+    }
+
+    /**
+     * Finds a milestone letter of the burndown chart and verifies that the viewer can see it.
+     */
+    private WebElement findMilestone(WebDriver driver, String letter) {
+        // The legend shows the same letters, but only real milestones have a tooltip.
+        WebElement milestone = driver.findElement(By.xpath(
+                "//*[@id='chart']//*[local-name()='text'][*[local-name()='title'][starts-with(., '" + letter + " = ')]]"));
+        assertTrue(isInsideViewport(driver, milestone), "Milestone " + letter + " should be visible while it is explained");
+        return milestone;
+    }
+
+    /**
+     * Finds the visible part of a guide line that is closest to a horizontal position of the chart.
+     *
+     * @param selector guide-line selector
+     * @param position horizontal position, from 0 for the left to 1 for the right side of the chart
+     */
+    private WebElement findVisibleGuide(WebDriver driver, String selector, double position) {
+        Rectangle  viewport = driver.findElement(By.cssSelector("#chart .gantt-inspection-viewport")).getRect();
+        double     targetX  = viewport.getX() + viewport.getWidth() * position;
+        WebElement closest  = null;
+        double     distance = Double.MAX_VALUE;
         for (WebElement guide : driver.findElements(By.cssSelector(selector))) {
-            Rectangle bounds  = guide.getRect();
-            int       centerX = bounds.getX() + bounds.getWidth() / 2;
-            int       centerY = bounds.getY() + bounds.getHeight() / 2;
-            if (centerX >= viewportBounds.getX() && centerX <= viewportBounds.getX() + viewportBounds.getWidth()
-                    && centerY >= viewportBounds.getY() && centerY <= viewportBounds.getY() + viewportBounds.getHeight()) {
-                return guide;
+            if (!isInsideViewport(driver, guide)) {
+                continue;
+            }
+            Rectangle bounds        = guide.getRect();
+            double    guideDistance = Math.abs(bounds.getX() + bounds.getWidth() / 2.0 - targetX);
+            if (guideDistance < distance) {
+                closest  = guide;
+                distance = guideDistance;
             }
         }
-        throw new IllegalStateException("Expected a visible chart guide matching " + selector);
+        if (closest == null) {
+            throw new IllegalStateException("Expected a visible chart guide matching " + selector);
+        }
+        return closest;
+    }
+
+    private int getReplayDay(WebDriver driver) {
+        return Integer.parseInt(findChartElement(driver, "#chart [data-replay-slider]").getAttribute("aria-valuenow"));
     }
 
     private double getStoredScrollOffset(WebDriver driver) {
@@ -340,26 +435,126 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
         return value == null ? Double.NaN : Double.parseDouble(value.toString());
     }
 
+    /**
+     * Opens the details of a late task on the critical path and closes them again.
+     */
+    private void inspectTask(WebDriver driver, WebDriverWait wait, Narrator narrator) throws Exception {
+        logHeader("Inspecting task T-36");
+        WebElement task = wait.until(webDriver -> webDriver
+                .findElements(By.cssSelector(".gantt-task[aria-label^='T-36']"))
+                .stream()
+                .findFirst()
+                .orElse(null));
+        String taskId = task.getAttribute("data-task-id");
+        WebElement taskTarget = task.findElements(By.cssSelector(".task-body, text"))
+                .stream()
+                .filter(WebElement::isDisplayed)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Task T-36 has no visible body or label to select"));
+        narrator.narrateAsync(NORMAL,
+                "Let's click on task T 36. The panel on the right shows its details, like the planned start and finish, the assignee, the progress, "
+                        + "and the tasks it depends on.");
+        seleniumHandler.moveMouseToElement(taskTarget);
+        taskTarget.click();
+        wait.until(webDriver -> webDriver.findElements(By.cssSelector("#chart .gantt-inspection-layout"))
+                .stream()
+                .anyMatch(layout -> taskId.equals(layout.getAttribute("data-selected-task-id"))));
+        wait.until(webDriver -> webDriver.findElements(By.cssSelector(".gantt-task.is-selected"))
+                .stream()
+                .anyMatch(selected -> taskId.equals(selected.getAttribute("data-task-id"))));
+        WebElement taskDetails = wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.cssSelector("#chart .gantt-task-details")));
+        String details = taskDetails.getText();
+        assertTrue(details.contains("T-36"), "The visible side-car should describe task T-36");
+        assertTrue(details.contains("Assignee"), "The task details should show the assignee");
+        assertTrue(details.matches("(?s).*Progress\\s+0%.*"), "The narration says that task T-36 has not been started, but the details are: " + details);
+        assertTrue(details.matches("(?s).*Critical\\s+Yes.*"), "The narration says that task T-36 is critical, but the details are: " + details);
+        awaitNarration(narrator);
+        narrator.narrate(NORMAL,
+                "This one should have been finished at the beginning of March, but it is still at zero percent. Look at the red letters: I was sick during exactly these days. "
+                        + "And the task is on the critical path. This is one of the reasons why we are behind.").pause();
+        taskDetails.findElement(By.cssSelector("button[aria-label='Close task details']")).click();
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(By.cssSelector("#chart .gantt-task-details")));
+        // The chart gets its full width back
+        seleniumHandler.wait(500);
+    }
+
+    private boolean isInsideViewport(WebDriver driver, WebElement element) {
+        Rectangle viewport = driver.findElement(By.cssSelector("#chart .gantt-inspection-viewport")).getRect();
+        Rectangle bounds   = element.getRect();
+        int       centerX  = bounds.getX() + bounds.getWidth() / 2;
+        int       centerY  = bounds.getY() + bounds.getHeight() / 2;
+        return centerX >= viewport.getX() && centerX <= viewport.getX() + viewport.getWidth()
+                && centerY >= viewport.getY() && centerY <= viewport.getY() + viewport.getHeight();
+    }
+
+    /**
+     * Moves the mouse to a chart element. The humanized mouse does not move in headless mode, so a real hover is sent there.
+     */
+    private void moveMouseTo(WebDriver driver, WebElement element) {
+        seleniumHandler.moveMouseToElement(element);
+        if (HumanizedSeleniumHandler.isSeleniumHeadless()) {
+            new Actions(driver).moveToElement(element).perform();
+        }
+    }
+
+    private void scrollHorizontally(WebDriver driver, ScrollOrigin origin, int direction) {
+        for (int i = 0; i < 6; i++) {
+            new Actions(driver).scrollFromOrigin(origin, direction * 100, 0).perform();
+            seleniumHandler.wait(100);
+        }
+        // The chart stores its position after a short delay
+        seleniumHandler.wait(500);
+    }
+
+    /**
+     * Points at the last day of the burndown, where the chart lists the remaining work of every person,
+     * and verifies that only the narrator has work left.
+     */
+    private void showRemainingWorkOfToday(WebDriver driver, Narrator narrator) throws Exception {
+        List<WebElement> points = driver.findElements(By.cssSelector("#chart circle.burndown-actual-point"));
+        String today = points.stream()
+                .map(point -> point.getAttribute("data-date"))
+                .max(Comparator.naturalOrder())
+                .orElseThrow(() -> new IllegalStateException("The burndown chart has no points."));
+        WebElement narratorPoint = null;
+        for (WebElement point : points) {
+            if (!today.equals(point.getAttribute("data-date"))) {
+                continue;
+            }
+            boolean hasWork = Double.parseDouble(point.getAttribute("data-author-seconds")) > 0;
+            if (NARRATOR_NAME.equals(point.getAttribute("data-author"))) {
+                assertTrue(hasWork, "The narration says that the narrator still has work to do");
+                narratorPoint = point;
+            } else {
+                assertFalse(hasWork, "The narration says that " + point.getAttribute("data-author") + " has finished");
+            }
+        }
+        assertNotNull(narratorPoint, "The burndown chart should show the remaining work of the narrator");
+        moveMouseTo(driver, narratorPoint);
+        new WebDriverWait(driver, Duration.ofSeconds(15)).until(webDriver ->
+                webDriver.findElements(By.cssSelector("#chart .burndown-point-readout")).stream()
+                        .anyMatch(readout -> readout.isDisplayed() && List.of(NARRATOR_NAME, "Kristen Hubbell", "Opal Hill").stream()
+                                .allMatch(name -> readout.getText().contains(name))));
+        narrator.narrate(NORMAL,
+                "And there is more. Let's look at today, at the red line. Opal and Kristen have finished their work, they are both at zero. "
+                        + "The only color left is mine. So all the work that remains is my own.").pause();
+        narrator.narrate(NORMAL,
+                "Why me? I was sick for many days during this sprint, and nobody took over my tasks. "
+                        + "So we have two problems: estimates that were too optimistic, and my sick leave. We can see the sick leave in the Gantt chart.").pause();
+    }
+
     private void showUserPointTooltips(WebDriver driver, Narrator narrator) throws Exception {
-        WebDriverWait           wait           = new WebDriverWait(driver, Duration.ofSeconds(15));
-        WebElement              viewport       = driver.findElement(By.cssSelector("#chart .gantt-inspection-viewport"));
-        Rectangle               viewportBounds = viewport.getRect();
-        Map<String, WebElement> topPoints      = new LinkedHashMap<>();
+        WebDriverWait           wait      = new WebDriverWait(driver, Duration.ofSeconds(15));
+        Map<String, WebElement> topPoints = new LinkedHashMap<>();
 
         for (WebElement point : driver.findElements(By.cssSelector("#chart circle.burndown-actual-point"))) {
             String author = point.getAttribute("data-author");
-            if (author == null || author.isBlank()) {
-                continue;
-            }
-            Rectangle bounds  = point.getRect();
-            int       centerX = bounds.getX() + bounds.getWidth() / 2;
-            int       centerY = bounds.getY() + bounds.getHeight() / 2;
-            if (centerX < viewportBounds.getX() || centerX > viewportBounds.getX() + viewportBounds.getWidth()
-                    || centerY < viewportBounds.getY() || centerY > viewportBounds.getY() + viewportBounds.getHeight()) {
+            if (author == null || author.isBlank() || !isInsideViewport(driver, point)) {
                 continue;
             }
             WebElement current = topPoints.get(author);
-            if (current == null || bounds.getY() < current.getRect().getY()) {
+            if (current == null || point.getRect().getY() < current.getRect().getY()) {
                 topPoints.put(author, point);
             }
         }
@@ -370,25 +565,27 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
 
         int shown = 0;
         for (Map.Entry<String, WebElement> entry : topPoints.entrySet()) {
-            if (shown++ == 3) {
+            if (shown == 3) {
                 break;
             }
-            seleniumHandler.moveMouseToElement(entry.getValue());
-            if (HumanizedSeleniumHandler.isSeleniumHeadless()) {
-                // The humanized mouse does not move in headless mode, but the tooltip needs a real hover.
-                new Actions(driver).moveToElement(entry.getValue()).perform();
-            }
-
             String author = entry.getKey();
+            moveMouseTo(driver, entry.getValue());
             wait.until(webDriver -> webDriver.findElements(By.cssSelector("#chart .burndown-point-readout")).stream()
                     .anyMatch(readout -> readout.isDisplayed() && readout.getText().contains(author)));
             wait.until(webDriver -> webDriver.findElements(By.cssSelector("#chart circle.burndown-point-marker")).stream()
                     .anyMatch(marker -> marker.getAttribute("display") == null));
-            seleniumHandler.wait(5000);
-            narrator.narrate(NORMAL,
-                    "Hovering over " + author + "'s value shows the date, total remaining effort, and this person's contribution. "
-                            + "The vertical guide and marker pinpoint the exact value on the chart.").pause();
+            narrator.narrate(NORMAL, switch (shown) {
+                case 0 -> "Move the mouse over a point to see the exact numbers: the date, the remaining work of the team, and the remaining work of one person. "
+                        + (NARRATOR_NAME.equals(author) ? "This is me, " : "Here, this is ") + author + ".";
+                case 1 -> "This is the remaining work of " + author + ".";
+                default -> "And this is the remaining work of " + author + ".";
+            }).pause();
+            shown++;
         }
+    }
+
+    private void waitForReplayDay(WebDriverWait wait, int day) {
+        wait.until(webDriver -> getReplayDay(webDriver) == day);
     }
 
     private void waitForZoomIndicator(WebDriverWait wait, String percentage) {

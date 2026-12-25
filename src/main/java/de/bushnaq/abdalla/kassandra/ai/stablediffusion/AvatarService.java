@@ -17,6 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.ai.stablediffusion;
 
+import de.bushnaq.abdalla.kassandra.dto.AvatarUpdateRequest;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.sdxl.prompt.CozyStylePrompt;
 import de.bushnaq.abdalla.kassandra.dto.util.HeaderPrompt;
 import lombok.Getter;
@@ -474,4 +475,20 @@ public class AvatarService {
         return lightResult != null && lightResult.getStyle() != null ? lightResult.getStyle() : CozyStylePrompt.randomStyle();
     }
 
+    /**
+     * Creates the light and dark default avatar of an entity that has no generated image.
+     *
+     * @param iconName Vaadin icon to draw
+     * @return request that stores both images
+     */
+    public AvatarUpdateRequest createDefaultAvatar(String iconName) {
+        GeneratedImageResult light   = stableDiffusionService.generateDefaultLightAvatar(iconName);
+        GeneratedImageResult dark    = stableDiffusionService.generateDefaultDarkAvatar(iconName);
+        AvatarUpdateRequest  request = new AvatarUpdateRequest();
+        request.setLightAvatarImage(light.getResizedImage());
+        request.setLightAvatarImageOriginal(light.getOriginalImage());
+        request.setDarkAvatarImage(dark.getResizedImage());
+        request.setDarkAvatarImageOriginal(dark.getOriginalImage());
+        return request;
+    }
 }

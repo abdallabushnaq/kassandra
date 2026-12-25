@@ -24,6 +24,7 @@ import de.bushnaq.abdalla.kassandra.ai.stablediffusion.AvatarService;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.GeneratedImageResult;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionException;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
+import de.bushnaq.abdalla.kassandra.dto.AvatarUpdateRequest;
 import de.bushnaq.abdalla.kassandra.dto.Product;
 import de.bushnaq.abdalla.kassandra.dto.util.IconPrompt;
 import de.bushnaq.abdalla.kassandra.dto.util.AvatarUtil;
@@ -88,7 +89,13 @@ public class ProductTools {
             image = stableDiffusionService.generateDefaultLightAvatar("cube");
         }
         product.setLightAvatarHash(AvatarUtil.computeHash(image.getResizedImage()));
-        Product savedProduct = productApi.persist(product);
+        Product             savedProduct = productApi.persist(product);
+        AvatarUpdateRequest request      = new AvatarUpdateRequest();
+        request.setLightAvatarImage(image.getResizedImage());
+        request.setLightAvatarImageOriginal(image.getOriginalImage());
+        request.setAvatarPrompt(avatarPrompt);
+        request.setNegativePrompt(IconPrompt.getDefaultAvatarNegativePrompt());
+        productApi.updateAvatarFull(savedProduct.getId(), request);
         ToolActivityContextHolder.reportActivity("created product '" + savedProduct.getName() + "' with ID: " + savedProduct.getId());
         return ProductDto.from(savedProduct);
     }

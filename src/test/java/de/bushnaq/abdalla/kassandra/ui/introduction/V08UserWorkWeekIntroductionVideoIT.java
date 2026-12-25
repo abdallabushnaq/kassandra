@@ -115,7 +115,7 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
     @BeforeAll
     static void beforeAll() {
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
-        video.setVersion(2);
+        video.setVersion(3);
         video.setTitle("08 Work Weeks in Kassandra");
         video.setDescription("Learn how to create a custom work week schedule and assign it to yourself. "
                 + "We follow Christopher Paul as he switches to a 4-day Monday–Thursday work week starting June 1st, "

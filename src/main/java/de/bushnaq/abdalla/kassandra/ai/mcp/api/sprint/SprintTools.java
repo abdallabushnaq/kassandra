@@ -22,9 +22,13 @@ import de.bushnaq.abdalla.kassandra.ai.insights.BurndownNarrativeGenerator;
 import de.bushnaq.abdalla.kassandra.ai.mcp.KassandraToolCallResultConverter;
 import de.bushnaq.abdalla.kassandra.ai.mcp.ToolActivityContextHolder;
 import de.bushnaq.abdalla.kassandra.ai.mcp.ToolEffect;
+import de.bushnaq.abdalla.kassandra.ai.stablediffusion.AvatarService;
+import de.bushnaq.abdalla.kassandra.dto.AvatarUpdateRequest;
 import de.bushnaq.abdalla.kassandra.dto.Feature;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Version;
+import de.bushnaq.abdalla.kassandra.dto.util.AvatarUtil;
+import de.bushnaq.abdalla.kassandra.dto.util.IconPrompt;
 import de.bushnaq.abdalla.kassandra.rest.api.FeatureApi;
 import de.bushnaq.abdalla.kassandra.rest.api.SprintApi;
 import de.bushnaq.abdalla.kassandra.rest.api.VersionApi;
@@ -59,6 +63,8 @@ public class SprintTools {
     @Qualifier("aiVersionApi")
     private VersionApi versionApi;
     @Autowired
+    private AvatarService avatarService;
+    @Autowired
     private SprintDataLoader sprintDataLoader;
     @Autowired
     private SprintExplanationService sprintExplanationService;
@@ -71,7 +77,13 @@ public class SprintTools {
         Sprint sprint = new Sprint();
         sprint.setName(name);
         sprint.setFeatureId(featureId);
+        AvatarUpdateRequest avatar = avatarService.createDefaultAvatar("exit");
+        avatar.setAvatarPrompt(IconPrompt.getDefaultAvatarPrompt(name));
+        avatar.setNegativePrompt(IconPrompt.getDefaultAvatarNegativePrompt());
+        sprint.setLightAvatarHash(AvatarUtil.computeHash(avatar.getLightAvatarImage()));
+        sprint.setDarkAvatarHash(AvatarUtil.computeHash(avatar.getDarkAvatarImage()));
         Sprint savedSprint = sprintApi.persist(sprint);
+        sprintApi.updateAvatarFull(savedSprint.getId(), avatar);
         ToolActivityContextHolder.reportActivity("created sprint '" + savedSprint.getName() + "' with ID: " + savedSprint.getId());
         return SprintDto.from(savedSprint);
     }

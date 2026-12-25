@@ -90,7 +90,7 @@ public class V07UserAvailabilityIntroductionVideoIT extends AbstractIntroduction
     @BeforeAll
     static void beforeAll() {
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
-        video.setVersion(2);
+        video.setVersion(3);
         video.setTitle("07 User Availability in Kassandra");
         video.setDescription("Today we're going to learn about User Availability management in Kassandra. User availability defines what percentage of your time you can dedicate to project work. This is essential for accurate sprint planning and capacity calculations.");
     }

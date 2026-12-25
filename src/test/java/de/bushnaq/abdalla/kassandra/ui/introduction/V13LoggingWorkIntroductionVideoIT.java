@@ -39,6 +39,9 @@ import org.junit.jupiter.api.TestInfo;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.openqa.selenium.By;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -96,7 +99,7 @@ public class V13LoggingWorkIntroductionVideoIT extends AbstractIntroductionVideo
     @BeforeAll
     static void beforeAll() {
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
-        video.setVersion(2);
+        video.setVersion(3);
         video.setTitle("13 Logging Work in Kassandra");
         video.setDescription("Today I'm going to show you how to log work on your tasks using the Active Sprints view and the Worklog dialog. This is essential for tracking your progress and keeping the team informed about task status.");
     }
@@ -378,6 +381,8 @@ public class V13LoggingWorkIntroductionVideoIT extends AbstractIntroductionVideo
             seleniumHandler.highlight(task12TitleId);
             seleniumHandler.click(task12TitleId);
             grace.pauseIfDisabled(500);
+            new WebDriverWait(seleniumHandler.getDriver(), Duration.ofSeconds(30))
+                    .until(ExpectedConditions.presenceOfElementLocated(By.id(TaskDialog.CANCEL_BUTTON)));
             seleniumHandler.executeJavaScript("document.getElementById(arguments[0]).scrollIntoView({block: 'center'});", TaskDialog.CANCEL_BUTTON);
             seleniumHandler.waitForElementToBeClickable(TaskDialog.CANCEL_BUTTON);
             grace.narrate(NORMAL, "This is the Task Dialog. It brings everything about the task together in one place. Let me walk you through it.").pause();

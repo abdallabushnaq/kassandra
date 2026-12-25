@@ -92,7 +92,7 @@ public class V06UserLocationsIntroductionVideoIT extends AbstractIntroductionVid
     @BeforeAll
     static void beforeAll() {
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
-        video.setVersion(2);
+        video.setVersion(3);
         video.setTitle("06 User Locations in Kassandra");
         video.setDescription("Today we're going to learn about User Location management in Kassandra. User locations are essential for accurate project planning because they determine which public holidays apply to each team member.");
     }

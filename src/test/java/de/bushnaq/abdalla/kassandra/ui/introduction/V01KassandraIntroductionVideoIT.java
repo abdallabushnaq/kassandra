@@ -47,6 +47,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -76,6 +78,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
         webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT,
         properties = {
                 "server.port=${test.server.port:0}",
+                "kassandra.ai.provider=claude-code",// keeps the graphics memory free for narration and images
                 "spring.security.basic.enabled=false"
         }
 )
@@ -119,10 +122,15 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
     /**
      * Configures the shared {@link InstructionVideo} metadata for this video before any test runs.
      */
+    @DynamicPropertySource
+    static void configureLocalProperties(DynamicPropertyRegistry registry) {
+        registerLocalProperties(registry);
+    }
+
     @BeforeAll
     static void beforeAll() {
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
-        video.setVersion(2);
+        video.setVersion(3);
         video.setTitle("01 Welcome to Kassandra");
         video.setDescription(
                 "A complete overview of Kassandra — the open-source self-hosted project management server. "

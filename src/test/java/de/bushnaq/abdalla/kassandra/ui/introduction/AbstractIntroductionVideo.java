@@ -29,8 +29,10 @@ import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.Kassandra;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.DynamicPropertyRegistry;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -38,6 +40,7 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Properties;
 
 /**
  * Abstract base class for introduction video tests that interact with the Kassandra AI chat panel.
@@ -68,6 +71,10 @@ public abstract class AbstractIntroductionVideo extends AbstractKeycloakUiTestUt
             "can you confirm",
             "confirm"
     };
+    /**
+     * Start of the message that the chat panel shows when the AI request failed.
+     */
+    private static final String                   AI_ERROR_PREFIX      = "Error: ";
     @Autowired
     protected            HumanizedSeleniumHandler seleniumHandler;
     protected static     InstructionVideo         video                = new InstructionVideo();
@@ -181,6 +188,24 @@ public abstract class AbstractIntroductionVideo extends AbstractKeycloakUiTestUt
         return submitQueryAndWaitForAiAndGetResponse();
     }
 
+    /**
+     * Registers the properties of {@code .demo-local.properties}, if the file exists.
+     */
+    protected static void registerLocalProperties(DynamicPropertyRegistry registry) {
+        Path propertiesFile = Path.of(".demo-local.properties");
+        if (!Files.exists(propertiesFile)) {
+            return;
+        }
+
+        Properties properties = new Properties();
+        try (var reader = Files.newBufferedReader(propertiesFile)) {
+            properties.load(reader);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not load .demo-local.properties", e);
+        }
+        properties.forEach((key, value) -> registry.add(key.toString(), value::toString));
+    }
+
     protected void startRecording() {
         if (HumanizedSeleniumHandler.isSeleniumHeadless()) {
             log.info("Running in headless mode; skipping introduction video recording.");
@@ -202,13 +227,42 @@ public abstract class AbstractIntroductionVideo extends AbstractKeycloakUiTestUt
     /**
      * Waits for the AI to finish responding and returns the reply text.
      * Equivalent to calling {@link #waitForAi()} followed by {@link #getLastAiResponse()}.
+     * Fails if the chat panel shows an error, because the error would be visible in the video.
      *
      * @return the AI response text, or an empty string if the element is not found
      */
     protected String submitQueryAndWaitForAiAndGetResponse() {
         submitQuery();
+        return waitForAiAndGetResponse();
+    }
+
+    /**
+     * Waits for the AI to answer a query that has already been submitted and returns the reply text.
+     * Fails if the chat panel shows an error, because the error would be visible in the video.
+     *
+     * @return the AI response text, or an empty string if the element is not found
+     */
+    protected String waitForAiAndGetResponse() {
         waitForAi();
-        return getLastAiResponse();
+        String response = getLastAiResponse();
+        if (response.contains(AI_ERROR_PREFIX)) {
+            throw new IllegalStateException("The Kassandra Agent answered with an error: " + response);
+        }
+        scrollToLastAiResponse();
+        return response;
+    }
+
+    /**
+     * Scrolls the chat so that the last answer is visible from its beginning, together with the question above it.
+     * The chat panel scrolls before the answer has its final height, which can leave the answer below the visible area.
+     */
+    private void scrollToLastAiResponse() {
+        seleniumHandler.wait(500);// the answer is rendered in the browser after the submit button is enabled
+        seleniumHandler.executeJavaScript(
+                "var els = document.querySelectorAll('#" + Kassandra.AI_LAST_RESPONSE + "');" +
+                        "var el = els.length > 0 ? els[els.length - 1] : null;" +
+                        "if (el) { el.style.scrollMarginTop = '80px'; el.scrollIntoView({behavior: 'smooth', block: 'start'}); }");
+        seleniumHandler.wait(1000);
     }
 
     /**

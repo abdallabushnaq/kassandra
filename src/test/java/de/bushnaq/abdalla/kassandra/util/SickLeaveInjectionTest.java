@@ -131,6 +131,32 @@ class SickLeaveInjectionTest extends AbstractGanttTestUtil {
 
     @Test
     @WithMockUser(username = "admin-user", roles = "ADMIN")
+    void injectedSicknessEndsToday(@TempDir Path tempDir) throws Exception {
+        LocalDate start = LocalDate.of(2026, 1, 12);
+        ParameterOptions.setNow(OffsetDateTime.parse("2026-01-14T08:00:00+01:00"));
+        User user = peg.addUser("Critical Developer", "kristen.hubbell@kassandra.org", "USER", "de", "nw",
+                start.minusYears(1), Color.BLUE, 1f, null);
+        SnapshotLogGenerator snapshotLogGenerator = new SnapshotLogGenerator(tempDir.resolve("sick-days.log"));
+        snapshotLogGenerator.create();
+        for (LocalDate sprintStart : List.of(start, start.plusWeeks(1))) {
+            Sprint sprint = new Sprint();
+            sprint.setName("Sprint " + sprintStart);
+            sprint.initialize();
+            sprint.initUserMap(List.of(user));
+            task(sprint, user, sprintStart, 5, Duration.ofMinutes(5 * 450), true);
+            offDayGenerator.injectSickDays(sprint, List.of(sprint), peg.getUsers(), snapshotLogGenerator);
+        }
+
+        List<LocalDate> expected = List.of(start.plusDays(1), start.plusDays(2));
+        assertEquals(expected, snapshotLogGenerator.getSickDays("Sprint " + start));
+        assertEquals(List.of(), snapshotLogGenerator.getSickDays("Sprint " + start.plusWeeks(1)));
+        assertEquals(expected, peg.userApi.getById(user.getId()).getOffDays().stream()
+                .filter(offDay -> offDay.getType() == OffDayType.SICK)
+                .map(OffDay::getFirstDay).sorted().toList());
+    }
+
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
     void injectedSicknessSkipsExistingAbsencesAndUnassignedCriticalTasks(@TempDir Path tempDir) throws Exception {
         ParameterOptions.setNow(OffsetDateTime.parse("2026-02-01T08:00:00+01:00"));
         LocalDate start = LocalDate.of(2026, 1, 12);
