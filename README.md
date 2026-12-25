@@ -7,7 +7,12 @@
 Tiny project management server.<br>
 Project effort estimation and progress tracking and release date interpolation open source server.
 
-see [Kassandra presentation](https://abdallabushnaq.github.io/kassandra/#/s1)
+Presentations:
+
+- [Kassandra presentation, December 2026](https://abdallabushnaq.github.io/kassandra/): interactive charts,
+  min/max effort guardrails, the Kassandra Agent and the simulations that explain why a sprint is late.
+- [Kassandra presentation, May 2026](https://abdallabushnaq.github.io/kassandra/presentation-2026-05.html): the
+  background, including the API first design, the architecture and the tech stack.
 
 ## Try the demo
 

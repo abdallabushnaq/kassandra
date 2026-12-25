@@ -585,7 +585,8 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
     }
 
     private void waitForReplayDay(WebDriverWait wait, int day) {
-        wait.until(webDriver -> getReplayDay(webDriver) == day);
+        // The chart replaces the slider whenever it redraws, which can happen between finding it and reading its value.
+        wait.ignoring(StaleElementReferenceException.class).until(webDriver -> getReplayDay(webDriver) == day);
     }
 
     private void waitForZoomIndicator(WebDriverWait wait, String percentage) {
