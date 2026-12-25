@@ -23,6 +23,8 @@ function fitView(box, meta) {
     const width = Math.max(MIN_CHART_WIDTH, box.clientWidth);
     const scale = Math.max(.8, Math.min(1.1, width / 1350));
     const day = Math.max(9, Math.min(30, width / (meta.totalDays + 8)));
+    // The guardrails chapter shows only the burndown, which is the upper half of the chart.
+    if (box.classList.contains('rails')) box.style.height = `${412 * scale}px`;
     try {
         localStorage.setItem(viewKey(box.id), JSON.stringify({dayWidth: day / scale, scrollOffset: 0, scrollYOffset: 0, visualScale: scale}));
     } catch { /* The chart then uses its own default view. */ }

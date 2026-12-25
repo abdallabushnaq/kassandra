@@ -36,7 +36,7 @@
 
     <section id="chart" data-chapter="Chart">
         <h2>The plan and the progress in one chart</h2>
-        <p class="lead">The lower half is the plan. The upper half shows how much work is left on each day. Both share the same dates. This is London, a sprint that is on time.</p>
+        <p class="lead">The lower half is the plan. The upper half shows how much work is left on each day. Both share the same dates. This is London, a sprint with a forecast that is on time.</p>
         <div class="actions">
             <button type="button" data-action="replay" data-chart="chart-read">Replay the sprint</button>
             <button type="button" data-action="task" data-chart="chart-read">Open a task</button>
@@ -47,10 +47,30 @@
         <div class="chart" id="chart-read" data-sprint="London" data-scenario="observed"></div>
         <dl class="legend">
             <div><dt><i class="k-person"></i>Colored areas</dt><dd>The work each person still has to do. Point at one to see the hours.</dd></div>
-            <div><dt><i class="k-guide"></i>Grey dotted lines</dt><dd>The plan, once for the minimum and once for the maximum estimates.</dd></div>
+            <div><dt><i class="k-guide"></i>Grey dotted lines</dt><dd>The guardrails. They show how the work should go down. The next chapter explains them.</dd></div>
             <div><dt><i class="k-forecast"></i>Green or red line</dt><dd>The forecast. It continues the team's real speed until no work is left.</dd></div>
             <div><dt><i class="k-letter">R</i>Letters</dt><dd>S is the start, N is now, E is the planned end and R is the forecast release.</dd></div>
         </dl>
+    </section>
+
+    <section id="guardrails" data-chapter="Guardrails">
+        <div class="heading">
+            <h2>Guardrails warn you before the forecast does</h2>
+            <div>
+                <p class="lead">Every task gets two estimates: a minimum, if all goes well, and a maximum, if it does not. Kassandra turns them into two lines that show how the work should go down.</p>
+                <p>The forecast of London is on time, but its work was above the upper line from the first day. On March 23, 112 hours are left, and the upper line allows 46.</p>
+            </div>
+        </div>
+        <div class="chart rails" id="chart-rails" data-sprint="London" data-scenario="observed"></div>
+        <dl class="legend three">
+            <div><dt><i class="k-lower"></i>On the lower line</dt><dd>Everything goes to plan. This line uses the minimum estimates.</dd></div>
+            <div><dt><i class="k-between"></i>Between the lines</dt><dd>The team is using up its buffer. The upper line is the plan plus the delivery buffer.</dd></div>
+            <div><dt><i class="k-above"></i>Above the upper line</dt><dd>The buffer is gone. The sprint is at risk, even if the forecast still looks good.</dd></div>
+        </dl>
+        <figure class="estimates">
+            <img src="presentation/media/estimates.webp" width="2322" height="374" loading="lazy" alt="Backlog of the sprint Tokyo. Each task has a minimum and a maximum estimate. The last row is the delivery buffer of 2 days.">
+            <figcaption>The delivery buffer is the difference between maximum and minimum for the tasks on the critical path. In this sprint it is 2 days.</figcaption>
+        </figure>
     </section>
 
     <section id="why" data-chapter="Why" class="split">
@@ -164,7 +184,7 @@ docker compose -f docker-compose.demo.yml up</pre>
         </ul>
         <footer>
             <p>Kassandra is free under the Apache License 2.0. It is still in development. All names and sprints on this page are demo data.</p>
-            <p><a href="presentation-2026-05.html">Background from May 2026: min/max guardrails, API first and tech stack</a></p>
+            <p><a href="presentation-2026-05.html">Background from May 2026: API first, architecture and tech stack</a></p>
         </footer>
     </section>
 </main>

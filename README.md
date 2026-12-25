@@ -9,10 +9,10 @@ Project effort estimation and progress tracking and release date interpolation o
 
 Presentations:
 
-- [Kassandra presentation, December 2026](https://abdallabushnaq.github.io/kassandra/): interactive charts, the
-  Kassandra Agent and the simulations that explain why a sprint is late.
+- [Kassandra presentation, December 2026](https://abdallabushnaq.github.io/kassandra/): interactive charts,
+  min/max effort guardrails, the Kassandra Agent and the simulations that explain why a sprint is late.
 - [Kassandra presentation, May 2026](https://abdallabushnaq.github.io/kassandra/presentation-2026-05.html): the
-  background, including min/max effort guardrails, the API first design and the tech stack.
+  background, including the API first design, the architecture and the tech stack.
 
 ## Try the demo
 

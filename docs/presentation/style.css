@@ -103,6 +103,15 @@ button:hover { background: var(--ink); color: #fff; }
 .k-forecast { height: 9px; border-top: 3px solid #0a6b14; border-bottom: 3px solid var(--late); }
 .legend .k-letter { width: 17px; height: 17px; background: var(--late); color: #fff; font: 700 12px/17px Archivo, sans-serif; text-align: center; }
 
+.legend.three { grid-template-columns: repeat(3, 1fr); }
+.k-lower, .k-between, .k-above { height: 18px; border: 0 solid var(--ink); }
+.k-lower { border-bottom-width: 3px; }
+.k-between { border-width: 3px 0; background: #ffe08a; }
+.k-above { border-bottom-width: 3px; background: #f6a5a5; }
+.rails { min-height: 0; overflow-y: hidden; border-bottom: 1px solid var(--line); }
+.heading div p + p { margin-top: 12px; }
+.rails :is(.min-effort-guide, .max-effort-guide) { stroke: var(--ink); stroke-width: 4px; stroke-dasharray: none; }
+
 .split { display: grid; grid-template-columns: 1fr minmax(0, 1fr); align-items: center; gap: 32px 6vw; align-content: center; }
 .split.wide { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
 .split > div { display: grid; gap: 20px; }
@@ -149,6 +158,8 @@ footer { margin-top: 5vh; padding-top: 18px; border-top: 1px solid var(--line); 
     section { min-height: 0; padding-top: calc(var(--bar) + 24px); justify-content: flex-start; }
     .hero-text, .heading, .split, .split.wide, .split.audit { grid-template-columns: minmax(0, 1fr); }
     .legend { grid-template-columns: 1fr 1fr; }
+    .estimates { overflow-x: auto; }
+    .estimates img { min-width: 860px; }
     .overview { min-width: 1620px; } /* The whole year, to swipe through. */
     .phone video { height: auto; width: 100%; }
     .timeline a[aria-current] { font-size: 13px; }
@@ -156,7 +167,7 @@ footer { margin-top: 5vh; padding-top: 18px; border-top: 1px solid var(--line); 
     #agent figure, #people figure { width: 100%; }
 }
 @media (max-width: 560px) {
-    .legend { grid-template-columns: 1fr; }
+    .legend, .legend.three { grid-template-columns: 1fr; }
     .repo { display: none; }
     .code pre { padding: 64px 18px 18px; font-size: 15px; }
 }
