@@ -17,7 +17,9 @@
 
 package de.bushnaq.abdalla.kassandra.rest.api;
 
+import de.bushnaq.abdalla.kassandra.ai.mcp.api.product.ProductTools;
 import de.bushnaq.abdalla.kassandra.ai.mcp.api.sprint.SprintTools;
+import de.bushnaq.abdalla.kassandra.ai.mcp.api.user.UserTools;
 import de.bushnaq.abdalla.kassandra.dto.Feature;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.util.AbstractTestUtil;
@@ -58,7 +60,11 @@ public class SprintApiTest extends AbstractTestUtil {
     @Autowired
     protected            PersistingEntityGenerator peg;
     @Autowired
+    private ProductTools productTools;
+    @Autowired
     private SprintTools sprintTools;
+    @Autowired
+    private UserTools   userTools;
 
     @Test
     public void anonymousSecurity() {
@@ -118,6 +124,21 @@ public class SprintApiTest extends AbstractTestUtil {
 
         PersistingEntityGenerator.setUser("user", "ROLE_USER");
         assertThrows(AccessDeniedException.class, () -> sprintTools.explainSprintSimulation(sprint.getId()));
+    }
+
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    void agentToolsStoreDefaultAvatars() {
+        peg.addRandomProducts(1);
+
+        UUID productId = productTools.createProduct("Agent Product", null).getProductId();
+        assertNotNull(peg.productApi.getAvatarImage(productId).getAvatar());
+        UUID sprintId = sprintTools.createSprint("Agent Sprint", peg.getFeatures().getFirst().getId()).getSprintId();
+        assertNotNull(peg.sprintApi.getAvatarImage(sprintId).getAvatar());
+        assertNotNull(peg.sprintApi.getDarkAvatarImage(sprintId).getAvatar());
+        UUID userId = userTools.createUser("Agent User", "agent.user@kassandra.org", null, null, null, null).getUserId();
+        assertNotNull(peg.userApi.getAvatarImage(userId).getAvatar());
+        assertNotNull(peg.userApi.getDarkAvatarImage(userId).getAvatar());
     }
 
     @Test

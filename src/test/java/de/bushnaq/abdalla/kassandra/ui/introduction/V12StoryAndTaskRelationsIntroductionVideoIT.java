@@ -103,7 +103,7 @@ public class V12StoryAndTaskRelationsIntroductionVideoIT extends AbstractIntrodu
     @BeforeAll
     static void beforeAll() {
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
-        video.setVersion(2);
+        video.setVersion(3);
         video.setTitle("12 Story and Task Relations in Kassandra");
         video.setDescription("Today we're going to learn about task and story dependencies. Dependencies let you define relationships between tasks and stories, ensuring that one task can only start after another task is finished. This is crucial for managing complex workflows and project schedules.");
     }

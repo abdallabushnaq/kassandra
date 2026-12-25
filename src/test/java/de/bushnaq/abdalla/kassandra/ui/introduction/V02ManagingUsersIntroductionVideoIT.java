@@ -82,7 +82,7 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
 
     @BeforeAll
     static void beforeAll() {
-        video.setVersion(2);
+        video.setVersion(3);
         video.setTitle("02 Managing Users in Kassandra");
         video.setDescription("Today we're going to learn about User Management in Kassandra. As an administrator, the Users page is where you add team members to the system so they can access Kassandra and be assigned to projects.");
     }

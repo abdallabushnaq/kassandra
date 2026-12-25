@@ -187,7 +187,7 @@ public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
      */
     @BeforeAll
     static void configureVideo() {
-        VIDEO.setVersion(4);
+        VIDEO.setVersion(3);
         VIDEO.setTitle("15 Initial Kassandra Setup");
         VIDEO.setDescription(
                 "A guided first-run setup of Kassandra: protecting the installation with a deployment token, "
@@ -481,7 +481,7 @@ public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
             log.info("Skipping video recording in headless mode.");
             return;
         }
-        String videoName = "15-initial-kassandra-setup-" + VIDEO.getVersion();
+        String videoName = "15-initial-kassandra-setup-introduction-video-" + VIDEO.getVersion();
         seleniumHandler.startRecording(InstructionVideo.TARGET_FOLDER, videoName);
         Path sidecarPath = Paths.get("test-recordings", InstructionVideo.TARGET_FOLDER, videoName + ".json");
         Files.createDirectories(sidecarPath.getParent());

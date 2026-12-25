@@ -96,7 +96,7 @@ public class V05UserOffDaysIntroductionVideoIT extends AbstractIntroductionVideo
     @BeforeAll
     static void beforeAll() {
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
-        video.setVersion(2);
+        video.setVersion(3);
         video.setTitle("05 User Off Days in Kassandra");
         video.setDescription("Today I am happy to release our first instruction video for our Kassandra project management server.");
     }

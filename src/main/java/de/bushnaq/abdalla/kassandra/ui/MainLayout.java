@@ -485,7 +485,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         });
         chatButton.setId(ID_AI_PANEL_BUTTON);
         chatButton.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY);
-        chatButton.setTooltipText("AI Assistant");
+        chatButton.setTooltipText("Kassandra Agent");
         navbarLayout.add(logoLayout, tabs, historyButton, chatButton, themeToggle, userMenu);
         navbarLayout.expand(tabs);
         return navbarLayout;

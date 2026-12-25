@@ -131,6 +131,16 @@ public class OffDayGenerator {
     }
 
     private void addOffDayToBuffer(User user, LocalDate offDayStart, LocalDate offDayFinish, OffDayType type) {
+        if (type == OffDayType.SICK) {
+            // Nobody knows in advance when somebody will be sick
+            LocalDate today = ParameterOptions.getNow().toLocalDate();
+            if (offDayStart.isAfter(today)) {
+                return;
+            }
+            if (offDayFinish.isAfter(today)) {
+                offDayFinish = today;
+            }
+        }
         OffDay offDay = new OffDay(offDayStart, offDayFinish, type);
         offDay.setUser(user);
         offDay.setCreated(user.getCreated());
@@ -292,7 +302,8 @@ public class OffDayGenerator {
      * dates. The assigned developer with the most estimated work on critical leaf tasks is chosen,
      * because an absence on that path is more likely to delay the sprint. Half of that developer's
      * available critical-task dates are marked sick, centered in chronological task-date order.
-     * This can delay the sprint, but does not guarantee an overrun.
+     * This can delay the sprint, but does not guarantee an overrun. Sick leave is unplanned, so
+     * dates after today are dropped.
      *
      * <p>The new off days are persisted and propagated to every supplied in-memory copy of the
      * user and its calendar. The worklog simulation can then observe the absences even when
@@ -354,7 +365,14 @@ public class OffDayGenerator {
         List<LocalDate> days = new ArrayList<>(plannedDays);
         int count = (days.size() + 1) / 2;
         int first = (days.size() - count) / 2;
-        List<LocalDate> sickDays = days.subList(first, first + count);
+        // Only the days until today are known. The slice itself does not depend on today.
+        LocalDate       today    = ParameterOptions.getNow().toLocalDate();
+        List<LocalDate> sickDays = days.subList(first, first + count).stream().filter(day -> !day.isAfter(today)).toList();
+        if (sickDays.isEmpty()) {
+            log.info("The sick leave of '{}' in sprint '{}' would be in the future; skipping it.", user.getName(), sprint.getName());
+            snapshotLogGenerator.appendEmptySickDayList(sprint.getName());
+            return;
+        }
         // Buffer individual working dates rather than a single range: the selected dates
         // may be separated by non-working days or existing off days. The batch flush saves
         // them and replaces the temporary in-memory entries with server-returned records.
