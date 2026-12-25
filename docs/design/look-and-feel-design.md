@@ -29,6 +29,17 @@ We drew the sprint London in three looks and take the best part of each.
 - Search, filters and questions to the agent start from one field.
 - The server calculates the facts for the daily sentence. The AI only writes it, and it also works without AI.
 
+Decided after the second round of drawings:
+
+- A board for several sprints is a tab on the page All sprints.
+- The search field always offers three things: go to something, filter this page, ask the agent. A key such as T-28 opens
+  the task. A question mark at the end asks the agent.
+- The undo history is a simple panel, not a tab. We do not put more design work into it, because
+  [#22](https://github.com/abdallabushnaq/kassandra/issues/22) will change undo and redo.
+- Page headers have no pictures. Lists keep the small product pictures.
+- After the login, people with open tasks see My work and everybody else sees All sprints.
+- Reading and logging work must be comfortable on a phone. Planning is made for a computer.
+
 ### A. Workspace
 
 ![Draft A: side menu, four important numbers, burndown chart and open tasks](look-and-feel/a-workspace.png)
@@ -43,6 +54,61 @@ We drew the sprint London in three looks and take the best part of each.
 
 The drafts use the demo data of March 23, 2026. They are drawings, not finished pages.
 
+## Screens
+
+These drawings show the result of step 1. All of them exist in light and dark, here are two examples in dark. The numbers
+of London are demo data. The other sprints, the maximum estimates, the access rights and the changes are partly examples.
+
+### Plan a sprint
+
+![Sprint in planning with hours per person and the backlog next to it](look-and-feel/screen-plan-sprint.png)
+
+### Log work
+
+![My work: the most urgent task first, worked hours of the last days](look-and-feel/screen-my-work.png)
+
+![Dialog to log work](look-and-feel/screen-log-work.png)
+
+![My work and Log work on a phone](look-and-feel/screen-phone.png)
+
+### Monitor a sprint
+
+![Overview with the daily sentence, four numbers and the burndown chart](look-and-feel/screen-overview.png)
+
+![The same page in dark](look-and-feel/screen-overview-dark.png)
+
+![Board grouped by story](look-and-feel/screen-board.png)
+
+![The board in dark](look-and-feel/screen-board-dark.png)
+
+![Plan with Gantt chart and tasks](look-and-feel/screen-plan.png)
+
+### Close a sprint
+
+![Dialog that asks where the open tasks go](look-and-feel/screen-close-sprint.png)
+
+![Result of a closed sprint with estimates and worked hours](look-and-feel/screen-closed-sprint.png)
+
+### All sprints and products
+
+![Timeline of all sprints](look-and-feel/screen-all-sprints.png)
+
+![Board for several sprints](look-and-feel/screen-all-sprints-board.png)
+
+![Products with versions, features and sprints](look-and-feel/screen-products.png)
+
+### Dialog, search and panels
+
+![Task dialog](look-and-feel/screen-task-dialog.png)
+
+![Search field with the groups go to, filter and ask](look-and-feel/screen-search.png)
+
+![Agent next to the overview](look-and-feel/screen-agent.png)
+
+![Changes and undo next to the plan](look-and-feel/screen-changes.png)
+
+![Help next to the products](look-and-feel/screen-help.png)
+
 ## Where the pages of today go
 
 | Today | New place |
@@ -50,7 +116,7 @@ The drafts use the demo data of March 23, 2026. They are drawings, not finished 
 | Quality Board | Sprint page, tab Overview |
 | Active Sprints | Sprint page, tab Board |
 | Backlog | Sprint page, tab Plan |
-| Undo history | Sprint page, tab History |
+| Undo history | A panel that opens on every page |
 | Sprints | All sprints |
 | Products, Versions, Features | Products, one page with levels |
 | Users, Groups, Work weeks | People |
@@ -87,12 +153,65 @@ Steps without an entry under "Needs" can start at any time.
 Related tickets: [#15](https://github.com/abdallabushnaq/kassandra/issues/15) (delay from the guardrails) should be
 done before the daily sentence.
 
+## Walkthrough: one sprint from start to end
+
+We test the design with one use case: plan a sprint, log work, monitor the progress, close the sprint. The first
+walkthrough on 2026-12-25 found gaps in every step except monitoring. We then looked at other products, drew the missing
+screens and played the case again.
+
+### What other products do
+
+| Topic | Other products | Kassandra |
+|---|---|---|
+| Plan | Jira and OpenProject show the backlog together with the sprints. Azure DevOps shows a bar with the capacity of each person | Both on the tab Plan. Holidays and absences are already known. Open work in other sprints is shown, too |
+| Start | OpenProject blocks the start if the sprint has no dates or another sprint is active | "Start sprint" lists what is missing, but does not block |
+| Log work | Jira subtracts the time from the remaining estimate. In OpenProject, logged time and remaining work are separate | Subtract, and let the user correct it |
+| My work | Tempo offers to log time with one click. OpenProject shows logged and working hours per day | Most urgent task first, worked hours of the last days |
+| Close | Jira and OpenProject ask where open tasks go. Linear always moves them to the next cycle | Ask, and suggest the next sprint |
+| Result | OpenProject reports planned, added, completed and unfinished work, and does not change the report later | The same, plus a comparison of estimates and worked hours |
+| AI | OpenProject has an MCP server and a text assistant. Status reports written by AI were announced, but we found no release | The agent explains the plan and can change it. The daily sentence uses calculated facts |
+
+Sources: [Jira](https://confluence.atlassian.com/jirasoftware/completing-a-sprint-1688898629.html),
+[Azure DevOps](https://learn.microsoft.com/en-us/azure/devops/boards/sprints/),
+[Linear](https://linear.app/docs/use-cycles),
+[Tempo](https://help.tempo.io/timesheets/latest/overview-of-my-work), OpenProject:
+[sprints](https://www.openproject.org/docs/user-guide/backlogs-scrum/),
+[reports](https://www.openproject.org/docs/user-guide/backlogs-scrum/sprint-reports/),
+[my time](https://www.openproject.org/docs/user-guide/time-and-costs/my-time/),
+[AI](https://www.openproject.org/ai/).
+
+### The case, played with a team
+
+A lead plans the sprint, three developers work on it, and not everything goes well.
+
+| What happens | Works with the drawings? |
+|---|---|
+| The lead fills the sprint from the backlog | Yes. The bars show who has time, and who still has work in another sprint |
+| The lead starts the sprint, but one task has no person | Yes. The page says so and marks the task |
+| A developer logs work in the evening, on a phone | Yes. Two taps for a full day |
+| A developer forgets to log a day | Yes. My work marks the day |
+| A task needs more time than planned | Yes. The developer changes "Left after that", and the sprint shows the delay |
+| Somebody is sick | Partly. "I am away" exists, but the lead must be able to enter it for others, too |
+| An urgent task arrives | Yes. It is added to the running sprint and counted as "added after the start" |
+| The lead returns after a week and asks what has changed | No. There is no such view yet |
+| The end date passes and nobody closes the sprint | Yes. It stays under "Needs attention" |
+| The sprint is closed with a task that is half done | Partly. The dialog is clear, but the data is not: see the open questions |
+
+### Rules that follow from it
+
+1. The side menu has a group "In planning". A sprint opens on the tab Plan until it starts.
+2. Logging work on a task in "To do" moves it to "In progress". Logging with nothing left offers to finish the task. Today
+   the board accepts work only for tasks in progress, and the status must be changed by hand.
+3. "Close sprint" shows all open tasks, also those hidden by a filter, and asks where they go. Today it is a status field
+   without a question.
+4. A closed sprint can be opened again. Its result is written once, when it is closed.
+5. No role "manager" is needed: people with open tasks start on My work, everybody else on All sprints.
+
 ## Open questions
 
-- Active Sprints can show several sprints together. Where does this go?
-- How does the search field decide between a search, a filter and a question?
-- Which page do managers see after the login?
-- Do we keep the pictures in the page header? The drafts do not have them.
-- The undo history belongs to a product, not to a sprint. What does the tab History show? See
-  [#22](https://github.com/abdallabushnaq/kassandra/issues/22).
-- How well must Kassandra work on a phone?
+- A half-finished task moves to the next sprint. The hours that were worked stay in the closed sprint. How do both sprints
+  keep a correct burndown chart?
+- How do we show what has changed since the last visit? The daily sentence could answer it.
+- Does a sprint need a goal, one sentence written by the lead? Jira and OpenProject have it. The daily sentence could then
+  say whether the goal is at risk.
+- Who may start and close a sprint?
