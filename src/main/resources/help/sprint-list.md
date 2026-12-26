@@ -54,7 +54,8 @@ Feature columns to distinguish similarly named sprints.
 
 ## Open quality information or plan work
 
-Choose a sprint row to open its **Quality Board**, not its edit form.
+Choose a sprint row to open the sprint, not its edit form. A sprint in planning
+opens with its **Plan**, all others with their **Overview**.
 
 ![Configure sprint work](images/help/light/SprintListView/sprint-grid-config-button-.png)
 

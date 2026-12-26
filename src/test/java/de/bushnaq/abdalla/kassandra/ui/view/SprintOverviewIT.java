@@ -19,6 +19,7 @@ package de.bushnaq.abdalla.kassandra.ui.view;
 
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.dto.*;
+import de.bushnaq.abdalla.kassandra.ui.dialog.TaskDialog;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
@@ -42,6 +43,7 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.openqa.selenium.By;
+import org.openqa.selenium.WebElement;
 import org.openqa.selenium.Dimension;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
@@ -56,6 +58,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("IntegrationUiTest")
@@ -71,7 +74,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @AutoConfigureTestRestTemplate
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
-public class QualityBoardIT extends AbstractKeycloakUiTestUtil {
+public class SprintOverviewIT extends AbstractKeycloakUiTestUtil {
     @Autowired
     AboutViewTester aboutViewTester;
     @Autowired
@@ -142,6 +145,38 @@ public class QualityBoardIT extends AbstractKeycloakUiTestUtil {
         return Arrays.stream(randomCases).toList();
     }
 
+    /**
+     * Checks the numbers, the open tasks and the part with all other numbers.
+     */
+    private void checkOverview(Sprint sprint) {
+        List<String> labels = seleniumHandler.getDriver().findElements(By.cssSelector("#" + SprintOverview.KEY_NUMBERS_ID + " .sprint-overview-label"))
+                .stream().map(WebElement::getText).toList();
+        assertEquals(4, labels.size());
+        assertEquals(List.of("Work left", "Done", "Planned end"), labels.subList(1, 4));
+
+        List<Task> open = peg.taskApi.getAll(sprint.getId()).stream()
+                .filter(task -> task.isTask() && task.isImpactOnCost() && task.getTaskStatus() != TaskStatus.DONE).toList();
+        assertEquals(open.size(), seleniumHandler.getDriver().findElements(By.cssSelector("[id^='" + SprintOverview.OPEN_TASK_ID_PREFIX + "']")).size());
+        if (!open.isEmpty()) {
+            String linkId = SprintOverview.OPEN_TASK_ID_PREFIX + open.getFirst().getKey();
+            seleniumHandler.executeJavaScript("document.getElementById(arguments[0]).scrollIntoView({block: 'center'})", linkId);
+            seleniumHandler.click(linkId);
+            seleniumHandler.waitUntil(ExpectedConditions.presenceOfElementLocated(By.id(TaskDialog.CANCEL_BUTTON)));
+            assertEquals(open.getFirst().getName(), seleniumHandler.getTextField(TaskDialog.NAME_FIELD_ID));
+            seleniumHandler.executeJavaScript("document.getElementById(arguments[0]).scrollIntoView({block: 'center'})", TaskDialog.CANCEL_BUTTON);
+            seleniumHandler.closeDialog(TaskDialog.CANCEL_BUTTON);
+        }
+
+        assertFalse(seleniumHandler.findElement(By.id(SprintOverview.EXPORT_XLSX_BUTTON_ID)).isDisplayed());
+        WebElement summary = seleniumHandler.findElement(By.cssSelector("#" + SprintOverview.ALL_NUMBERS_ID + " vaadin-details-summary"));
+        seleniumHandler.executeJavaScript("arguments[0].scrollIntoView()", summary);
+        summary.click();
+        for (String id : List.of(SprintOverview.EXPORT_JSON_BUTTON_ID, SprintOverview.EXPORT_XML_BUTTON_ID, SprintOverview.EXPORT_XLSX_BUTTON_ID)) {
+            seleniumHandler.waitForElementToBeClickable(id);
+        }
+        assertEquals(19, seleniumHandler.getDriver().findElements(By.cssSelector("#" + SprintOverview.ALL_NUMBERS_ID + " .cell-name")).size());
+    }
+
     @ParameterizedTest
     @MethodSource("listRandomCases")
     @WithMockUser(username = "admin-user", roles = "ADMIN")
@@ -170,17 +205,19 @@ public class QualityBoardIT extends AbstractKeycloakUiTestUtil {
         versionListViewTester.selectVersion(peg.nameGenerator.generateVersionName(0));
         featureListViewTester.selectFeature(peg.nameGenerator.generateFeatureName(0));
         sprintListViewTester.selectSprint(peg.nameGenerator.generateSprintName(0));
-        seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(By.id(QualityBoard.GANTT_BURNDOWN_CONTAINER_ID)));
+        seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(By.id(SprintOverview.GANTT_BURNDOWN_CONTAINER_ID)));
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
         seleniumHandler.waitForChartRendered(ChartIds.BURNDOWN_CHART);
+
+        checkOverview(sprint);
 
         WebDriver          driver     = seleniumHandler.getDriver();
         WebDriverWait      wait       = new WebDriverWait(driver, Duration.ofSeconds(30));
         JavascriptExecutor javascript = (JavascriptExecutor) driver;
-        String             drawerId   = QualityBoard.HELP_BUTTON_ID + "-drawer";
+        String             drawerId   = SprintOverview.HELP_BUTTON_ID + "-drawer";
         By                 drawer     = By.id(drawerId);
         By                 diagram    = By.cssSelector("#" + drawerId + " .help-vega-diagram svg");
-        driver.findElement(By.id(QualityBoard.HELP_BUTTON_ID)).click();
+        driver.findElement(By.id(SprintOverview.HELP_BUTTON_ID)).click();
         wait.until(ExpectedConditions.visibilityOfElementLocated(drawer));
         driver.findElement(drawer).findElement(By.xpath(".//vaadin-button[normalize-space(.)='Expand all']")).click();
         wait.until(ExpectedConditions.presenceOfElementLocated(diagram));
@@ -221,7 +258,7 @@ public class QualityBoardIT extends AbstractKeycloakUiTestUtil {
         javascript.executeScript("document.getElementById('help-test-valid').remove(); document.getElementById('help-test-invalid').remove();");
         driver.findElement(drawer).findElement(By.cssSelector("vaadin-button[aria-label='Close help']")).click();
         seleniumHandler.waitUntilGone(drawer);
-        driver.findElement(By.id(QualityBoard.HELP_BUTTON_ID)).click();
+        driver.findElement(By.id(SprintOverview.HELP_BUTTON_ID)).click();
         wait.until(ExpectedConditions.visibilityOfElementLocated(drawer));
         wait.until(ExpectedConditions.presenceOfElementLocated(diagram));
     }

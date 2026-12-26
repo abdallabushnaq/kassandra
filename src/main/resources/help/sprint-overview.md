@@ -13,22 +13,43 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
-**Quality Board** summarizes a sprint's planning and progress. Use it to inspect
-the schedule and export information; use Backlog to change the underlying work.
+The **Overview** shows how one sprint is doing. Use the tab **Board** to record
+work and the tab **Plan** to change the tasks.
 
 Open a chapter for the task you need. **Expand all** opens every chapter; **Collapse all** returns to the overview.
 
-## Select and inspect a sprint
+## See how the sprint is doing
 
-![Sprint selector](images/help/light/QualityBoard/sprint-selector.png)
+![The four important numbers](images/help/light/SprintOverview/sprint-overview-key-numbers.png)
 
-Select the intended sprint and check the heading. Opening a row in Sprints
-also brings you here. A selection refreshes the detail area and charts;
-it does not modify the selected sprint.
+Open a sprint in the menu on the left, in the list of all sprints or with the
+search. Four numbers show the most important facts:
 
-Inspect the displayed sprint information alongside the chart. A missing start
-date produces **No Sprint Data to Show**; an empty selection cannot produce a
-schedule. Set up the sprint and its work before interpreting a missing forecast.
+- **Behind the plan** is the number of working days since the plan had the same
+  work left. It says **Ahead of the plan** if the sprint is faster. For a finished
+  sprint it shows how late or early the last work was.
+- **Work left** is the remaining work of all tasks, and what the plan has left today.
+- **Done** is the finished part of all work.
+- **Planned end** is the last day of the plan. Below it is the forecast. It uses
+  the speed of the team so far. If the delivery buffer is not enough, it says so.
+
+A number in a warning color needs your attention.
+
+A sprint gets its dates from its tasks. As long as it has none, the page only
+shows a link to the plan.
+
+## Find the open tasks
+
+![Open tasks](images/help/light/SprintOverview/sprint-overview-open-tasks.png)
+
+The table below the chart lists all tasks that are not done, in the order of the
+plan. Choose the name of a task to open it.
+
+## Look at all numbers
+
+![All numbers](images/help/light/SprintOverview/sprint-overview-all-numbers.png)
+
+Open **All numbers and export** at the end of the page for the complete list.
 
 The delays compare the sprint with its plan. The plan is the **lower guardrail** of the
 burndown chart: the work that should be left on each day with the minimum estimates. It
@@ -47,12 +68,12 @@ day is over, at 16:30.
 
 A negative delay means that the sprint is ahead of its plan. For a closed or finished
 sprint, the current schedule delay is the time between the planned end and the last logged
-work. Then there is no forecast and no used buffer, and the board shows **NA**. A sprint
+work. Then there is no forecast and no used buffer, and the list shows **NA**. A sprint
 without planned tasks is compared with a straight line from its start to its end.
 
 ## Read the schedule and progress chart
 
-### Understand the Quality Board values
+### Understand the values
 
 This schematic uses an **illustrative example**, not the selected sprint. Its
 horizontal axis counts working days; its vertical axis shows remaining effort in
@@ -65,9 +86,9 @@ vertically in the chart.
 ```vega-lite
 {
   "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
-  "name": "qualityBoardValues",
-  "description": "Illustrative burn-down schematic showing the remaining-effort history, progress guides, forecast, and Quality Board measurements.",
-  "title": "Quality Board values: illustrative example",
+  "name": "sprintOverviewValues",
+  "description": "Illustrative burn-down schematic showing the remaining-effort history, progress guides, forecast, and measurements.",
+  "title": "Values of a sprint: illustrative example",
   "usermeta": {
     "maintenanceDescriptions": {
       "parameters": {
@@ -292,8 +313,8 @@ vertically in the chart.
           }
         },
         {
-          "name": "qualityBoardMeasurementLabels",
-          "description": "Direct labels for the Quality Board measurements, including the current-effort-delay label.",
+          "name": "sprintOverviewMeasurementLabels",
+          "description": "Direct labels for the measurements, including the current-effort-delay label.",
           "transform": [
             {"calculate": "currentEffortDelay_x + 0.25", "as": "currentEffortDelayLabel_x"},
             {"calculate": "(datum.remainingEffort_pd + datum.constantRateRemainingEffort_pd) / 2", "as": "currentEffortDelayMidpoint_y"},
@@ -327,13 +348,13 @@ the line starts, the plan had as much work left as the sprint has now. The conti
 extrapolation reaches zero before the rounded working-day release marker when
 the result is not a whole working day.
 
-The board computes the effort estimate as effort spent plus the remaining
+Kassandra computes the effort estimate as effort spent plus the remaining
 effort estimate. The forecast is rounded to a working day. Extrapolated schedule delay counts
 working days **after** the planned end, so an early release gives zero.
 Missing data can make a forecast unavailable. The real
 plan follows the Gantt chart, so it is rarely a straight line.
 
-![Combined chart](images/help/light/QualityBoard/quality-board-gantt-burndown-container.png)
+![Combined chart](images/help/light/SprintOverview/sprint-overview-gantt-burndown-container.png)
 
 Compare Gantt scheduling and burndown progress. Forecasts depend on the recorded
 tasks, estimates, assignments, working calendars and worklogs; they are not a
@@ -383,23 +404,22 @@ selection. Clear it with **Close**, **Escape**, or a click on the chart backgrou
 Keyboard users can focus a task and press **Enter** or **Space**. This read-only
 inspection is also available in a separate chart window.
 
-![Separate chart window](images/help/light/QualityBoard/open-gantt-burndown-chart-button.png)
+![Separate chart window](images/help/light/SprintOverview/open-gantt-burndown-chart-button.png)
 
 Open the chart in another window for a larger view. If no window appears,
-check browser popup permissions. Switch sprint in the main page to inspect
-different work.
+check browser popup permissions.
 
 ## Export sprint information
 
-![JSON export](images/help/light/QualityBoard/quality-board-export-json.png)
+![JSON export](images/help/light/SprintOverview/sprint-overview-export-json.png)
 
 Use **JSON** for structured sprint data.
 
-![XML export](images/help/light/QualityBoard/quality-board-export-xml.png)
+![XML export](images/help/light/SprintOverview/sprint-overview-export-xml.png)
 
 Use **XML** for the supported XML sprint export.
 
-![Spreadsheet export](images/help/light/QualityBoard/quality-board-export-xlsx.png)
+![Spreadsheet export](images/help/light/SprintOverview/sprint-overview-export-xlsx.png)
 
 Use **XLSX** for the Gantt/burndown spreadsheet export. Check the selected sprint
 before downloading. Exports download information; they do not change server data.
@@ -411,8 +431,7 @@ Treat exported planning data according to your team's sharing rules.
 
 {{include-admin:main-menu-admin}}
 
-![Quality Board help](images/help/light/QualityBoard/quality-board-help-button.png)
+![Overview help](images/help/light/SprintOverview/sprint-overview-help-button.png)
 
-The question mark next to the sprint selector opens this help and remains
-available when the sprint has no chart data. Use **Backlog** to correct the plan,
-or **Active Sprints** to record day-to-day progress.
+The question mark at the upper right opens this help. Use the tab **Plan** to
+correct the plan, or the tab **Board** to record day-to-day progress.

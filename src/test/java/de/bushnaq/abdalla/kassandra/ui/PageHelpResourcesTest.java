@@ -72,7 +72,7 @@ class PageHelpResourcesTest {
         Pattern images   = Pattern.compile("!\\[[^]]*]\\((images/help/light/[^)]+)\\)");
         for (String page : List.of("about", "active-sprints", "audit-log", "availability-list", "backlog",
                 "feature-list", "kassandra", "location-list", "off-day-list", "oidc-provider-management",
-                "product-list", "quality-board", "server-settings", "sprint-list", "user-group-list",
+                "product-list", "server-settings", "sprint-list", "sprint-overview", "user-group-list",
                 "user-list", "user-profile", "user-work-week-list", "version-list", "work-week-list")) {
             String markdown = readBundledHelp("help/" + page + ".md");
             assertTrue(markdown.contains("## "), page);

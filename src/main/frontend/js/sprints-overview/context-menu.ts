@@ -48,9 +48,9 @@ export function showContextMenuForSprint(clientX: number, clientY: number, sprin
     }
 
     const items = [
-        { label: 'Backlog',        href: `/ui/backlog?sprint=${sprint.id}` },
-        { label: 'Active Sprint',  href: `/ui/active-sprint?sprint=${sprint.id}` },
-        { label: 'Quality Board',  href: `/ui/quality-board?sprint=${sprint.id}` },
+        { label: 'Overview', href: `/ui/sprint-overview?sprint=${sprint.id}` },
+        { label: 'Board',    href: `/ui/active-sprints?sprints=${sprint.id}` },
+        { label: 'Plan',     href: `/ui/backlog?sprint=${sprint.id}` },
     ];
     for (const item of items) {
         const row = document.createElement('a');

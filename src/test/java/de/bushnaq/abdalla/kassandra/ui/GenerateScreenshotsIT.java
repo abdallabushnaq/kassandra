@@ -801,9 +801,13 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
             }
             seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "sprints");
             seleniumHandler.prepareHelpScreenshots(SprintListView.SPRINT_LIST_PAGE_TITLE);
-            for (String route : List.of("sprint-list", "backlog", "active-sprints", "quality-board")) {
+            for (String route : List.of("sprint-list", "backlog", "active-sprints")) {
                 seleniumHandler.takeHelpElementScreenshot(MainLayout.class, MainLayout.ID_TAB_BASE + route);
             }
+            seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + QUALITY_BOARD_SPRINT_NAME_DELAYED);
+            seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
+            seleniumHandler.prepareHelpScreenshots("page-header");
+            seleniumHandler.takeHelpElementScreenshot(MainLayout.class, SprintOverview.MENU_ITEM_ID);
             seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "products");
             seleniumHandler.prepareHelpScreenshots(ProductListView.PRODUCT_LIST_PAGE_TITLE);
         }
@@ -1098,16 +1102,13 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
 
 
         //-----------------
-        //QualityBoard
+        //SprintOverview
         //-----------------
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
-        takeHelpElements(QualityBoard.class, "page-header", eTheme,
-                QualityBoard.SPRINT_SELECTOR_ID, QualityBoard.EXPORT_JSON_BUTTON_ID, QualityBoard.EXPORT_XML_BUTTON_ID,
-                QualityBoard.EXPORT_XLSX_BUTTON_ID, QualityBoard.OPEN_GANTT_BURNDOWN_CHART_BUTTON_ID,
-                QualityBoard.GANTT_BURNDOWN_CONTAINER_ID);
-        takePageHelpScreenshot(QualityBoard.class, QualityBoard.HELP_BUTTON_ID);
+        takeSprintOverviewElementScreenshots(eTheme);
         seleniumHandler.takeScreenShot(folder + "/quality-board-delayed.png");
-        seleniumHandler.setComboBoxValue(QualityBoard.SPRINT_SELECTOR_ID, QUALITY_BOARD_SPRINT_NAME_IN_TIME);
+        seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + QUALITY_BOARD_SPRINT_NAME_IN_TIME);
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.cssSelector(".smart-header-title"), QUALITY_BOARD_SPRINT_NAME_IN_TIME));
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
         seleniumHandler.takeScreenShot(folder + "/quality-board-in-time.png");
 
@@ -1332,6 +1333,20 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.waitForElementToBeClickable(SearchDialog.ID_ROW_ASK);
         seleniumHandler.takeHelpElementScreenshot(MainLayout.class, SearchDialog.ID_CONTENT);
         seleniumHandler.closePopover(SearchDialog.ID_FIELD);
+    }
+
+    private void takeSprintOverviewElementScreenshots(ETheme theme) throws IOException {
+        takeHelpElements(SprintOverview.class, "page-header", theme, SprintOverview.KEY_NUMBERS_ID,
+                SprintOverview.OPEN_GANTT_BURNDOWN_CHART_BUTTON_ID, SprintOverview.GANTT_BURNDOWN_CONTAINER_ID, SprintOverview.OPEN_TASKS_ID);
+        takePageHelpScreenshot(SprintOverview.class, SprintOverview.HELP_BUTTON_ID);
+        WebElement summary = seleniumHandler.findElement(By.cssSelector("#" + SprintOverview.ALL_NUMBERS_ID + " vaadin-details-summary"));
+        seleniumHandler.executeJavaScript("arguments[0].scrollIntoView()", summary);
+        summary.click();
+        seleniumHandler.waitForElementToBeClickable(SprintOverview.EXPORT_XLSX_BUTTON_ID);
+        takeHelpElements(SprintOverview.class, "page-header", theme, SprintOverview.ALL_NUMBERS_ID, SprintOverview.EXPORT_JSON_BUTTON_ID,
+                SprintOverview.EXPORT_XML_BUTTON_ID, SprintOverview.EXPORT_XLSX_BUTTON_ID);
+        summary.click();
+        seleniumHandler.executeJavaScript("document.getElementById('page-header').scrollIntoView()");
     }
 
     private void takeSprintElementScreenshots(ETheme theme) throws IOException {

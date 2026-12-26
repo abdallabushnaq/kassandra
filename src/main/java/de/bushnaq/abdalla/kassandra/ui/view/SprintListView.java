@@ -51,6 +51,7 @@ import de.bushnaq.abdalla.kassandra.rest.api.VersionApi;
 import de.bushnaq.abdalla.kassandra.rest.dto.overview.SprintOverviewDto;
 import de.bushnaq.abdalla.kassandra.service.SprintsOverviewService;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
+import de.bushnaq.abdalla.kassandra.ui.MenuSection;
 import de.bushnaq.abdalla.kassandra.ui.component.AbstractMainGrid;
 import de.bushnaq.abdalla.kassandra.ui.component.AiRowFilter;
 import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
@@ -292,7 +293,7 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
 
         getGrid().setId(SPRINT_GRID);
 
-        // Add click listener to navigate to QualityBoard with the selected sprint ID
+        // Add click listener to navigate to the page of the sprint with the selected sprint ID
         getGrid().addItemClickListener(event -> {
             Sprint              selectedSprint = event.getItem();
             Map<String, String> params         = new HashMap<>();
@@ -301,7 +302,7 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
             params.put("feature", String.valueOf(featureId));
             params.put("sprint", String.valueOf(selectedSprint.getId()));
             UI.getCurrent().navigate(
-                    QualityBoard.class,
+                    MenuSection.startPage(selectedSprint.getStatus()),
                     QueryParameters.simple(params)
             );
         });

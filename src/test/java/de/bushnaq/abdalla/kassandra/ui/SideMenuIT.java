@@ -28,6 +28,7 @@ import de.bushnaq.abdalla.kassandra.ui.view.util.AboutViewTester;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.By;
+import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
@@ -138,12 +139,25 @@ class SideMenuIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.click(sectionId(MenuSection.PRODUCTS)); // loads the menu again
 
         seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + "Running sprint");
-        waitForRoute("quality-board", running);
+        waitForRoute("sprint-overview", running);
+        assertEquals(List.of("Overview", "Board", "Plan"), readTabs());
+        seleniumHandler.click(MainLayout.ID_TAB_BASE + "active-sprints");
+        waitForRoute("active-sprints");
+        seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("sprints=" + running.getId()));
+        assertEquals(List.of("Overview", "Board", "Plan"), readTabs());
         seleniumHandler.click(MainLayout.ID_TAB_BASE + Backlog.ROUTE);
         waitForRoute(Backlog.ROUTE, running);
+        assertEquals(List.of("Overview", "Board", "Plan"), readTabs());
         seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + "Planned sprint");
         waitForRoute(Backlog.ROUTE, planned);
         assertTrue(seleniumHandler.getDriver().findElements(By.id(SideMenu.ID_SPRINT_PREFIX + "Closed sprint")).isEmpty());
+
+        // The area shows its own tabs again, and old links still work
+        seleniumHandler.click(sectionId(MenuSection.SPRINTS));
+        waitForRoute("sprint-list");
+        assertTrue(readTabs().containsAll(List.of("Sprints", "Active Sprints", "Backlog")), readTabs().toString());
+        seleniumHandler.getAndCheck("http://localhost:" + allocatedPort + "/ui/quality-board?sprint=" + running.getId());
+        waitForRoute("sprint-overview", running);
     }
 
     @Test
@@ -184,6 +198,10 @@ class SideMenuIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.destroy();
         aboutViewTester.login(userEmail, "password", null, null, null);
         assertEquals(List.of("sprints", "products", "absences"), readSections());
+    }
+
+    private List<String> readTabs() {
+        return seleniumHandler.getDriver().findElements(By.cssSelector(".top-bar-tabs a")).stream().map(WebElement::getText).toList();
     }
 
     private List<String> readSections() {

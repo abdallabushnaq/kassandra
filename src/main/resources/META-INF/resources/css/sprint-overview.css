@@ -1,0 +1,80 @@
+/*
+ * Copyright (C) 2025-2026 Abdalla Bushnaq
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/* Overview tab of the sprint page */
+.sprint-overview .smart-header-icon {
+    display: none;
+}
+
+.sprint-overview-dates,
+.sprint-overview-label,
+.sprint-overview-note {
+    color: var(--k-soft);
+}
+
+.sprint-overview-numbers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--lumo-space-m);
+    width: 100%;
+    box-sizing: border-box;
+    padding: var(--lumo-space-xs) var(--lumo-space-m) var(--lumo-space-m);
+}
+
+.sprint-overview-label,
+.sprint-overview-note {
+    font-size: var(--lumo-font-size-s);
+}
+
+.sprint-overview-value {
+    font-size: var(--lumo-font-size-xxl);
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.sprint-overview-late {
+    color: var(--k-warning);
+}
+
+.sprint-overview-title {
+    margin: var(--lumo-space-m) var(--lumo-space-m) var(--lumo-space-xs);
+    font-size: var(--lumo-font-size-l);
+}
+
+.sprint-overview-tasks {
+    margin-bottom: var(--lumo-space-m);
+}
+
+/* Headings and values start on the same line as the title of the page */
+.sprint-overview-tasks vaadin-grid-cell-content {
+    padding: var(--lumo-space-xs) var(--lumo-space-m);
+}
+
+.sprint-overview #open-gantt-burndown-chart-button,
+.sprint-overview vaadin-details {
+    margin-inline-start: var(--lumo-space-m);
+}
+
+.sprint-overview-tasks vaadin-button {
+    color: var(--lumo-body-text-color);
+    font-weight: 400;
+    text-align: start;
+}
+
+.sprint-overview-empty {
+    margin: 15vh auto;
+    text-align: center;
+    color: var(--k-soft);
+}

@@ -306,18 +306,16 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         seleniumHandler.wait(1000);
 
         //---------------------------------------------------------------------------------------
-        logHeader("Sprint Quality Board — Monitoring");
+        logHeader("Sprint Overview — Monitoring");
         //---------------------------------------------------------------------------------------
-        paul.narrateAsync(NORMAL, "The Sprint Quality Board is where managers and product owners monitor the health of a sprint in real time.");
-        seleniumHandler.click(QualityBoard.MENU_ITEM_ID);
-        // Active Sprints has a sprint selector with the same id, so wait for an element only this page has.
-        seleniumHandler.waitForElementToBeClickable(QualityBoard.HELP_BUTTON_ID);
+        paul.narrateAsync(NORMAL, "The Overview of a sprint is where managers and product owners monitor the health of a sprint in real time.");
+        seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + "London");
+        seleniumHandler.waitForElementToBeClickable(SprintOverview.HELP_BUTTON_ID);
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
-        seleniumHandler.setComboBoxValue(QualityBoard.SPRINT_SELECTOR_ID, "London");
-        assertEquals("London", seleniumHandler.getComboBoxValue(QualityBoard.SPRINT_SELECTOR_ID),
-                "The quality board should display the selected London sprint");
+        assertEquals("London", seleniumHandler.findElement(By.cssSelector(".smart-header-title")).getText(),
+                "The overview should display the London sprint");
 
-        paul.narrate(NORMAL, "At the top, you see key sprint statistics — total effort, elapsed time, and completion percentage.").pause();
+        paul.narrate(NORMAL, "At the top, you see the four most important numbers: the delay, the work that is left, how much is done, and the planned end.").pause();
         paul.narrate(NORMAL, "The Gantt chart shows the planned schedule with current progress overlaid. You can see at a glance whether tasks are running on time or slipping.").pause();
         paul.narrate(NORMAL, "And then the Burn Down Chart. This is one of the most powerful monitoring tools in Kassandra. The shaded band represents the range between the total minimum and maximum effort estimates for the sprint.").pause();
         paul.narrate(NORMAL, "As the team logs work each day, the actual line drops through this band. If it stays inside — the sprint is on track. If it rises above the band — the team is slower than the worst case and the sprint is in serious trouble. If it drops below — they are burning through work faster than the best case. This gives you an early warning signal while there is still time to act.").pause();
