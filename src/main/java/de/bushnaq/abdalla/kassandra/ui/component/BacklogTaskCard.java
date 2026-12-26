@@ -118,7 +118,7 @@ public class BacklogTaskCard extends Div {
                 .set("font-size", "var(--lumo-font-size-xxs)")
                 .set("font-weight", "normal")
                 .set("background", getStatusColor(task.getTaskStatus().name()))
-                .set("color", "white")
+                .set("color", "var(--lumo-primary-contrast-color)")
                 .set("white-space", "nowrap")
                 .set("margin-left", "var(--lumo-space-xs)")
                 .set("margin-right", "var(--lumo-space-xs)");
@@ -168,7 +168,7 @@ public class BacklogTaskCard extends Div {
     private String getStatusColor(String status) {
         return switch (status) {
             case "TODO" -> "var(--lumo-contrast-60pct)"; // Gray
-            case "IN_PROGRESS" -> "var(--lumo-primary-color)"; // Blue
+            case "IN_PROGRESS" -> "var(--lumo-primary-color)"; // Accent color
             case "DONE" -> "var(--lumo-success-color)"; // Green
             default -> "var(--lumo-secondary-text-color)"; // Default gray
         };

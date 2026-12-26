@@ -1,31 +1,10 @@
-@import url('css/vaadin-global-compact.css');
+@import url('css/theme.css');
 @import url('css/vaadin-dialog.css');
 @import url('css/vaadin-calendar.css');
 @import url('css/vaadin-grid.css');
 @import url('css/vaadin-tree-grid.css');
 @import url('css/smart-header.css');
 /* Add your styles here for elements not in the shadow dom*/
-
-h2 {
-    font-weight: 700; /* 400 = normal, 700 = bold */
-    color: #f24a84;
-}
-
-body {
-    --vaadin-button-primary-background: #f24a84;
-}
-
-[theme~="dark"] {
-    --lumo-base-color: #242323;
-    --lumo-primary-color: #505050; /*hsl(0, 0%, 70%);*/
-    --lumo-primary-color-50pct: hsla(0, 0%, 70%, 0.5);
-    --lumo-primary-color-10pct: hsla(0, 0%, 70%, 0.1);
-    --lumo-shade-5pct: hsla(0, 0%, 0%, 0.05);
-    --lumo-shade-20pct: hsla(0, 0%, 0%, 0.2);
-    --lumo-shade-40pct: hsla(0, 0%, 0%, 0.4);
-    --lumo-box-shadow-xl: 0 4px 24px -3px hsla(0, 0%, 0%, 0.2), 0 18px 64px -8px hsla(0, 0%, 0%, 0.4);
-}
-
 
 /*******************/
 /* Drag and Drop styles */
@@ -80,7 +59,7 @@ body {
 
 .cell-name {
     margin-top: 5px;
-    color: #888;
+    color: var(--k-soft);
     line-height: 16px;
     font-size: 13px;
 }
@@ -99,10 +78,10 @@ body {
 }
 
 .critical {
-    background-color: #ee0000;
-    color: white;
+    background-color: var(--k-error);
+    color: var(--k-on-brand);
     border: 0 solid #dfe1e6;
-    border-radius: 3px;
+    border-radius: var(--lumo-border-radius-s);
     display: inline-block;
     font-weight: 700;
     line-height: 1;
@@ -113,10 +92,10 @@ body {
 }
 
 .good {
-    background-color: #00aa00;
-    color: white;
+    background-color: var(--k-good);
+    color: var(--k-on-brand);
     border: 0 solid #dfe1e6;
-    border-radius: 3px;
+    border-radius: var(--lumo-border-radius-s);
     display: inline-block;
     font-weight: 700;
     line-height: 1;
@@ -135,10 +114,10 @@ body {
 }
 
 .warning {
-    color: white;
-    background-color: #f77700;
+    color: var(--k-on-brand);
+    background-color: var(--k-warning);
     border: 0 solid #dfe1e6;
-    border-radius: 3px;
+    border-radius: var(--lumo-border-radius-s);
     display: inline-block;
     font-weight: 700;
     line-height: 1;
@@ -149,10 +128,10 @@ body {
 }
 
 .info {
-    color: white;
-    background-color: #205081;
+    color: var(--k-on-accent);
+    background-color: var(--k-accent);
     border: 0 solid #dfe1e6;
-    border-radius: 3px;
+    border-radius: var(--lumo-border-radius-s);
     display: inline-block;
     font-weight: 700;
     line-height: 1;
@@ -163,10 +142,10 @@ body {
 }
 
 .ignore {
-    background-color: #dfe1e6;
-    color: #42526e;
+    background-color: var(--k-selected);
+    color: var(--k-soft);
     border: 0 solid #dfe1e6;
-    border-radius: 3px;
+    border-radius: var(--lumo-border-radius-s);
     display: inline-block;
     font-weight: 700;
     line-height: 1;

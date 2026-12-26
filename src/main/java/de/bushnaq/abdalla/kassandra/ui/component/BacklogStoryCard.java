@@ -154,7 +154,7 @@ public class BacklogStoryCard extends Div {
         // Determine background color based on status
         String backgroundColor = switch (story.getEffectiveStatus()) {
             case TODO -> "var(--lumo-contrast-60pct)"; // Gray for open/todo tasks
-            case IN_PROGRESS -> "var(--lumo-primary-color)"; // Blue for in-progress tasks
+            case IN_PROGRESS -> "var(--lumo-primary-color)"; // Accent color for in-progress tasks
             case DONE -> "var(--lumo-success-color)"; // Green for completed tasks
         };
 
@@ -164,7 +164,7 @@ public class BacklogStoryCard extends Div {
                 .set("font-size", "var(--lumo-font-size-xs)")
                 .set("font-weight", "normal")
                 .set("background", backgroundColor)
-                .set("color", "white")
+                .set("color", "var(--lumo-primary-contrast-color)")
                 .set("white-space", "nowrap")
                 .set("margin-left", "var(--lumo-space-s)")
                 .set("margin-right", "var(--lumo-space-s)");

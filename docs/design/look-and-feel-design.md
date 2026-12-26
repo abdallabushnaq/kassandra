@@ -124,6 +124,18 @@ of London are demo data. The other sprints, the maximum estimates, the access ri
 | Insights, Kassandra | Removed, the agent answers these questions |
 | New | My work |
 
+## Colors, fonts and spacing
+
+All values are in `src/main/resources/META-INF/resources/css/theme.css`, for light and for dark mode.
+
+- Colors are named by purpose, for example `--k-text`, `--k-side`, `--k-brand` and `--k-warning`. The variables of Vaadin
+  Lumo get their values from them, so Vaadin components follow without extra rules.
+- New code uses these variables or the Lumo variables. It does not contain fixed colors, because they do not work in both
+  modes.
+- Text has a contrast of at least 4.5 to 1.
+- The font is Geist. Kassandra delivers it itself, so no page loads anything from another server.
+- The charts still have their own colors until step 5.
+
 ## Steps
 
 Kassandra must work after every step. Each step also updates the tests, help texts and screenshots of the pages that it
@@ -146,7 +158,8 @@ changes.
 | 13. Dialogs | [#38](https://github.com/abdallabushnaq/kassandra/issues/38) | Steps 1, 3 |
 | 14. My work | [#39](https://github.com/abdallabushnaq/kassandra/issues/39) | Steps 4, 6 |
 | 15. Admin and personal pages | [#40](https://github.com/abdallabushnaq/kassandra/issues/40) | Step 4 |
-| 16. Finish | [#41](https://github.com/abdallabushnaq/kassandra/issues/41) | Steps 8, 9, 10, 12, 13, 14, 15 |
+| 16. Close a sprint | [#44](https://github.com/abdallabushnaq/kassandra/issues/44) | Step 7 |
+| 17. Finish | [#41](https://github.com/abdallabushnaq/kassandra/issues/41) | Steps 8, 9, 10, 12, 13, 14, 15, 16 |
 
 Steps without an entry under "Needs" can start at any time.
 
@@ -158,6 +171,10 @@ done before the daily sentence.
 We test the design with one use case: plan a sprint, log work, monitor the progress, close the sprint. The first
 walkthrough on 2026-12-25 found gaps in every step except monitoring. We then looked at other products, drew the missing
 screens and played the case again.
+
+At the end we also follow the introduction videos with the new pages: create users and groups, fill the calendars, create a
+product with version, feature and sprint, plan it, log work and monitor it. Everything that the videos show must still be
+possible.
 
 ### What other products do
 

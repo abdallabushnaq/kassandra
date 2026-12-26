@@ -105,8 +105,8 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         loginButton.setRouterIgnore(true);
         loginButton.setId(OIDC_LOGIN_BUTTON);
         loginButton.getStyle()
-                .set("background-color", "var(--lumo-primary-color)")
-                .set("color", "var(--lumo-primary-contrast-color)")
+                .set("background-color", "var(--k-brand)")
+                .set("color", "var(--k-on-brand)")
                 .set("padding", "var(--lumo-space-m) var(--lumo-space-l)")
                 .set("border-radius", "var(--lumo-border-radius-m)")
                 .set("cursor", "pointer")
@@ -132,8 +132,8 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         signIn.setId(OIDC_PROVIDER_SIGN_IN_BUTTON);
         signIn.getElement().setAttribute("aria-disabled", "true");
         signIn.getStyle()
-                .set("background-color", "var(--lumo-primary-color)")
-                .set("color", "var(--lumo-primary-contrast-color)")
+                .set("background-color", "var(--k-brand)")
+                .set("color", "var(--k-on-brand)")
                 .set("padding", "var(--lumo-space-m) var(--lumo-space-l)")
                 .set("border-radius", "var(--lumo-border-radius-m)")
                 .set("cursor", "not-allowed")

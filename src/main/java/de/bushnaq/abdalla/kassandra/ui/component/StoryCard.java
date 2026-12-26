@@ -156,7 +156,7 @@ public class StoryCard extends Div {
         laneTitle.getStyle()
                 .set("font-weight", "bold")
                 .set("font-size", "var(--lumo-font-size-xs)") // Extra small text size
-                .set("color", "#616161"); // Dark gray color
+                .set("color", "var(--lumo-secondary-text-color)");
 
         Span taskCount = new Span(" (0)");
         taskCount.addClassName("task-count-" + status.name().toLowerCase().replace("_", "-"));
@@ -211,7 +211,7 @@ public class StoryCard extends Div {
         Icon expandIcon = new Icon(expanded ? VaadinIcon.CHEVRON_DOWN : VaadinIcon.CHEVRON_RIGHT);
         expandIcon.getStyle()
                 .set("cursor", "pointer")
-                .set("color", "#000000") // Same black color as title
+                .set("color", "var(--lumo-body-text-color)") // Same color as title
                 .set("width", "12px") // Smaller size
                 .set("height", "12px");
 
@@ -222,14 +222,14 @@ public class StoryCard extends Div {
         storyKey.getStyle()
                 .set("font-weight", "bold")
                 .set("font-size", "var(--lumo-font-size-xs)") // Smaller text size
-                .set("color", "#9E9E9E"); // Gray color
+                .set("color", "var(--lumo-secondary-text-color)");
 
-        // Story title (plain black)
+        // Story title
         Span storyTitle = new Span(story.getName());
         storyTitle.getStyle()
                 .set("font-weight", "normal")
                 .set("font-size", "var(--lumo-font-size-m)")
-                .set("color", "#000000"); // Plain black
+                .set("color", "var(--lumo-body-text-color)");
 
         // Subtask count
         Span subtaskCount = new Span("(" + childTasks.size() + " subtasks)");
@@ -244,7 +244,7 @@ public class StoryCard extends Div {
         // Determine background color based on status
         String backgroundColor = switch (story.getEffectiveStatus()) {
             case TODO -> "var(--lumo-contrast-60pct)"; // Gray for open/todo tasks
-            case IN_PROGRESS -> "var(--lumo-primary-color)"; // Blue for in-progress tasks
+            case IN_PROGRESS -> "var(--lumo-primary-color)"; // Accent color for in-progress tasks
             case DONE -> "var(--lumo-success-color)"; // Green for completed tasks
         };
 
@@ -254,7 +254,7 @@ public class StoryCard extends Div {
                 .set("font-size", "var(--lumo-font-size-xs)") // Extra small text size
                 .set("font-weight", "normal")
                 .set("background", backgroundColor)
-                .set("color", "white");
+                .set("color", "var(--lumo-primary-contrast-color)");
 
         header.add(expandIcon, storyKey, storyTitle, subtaskCount, statusBadge);
         add(header);

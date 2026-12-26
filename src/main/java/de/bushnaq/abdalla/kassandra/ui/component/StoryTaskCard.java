@@ -251,9 +251,9 @@ public class StoryTaskCard extends VerticalLayout {
 
         // Determine background color based on status
         String backgroundColor = switch (story.getEffectiveStatus()) {
-            case TODO -> "#757575"; // Gray for open/todo tasks
-            case IN_PROGRESS -> "#1976D2"; // Blue for in-progress tasks
-            case DONE -> "#388E3C"; // Green for completed tasks
+            case TODO -> "var(--lumo-contrast-60pct)"; // Gray for open/todo tasks
+            case IN_PROGRESS -> "var(--lumo-primary-color)"; // Accent color for in-progress tasks
+            case DONE -> "var(--lumo-success-color)"; // Green for completed tasks
         };
 
         statusBadge.getStyle()
@@ -262,7 +262,7 @@ public class StoryTaskCard extends VerticalLayout {
                 .set("font-size", "var(--lumo-font-size-xs)")
                 .set("font-weight", "normal")
                 .set("background", backgroundColor)
-                .set("color", "white")
+                .set("color", "var(--lumo-primary-contrast-color)")
                 .set("white-space", "nowrap");
 
         topRow.add(title, statusBadge);
