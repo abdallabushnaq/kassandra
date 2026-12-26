@@ -26,6 +26,10 @@ Open [http://localhost:8080/ui/](http://localhost:8080/ui/) and sign in with **d
 curated, disposable data snapshot on its first start and retains changes in its Docker volume. The public demo image is
 pulled automatically; no GitHub Packages credentials are required.
 
+The demo always shows the latest [release](https://github.com/abdallabushnaq/kassandra/releases). To make a release, set
+the version in `pom.xml`, merge it to `main` and push a tag with the same number, for example `v0.1.0`. Then raise the
+version in `pom.xml` for the next one.
+
 ## Architecture
 
 Kassandra is **API first**: the Vaadin portal is a client of the same secured REST API that integrations and the AI
