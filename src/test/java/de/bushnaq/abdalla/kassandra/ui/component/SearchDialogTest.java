@@ -91,7 +91,7 @@ class SearchDialogTest {
 
     @Test
     void firstResultIsMarked() {
-        found = List.of(task("T-28", "London bridge", "London"), task("T-28", "London tower", "Rome"));
+        found = List.of(task("KAS-28", "London bridge", "London"), task("ROM-28", "London tower", "Rome"));
         enter("london");
         assertEquals(List.of("search-dialog-row-0", "search-dialog-row-1", SearchDialog.ID_ROW_FILTER, SearchDialog.ID_ROW_ASK), rows());
         assertEquals("search-dialog-row-0", marked());
@@ -99,7 +99,7 @@ class SearchDialogTest {
 
     @Test
     void questionGoesToTheAgent() {
-        found = List.of(task("T-1", "London", "London"));
+        found = List.of(task("KAS-1", "London", "London"));
         enter("Why is London late?");
         assertEquals(SearchDialog.ID_ROW_ASK, marked());
         assertEquals(List.of("Why is London late"), searched);

@@ -47,8 +47,8 @@ search. For each text it offers three things:
 ![Search window](images/help/light/MainLayout/search-dialog-content.png)
 
 - **Go to**: products, versions, features, sprints and tasks that you may see.
-  The number of a task, for example T-28, opens the task. If several sprints
-  have this number, the sprint of the current page comes first.
+  The key of a task, for example KAS-28, opens exactly this task. The number
+  alone lists the tasks with this number, the current product first.
 - **Filter this page**: only the entries with this text. It also says how many
   they are. For a sentence, some lists offer to let the AI find the entries.
 - **Ask the agent**: sends the text to the assistant.

@@ -81,7 +81,7 @@ public class DependencyDialog extends Dialog {
         this.saveCallback = saveCallback;
 
         setId(DEPENDENCY_DIALOG);
-        setHeaderTitle("Edit Dependencies for Task #" + task.getOrderId());
+        setHeaderTitle("Edit Dependencies for Task " + task.getKey());
         HelpDrawer helpDrawer = new HelpDrawer("Task Dependencies", "help/dependency-dialog.md", true);
         getHeader().add(helpDrawer.createToggleButton(HELP_BUTTON_ID));
         add(helpDrawer);
@@ -125,8 +125,8 @@ public class DependencyDialog extends Dialog {
         for (Task t : taskOrder) {
             Checkbox checkbox = new Checkbox();
 
-            // Format label: "5 - Implement login feature"
-            String label = String.format("%d - %s", t.getOrderId(), t.getName());
+            // Format label: "KAS-5 - Implement login feature"
+            String label = String.format("%s - %s", t.getKey(), t.getName());
 
             // Calculate indentation depth
             int depth        = t.getHierarchyDepth();
@@ -198,13 +198,13 @@ public class DependencyDialog extends Dialog {
         }
 
         // Quick edit text field (alternative input method)
-        TextField quickEditField = new TextField("Quick Edit (comma-separated #s)");
+        TextField quickEditField = new TextField("Quick Edit (comma-separated)");
         quickEditField.setId(QUICK_EDIT_ID);
         quickEditField.addThemeVariants(TextFieldVariant.LUMO_SMALL);
         quickEditField.setWidthFull();
         quickEditField.setPlaceholder("e.g., 3, 5, 12");
         quickEditField.setValue(getDependencyText());
-        quickEditField.setHelperText("You can also type order IDs directly");
+        quickEditField.setHelperText("You can also type the numbers of the tasks, with or without the letters");
 
         // Sync quick edit field with checkboxes
         quickEditField.addValueChangeListener(e -> {
@@ -219,13 +219,13 @@ public class DependencyDialog extends Dialog {
                     });
                 } else {
                     // Parse comma-separated values
-                    Set<Integer> orderIds = parseOrderIds(value);
+                    Set<String> numbers = parseNumbers(value);
 
                     // Update checkboxes based on parsed IDs
                     for (Task t : taskOrder) {
                         Checkbox cb = checkboxMap.get(t.getId());
                         if (cb != null && cb.isEnabled()) {
-                            cb.setValue(orderIds.contains(t.getOrderId()));
+                            cb.setValue(numbers.contains(numberOf(t)));
                         }
                     }
                 }
@@ -244,7 +244,8 @@ public class DependencyDialog extends Dialog {
                                     Checkbox checkbox = checkboxMap.get(task1.getId());
                                     return checkbox != null && checkbox.isEnabled() && checkbox.getValue();
                                 })
-                                .map(task1 -> String.valueOf(task1.getOrderId()))
+                                .map(DependencyDialog::numberOf)
+                                .filter(number -> !number.isEmpty())
                                 .collect(Collectors.joining(", "));
                         quickEditField.setValue(newValue);
                     }
@@ -280,7 +281,7 @@ public class DependencyDialog extends Dialog {
     }
 
     /**
-     * Get the dependency text for display (comma-separated orderIds of visible predecessors)
+     * Get the dependency text for display (comma-separated numbers of visible predecessors)
      */
     private String getDependencyText() {
         List<Relation> relations = task.getPredecessors();
@@ -292,32 +293,27 @@ public class DependencyDialog extends Dialog {
                 .filter(Relation::isVisible) // Only show visible dependencies
                 .map(relation -> {
                     Task predecessor = sprint.getTaskById(relation.getPredecessorId());
-                    return predecessor != null ? String.valueOf(predecessor.getOrderId()) : "";
+                    return predecessor != null ? numberOf(predecessor) : "";
                 })
-                .filter(orderId -> !orderId.isEmpty())
+                .filter(number -> !number.isEmpty())
                 .collect(Collectors.joining(", "));
     }
 
     /**
-     * Parse comma-separated order IDs from a string
+     * All tasks of the dialog belong to the same product, so the number is enough.
+     *
+     * @return for example 28 for KAS-28, empty for a task that is not saved yet
      */
-    private Set<Integer> parseOrderIds(String input) {
-        Set<Integer> orderIds = new HashSet<>();
-        if (input == null || input.trim().isEmpty()) {
-            return orderIds;
-        }
+    private static String numberOf(Task task) {
+        return Task.NEW_KEY.equals(task.getKey()) ? "" : task.getKey().substring(task.getKey().indexOf('-') + 1);
+    }
 
-        String[] parts = input.split(",");
-        for (String part : parts) {
-            try {
-                int orderId = Integer.parseInt(part.trim());
-                orderIds.add(orderId);
-            } catch (NumberFormatException e) {
-                // Ignore invalid numbers
-                logger.warn("Invalid order ID in input: {}", part.trim());
-            }
-        }
-        return orderIds;
+    /**
+     * Reads comma-separated numbers or keys of tasks.
+     */
+    static Set<String> parseNumbers(String input) {
+        return Arrays.stream(input.split(",")).map(part -> part.trim().replaceFirst("^[A-Za-z]+-", ""))
+                .filter(part -> part.matches("\\d+")).collect(Collectors.toSet());
     }
 
     /**

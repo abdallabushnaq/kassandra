@@ -176,6 +176,17 @@ public final class SimulatorUtil {
     }
 
     /**
+     * Names a task by its place in the plan. Two scenarios have the same plan, but their task numbers can differ: a
+     * snapshot from before the task numbers gets them in the order of the sprints, new data in the order of creation.
+     *
+     * @param task a generated task
+     * @return the same text for the same task of another scenario
+     */
+    public static String planKey(Task task) {
+        return "T-" + task.getOrderId();
+    }
+
+    /**
      * Writes the same per-sprint diagnostics for each counterfactual simulation.
      *
      * <p>Independently generated snapshots have different IDs, so stable task keys align reference and replay rows.
@@ -202,9 +213,9 @@ public final class SimulatorUtil {
         Path   sprintDirectory = outputDirectory.resolve(safeFileName(sprintName));
         Files.createDirectories(sprintDirectory);
         Map<String, Task> referenceTasks = reference.getTasks().stream()
-                .collect(Collectors.toMap(Task::getKey, Function.identity()));
+                .collect(Collectors.toMap(SimulatorUtil::planKey, Function.identity()));
         Map<String, Task> originalTasks = original.getTasks().stream()
-                .collect(Collectors.toMap(Task::getKey, Function.identity()));
+                .collect(Collectors.toMap(SimulatorUtil::planKey, Function.identity()));
         if (!referenceTasks.keySet().equals(originalTasks.keySet())) {
             throw new IllegalStateException("Task plans differ for sprint '" + sprintName + "'.");
         }
@@ -251,10 +262,10 @@ public final class SimulatorUtil {
             writeUserWorklogComparison(user, reference, original, replayWorklogsByTaskKey, sprintDirectory);
             StringBuilder originalCsv = new StringBuilder();
             original.getTasks().stream().filter(task -> isAssignedTo(task, user.getName()))
-                    .sorted(Comparator.comparing(Task::getKey))
+                    .sorted(Comparator.comparing(SimulatorUtil::planKey))
                     .forEach(task -> task.getWorklogs().stream().sorted(Comparator.comparing(Worklog::getStart))
                             .forEach(worklog -> appendCsvRow(originalCsv, "original", sprintName, user.getName(),
-                                    task.getKey(), worklog.getStart(), worklog.getTimeSpent(),
+                                    planKey(task), worklog.getStart(), worklog.getTimeSpent(),
                                     worklog.getTimeRemainingEstimate())));
             Path userFile = sprintDirectory.resolve(safeFileName(sprintName) + "-" + safeFileName(user.getName())
                     + "-worklogs.csv");
@@ -328,23 +339,23 @@ public final class SimulatorUtil {
 
         referenceSprint.getTasks().stream()
                 .filter(task -> isAssignedTo(task, userName))
-                .sorted(Comparator.comparing(Task::getKey))
+                .sorted(Comparator.comparing(SimulatorUtil::planKey))
                 .forEach(task -> task.getWorklogs().stream()
                         .sorted(Comparator.comparing(Worklog::getStart))
-                        .forEach(worklog -> appendCsvRow(csv, "reference", sprintName, userName, task.getKey(),
+                        .forEach(worklog -> appendCsvRow(csv, "reference", sprintName, userName, planKey(task),
                                 worklog.getStart(), worklog.getTimeSpent(), worklog.getTimeRemainingEstimate())));
 
         for (Task task : originalSprint.getTasks().stream()
                 .filter(candidate -> isAssignedTo(candidate, userName))
-                .sorted(Comparator.comparing(Task::getKey)).toList()) {
-            List<Worklog> replayWorklogs = replayWorklogsByTaskKey.get(task.getKey());
+                .sorted(Comparator.comparing(SimulatorUtil::planKey)).toList()) {
+            List<Worklog> replayWorklogs = replayWorklogsByTaskKey.get(planKey(task));
             if (replayWorklogs == null) {
-                throw new IllegalStateException("Replay did not return task '" + task.getKey() + "' in sprint '"
+                throw new IllegalStateException("Replay did not return task '" + planKey(task) + "' in sprint '"
                         + sprintName + "'.");
             }
             replayWorklogs.stream()
                     .sorted(Comparator.comparing(Worklog::getStart))
-                    .forEach(worklog -> appendCsvRow(csv, "simulation", sprintName, userName, task.getKey(),
+                    .forEach(worklog -> appendCsvRow(csv, "simulation", sprintName, userName, planKey(task),
                             worklog.getStart(), worklog.getTimeSpent(), worklog.getTimeRemainingEstimate()));
         }
 

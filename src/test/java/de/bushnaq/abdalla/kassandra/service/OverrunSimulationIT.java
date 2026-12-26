@@ -79,15 +79,15 @@ public class OverrunSimulationIT extends AbstractKeycloakUiTestUtil {
 
     private String describe(Sprint reference, Sprint actual, OverrunSimulationImpact impact) {
         Map<String, Task> referenceTasks = reference.getTasks().stream()
-                .collect(Collectors.toMap(Task::getKey, task -> task));
+                .collect(Collectors.toMap(SimulatorUtil::planKey, task -> task));
         StringBuilder text = new StringBuilder();
         for (Task task : actual.getTasks()) {
             if (!task.isTask() || !task.isImpactOnCost()) {
                 continue;
             }
-            Task expected = referenceTasks.get(task.getKey());
+            Task expected = referenceTasks.get(SimulatorUtil.planKey(task));
             var  replay   = impact.replayResult().tasksById().get(task.getId());
-            text.append("\n").append(task.getKey()).append(" max=").append(task.getMaxEstimate())
+            text.append("\n").append(SimulatorUtil.planKey(task)).append(" max=").append(task.getMaxEstimate())
                     .append(" source=").append(task.getTimeSpent()).append("+").append(task.getRemainingEstimate())
                     .append(" reference=").append(expected.getTimeSpent()).append("+").append(expected.getRemainingEstimate())
                     .append(" replay=").append(replay.timeSpent()).append("+").append(replay.remainingEstimate());
@@ -129,7 +129,7 @@ public class OverrunSimulationIT extends AbstractKeycloakUiTestUtil {
         // An unstarted task still has its minimum estimate in the observed scenario; preserve that knowledge in the reference.
         Set<String> unstarted = actual.values().stream().flatMap(sprint -> sprint.getTasks().stream())
                 .filter(task -> task.isTask() && task.isImpactOnCost() && task.getWorklogs().isEmpty())
-                .map(Task::getKey).collect(Collectors.toSet());
+                .map(SimulatorUtil::planKey).collect(Collectors.toSet());
         SimulatorUtil.restoreInitialDatabaseSnapshot(databaseStateManager, entityManager, initial);
         peg.eg.init();
         peg.nameGenerator = new NameGenerator();

@@ -35,6 +35,21 @@ another product.
 Creating a product does not automatically add versions or planned work.
 Renaming an existing product keeps its identity and contained work.
 
+## Name the tasks of the product
+
+![Task prefix](images/help/light/ProductDialog/product-prefix-field.png)
+
+Every task has a key that identifies it in the whole system, for example
+**KAS-128**. The letters are the **Task Prefix** of the product, the number
+counts the tasks of this product. A task keeps its number when it is moved to
+another sprint, and the number of a deleted task is never used again.
+
+The prefix has 2 to 5 letters and belongs to one product only. For a new
+product you can leave the field empty, then Kassandra chooses a prefix from the
+name. If you change the prefix later, all tasks of the product show the new one.
+The search still finds them by their old keys, so old notes and messages stay
+useful.
+
 ## Decide who should be able to work on it
 
 ![Individual access grants](images/help/light/ProductDialog/product-acl-users-field.png)

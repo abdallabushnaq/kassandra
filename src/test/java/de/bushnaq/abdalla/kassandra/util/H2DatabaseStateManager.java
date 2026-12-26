@@ -17,6 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.util;
 
+import de.bushnaq.abdalla.kassandra.service.TaskKeyService;
 import de.bushnaq.abdalla.profiler.Profiler;
 import de.bushnaq.abdalla.profiler.SampleType;
 import lombok.Setter;
@@ -60,6 +61,8 @@ public class H2DatabaseStateManager {
     private              DataSource        dataSource;
     @Autowired
     private JdbcTemplate jdbcTemplate;
+    @Autowired
+    private TaskKeyService taskKeyService;
     @Value("${spring.datasource.password}")
     private String       password;
     @Value("${spring.datasource.username}")
@@ -198,8 +201,11 @@ public class H2DatabaseStateManager {
                         "' COMPRESSION ZIP";
                 conn.createStatement().execute(runScriptCommand);
                 logger.info("Database snapshot imported successfully");
-                return true;
             }
+            // The snapshot can be older than the task keys
+            taskKeyService.addMissingTables();
+            taskKeyService.assignMissingKeys();
+            return true;
         } catch (Exception e) {
             logger.error("Failed to import database snapshot", e);
             return false;

@@ -1535,7 +1535,8 @@ public class Backlog extends Main implements AfterNavigationObserver, BeforeEnte
 
         PlanningOperationContext.begin();
         try {
-            for (Task task : newTasks) {
+            // The server numbers the tasks in the order of this loop
+            for (Task task : newTasks.stream().sorted(java.util.Comparator.comparingInt(Task::getOrderId)).toList()) {
                 taskApi.persist(task);
             }
             allModifiedTasks.removeAll(newTasks);

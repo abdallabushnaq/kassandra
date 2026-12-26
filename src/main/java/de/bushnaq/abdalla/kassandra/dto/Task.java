@@ -21,6 +21,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import de.bushnaq.abdalla.util.DurationDeserializer;
 import de.bushnaq.abdalla.util.DurationSerializer;
+import lombok.AccessLevel;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
@@ -66,6 +67,10 @@ public class Task implements Comparable<Task> {
 
     public static final String         DELIVERY_BUFFER   = "Delivery buffer (from critical path tasks)";
     /**
+     * Shown instead of the key as long as a task is not saved.
+     */
+    public static final String         NEW_KEY           = "New";
+    /**
      * List of child tasks in the task hierarchy. ONly used for Stories
      */
     @JsonIgnore
@@ -92,6 +97,11 @@ public class Task implements Comparable<Task> {
      * Indicates whether this task should be included in cost calculations.
      */
     private             boolean        impactOnCost      = true;
+    /**
+     * The key of the task, for example KAS-128. Given by the server, null for a task that was never saved.
+     */
+    @Getter(AccessLevel.NONE)
+    private             String         key;
     /**
      * The maximum estimated person days for the task.
      */
@@ -421,13 +431,12 @@ public class Task implements Comparable<Task> {
     }
 
     /**
-     * Gets the task's key in the format "T-{orderId}".
+     * Gets the key of the task. It identifies the task in the whole system and never changes when the task is moved.
      *
-     * @return the task key string
+     * @return for example KAS-128, or "New" if the task was never saved
      */
-    @JsonIgnore
     public String getKey() {
-        return "T-" + orderId;
+        return key == null ? NEW_KEY : key;
     }
 
     /**

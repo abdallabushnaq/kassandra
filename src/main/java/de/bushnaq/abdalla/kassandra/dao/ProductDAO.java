@@ -63,6 +63,8 @@ public class ProductDAO extends AbstractTimeAwareDAO {
     private String lightHeaderHash;
     @Column(nullable = false, unique = true)
     private String name;
+    @Column(name = "task_prefix", length = 5)
+    private String taskPrefix;
 
     public ProductDAO() {
         this.setId(UUID.randomUUID());

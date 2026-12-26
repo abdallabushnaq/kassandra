@@ -26,10 +26,10 @@ import java.util.regex.Pattern;
 
 /**
  * The words that a user searches for. An entry matches if it contains all of them, in any order and in upper or lower
- * case. A key such as T-2 only matches this key, not T-20.
+ * case. A key such as KAS-2 only matches this key, not KAS-20.
  */
 public final class SearchWords {
-    private static final Pattern      TASK_KEY = Pattern.compile("t-(\\d{1,9})");
+    private static final Pattern      TASK_KEY = Pattern.compile("([a-z]{" + TaskPrefix.MIN_LENGTH + "," + TaskPrefix.MAX_LENGTH + "})-(\\d{1,9})");
     private final        List<String> words;
 
     /**
@@ -52,16 +52,29 @@ public final class SearchWords {
     }
 
     /**
-     * Reads the number of the task if the text is only the key of a task.
+     * Reads the prefix if the text is only the key of a task.
      *
-     * @return for example 28 for "T-28"
+     * @return for example KAS for "kas-28"
+     */
+    public Optional<String> getTaskPrefix() {
+        return matchKey().map(matcher -> matcher.group(1).toUpperCase(Locale.ROOT));
+    }
+
+    /**
+     * Reads the number of the task if the text is only the key or the number of a task.
+     *
+     * @return for example 28 for "KAS-28" and for "28"
      */
     public Optional<Integer> getTaskNumber() {
-        if (words.size() != 1) {
-            return Optional.empty();
+        if (words.size() == 1 && words.getFirst().matches("\\d{1,9}")) {
+            return Optional.of(Integer.valueOf(words.getFirst()));
         }
-        Matcher matcher = TASK_KEY.matcher(words.getFirst());
-        return matcher.matches() ? Optional.of(Integer.valueOf(matcher.group(1))) : Optional.empty();
+        return matchKey().map(matcher -> Integer.valueOf(matcher.group(2)));
+    }
+
+    private Optional<Matcher> matchKey() {
+        return words.size() != 1 ? Optional.empty()
+                : Optional.of(TASK_KEY.matcher(words.getFirst())).filter(Matcher::matches);
     }
 
     public boolean isEmpty() {

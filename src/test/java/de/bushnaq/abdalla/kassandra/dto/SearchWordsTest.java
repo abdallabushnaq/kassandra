@@ -40,20 +40,24 @@ class SearchWordsTest {
 
     @Test
     void keyOnlyMatchesTheWholeKey() {
-        SearchWords words = new SearchWords("t-2");
-        assertTrue(words.matches("T-2 Design"));
-        assertTrue(words.matches("Design (T-2)"));
-        assertTrue(words.matches("T-20 follows T-2"));
-        assertFalse(words.matches("T-28 Design"));
+        SearchWords words = new SearchWords("kas-2");
+        assertTrue(words.matches("KAS-2 Design"));
+        assertTrue(words.matches("Design (KAS-2)"));
+        assertTrue(words.matches("KAS-20 follows KAS-2"));
+        assertFalse(words.matches("KAS-28 Design"));
         assertFalse(words.matches("SPRINT-2"));
     }
 
     @Test
     void numberIsOnlyReadFromASingleKey() {
-        assertEquals(Optional.of(28), new SearchWords("T-28").getTaskNumber());
-        assertEquals(Optional.empty(), new SearchWords("T-28 design").getTaskNumber());
-        assertEquals(Optional.empty(), new SearchWords("T-").getTaskNumber());
-        assertEquals(Optional.empty(), new SearchWords("T-99999999999").getTaskNumber());
+        assertEquals(Optional.of(28), new SearchWords("KAS-28").getTaskNumber());
+        assertEquals(Optional.of("KAS"), new SearchWords("kas-28").getTaskPrefix());
+        assertEquals(Optional.of(28), new SearchWords("28").getTaskNumber());
+        assertEquals(Optional.empty(), new SearchWords("28").getTaskPrefix());
+        assertEquals(Optional.empty(), new SearchWords("sprint-28").getTaskNumber());
+        assertEquals(Optional.empty(), new SearchWords("KAS-28 design").getTaskNumber());
+        assertEquals(Optional.empty(), new SearchWords("KAS-").getTaskNumber());
+        assertEquals(Optional.empty(), new SearchWords("KAS-99999999999").getTaskNumber());
         assertEquals(Optional.empty(), new SearchWords("").getTaskNumber());
     }
 
