@@ -19,6 +19,7 @@ package de.bushnaq.abdalla.kassandra.service;
 
 import de.bushnaq.abdalla.kassandra.dao.UserDAO;
 import de.bushnaq.abdalla.kassandra.dao.VersionDAO;
+import de.bushnaq.abdalla.kassandra.dao.WorklogDAO;
 import de.bushnaq.abdalla.kassandra.repository.*;
 import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -55,6 +56,8 @@ public class AclSecurityService {
     private UserRepository        userRepository;
     @Autowired
     private VersionRepository     versionRepository;
+    @Autowired
+    private WorklogRepository     worklogRepository;
 
     /**
      * Check if current user can manage ACL for a product
@@ -267,5 +270,30 @@ public class AclSecurityService {
                 .map(VersionDAO::getProductId)
                 .map(this::hasProductAccess)
                 .orElse(false);
+    }
+
+    /**
+     * Check if current user has access to a saved work log
+     *
+     * @param worklogId the work log ID
+     * @return true if user has access to its sprint
+     */
+    public boolean hasWorklogAccess(UUID worklogId) {
+        return worklogRepository.findById(worklogId)
+                .map(worklog -> hasSprintAccess(worklog.getSprintId()))
+                .orElse(false);
+    }
+
+    /**
+     * Check if current user may save work logs with the task and the sprint that they name. The sprint can differ from
+     * the sprint of the task, because a task that moves leaves its work logs behind. So both are checked.
+     *
+     * @param worklogs new or changed work logs
+     * @return true if user has access to all of them
+     */
+    public boolean canSaveWorklogs(List<WorklogDAO> worklogs) {
+        return worklogs.stream().noneMatch(worklog -> worklog.getTaskId() == null || worklog.getSprintId() == null)
+                && worklogs.stream().map(WorklogDAO::getSprintId).distinct().allMatch(this::hasSprintAccess)
+                && worklogs.stream().map(WorklogDAO::getTaskId).distinct().allMatch(this::hasTaskAccess);
     }
 }

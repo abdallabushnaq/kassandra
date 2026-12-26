@@ -19,6 +19,8 @@ package de.bushnaq.abdalla.kassandra.rest.controller;
 
 import de.bushnaq.abdalla.kassandra.dao.WorklogDAO;
 import de.bushnaq.abdalla.kassandra.repository.WorklogRepository;
+import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
+import de.bushnaq.abdalla.kassandra.service.AclSecurityService;
 import de.bushnaq.abdalla.kassandra.service.PlanningChangeService;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
@@ -28,7 +30,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -39,18 +43,20 @@ public class WorklogController {
     @Autowired
     EntityManager entityManager;
     @Autowired
+    private AclSecurityService aclSecurityService;
+    @Autowired
     private WorklogRepository worklogRepository;
     @Autowired
     private PlanningChangeService planningChangeService;
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@aclSecurityService.hasWorklogAccess(#id) or hasRole('ADMIN')")
     public void delete(@PathVariable UUID id) {
         planningChangeService.delete(WorklogDAO.class, id, "Deleted worklog");
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@aclSecurityService.hasWorklogAccess(#id) or hasRole('ADMIN')")
     public Optional<WorklogDAO> get(@PathVariable UUID id) {
         Optional<WorklogDAO> task = worklogRepository.findById(id);
         return task;
@@ -59,17 +65,25 @@ public class WorklogController {
     @GetMapping()
     @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
     public List<WorklogDAO> getAll() {
-        return worklogRepository.findAll();
+        List<WorklogDAO> worklogs = worklogRepository.findAll();
+        if (SecurityUtils.isAdmin()) {
+            return worklogs;
+        }
+        // Each sprint is checked once
+        Map<UUID, Boolean> access = new HashMap<>();
+        return worklogs.stream()
+                .filter(worklog -> access.computeIfAbsent(worklog.getSprintId(), aclSecurityService::hasSprintAccess))
+                .toList();
     }
 
     @GetMapping("/sprint/{sprintId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@aclSecurityService.hasSprintAccess(#sprintId) or hasRole('ADMIN')")
     public List<WorklogDAO> getBySprintId(@PathVariable UUID sprintId) {
         return worklogRepository.findBySprintId(sprintId);
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@aclSecurityService.canSaveWorklogs({#worklog}) or hasRole('ADMIN')")
     @Transactional
     public ResponseEntity<WorklogDAO> save(@RequestBody WorklogDAO worklog) {
         planningChangeService.persist(worklog, "Created worklog");
@@ -79,22 +93,20 @@ public class WorklogController {
     /**
      * Batch-saves a list of worklogs in a single transaction.
      * <p>
-     * The caller (test data generators) is responsible for ensuring the supplied worklogs reference
-     * valid task and sprint IDs. No per-item validation is performed so the entire list can be
-     * flushed efficiently in one round-trip.
+     * The user needs access to the tasks and sprints of all worklogs. Each of them is checked once.
      * </p>
      *
      * @param worklogs list of worklogs to persist
      * @return the saved worklogs including their server-assigned IDs
      */
     @PostMapping("/batch")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@aclSecurityService.canSaveWorklogs(#worklogs) or hasRole('ADMIN')")
     public ResponseEntity<List<WorklogDAO>> saveBatch(@RequestBody List<WorklogDAO> worklogs) {
         return ResponseEntity.ok(planningChangeService.persistBatch(worklogs, "Created worklog batch"));
     }
 
     @PutMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("(@aclSecurityService.hasWorklogAccess(#worklog.id) and @aclSecurityService.canSaveWorklogs({#worklog})) or hasRole('ADMIN')")
     public WorklogDAO update(@RequestBody WorklogDAO worklog) {
         return planningChangeService.update(worklog, "Updated worklog");
     }
