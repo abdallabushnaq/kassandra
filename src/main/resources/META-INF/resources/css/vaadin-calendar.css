@@ -2,42 +2,39 @@
 /* Calendar styles */
 /*******************/
 
-/* Default theme (light) */
-
-/* Calendar component colors - light theme */
+/* Colors of the days. The other colors come from theme.css */
 body {
-    --calendar-vacation-color: #D4EDDA;
+    --calendar-vacation-color: #d4edda;
     --calendar-vacation-text-color: #155724;
-    --calendar-sick-color: #F8D7DA;
-    --calendar-sick-text-color: #721C24;
-    --calendar-holiday-color: #D1ECF1;
-    --calendar-holiday-text-color: #0C5460;
-    --calendar-trip-color: #6C757D;
-    --calendar-trip-text-color: #FFFFFF;
-    --calendar-weekend-color: #cccccc;
-    --calendar-month-name-color: #DC3545;
-    --calendar-normal-day-color: #FFFFFF;
-    --calendar-normal-day-text-color: #000000;
-    --calendar-filling-day-color: #FFFFFF;
-    --calendar-filling-day-text-color: #dddddd;
+    --calendar-sick-color: #f8d7da;
+    --calendar-sick-text-color: #721c24;
+    --calendar-holiday-color: #d1ecf1;
+    --calendar-holiday-text-color: #0c5460;
+    --calendar-trip-color: #6c757d;
+    --calendar-trip-text-color: #ffffff;
+    --calendar-weekend-color: var(--k-faint);
+    --calendar-month-name-color: var(--k-text);
+    --calendar-normal-day-color: var(--k-base);
+    --calendar-normal-day-text-color: var(--k-text);
+    --calendar-filling-day-color: var(--k-base);
+    --calendar-filling-day-text-color: var(--lumo-disabled-text-color);
 }
 
 [theme~="dark"] {
-    --calendar-vacation-color: #82ed9c;
-    --calendar-vacation-text-color: #FFFFFF;
-    --calendar-sick-color: #f998a1;
-    --calendar-sick-text-color: #FFFFFF;
-    --calendar-holiday-color: #6fc3ed;
-    --calendar-holiday-text-color: #FFFFFF;
+    --calendar-vacation-color: #1f4a30;
+    --calendar-vacation-text-color: #b4ecc6;
+    --calendar-sick-color: #5a2429;
+    --calendar-sick-text-color: #ffc9cd;
+    --calendar-holiday-color: #17475a;
+    --calendar-holiday-text-color: #b5e3f6;
     --calendar-trip-color: #5e666d;
-    --calendar-trip-text-color: #FFFFFF;
-
-    --calendar-weekend-color: #555555;
-    --calendar-month-name-color: #FF6B70;
-    --calendar-normal-day-color: #1E1E1E;
-    --calendar-normal-day-text-color: #FFFFFF;
-    --calendar-filling-day-color: #1E1E1E;
-    --calendar-filling-day-text-color: #666666;
+    --calendar-trip-text-color: #ffffff;
+    --calendar-weekend-color: var(--k-faint);
+    --calendar-month-name-color: var(--k-text);
+    --calendar-normal-day-color: var(--k-base);
+    --calendar-normal-day-text-color: var(--k-text);
+    --calendar-filling-day-color: var(--k-base);
+    --calendar-filling-day-text-color: var(--lumo-disabled-text-color);
 }
 
 
@@ -86,7 +83,7 @@ body {
     left: 0;
     right: 0;
     bottom: 0;
-    border: 2px solid rgba(255, 0, 0, 0.8);
+    border: 2px solid var(--k-brand);
     border-radius: 50%;
     z-index: 1;
     box-sizing: border-box;

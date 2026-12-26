@@ -355,6 +355,16 @@
         </resources>
         <plugins>
             <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <configuration>
+                    <!-- Replacing variables would damage font files -->
+                    <nonFilteredFileExtensions>
+                        <nonFilteredFileExtension>woff2</nonFilteredFileExtension>
+                    </nonFilteredFileExtensions>
+                </configuration>
+            </plugin>
+            <plugin>
                 <groupId>io.github.orhankupusoglu</groupId>
                 <artifactId>sloc-maven-plugin</artifactId>
                 <version>1.0.7</version>

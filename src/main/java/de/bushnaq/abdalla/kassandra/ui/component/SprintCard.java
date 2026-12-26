@@ -127,7 +127,7 @@ public class SprintCard extends Div {
         // Expand/collapse arrow icon
         expandIcon = new Icon(expanded ? VaadinIcon.CHEVRON_DOWN : VaadinIcon.CHEVRON_RIGHT);
         expandIcon.getStyle()
-                .set("color", "#000000")
+                .set("color", "var(--lumo-body-text-color)")
                 .set("width", "12px")
                 .set("height", "12px")
                 .set("flex-shrink", "0");
@@ -141,7 +141,7 @@ public class SprintCard extends Div {
                 .set("white-space", "nowrap")
                 .set("margin-right", "var(--lumo-space-xs)");
 
-        // Sprint name (plain black)
+        // Sprint name
         Span sprintName = new Span(sprint.getName());
         sprintName.getStyle()
                 .set("font-weight", "normal")

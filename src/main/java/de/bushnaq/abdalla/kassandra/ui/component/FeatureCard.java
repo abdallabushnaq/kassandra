@@ -171,7 +171,7 @@ public class FeatureCard extends Div {
         Icon expandIcon = new Icon(expanded ? VaadinIcon.CHEVRON_DOWN : VaadinIcon.CHEVRON_RIGHT);
         expandIcon.getStyle()
                 .set("cursor", "pointer")
-                .set("color", "#000000") // Same black color as title
+                .set("color", "var(--lumo-body-text-color)") // Same color as title
                 .set("width", "12px") // Smaller size
                 .set("height", "12px");
 
@@ -182,14 +182,14 @@ public class FeatureCard extends Div {
         featureKey.getStyle()
                 .set("font-weight", "bold")
                 .set("font-size", "var(--lumo-font-size-xs)") // Smaller text size
-                .set("color", "#9E9E9E"); // Gray color
+                .set("color", "var(--lumo-secondary-text-color)");
 
-        // Feature title (plain black)
+        // Feature title
         Span featureTitle = new Span(feature.getName());
         featureTitle.getStyle()
                 .set("font-weight", "normal")
                 .set("font-size", "var(--lumo-font-size-m)")
-                .set("color", "#000000"); // Plain black
+                .set("color", "var(--lumo-body-text-color)");
 
         // Story count
         Span storyCount = new Span("(" + stories.size() + " stories)");
