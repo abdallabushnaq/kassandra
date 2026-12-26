@@ -17,6 +17,8 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view;
 
+import de.bushnaq.abdalla.kassandra.ai.filter.java.JavaAiFilterGenerator;
+import de.bushnaq.abdalla.kassandra.ai.filter.js.JavaScriptAiFilterGenerator;
 import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
@@ -39,6 +41,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.time.Duration;
@@ -46,6 +49,11 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.List;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
 
 /**
  * Integration test for the UserGroupListView UI component.
@@ -78,6 +86,10 @@ import java.util.List;
 public class UserGroupListViewIT extends AbstractKeycloakUiTestUtil {
     private       User                     admin1;
     private final String                   description    = "Test group description";
+    @MockitoBean
+    private       JavaAiFilterGenerator       javaGenerator;
+    @MockitoBean
+    private       JavaScriptAiFilterGenerator javaScriptGenerator;
     private final String                   name           = "UserGroup-Test";
     private final String                   newDescription = "Updated group description";
     private final String                   newName        = "NewUserGroup-Test";
@@ -289,7 +301,8 @@ public class UserGroupListViewIT extends AbstractKeycloakUiTestUtil {
      * Tests the global filter functionality.
      * <p>
      * Creates multiple user groups and tests filtering by name.
-     * Verifies that only matching groups are displayed.
+     * Verifies that only matching groups are displayed and that the AI is asked only once,
+     * although the test presses Enter and also leaves the field.
      *
      * @throws Exception if any error occurs during the test
      */
@@ -298,7 +311,12 @@ public class UserGroupListViewIT extends AbstractKeycloakUiTestUtil {
     public void testFilterGroups() throws Exception {
         UserGroupListViewTester.createUserGroupConfirm("Developers", "Development team");
         UserGroupListViewTester.createUserGroupConfirm("Testers", "QA team");
+        when(javaScriptGenerator.generateFilter(eq("Dev"), eq("UserGroup"), any(), any()))
+                .thenReturn("return entity.getName().includes('Dev');");
+        when(javaGenerator.generatePredicate(anyString(), anyString(), any())).thenReturn(group -> true);
         UserGroupListViewTester.filterGroups("Dev");
-        UserGroupListViewTester.verifyFilteredResults(1);
+        UserGroupListViewTester.verifyFilteredResults("Dev", "Developers", "Testers");
+        verify(javaScriptGenerator, times(1)).generateFilter(anyString(), anyString(), any(), any());
+        verify(javaGenerator, never()).generatePredicate(anyString(), anyString(), any());
     }
 }

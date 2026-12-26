@@ -18,6 +18,7 @@
 package de.bushnaq.abdalla.kassandra.ui.view;
 
 import de.bushnaq.abdalla.kassandra.dto.*;
+import de.bushnaq.abdalla.kassandra.ui.component.TaskCard;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
@@ -26,6 +27,8 @@ import de.bushnaq.abdalla.kassandra.ui.view.util.ProductListViewTester;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.openqa.selenium.By;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
@@ -176,6 +179,16 @@ public class ActiveSprintsIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.waitForElementToBeClickable(ActiveSprints.ID_SPRINT_SELECTOR);
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
         seleniumHandler.waitForChartRendered(ChartIds.BURNDOWN_CHART);
+
+        // The number of a task finds the task
+        String key      = peg.taskApi.getById(task12.getId()).getKey();
+        String otherKey = peg.taskApi.getById(task23.getId()).getKey();
+        By     card     = By.id(TaskCard.TASK_CARD_TITLE_ID_PREFIX + key);
+        By     other    = By.id(TaskCard.TASK_CARD_TITLE_ID_PREFIX + otherKey);
+        seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(other));
+        seleniumHandler.setTextField(ActiveSprints.ID_SEARCH_FIELD, key);
+        seleniumHandler.waitUntil(ExpectedConditions.invisibilityOfElementLocated(other));
+        seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(card));
         log.info("ActiveSprints view test completed successfully");
     }
 }

@@ -247,7 +247,7 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
             log.info("No groupBy in URL, set to null");
         }
         if (queryParameters.getParameters().containsKey("search")) {
-            searchText = queryParameters.getParameters().get("search").get(0);
+            searchText = queryParameters.getParameters().get("search").get(0).toLowerCase().trim();
             log.info("Restored search from URL: {}", searchText);
         } else {
             searchText = "";

@@ -221,8 +221,7 @@ public class SprintCard extends Div {
         // Apply filters to orphan tasks
         if (!searchText.isEmpty()) {
             orphanTasks = orphanTasks.stream()
-                    .filter(t -> (t.getName() != null && t.getName().toLowerCase().contains(searchText)) ||
-                            (t.getId() != null && ("T-" + t.getId()).toLowerCase().contains(searchText)))
+                    .filter(t -> t.matchesNameOrKey(searchText))
                     .collect(Collectors.toList());
         }
         if (!selectedUsers.isEmpty()) {
@@ -247,8 +246,7 @@ public class SprintCard extends Div {
             // Apply search filter if active
             if (!searchText.isEmpty()) {
                 childTasks = childTasks.stream()
-                        .filter(t -> (t.getName() != null && t.getName().toLowerCase().contains(searchText)) ||
-                                (t.getId() != null && ("T-" + t.getId()).toLowerCase().contains(searchText)))
+                        .filter(t -> t.matchesNameOrKey(searchText))
                         .collect(Collectors.toList());
             }
 

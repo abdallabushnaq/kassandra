@@ -50,7 +50,6 @@ import tools.jackson.databind.json.JsonMapper;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.regex.Pattern;
-import java.util.regex.PatternSyntaxException;
 import java.util.stream.Collectors;
 import java.util.function.Consumer;
 
@@ -62,6 +61,7 @@ public class GlobalAiFilter<T> extends HorizontalLayout {
 
     private static final Logger          logger = LoggerFactory.getLogger(GlobalAiFilter.class);
     private final        AiFilterService aiFilterService;
+    private              String          appliedQuery;
     private final        String          entityType;
     private final        JsonMapper      filterMapper;
     private final        Grid<T>         grid;
@@ -107,31 +107,21 @@ public class GlobalAiFilter<T> extends HorizontalLayout {
 
         // Create status span for feedback
         statusSpan = new Span();
+        statusSpan.setId(fieldId + "-status");
         statusSpan.getStyle().set("font-size", "var(--lumo-font-size-s)");
         statusSpan.getStyle().set("color", "var(--lumo-secondary-text-color)");
         statusSpan.setVisible(false);
 
-        // Add search listener - use a more reliable approach for Enter key
+        // ON_CHANGE reports a new text once, when the user presses Enter, leaves the field or clears it
+        searchField.addValueChangeListener(e -> performSearch());
+
+        // Enter without a new text tries a failed search again. A new text is not known to the server yet
+        // at this moment, it arrives with the value change.
         searchField.getElement().addEventListener("keydown", event -> {
-            if ("Enter".equals(event.getEventData().get("event.key").asText())) {
+            if (searchField.getValue().equals(event.getEventData().get("element.value").asText())) {
                 performSearch();
             }
-        }).addEventData("event.key");
-
-        // Also trigger when field loses focus (blur) if there's a value
-        searchField.addBlurListener(e -> {
-            if (searchField.getValue() != null && !searchField.getValue().trim().isEmpty()) {
-                performSearch();
-            }
-        });
-
-        // Handle clear button - immediately clear filters when field is cleared
-        searchField.addValueChangeListener(e -> {
-            if (e.getValue() == null || e.getValue().trim().isEmpty()) {
-                clearFilters();
-            }
-            // Don't trigger search on value change - only on Enter or blur
-        });
+        }).setFilter("event.key === 'Enter'").addEventData("element.value");
 
         add(searchField, helpButton, statusSpan);
     }
@@ -155,6 +145,7 @@ public class GlobalAiFilter<T> extends HorizontalLayout {
     private void clearFilters() {
         ListDataProvider<T> dataProvider = (ListDataProvider<T>) grid.getDataProvider();
         dataProvider.clearFilters();
+        appliedQuery = null;
         statusSpan.setVisible(false);
         contextChangedListener.accept(null);
     }
@@ -210,89 +201,45 @@ public class GlobalAiFilter<T> extends HorizontalLayout {
         contextChangedListener = listener == null ? ignored -> { } : listener;
     }
 
-    private void performSearch() {
-        String searchValue = searchField.getValue();
-
-        if (searchValue == null || searchValue.trim().isEmpty()) {
+    /**
+     * Asks the AI for a filter that matches the text in the search field and applies it to the grid.
+     * Does nothing when this text is already applied.
+     */
+    void performSearch() {
+        String query = searchField.getValue() == null ? "" : searchField.getValue().trim();
+        if (query.isEmpty()) {
             clearFilters();
             return;
         }
-        String regexString = "";
-        // Parse the query using natural language service with entity type
-        try {
-            AiFilterGenerator.FilterType filterType = AiFilterGenerator.FilterType.JAVASCRIPT;
-            switch (filterType) {
-                case JAVASCRIPT: {
-                    ListDataProvider<T> dataProvider = (ListDataProvider<T>) grid.getDataProvider();
-
-                    // Collect the real filter-DTO objects so the execution-validator tool
-                    // can run the generated JS against actual data via ToolContext.
-                    LocalDate now = LocalDate.now();
-                    List<Object> filterDtos = dataProvider.getItems().stream()
-                            .map(item -> switch (item) {
-                                case Availability availability -> (Object) AvailabilityFilterDto.from(availability);
-                                case Product product -> ProductFilterDto.from(product);
-                                case Feature feature -> FeatureFilterDto.from(feature);
-                                case Location location -> LocationFilterDto.from(location);
-                                case OffDay offDay -> OffDayFilterDto.from(offDay);
-                                case Sprint sprint -> SprintFilterDto.from(sprint);
-                                case User user -> UserFilterDto.from(user);
-                                case Version version -> VersionFilterDto.from(version);
-                                default -> item;
-                            })
-                            .collect(Collectors.toList());
-
-                    String javascriptFunction = aiFilterService.parseQuery(searchValue, entityType, filterType, filterDtos, now);
-
-                    dataProvider.setFilter(item -> {
-                                Object filterItem = switch (item) {
-                                    case Availability availability -> AvailabilityFilterDto.from(availability);
-                                    case Product product -> ProductFilterDto.from(product);
-                                    case Feature feature -> FeatureFilterDto.from(feature);
-                                    case Location location -> LocationFilterDto.from(location);
-                                    case OffDay offDay -> OffDayFilterDto.from(offDay);
-                                    case Sprint sprint -> SprintFilterDto.from(sprint);
-                                    case User user -> UserFilterDto.from(user);
-                                    case Version version -> VersionFilterDto.from(version);
-                                    default -> item;
-                                };
-                                return aiFilterService.applyJavaScriptSearchQuery(javascriptFunction, filterItem, now);
-                            }
-                    );
-                }
-                case JAVA: {
-                    // Parse the query using Java generation and get compiled predicate
-                    var                 javaPredicate = aiFilterService.parseQueryToPredicate(searchValue, entityType, LocalDate.now());
-                    ListDataProvider<T> dataProvider  = (ListDataProvider<T>) grid.getDataProvider();
-                    dataProvider.setFilter(javaPredicate::test);
-                }
-            }
-        } catch (PatternSyntaxException e) {
-            logger.error("Invalid regex pattern '{}', falling back to simple text search: {}", regexString, e.getMessage());
+        if (query.equals(appliedQuery)) {
+            return;
         }
-
-        // Show feedback to user about what was understood
-        showSearchFeedback(regexString, searchValue);
-        contextChangedListener.accept(searchValue.trim());
+        ListDataProvider<T> dataProvider = (ListDataProvider<T>) grid.getDataProvider();
+        LocalDate           now          = LocalDate.now();
+        String              javascriptFunction;
+        try {
+            // The real filter objects are needed to check the generated JavaScript against actual data
+            List<Object> filterDtos = dataProvider.getItems().stream().map(this::toFilterDto).collect(Collectors.toList());
+            javascriptFunction = aiFilterService.parseQuery(query, entityType, AiFilterGenerator.FilterType.JAVASCRIPT, filterDtos, now);
+        } catch (RuntimeException e) {
+            logger.error("AI filter for '{}' failed: {}", query, e.getMessage(), e);
+            clearFilters();
+            showStatus("The AI filter did not work. All rows are shown.", "var(--lumo-error-color)");
+            return;
+        }
+        dataProvider.setFilter(item -> matches(javascriptFunction, item, now));
+        appliedQuery = query;
+        showStatus("Filtered by \"" + query + "\"", "var(--lumo-success-color)");
+        contextChangedListener.accept(query);
     }
 
-    private void showErrorFeedback() {
-        statusSpan.setText("Using simple text search");
-        statusSpan.getStyle().set("color", "var(--lumo-error-color)");
-        statusSpan.setVisible(true);
-    }
-
-    private void showSearchFeedback(String searchQuery, String originalQuery) {
-        StringBuilder feedback = new StringBuilder();
-
-        feedback.append("Using pattern: '").append(searchQuery).append("'");
-
-        if (!feedback.isEmpty()) {
-            statusSpan.setText(feedback.toString().trim());
-            statusSpan.getStyle().set("color", "var(--lumo-success-color)");
-            statusSpan.setVisible(true);
-        } else {
-            statusSpan.setVisible(false);
+    private boolean matches(String javascriptFunction, T item, LocalDate now) {
+        try {
+            return aiFilterService.applyJavaScriptSearchQuery(javascriptFunction, toFilterDto(item), now);
+        } catch (RuntimeException e) {
+            // One row that cannot be checked must not break the whole list
+            logger.warn("AI filter could not check a row: {}", e.getMessage());
+            return false;
         }
     }
 
@@ -309,5 +256,25 @@ public class GlobalAiFilter<T> extends HorizontalLayout {
         notification.add(content);
 
         notification.open();
+    }
+
+    private void showStatus(String text, String color) {
+        statusSpan.setText(text);
+        statusSpan.getStyle().set("color", color);
+        statusSpan.setVisible(true);
+    }
+
+    private Object toFilterDto(T item) {
+        return switch (item) {
+            case Availability availability -> AvailabilityFilterDto.from(availability);
+            case Product product -> ProductFilterDto.from(product);
+            case Feature feature -> FeatureFilterDto.from(feature);
+            case Location location -> LocationFilterDto.from(location);
+            case OffDay offDay -> OffDayFilterDto.from(offDay);
+            case Sprint sprint -> SprintFilterDto.from(sprint);
+            case User user -> UserFilterDto.from(user);
+            case Version version -> VersionFilterDto.from(version);
+            default -> item;
+        };
     }
 }
