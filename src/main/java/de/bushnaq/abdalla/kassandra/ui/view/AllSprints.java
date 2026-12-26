@@ -32,16 +32,20 @@ import com.vaadin.flow.router.RouterLink;
 import com.vaadin.flow.shared.Registration;
 import com.vaadin.flow.theme.lumo.Lumo;
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
+import de.bushnaq.abdalla.kassandra.ai.insights.SentenceWriter;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.rest.dto.overview.SprintOverviewDto;
 import de.bushnaq.abdalla.kassandra.service.SprintsOverviewService;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintAttention;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintKeyNumbers;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintSentence;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.ChartScript;
+import de.bushnaq.abdalla.kassandra.ui.component.SentencePanel;
 import de.bushnaq.abdalla.kassandra.ui.component.ThemeChangedEvent;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
@@ -71,6 +75,10 @@ public class AllSprints extends AbstractSprintsPage {
     private final       JsonMapper             jsonMapper;
     /** Why a sprint needs attention. */
     private final       Map<UUID, String>      reasons               = new HashMap<>();
+    /** The most important fact about the shown sprints. */
+    private final       Div                    sentence              = new Div();
+    @Autowired
+    private             SentenceWriter         sentenceWriter;
     private             List<Sprint>           shownSprints          = List.of();
     private final       SprintsOverviewService sprintsOverviewService;
     private             Registration           themeRegistration;
@@ -83,7 +91,8 @@ public class AllSprints extends AbstractSprintsPage {
         chart.addClassName("sprints-timeline");
         attention.addClassName("sprints-attention");
         attention.add(new H3("Needs attention"), getGridPanelWrapper());
-        add(chart, attention);
+        sentence.setWidthFull();
+        add(sentence, chart, attention);
     }
 
     /**
@@ -147,6 +156,9 @@ public class AllSprints extends AbstractSprintsPage {
         late.forEach(entry -> getDataProvider().getItems().add(entry.sprint()));
         getDataProvider().refreshAll();
         attention.setVisible(!late.isEmpty());
+        sentence.removeAll();
+        SprintSentence.ofAll(sprints, ParameterOptions.getLocalNow()).ifPresent(fact -> sentence.add(
+                new SentencePanel(fact, late.isEmpty() ? "" : late.getFirst().sprint().getName(), List.of(), sentenceWriter)));
         drawTimeline();
     }
 }

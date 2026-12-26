@@ -1364,7 +1364,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     }
 
     private void takeSprintOverviewElementScreenshots(ETheme theme) throws IOException {
-        takeHelpElements(SprintOverview.class, "page-header", theme, SprintOverview.KEY_NUMBERS_ID,
+        takeHelpElements(SprintOverview.class, "page-header", theme, SentencePanel.ID_PANEL, SprintOverview.KEY_NUMBERS_ID,
                 SprintOverview.OPEN_GANTT_BURNDOWN_CHART_BUTTON_ID, SprintOverview.GANTT_BURNDOWN_CONTAINER_ID, SprintOverview.OPEN_TASKS_ID);
         takePageHelpScreenshot(SprintOverview.class, SprintOverview.HELP_BUTTON_ID);
         WebElement summary = seleniumHandler.findElement(By.cssSelector("#" + SprintOverview.ALL_NUMBERS_ID + " vaadin-details-summary"));
