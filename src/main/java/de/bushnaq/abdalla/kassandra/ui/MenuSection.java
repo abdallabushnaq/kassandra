@@ -20,6 +20,7 @@ package de.bushnaq.abdalla.kassandra.ui;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
+import de.bushnaq.abdalla.kassandra.dto.Status;
 import de.bushnaq.abdalla.kassandra.ui.view.*;
 import lombok.Getter;
 
@@ -33,7 +34,6 @@ import java.util.Optional;
 public enum MenuSection {
     SPRINTS("All sprints", VaadinIcon.LINES, List.of(
             new Page("Sprints", SprintListView.class),
-            new Page("Quality Board", QualityBoard.class),
             new Page("Active Sprints", ActiveSprints.class),
             new Page("Backlog", Backlog.class),
             new Page("Insights", InsightsView.class))),
@@ -51,6 +51,12 @@ public enum MenuSection {
             new Page("Availability", AvailabilityListView.class),
             new Page("Location", LocationListView.class),
             new Page("Work Week", UserWorkWeekListView.class)));
+
+    /** Tabs of a page that shows one sprint. They replace the tabs of the section. */
+    public static final List<Page> SPRINT_PAGES = List.of(
+            new Page("Overview", SprintOverview.class),
+            new Page("Board", ActiveSprints.class),
+            new Page("Plan", Backlog.class));
 
     @Getter
     private final VaadinIcon icon;
@@ -72,9 +78,32 @@ public enum MenuSection {
      * @return the section, or empty for pages of the user menu
      */
     public static Optional<MenuSection> of(Class<?> view) {
+        if (isSprintPage(view)) {
+            return Optional.of(SPRINTS);
+        }
         return Arrays.stream(values())
                 .filter(section -> section.pages.stream().anyMatch(page -> page.view().equals(view)))
                 .findFirst();
+    }
+
+    /**
+     * Checks if a page can show one sprint.
+     *
+     * @param view the page
+     * @return {@code true} for the overview, the board and the plan
+     */
+    public static boolean isSprintPage(Class<?> view) {
+        return SPRINT_PAGES.stream().anyMatch(page -> page.view().equals(view));
+    }
+
+    /**
+     * Finds the page that a sprint opens with.
+     *
+     * @param status status of the sprint
+     * @return the plan as long as the sprint is planned, later the overview
+     */
+    public static Class<? extends Component> startPage(Status status) {
+        return status == Status.CREATED ? Backlog.class : SprintOverview.class;
     }
 
     /**

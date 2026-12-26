@@ -27,11 +27,12 @@ import de.bushnaq.abdalla.kassandra.dto.Product;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Version;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
+import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.Kassandra;
-import de.bushnaq.abdalla.kassandra.ui.view.QualityBoard;
+import de.bushnaq.abdalla.kassandra.ui.view.SprintOverview;
 import de.bushnaq.abdalla.kassandra.ui.view.util.*;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
@@ -40,6 +41,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestInfo;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.openqa.selenium.By;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.openqa.selenium.support.ui.WebDriverWait;
@@ -323,18 +325,16 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
     }
 
     /**
-     * Opens the late sprint on the Quality Board, so that the viewer sees what the question is about.
+     * Opens the late sprint on its overview page, so that the viewer sees what the question is about.
      */
     private void showDelayedSprint(Narrator paul) throws Exception {
         logHeader("Delayed sprint");
-        seleniumHandler.click(QualityBoard.MENU_ITEM_ID);
+        paul.narrateAsync(NORMAL, "Lets start with the overview of our sprint " + DELAYED_SPRINT_NAME + ".");
+        seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + DELAYED_SPRINT_NAME);
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
-        paul.narrateAsync(NORMAL, "Lets start on the Quality Board, with our sprint " + DELAYED_SPRINT_NAME + ".");
-        seleniumHandler.setComboBoxValue(QualityBoard.SPRINT_SELECTOR_ID, DELAYED_SPRINT_NAME);
-        assertEquals(DELAYED_SPRINT_NAME, seleniumHandler.getComboBoxValue(QualityBoard.SPRINT_SELECTOR_ID),
-                "The quality board should display the late sprint");
-        seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
-        paul.narrate(NORMAL, "The red numbers tell us that this sprint is late. But they do not tell us why. "
+        assertEquals(DELAYED_SPRINT_NAME, seleniumHandler.findElement(By.cssSelector(".smart-header-title")).getText(),
+                "The overview should display the late sprint");
+        paul.narrate(NORMAL, "The numbers at the top tell us that this sprint is late. But they do not tell us why. "
                 + "To find that out, I would have to go through every task, every sick day and every other sprint of the team. Lets ask the Kassandra Agent instead.").pause();
         seleniumHandler.click(MainLayout.ID_AI_PANEL_BUTTON);
     }

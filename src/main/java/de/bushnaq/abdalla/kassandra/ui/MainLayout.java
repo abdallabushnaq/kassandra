@@ -117,7 +117,6 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     public static final String             ID_USER_MENU_OFF_DAYS           = "main-layout-user-menu-off-days";
     public static final String             ID_USER_MENU_VIEW_PROFILE       = "main-layout-user-menu-view-profile";
     public static final String             ID_USER_MENU_WORK_WEEK          = "main-layout-user-menu-work-week";
-    private static final Set<Class<?>>     SPRINT_VIEWS                    = Set.of(QualityBoard.class, ActiveSprints.class, Backlog.class);
     private static final String            OPEN_PANEL                      = "top-bar-open";
     private final       Collection<UUID>   activeProductIds                = new LinkedHashSet<>();
     private final       Map<UUID, Product> activeProducts                  = new HashMap<>();
@@ -133,6 +132,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     private final Breadcrumbs                 breadcrumbs               = new Breadcrumbs();
     private       SplitLayout                 contentSplit;
     private       MenuSection                 currentSection;
+    private       Class<? extends Component>   currentView;
     private       UUID                        currentSprintId;
     private       Class<? extends Component>  currentViewClass;
     private       String                      filterContext;
@@ -155,6 +155,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     private final Map<MenuSection.Page, RouterLink> tabLinks            = new LinkedHashMap<>();
     private final TaskDialogOpener            taskDialogOpener;
     private final Tabs                        tabs                      = new Tabs();
+    private       List<MenuSection.Page>      tabPages                  = List.of();
     private       String                      tabsUserEmail;
     private final ThemeSessionState           themeSessionState;
     private       Registration                themeChangedRegistration;
@@ -344,7 +345,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
             case FEATURE -> ui.navigate(SprintListView.class, QueryParameters.simple(Map.of(
                     "product", result.productId().toString(), "version", result.versionId().toString(),
                     "feature", result.featureId().toString())));
-            case SPRINT -> ui.navigate(result.sprintStatus() == Status.CREATED ? Backlog.class : QualityBoard.class,
+            case SPRINT -> ui.navigate(MenuSection.startPage(result.sprintStatus()),
                     QueryParameters.of("sprint", result.sprintId().toString()));
             case STORY, TASK, MILESTONE -> taskDialogOpener.open(result.sprintId(), result.id());
         }
@@ -389,46 +390,54 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
      * Shows the tabs of the section of a page and marks the page in the menu.
      */
     private void updateNavigation(Class<? extends Component> view, String userEmail) {
-        MenuSection section = MenuSection.of(view).orElse(null);
-        if (section != currentSection || !Objects.equals(userEmail, tabsUserEmail)) {
-            currentSection = section;
-            tabsUserEmail  = userEmail;
+        if (!MenuSection.isSprintPage(view)) {
+            currentSprintId = null; // the pages of a sprint report it themselves
+        }
+        currentView    = view;
+        currentSection = MenuSection.of(view).orElse(null);
+        updateTabs(userEmail);
+        refreshSideMenu();
+    }
+
+    /**
+     * A page that shows one sprint has the tabs of this sprint, all other pages have the tabs of their section.
+     */
+    private void updateTabs(String userEmail) {
+        List<MenuSection.Page> pages = currentSection == null ? List.of()
+                : currentSprintId != null ? MenuSection.SPRINT_PAGES : currentSection.getPages();
+        if (!pages.equals(tabPages) || !Objects.equals(userEmail, tabsUserEmail)) {
+            tabPages      = pages;
+            tabsUserEmail = userEmail;
             createTabs();
         }
         tabLinks.forEach((page, link) -> {
-            if (page.view().equals(view)) {
+            if (page.view().equals(currentView)) {
                 tabs.setSelectedTab((Tab) link.getParent().orElseThrow());
             }
         });
-        if (!SPRINT_VIEWS.contains(view)) {
-            currentSprintId = null; // the other pages report their sprint themselves
-        }
         updateSprintLinks();
-        refreshSideMenu();
     }
 
     private void createTabs() {
         tabLinks.clear();
         tabs.removeAll();
-        tabs.setVisible(currentSection != null);
-        if (currentSection != null) {
-            for (MenuSection.Page page : currentSection.getPages()) {
-                if (page.view() == InsightsView.class && !kassandraProperties.getUi().getLegacyPrototypePages().isEnabled()) {
-                    continue;
-                }
-                RouterLink link = currentSection == MenuSection.ABSENCES
-                        ? new RouterLink(page.title(), page.view(), new RouteParameters("user-email", tabsUserEmail))
-                        : new RouterLink(page.title(), page.view());
-                link.setId(ID_TAB_BASE + page.route());
-                tabLinks.put(page, link);
-                tabs.add(new Tab(link));
+        tabs.setVisible(!tabPages.isEmpty());
+        for (MenuSection.Page page : tabPages) {
+            if (page.view() == InsightsView.class && !kassandraProperties.getUi().getLegacyPrototypePages().isEnabled()) {
+                continue;
             }
+            RouterLink link = currentSection == MenuSection.ABSENCES
+                    ? new RouterLink(page.title(), page.view(), new RouteParameters("user-email", tabsUserEmail))
+                    : new RouterLink(page.title(), page.view());
+            link.setId(ID_TAB_BASE + page.route());
+            tabLinks.put(page, link);
+            tabs.add(new Tab(link));
         }
     }
 
     private void updateSprintLinks() {
         tabLinks.forEach((page, link) -> {
-            if (SPRINT_VIEWS.contains(page.view())) {
+            if (MenuSection.isSprintPage(page.view())) {
                 String parameter = page.view() == ActiveSprints.class ? "sprints" : "sprint";
                 link.setQueryParameters(currentSprintId == null ? QueryParameters.empty()
                         : QueryParameters.of(parameter, currentSprintId.toString()));
@@ -444,7 +453,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
      */
     public void setCurrentSprint(UUID sprintId) {
         currentSprintId = sprintId;
-        updateSprintLinks();
+        updateTabs(tabsUserEmail);
     }
 
     /**

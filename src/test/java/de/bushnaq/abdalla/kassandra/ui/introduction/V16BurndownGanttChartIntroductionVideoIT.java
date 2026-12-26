@@ -21,9 +21,10 @@ import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
+import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.QualityBoard;
+import de.bushnaq.abdalla.kassandra.ui.view.SprintOverview;
 import de.bushnaq.abdalla.kassandra.ui.view.util.AboutViewTester;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
@@ -77,7 +78,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroductionVideo {
 
-    private static final String            CHART_VIEW_STATE_KEY = "kassandra.chart.quality-board-gantt-burndown.view";
+    private static final String            CHART_VIEW_STATE_KEY = "kassandra.chart.sprint-overview-gantt-burndown.view";
     /**
      * Horizontal chart position, at which the guides are far enough apart to point at one of them.
      */
@@ -99,7 +100,7 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
         video.setVersion(3);
         video.setTitle("16 Burndown Gantt Chart");
         video.setDescription(
-                "How to read the Gantt and burndown chart on Kassandra's Quality Board: remaining work, guardrails, "
+                "How to read the Gantt and burndown chart on the overview of a sprint in Kassandra: remaining work, guardrails, "
                         + "delivery buffer, critical path, milestones, and release forecast, including zooming and the replay slider.");
     }
 
@@ -144,15 +145,12 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
         logHeader("Selecting the London Sprint");
         ((JavascriptExecutor) seleniumHandler.getDriver()).executeScript(
                 "localStorage.removeItem(arguments[0]);", CHART_VIEW_STATE_KEY);
-        seleniumHandler.click(QualityBoard.MENU_ITEM_ID);
+        narrator.narrateAsync(NORMAL, "You find the chart on the overview of a sprint. I will open the London sprint, which is still in progress.");
+        seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + SPRINT_NAME);
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
         seleniumHandler.waitForChartRendered(ChartIds.BURNDOWN_CHART);
-        narrator.narrateAsync(NORMAL, "You find the chart on the Quality Board. I will select the London sprint, which is still in progress.");
-        seleniumHandler.setComboBoxValue(QualityBoard.SPRINT_SELECTOR_ID, SPRINT_NAME);
-        assertEquals(SPRINT_NAME, seleniumHandler.getComboBoxValue(QualityBoard.SPRINT_SELECTOR_ID),
-                "The quality board should display the selected London sprint");
-        seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
-        seleniumHandler.waitForChartRendered(ChartIds.BURNDOWN_CHART);
+        assertEquals(SPRINT_NAME, seleniumHandler.findElement(By.cssSelector(".smart-header-title")).getText(),
+                "The overview should display the London sprint");
         narrator.narrate(NORMAL, "The chart has two halves that share the same dates.").pause();
         moveMouseTo(seleniumHandler.getDriver(), findMiddleElement(seleniumHandler.getDriver(), ".gantt-task"));
         narrator.narrate(NORMAL, "The lower half is the Gantt chart. It is our plan: who works on which task, and when.").pause();
@@ -171,7 +169,7 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
         logHeader("Opening the full-size chart");
         narrator.narrateAsync(NORMAL, "Let's open the chart in its own window, so that we have more room.");
         Set<String> existingWindows = Set.copyOf(driver.getWindowHandles());
-        seleniumHandler.click(QualityBoard.OPEN_GANTT_BURNDOWN_CHART_BUTTON_ID);
+        seleniumHandler.click(SprintOverview.OPEN_GANTT_BURNDOWN_CHART_BUTTON_ID);
         String chartWindow = browserWait.until(webDriver -> webDriver.getWindowHandles().stream()
                 .filter(handle -> !existingWindows.contains(handle))
                 .findFirst()

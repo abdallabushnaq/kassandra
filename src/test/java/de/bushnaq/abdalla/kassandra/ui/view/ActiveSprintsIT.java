@@ -256,7 +256,7 @@ public class ActiveSprintsIT extends AbstractKeycloakUiTestUtil {
         waitForCount("1 of 6 tasks");
         openSearch(sprintName);
         new Actions(seleniumHandler.getDriver()).sendKeys(Keys.ENTER).perform();
-        seleniumHandler.waitForElementToBeLocated(QualityBoard.OPEN_GANTT_BURNDOWN_CHART_BUTTON_ID);
+        seleniumHandler.waitForElementToBeLocated(SprintOverview.OPEN_GANTT_BURNDOWN_CHART_BUTTON_ID);
         log.info("ActiveSprints view test completed successfully");
     }
 }

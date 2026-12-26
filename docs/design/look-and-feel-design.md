@@ -176,6 +176,16 @@ Decided when the search and filter bar was built:
   filtered when the AI has answered.
 - All sprints and the board for the active sprints use the new bar. The other pages follow with their own steps.
 
+## Sprint page
+
+- A page that shows one sprint has the tabs Overview, Board and Plan. All sprints keeps its own tabs. Board and Plan are
+  still the pages of today, until steps 8 and 9.
+- A sprint in planning opens with its Plan, all others with their Overview. The address of the old Quality Board still works.
+- The Overview starts with four numbers: delay, work left, done and planned end. Then come the chart and the open tasks.
+  All other numbers of the Quality Board and the exports are in a part that is closed at first.
+- The delay is rounded like the line in the chart, so both always say the same.
+- The Overview has no list to choose another sprint. The menu, All sprints and the search do this.
+
 ## Steps
 
 Kassandra must work after every step. Each step also updates the tests, help texts and screenshots of the pages that it

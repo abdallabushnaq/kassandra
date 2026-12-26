@@ -240,7 +240,7 @@ Update the chart chapters in:
 
 - src\main\resources\help\backlog.md
 - src\main\resources\help\active-sprints.md
-- src\main\resources\help\quality-board.md
+- src\main\resources\help\sprint-overview.md
 
 Describe selection, visible-predecessor scope, selected-chain visibility at low
 zoom, details placement, clearing selection, and read-only behaviour. Retain

@@ -284,6 +284,12 @@ public class HumanizedSeleniumHandler extends SeleniumHandler {
                         .clickAndHold(sourceElement)
                         .pause(java.time.Duration.ofMillis(150))
                         .moveToElement(targetElement)
+                        // A grid accepts a drop only after the server has answered the start of the drag.
+                        // Moving on over the target, as a person does, gives it the time.
+                        .pause(java.time.Duration.ofMillis(300))
+                        .moveByOffset(3, 0)
+                        .pause(java.time.Duration.ofMillis(300))
+                        .moveToElement(targetElement)
                         .pause(java.time.Duration.ofMillis(150))
                         .release(targetElement)
                         .build()
@@ -300,6 +306,10 @@ public class HumanizedSeleniumHandler extends SeleniumHandler {
                     .pause(java.time.Duration.ofMillis(150))
                     .clickAndHold(src2)
                     .pause(java.time.Duration.ofMillis(150))
+                    .moveToElement(dst2)
+                    .pause(java.time.Duration.ofMillis(300))
+                    .moveByOffset(3, 0)
+                    .pause(java.time.Duration.ofMillis(300))
                     .moveToElement(dst2)
                     .pause(java.time.Duration.ofMillis(150))
                     .release(dst2)

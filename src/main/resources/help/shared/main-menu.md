@@ -31,8 +31,8 @@ Below the entries you find the sprints that are not closed:
 - **Running**: started and more or less on time. The bar shows how much work is done.
 - **In planning**: not started yet, with the start date.
 
-Choose a sprint to open it: a running sprint opens its Quality Board, a sprint
-in planning opens its Backlog.
+Choose a sprint to open it: a running sprint opens its Overview, a sprint
+in planning opens its Plan.
 
 The **three lines** at the upper left close and open the menu. On a narrow
 screen the menu is closed until you open it.
@@ -58,8 +58,15 @@ closes the window. A text that ends with a question mark goes to the agent.
 
 ### Use the tabs of an area
 
-The **tabs at the top** switch between the pages of the current area. When a
-page shows one sprint, the other tabs open the same sprint.
+The **tabs at the top** switch between the pages of the current area.
+
+![Overview tab](images/help/light/MainLayout/main-layout-tab-sprint-overview.png)
+
+When a page shows one sprint, the tabs are **Overview**, **Board** and **Plan**
+of this sprint. **Overview** shows how it is doing, **Board** is for the daily
+work, and **Plan** is for its tasks and estimates. Choose **All sprints** in the
+menu to leave the sprint.
+
 Optional prototype pages can also appear when enabled by your administrator.
 
 The **speech bubble** at the upper right opens the assistant on any page. Its
@@ -95,11 +102,6 @@ there before changing its work.
 
 **Active Sprints** brings ongoing sprint work together for day-to-day tracking.
 Use its sprint selection and grouping controls to choose the work you see.
-
-![Quality Board menu entry](images/help/light/MainLayout/main-layout-tab-quality-board.png)
-
-**Quality Board** provides a quality overview of planning data. Use it to
-investigate issues rather than assuming that every warning is a missing feature.
 
 ![Planning breadcrumbs](images/help/light/MainLayout/main-layout-breadcrumbs.png)
 

@@ -588,7 +588,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         Dimension originalSize = seleniumHandler.getDriver().manage().window().getSize();
         try {
             for (String route : List.of("product-list", "backlog?sprint=" + sprint.getId(),
-                    "active-sprints?sprints=" + sprint.getId(), "quality-board?sprint=" + sprint.getId(),
+                    "active-sprints?sprints=" + sprint.getId(), "sprint-overview?sprint=" + sprint.getId(),
                     AboutView.ROUTE, "audit", "server-settings", "profile")) {
                 navigateTo(route);
                 seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".smart-header")));
@@ -617,7 +617,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
                 + "&feature=" + feature.getId() + "&sprint=" + sprint.getId();
         seleniumHandler.getDriver().manage().window().setSize(new Dimension(1600, 1000));
         for (String route : List.of(AboutView.ROUTE, "product-list", "version-list", "feature-list", "sprint-list",
-                "backlog", "active-sprints", "quality-board",
+                "backlog", "active-sprints", "sprint-overview", "quality-board",
                 "user-list", "user-group-list", "availability", "location",
                 "offday", "work-week-list", "user-work-week", "profile", "server-settings",
                 "identity-providers", "audit", "kassandra", "insights")) {
