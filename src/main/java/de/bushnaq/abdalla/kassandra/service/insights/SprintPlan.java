@@ -76,6 +76,34 @@ public record SprintPlan(LocalDate firstDay, BurnDownGuide lower, BurnDownGuide 
     }
 
     /**
+     * Marks the tasks on the critical path. The dates of the sprint and its tasks stay as they are.
+     *
+     * @param sprint sprint with its tasks and users
+     * @param now    start for tasks that have no other start
+     * @throws Exception if the tasks cannot be planned
+     */
+    public static void markCriticalTasks(Sprint sprint, LocalDateTime now) throws Exception {
+        if (sprint.getStart() == null || sprint.getEnd() == null || sprint.getTasks().stream().noneMatch(SprintPlan::isPlannedWork)) {
+            return;
+        }
+        LocalDateTime   start    = sprint.getStart();
+        LocalDateTime   end      = sprint.getEnd();
+        List<TaskDates> dates    = sprint.getTasks().stream().map(TaskDates::new).toList();
+        List<Task>      critical = List.of();
+        try {
+            new GanttUtil().levelResources(new GanttErrorHandler(), sprint, "", now, false);
+            critical = sprint.getTasks().stream().filter(Task::isCritical).toList();
+        } finally {
+            dates.forEach(TaskDates::restore);
+            sprint.setStart(start);
+            sprint.setEnd(end);
+        }
+        for (Task task : sprint.getTasks()) {
+            task.setCritical(critical.contains(task));
+        }
+    }
+
+    /**
      * Adds the work of one task to the days on which it is planned.
      *
      * @param sprint   sprint of the task

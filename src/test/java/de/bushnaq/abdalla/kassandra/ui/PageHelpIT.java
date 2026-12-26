@@ -648,7 +648,6 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         peg.sprintApi.update(sprint);
         for (ETheme theme : List.of(ETheme.light, ETheme.dark)) {
             navigateTo(ActiveSprints.ROUTE + "?sprints=" + sprint.getId());
-            seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
             seleniumHandler.setHelpScreenshotTheme(theme);
             seleniumHandler.click(TaskCard.TASK_CARD_TITLE_ID_PREFIX + task.getKey());
             seleniumHandler.setTextField(TaskDialog.NAME_FIELD_ID, "Unsaved task help input");

@@ -38,6 +38,13 @@ Remaining time is optional. Leaving it blank is not the same as entering
 zero: on creation it leaves the task without a specified remaining estimate;
 when editing, a blank does not replace the task's current remaining estimate.
 
+![Finish the task](images/help/light/WorklogDialog/worklog-done-field.png)
+
+Choose **The task is done** to finish the task together with this entry. Nothing is left
+then, and the task moves to **Done**. Without it, the first work on a task moves it from
+**To do** to **In progress**. When Time Remaining is zero, the window reminds you of this
+choice. It is only there for new entries.
+
 ## Place the work in time
 
 ![Work date and time](images/help/light/WorklogDialog/worklog-datetime-picker.png)

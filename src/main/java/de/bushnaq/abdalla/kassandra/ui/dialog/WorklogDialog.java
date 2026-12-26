@@ -18,6 +18,7 @@
 package de.bushnaq.abdalla.kassandra.ui.dialog;
 
 import com.vaadin.flow.component.Key;
+import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.Shortcuts;
 import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 import com.vaadin.flow.component.dialog.Dialog;
@@ -32,6 +33,7 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.textfield.TextFieldVariant;
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
+import de.bushnaq.abdalla.kassandra.dto.TaskStatus;
 import de.bushnaq.abdalla.kassandra.dto.Task;
 import de.bushnaq.abdalla.kassandra.dto.Worklog;
 import de.bushnaq.abdalla.kassandra.rest.api.TaskApi;
@@ -60,9 +62,12 @@ public class WorklogDialog extends Dialog {
 
     public static final String            CANCEL_BUTTON        = "cancel-worklog-button";
     public static final String            COMMENT_FIELD        = "worklog-comment-field";
+    /** Checkbox that finishes the task. */
+    public static final String            DONE_FIELD           = "worklog-done-field";
     public static final String            DATETIME_PICKER      = "worklog-datetime-picker";
     public static final String            ID_THEME_TOGGLE      = "main-layout-theme-toggle";
     public static final String            SAVE_BUTTON          = "save-worklog-button";
+    private static final String           TASK_IS_DONE         = "The task is done";
     public static final String            TIME_REMAINING_FIELD = "worklog-time-remaining-field";
     public static final String            TIME_SPENT_FIELD     = "worklog-time-spent-field";
     public static final String            TITLE_ID             = "worklog-dialog-title";
@@ -70,6 +75,7 @@ public class WorklogDialog extends Dialog {
     private final       TextArea          commentField;
     private final       UUID              currentUserId;
     private final       DateTimePicker    dateTimePicker;
+    private final       Checkbox          doneField            = new Checkbox(TASK_IS_DONE);
     private final       Worklog           existingWorklog;
     private final       boolean           isEditMode;
     private final       Consumer<Worklog> onSave;
@@ -215,6 +221,7 @@ public class WorklogDialog extends Dialog {
         timeRemainingField.getStyle().set("min-height", "100px");
 
         timeRemainingField.addValueChangeListener(e -> {
+            offerToFinish(e.getValue());
             if (e.isFromClient()) {
                 String value = e.getValue().strip();
                 if (!value.isEmpty()) {
@@ -238,6 +245,11 @@ public class WorklogDialog extends Dialog {
 
         timeFieldsLayout.add(timeSpentField, timeRemainingField);
         dialogLayout.add(timeFieldsLayout);
+        if (!isEditMode) {
+            doneField.setId(DONE_FIELD);
+            doneField.addValueChangeListener(e -> timeRemainingField.setEnabled(!e.getValue()));
+            dialogLayout.add(doneField);
+        }
 
         // Comment field
         commentField = new TextArea("Comment");
@@ -352,6 +364,10 @@ public class WorklogDialog extends Dialog {
      * @param startDateTime the log date/time
      */
     private void saveCreateMode(Duration timeSpent, Duration timeRemaining, LocalDateTime startDateTime) {
+        boolean done = doneField.getValue();
+        if (done) {
+            timeRemaining = Duration.ZERO; // a finished task has no work left
+        }
         PlanningOperationContext.begin();
         try {
         // Create worklog
@@ -371,6 +387,11 @@ public class WorklogDialog extends Dialog {
         task.addWorklog(savedWorklog);
 //        task.addTimeSpent(savedWorklog.getTimeSpent());
         task.setRemainingEstimate(timeRemaining);
+        if (done) {
+            task.setTaskStatus(TaskStatus.DONE);
+        } else if (task.getTaskStatus() == TaskStatus.TODO) {
+            task.setTaskStatus(TaskStatus.IN_PROGRESS); // the first work starts the task
+        }
 //        task.recalculate();
         taskApi.update(task);
 
@@ -378,7 +399,7 @@ public class WorklogDialog extends Dialog {
             log.info("Time remaining specified: {}, task updated", timeRemaining);
         }
 
-        showSuccess("Work logged successfully");
+        showSuccess(done ? "Work logged, " + task.getKey() + " is done" : "Work logged successfully");
 
         if (onSave != null) {
             onSave.accept(savedWorklog);
@@ -433,6 +454,19 @@ public class WorklogDialog extends Dialog {
         } finally {
             PlanningOperationContext.clear();
         }
+    }
+
+    /**
+     * Without work left, the dialog asks if the task is done.
+     */
+    private void offerToFinish(String timeRemaining) {
+        boolean nothingLeft = false;
+        try {
+            nothingLeft = !timeRemaining.isBlank() && DateUtil.parseWorkDayDurationString(timeRemaining.strip()).isZero();
+        } catch (IllegalArgumentException e) {
+            // the user is still typing
+        }
+        doneField.setLabel(nothingLeft ? "Nothing is left. The task is done" : TASK_IS_DONE);
     }
 
     private void showError(String message) {

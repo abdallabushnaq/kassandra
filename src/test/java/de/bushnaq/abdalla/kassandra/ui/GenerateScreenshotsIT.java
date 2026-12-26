@@ -199,17 +199,6 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         screenshotComparisonReport.startCollection();
     }
 
-    private void ensureActiveSprintsChartTheme(ETheme theme) {
-        seleniumHandler.setHelpScreenshotTheme(theme);
-        seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
-        WebElement chartContainer = seleniumHandler.findElement(By.id(ActiveSprints.GANTT_BURNDOWN_CONTAINER_ID));
-        if (!theme.name().equals(chartContainer.getDomAttribute("data-chart-rendered-theme"))) {
-            selectActiveSprintsGrouping(GroupingMode.STORIES, theme);
-            selectActiveSprintsGrouping(GroupingMode.FEATURES, theme);
-        }
-        seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART, theme);
-    }
-
     @AfterAll
     static void exportScreenshotComparisonReport() throws IOException {
         screenshotComparisonReport.write(Path.of("target", "screenshot-discrepancies.csv"));
@@ -281,17 +270,25 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         }));
     }
 
-    private void selectActiveSprintsGrouping(GroupingMode mode, ETheme theme) {
+    /**
+     * The task dialog can be higher than the window. Selenium only sees its last button after scrolling.
+     */
+    private void scrollToTaskDialogEnd() {
+        seleniumHandler.waitUntil(ExpectedConditions.presenceOfElementLocated(By.id(TaskDialog.CANCEL_BUTTON)));
+        seleniumHandler.executeJavaScript("document.getElementById(arguments[0]).scrollIntoView({block: 'center'})", TaskDialog.CANCEL_BUTTON);
+        seleniumHandler.waitForElementToBeClickable(TaskDialog.CANCEL_BUTTON);
+    }
+
+    private void selectActiveSprintsGrouping(GroupingMode mode) {
         seleniumHandler.setComboBoxValue(ActiveSprints.ID_GROUPING_MODE_SELECTOR, mode.getDisplayName());
         seleniumHandler.waitUntil(ExpectedConditions.attributeToBe(
                 By.cssSelector("#" + ActiveSprints.ID_GROUPING_MODE_SELECTOR + " input"),
                 "value", mode.getDisplayName()));
         seleniumHandler.waitUntil(ExpectedConditions.attributeToBe(By.id(ActiveSprints.BOARD_ID), "data-grouping-mode", mode.name()));
-        seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART, theme);
     }
 
-    private void takeActiveSprintsBoardScreenshot(String folder, GroupingMode mode, ETheme theme) {
-        selectActiveSprintsGrouping(mode, theme);
+    private void takeActiveSprintsBoardScreenshot(String folder, GroupingMode mode) {
+        selectActiveSprintsGrouping(mode);
         //        scrollIntoView(ActiveSprints.BOARD_ID);/7no need to see the whole board
         seleniumHandler.takeScreenShot(folder + "/active-sprints-board-" + mode.name().toLowerCase(Locale.ROOT) + ".png");
     }
@@ -321,9 +318,12 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("No in-progress task with worklogs assigned to the signed-in user"));
         navigateTo(ActiveSprints.ROUTE + "?sprints=" + sprint.getId() + "&groupBy=" + GroupingMode.FEATURES.name());
-        ensureActiveSprintsChartTheme(theme);
-        takeActiveSprintsBoardScreenshot(folder, GroupingMode.FEATURES, theme);
-        takeActiveSprintsBoardScreenshot(folder, GroupingMode.STORIES, theme);
+        seleniumHandler.setHelpScreenshotTheme(theme);
+        takeActiveSprintsBoardScreenshot(folder, GroupingMode.FEATURES);
+        takeActiveSprintsBoardScreenshot(folder, GroupingMode.STORIES);
+
+        // Only the own open tasks have the clock
+        seleniumHandler.takeHelpRowActionScreenshot(ActiveSprints.class, TaskCard.TASK_CARD_LOG_WORK_ID_PREFIX);
 
         // WorklogDialog — opened by clicking the task card body
         String taskCardId = "task-card-" + leafTask.getId();
@@ -340,7 +340,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         // TaskDialog — opened by clicking the task card title link (stops card-click propagation)
         String taskTitleId = TaskCard.TASK_CARD_TITLE_ID_PREFIX + leafTask.getKey();
         seleniumHandler.click(taskTitleId);
-        seleniumHandler.waitForElementToBeClickable(TaskDialog.CANCEL_BUTTON);
+        seleniumHandler.waitForElementToBeClickable(TaskDialog.NAME_FIELD_ID);
         takeDialogHelpElements(TaskDialog.class, TaskDialog.HELP_BUTTON_ID, TaskDialog.CALCULATIONS_ID,
                 TaskDialog.NAME_FIELD_ID, TaskDialog.NOTES_FIELD_ID, TaskDialog.ESTIMATES_ID,
                 TaskDialog.MANUAL_SCHEDULING_ID, TaskDialog.WORKLOGS_ID,
@@ -368,17 +368,14 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.waitForElementToBeClickable(ConfirmDialog.CANCEL_BUTTON);
         takeDialogScreenshot(ConfirmDialog.CONFIRM_DIALOG, folder + "/worklog-delete-dialog.png");
         seleniumHandler.click(ConfirmDialog.CANCEL_BUTTON);
-        seleniumHandler.waitForElementToBeClickable(TaskDialog.CANCEL_BUTTON);
-        scrollIntoView(TaskDialog.CANCEL_BUTTON);
+        scrollToTaskDialogEnd();
         activeSprintsTester.closeDialog(TaskDialog.CANCEL_BUTTON);
     }
 
     private void takeActiveSprintsElementScreenshots(ETheme theme) throws IOException {
-        takeHelpElements(ActiveSprints.class, "page-header", theme, FilterBar.ID_BAR, ActiveSprints.ID_GROUPING_MODE_SELECTOR,
-                ActiveSprints.OPEN_GANTT_BURNDOWN_CHART_BUTTON_ID);
+        takeHelpElements(ActiveSprints.class, "page-header", theme, FilterBar.ID_BAR, ActiveSprints.ID_GROUPING_MODE_SELECTOR);
         takeFilterWindowScreenshot(ActiveSprints.class);
         takeSearchScreenshots();
-        seleniumHandler.takeHelpVisibleElementScreenshot(ActiveSprints.class, ActiveSprints.GANTT_BURNDOWN_CONTAINER_ID);
         seleniumHandler.takeHelpVisibleElementScreenshot(ActiveSprints.class, ActiveSprints.BOARD_ID);
         seleniumHandler.takeHelpRowActionScreenshot(ActiveSprints.class, TaskCard.TASK_CARD_TITLE_ID_PREFIX);
         seleniumHandler.prepareHelpScreenshots("page-header");
@@ -1147,11 +1144,11 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.click(FilterBar.ID_ADD_BUTTON);
         seleniumHandler.setMultiSelectComboBoxValue(FilterBar.ID_CHOICE_PREFIX + ActiveSprints.SPRINTS_PARAMETER, new String[]{ACTIVE_SPRINT_NAME});
         seleniumHandler.closePopover(FilterBar.ID_TEXT);
-        seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
+        seleniumHandler.waitForPageLoaded(200);
         takeActiveSprintsElementScreenshots(eTheme);
         aboutViewTester.login(ACTIVE_SPRINT_USER_NAME, "password", null, testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
         navigateTo(ActiveSprints.ROUTE);
-        ensureActiveSprintsChartTheme(eTheme);
+        seleniumHandler.setHelpScreenshotTheme(eTheme);
         seleniumHandler.takeScreenShot(folder + "/active-sprints.png");
         takeActiveSprintsDialogScreenshots(folder, eTheme);
         if (false) {
@@ -1602,7 +1599,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     private void takeWorklogHelpScreenshots() throws IOException {
         takeDialogHelpElements(WorklogDialog.class, WorklogDialog.HELP_BUTTON_ID,
                 WorklogDialog.TIME_SPENT_FIELD, WorklogDialog.TIME_REMAINING_FIELD,
-                WorklogDialog.DATETIME_PICKER, WorklogDialog.COMMENT_FIELD,
+                WorklogDialog.DATETIME_PICKER, WorklogDialog.COMMENT_FIELD, WorklogDialog.DONE_FIELD,
                 WorklogDialog.SAVE_BUTTON, WorklogDialog.CANCEL_BUTTON);
     }
 

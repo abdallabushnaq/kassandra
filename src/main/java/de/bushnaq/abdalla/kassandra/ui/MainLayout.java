@@ -64,6 +64,8 @@ import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
 import de.bushnaq.abdalla.kassandra.ui.component.*;
 import de.bushnaq.abdalla.kassandra.service.SprintTimeService;
 import de.bushnaq.abdalla.kassandra.ui.view.*;
+import de.bushnaq.abdalla.kassandra.dto.Feature;
+import de.bushnaq.abdalla.kassandra.dto.Version;
 import jakarta.annotation.security.RolesAllowed;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -444,6 +446,31 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
             }
         });
         sideMenu.setCurrent(currentSection, currentSprintId);
+    }
+
+    /**
+     * Shows the path to a page of one sprint.
+     *
+     * @param product    product of the sprint
+     * @param version    version of the sprint
+     * @param feature    feature of the sprint
+     * @param sprint     the sprint
+     * @param page       name of the page
+     * @param view       the page
+     * @param parameters the parameters that the page needs
+     */
+    public void showSprintPath(Product product, Version version, Feature feature, Sprint sprint, String page,
+                               Class<? extends Component> view, Map<String, String> parameters) {
+        Map<String, String> params = new LinkedHashMap<>();
+        breadcrumbs.clear();
+        breadcrumbs.addItem("Products (" + product.getName() + ")", ProductListView.class);
+        params.put("product", product.getId().toString());
+        breadcrumbs.addItem("Versions (" + version.getName() + ")", VersionListView.class, Map.copyOf(params));
+        params.put("version", version.getId().toString());
+        breadcrumbs.addItem("Features (" + feature.getName() + ")", FeatureListView.class, Map.copyOf(params));
+        params.put("feature", feature.getId().toString());
+        breadcrumbs.addItem("Sprints (" + sprint.getName() + ")", SprintListView.class, Map.copyOf(params));
+        breadcrumbs.addItem(page, view, parameters);
     }
 
     /**

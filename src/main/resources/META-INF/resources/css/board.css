@@ -1,0 +1,229 @@
+/*
+ * Copyright (C) 2025-2026 Abdalla Bushnaq
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/* Board with one row for each story or feature, and one lane for each status */
+.board-page .smart-header-icon {
+    display: none;
+}
+
+/* The dates of the sprint are next to its name */
+.board-page .smart-header-summary {
+    order: -1;
+}
+
+.board-page-content {
+    padding: 0 var(--lumo-space-m) var(--lumo-space-m);
+    box-sizing: border-box;
+}
+
+.board-row {
+    width: 100%;
+}
+
+.board-lanes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+}
+
+/* The titles stay visible while the board scrolls */
+.board-columns {
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-bottom: 4px;
+    background: var(--k-base);
+}
+
+.board-columns .board-row-details {
+    margin-inline-start: 5px;
+}
+
+.board-row-header {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 4px 0 8px;
+}
+
+.board-row-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.board-row-toggle > vaadin-icon {
+    width: 16px;
+    height: 16px;
+    color: var(--k-soft);
+}
+
+.board-row-title {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.board-row-details {
+    color: var(--k-soft);
+    font-weight: 400;
+    font-size: var(--lumo-font-size-s);
+}
+
+.board-lane {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 80px;
+    padding: 8px;
+    box-sizing: border-box;
+    border-radius: 10px;
+    background: var(--k-side);
+}
+
+.board-lane-over {
+    background: var(--k-selected);
+}
+
+.board-story {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.board-story > div:first-child:not(.task-card) {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 2px 4px 0;
+    font-size: var(--lumo-font-size-s);
+    font-weight: 500;
+}
+
+.task-card {
+    padding: 10px 12px;
+    box-sizing: border-box;
+    border: 1px solid var(--k-line);
+    border-radius: 8px;
+    background: var(--k-base);
+    cursor: pointer;
+}
+
+.task-card:hover {
+    border-color: var(--k-control);
+}
+
+.task-card-movable {
+    cursor: grab;
+}
+
+.task-card.dragging {
+    opacity: 0.5;
+}
+
+.task-card > div:first-child {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 26px;
+}
+
+/* Only as wide as its text, because a click next to it logs work */
+.task-card-title {
+    flex: 0 1 auto;
+    margin-inline-end: auto;
+    min-width: 0;
+    justify-content: flex-start;
+    color: var(--k-text);
+    font-weight: 500;
+}
+
+.task-card > div:first-child > vaadin-button {
+    height: 26px;
+    min-height: 26px;
+    margin-block: 0;
+}
+
+.task-card-title::part(label) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.task-card-title:hover {
+    text-decoration: underline;
+}
+
+.task-card-person {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.task-card-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    color: var(--k-soft);
+    font-size: var(--lumo-font-size-s);
+}
+
+.task-card-nobody {
+    color: var(--k-soft);
+    font-size: var(--lumo-font-size-s);
+}
+
+.task-card-critical {
+    color: var(--k-warning);
+}
+
+.task-card-remaining {
+    margin-inline-start: auto;
+}
+
+.task-card-progress {
+    height: 5px;
+    margin-top: 8px;
+    border-radius: 3px;
+    overflow: hidden;
+    background: var(--k-line);
+}
+
+.task-card-progress > div {
+    height: 100%;
+    background: var(--k-soft);
+}
+
+/* On a phone the lanes are below each other */
+@media (max-width: 600px) {
+    .board-lanes:not(.board-columns) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .board-lane:empty {
+        display: none;
+    }
+
+    .board-lane::before {
+        content: attr(aria-label);
+        color: var(--k-soft);
+        font-size: var(--lumo-font-size-s);
+    }
+}

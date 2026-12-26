@@ -49,16 +49,20 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 public class MergedScrumBoard extends VerticalLayout {
+    /**
+     * Prefix of the identifiers of the column titles, followed by the status.
+     */
+    public static final String COLUMN_ID_PREFIX = "board-column-";
 
+    private final BoardActions       actions;
     private final List<Task>         allTasks;
     private final VerticalLayout     contentLayout;
-    private final Map<UUID, Boolean> expandedFeatures = new HashMap<>();
-    private final Map<UUID, Boolean> expandedStories  = new HashMap<>();
+    /** Groups that the user has closed. */
+    private final Set<UUID>          closedGroups;
     private final Map<UUID, Feature> featureMap;
     private final GroupingMode       groupingMode;
     private final Runnable            onPlanningChange;
     private final List<Sprint>       sprints;
-    private final List<StoryCard>    storyCards       = new ArrayList<>();
     private final TaskApi            taskApi;
     private final Map<UUID, User>    userMap;
     private final Predicate<Task>    visible;
@@ -67,7 +71,7 @@ public class MergedScrumBoard extends VerticalLayout {
     public MergedScrumBoard(List<Sprint> sprints, List<Task> allTasks, TaskApi taskApi,
                             Map<UUID, User> userMap, Predicate<Task> visible, GroupingMode groupingMode,
                             Map<UUID, Feature> featureMap, WorklogApi worklogApi,
-                            Runnable onPlanningChange) {
+                            Set<UUID> closedGroups, Runnable onPlanningChange) {
         this.sprints       = sprints;
         this.allTasks      = allTasks;
         this.taskApi       = taskApi;
@@ -78,6 +82,9 @@ public class MergedScrumBoard extends VerticalLayout {
         this.featureMap    = featureMap;
         this.worklogApi    = worklogApi;
         this.onPlanningChange = onPlanningChange;
+        this.closedGroups     = closedGroups;
+        this.actions          = new BoardActions(this::handleTaskStatusChange, this::handleTaskClick, this::handleTaskTitleClick,
+                this::canChange, this::canLogWork);
 
         setPadding(false);
         setSpacing(true);
@@ -90,15 +97,18 @@ public class MergedScrumBoard extends VerticalLayout {
 
         add(contentLayout);
 
-        // Drag-and-drop is now handled by individual components (TaskCard, FeatureCard, StoryCard)
         refresh();
     }
 
-    private Task findTaskById(UUID taskId) {
-        return allTasks.stream()
-                .filter(t -> t.getId().equals(taskId))
-                .findFirst()
-                .orElse(null);
+    /**
+     * The tasks of a closed sprint stay as they are.
+     */
+    private boolean canChange(Task task) {
+        return sprints.stream().noneMatch(sprint -> sprint.getId().equals(task.getSprintId()) && sprint.isClosed());
+    }
+
+    private boolean canLogWork(Task task) {
+        return task.getTaskStatus() != TaskStatus.DONE && validateTaskForLogging(task, SecurityUtils.getUserEmail()) == null;
     }
 
     /**
@@ -182,7 +192,7 @@ public class MergedScrumBoard extends VerticalLayout {
             onPlanningChange.run();
 
             // Show success notification
-            showSuccess("Task " + task.getId() + " moved to " + newStatus.name());
+            showSuccess(task.getKey() + " is now in \"" + BoardRow.getStatusName(newStatus) + "\"");
 
         } catch (Exception e) {
             log.error("Error updating task status", e);
@@ -190,142 +200,76 @@ public class MergedScrumBoard extends VerticalLayout {
         }
     }
 
+    /**
+     * Shows the filtered tasks in groups.
+     */
     public void refresh() {
-        if (groupingMode == GroupingMode.FEATURES) {
-            refreshFeaturesMode();
-        } else {
-            refreshStoriesMode();
-        }
-    }
-
-    /**
-     * Refresh in Features mode - group stories by features across all sprints
-     */
-    private void refreshFeaturesMode() {
         contentLayout.removeAll();
-        storyCards.clear();
-
-        if (allTasks.isEmpty()) {
-            showEmptyState();
-            return;
-        }
-
-        // Group sprints by feature
-        Map<UUID, List<Sprint>> sprintsByFeature = sprints.stream()
-                .filter(s -> s.getFeatureId() != null)
-                .collect(Collectors.groupingBy(Sprint::getFeatureId));
-
-        // For each feature, get all stories from all sprints belonging to that feature
-        Map<Feature, List<Task>> storiesByFeature = new HashMap<>();
-
-        for (Map.Entry<UUID, List<Sprint>> entry : sprintsByFeature.entrySet()) {
-            UUID         featureId      = entry.getKey();
-            List<Sprint> featureSprints = entry.getValue();
-
-            Feature feature = featureMap.get(featureId);
-            if (feature == null) {
-                log.warn("Feature {} not found in feature map", featureId);
-                continue;
-            }
-
-            // Get all stories from tasks that belong to any of these sprints
-            List<Task> stories = allTasks.stream()
-                    .filter(Task::isStory)
-                    .filter(task -> featureSprints.stream()
-                            .anyMatch(sprint -> sprint.getId().equals(task.getSprintId())))
-                    .collect(Collectors.toList());
-
-            if (!stories.isEmpty()) {
-                storiesByFeature.put(feature, stories);
-            }
-        }
-
-        // Create FeatureCard for each feature
-        storiesByFeature.forEach((feature, stories) -> {
-            FeatureCard featureCard = new FeatureCard(
-                    feature,
-                    stories,
-                    allTasks,
-                    userMap,
-                    this::handleTaskStatusChange,
-                    visible,
-                    this::handleTaskClick,
-                    this::handleTaskTitleClick
-            );
-
-            // Only add feature if it has visible stories after filtering
-            if (featureCard.hasVisibleStories()) {
-                // Restore expanded state (default to true if not found)
-                boolean shouldExpand = expandedFeatures.getOrDefault(feature.getId(), true);
-                featureCard.setExpanded(shouldExpand);
-
-                contentLayout.add(featureCard);
-            }
-        });
-
-        if (contentLayout.getComponentCount() == 0) {
-            showEmptyState();
-        }
-    }
-
-    /**
-     * Refresh in Stories mode - group all tasks by their parent stories
-     */
-    private void refreshStoriesMode() {
-        // Save current expanded states before clearing
-        storyCards.forEach(card ->
-                expandedStories.put(card.getStory().getId(), card.isExpanded())
-        );
-
-        contentLayout.removeAll();
-        storyCards.clear();
-
-        if (allTasks.isEmpty()) {
-            showEmptyState();
-            return;
-        }
-
-        // Group tasks by story
-        Map<Task, List<Task>> storiesWithTasks = new HashMap<>();
-
-        // Find all stories and their child tasks
-        for (Task task : allTasks) {
-            if (task.isStory()) {
-                List<Task> childTasks = allTasks.stream()
-                        .filter(t -> t.getParentTaskId() != null && t.getParentTaskId().equals(task.getId()))
-                        .collect(Collectors.toList());
-
-                childTasks = childTasks.stream().filter(visible).collect(Collectors.toList());
-
-                // Only add story if it has child tasks after filtering
-                if (!childTasks.isEmpty()) {
-                    storiesWithTasks.put(task, childTasks);
+        Map<Task, List<Task>> stories = new LinkedHashMap<>();
+        for (Task story : allTasks) {
+            if (story.isStory()) {
+                List<Task> tasks = allTasks.stream().filter(task -> story.getId().equals(task.getParentTaskId())).filter(visible).toList();
+                if (!tasks.isEmpty()) {
+                    stories.put(story, tasks);
                 }
             }
         }
-
-        // Create StoryCard for each story
-        storiesWithTasks.forEach((story, childTasks) -> {
-            StoryCard storyCard = new StoryCard(story, childTasks, userMap, this::handleTaskStatusChange, this::handleTaskClick, this::handleTaskTitleClick);
-
-            // Restore expanded state (default to true if not found)
-            boolean shouldExpand = expandedStories.getOrDefault(story.getId(), true);
-            storyCard.setExpanded(shouldExpand);
-
-            storyCards.add(storyCard);
-            contentLayout.add(storyCard);
-        });
-
-        if (storyCards.isEmpty()) {
+        if (stories.isEmpty()) {
             showEmptyState();
+            return;
         }
+        contentLayout.add(createColumnTitles(stories.values()));
+        if (groupingMode == GroupingMode.FEATURES) {
+            Map<UUID, UUID>                  featureIds = sprints.stream().filter(sprint -> sprint.getFeatureId() != null)
+                    .collect(Collectors.toMap(Sprint::getId, Sprint::getFeatureId));
+            Map<UUID, Map<Task, List<Task>>> features   = new LinkedHashMap<>();
+            stories.forEach((story, tasks) -> features.computeIfAbsent(featureIds.get(story.getSprintId()), id -> new LinkedHashMap<>()).put(story, tasks));
+            features.forEach((id, group) -> {
+                Feature feature = featureMap.get(id);
+                if (feature == null) {
+                    log.warn("Feature {} not found in feature map", id);
+                } else {
+                    addRow(id, new FeatureCard(feature, group, userMap, actions));
+                }
+            });
+        } else {
+            stories.forEach((story, tasks) -> addRow(story.getId(), new StoryCard(story, tasks, userMap, actions)));
+        }
+    }
+
+    private void addRow(UUID id, BoardRow row) {
+        row.setExpanded(!closedGroups.contains(id));
+        row.setOnToggle(expanded -> {
+            if (expanded) {
+                closedGroups.remove(id);
+            } else {
+                closedGroups.add(id);
+            }
+        });
+        contentLayout.add(row);
+    }
+
+    /**
+     * Creates the titles of the columns with the number of their tasks.
+     */
+    private static Div createColumnTitles(Collection<List<Task>> tasks) {
+        Div titles = new Div();
+        titles.addClassNames("board-lanes", "board-columns");
+        for (TaskStatus status : TaskStatus.values()) {
+            Span count = new Span(String.valueOf(tasks.stream().flatMap(List::stream).filter(task -> task.getTaskStatus() == status).count()));
+            count.addClassName("board-row-details");
+            Div title = new Div(new Span(BoardRow.getStatusName(status)), count);
+            title.setId(COLUMN_ID_PREFIX + status.name());
+            titles.add(title);
+        }
+        return titles;
     }
 
     private void showEmptyState() {
         Div emptyState = new Div();
         emptyState.addClassName("empty-state");
 
-        Span message = new Span("No tasks match the filters");
+        Span message = new Span(allTasks.stream().anyMatch(task -> task.getParentTaskId() != null) ? "No tasks match the filters" : "There are no tasks yet");
         message.getStyle()
                 .set("font-size", "var(--lumo-font-size-l)")
                 .set("color", "var(--lumo-secondary-text-color)")
@@ -388,9 +332,13 @@ public class MergedScrumBoard extends VerticalLayout {
             return "You can only log work on tasks assigned to you. This task is assigned to: " + assignedUser.getName();
         }
 
-        // Check if task is in IN_PROGRESS status
-        if (task.getTaskStatus() != TaskStatus.IN_PROGRESS) {
-            return "You can only log work on tasks that are in IN_PROGRESS status. This task is currently: " + task.getTaskStatus().name();
+        if (!canChange(task)) {
+            return "This sprint is closed. Its work cannot be changed.";
+        }
+
+        // Work on a task in "To do" starts the task
+        if (task.getTaskStatus() == TaskStatus.DONE) {
+            return "This task is done. Move it back to \"In progress\" to log more work.";
         }
 
         return null; // Validation passed

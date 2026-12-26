@@ -178,13 +178,22 @@ Decided when the search and filter bar was built:
 
 ## Sprint page
 
-- A page that shows one sprint has the tabs Overview, Board and Plan. All sprints keeps its own tabs. Board and Plan are
-  still the pages of today, until steps 8 and 9.
+- A page that shows one sprint has the tabs Overview, Board and Plan. All sprints keeps its own tabs. Plan is
+  still the Backlog of today, until step 9.
 - A sprint in planning opens with its Plan, all others with their Overview. The address of the old Quality Board still works.
 - The Overview starts with four numbers: delay, work left, done and planned end. Then come the chart and the open tasks.
   All other numbers of the Quality Board and the exports are in a part that is closed at first.
 - The delay is rounded like the line in the chart, so both always say the same.
 - The Overview has no list to choose another sprint. The menu, All sprints and the search do this.
+
+## Board
+
+- The tab Board and the board for several sprints are the same page. It has no chart, because the Overview shows it.
+- One row of titles counts the tasks of each column. One sprint is grouped by story at first, several sprints by feature.
+- A click on the card or on its clock logs work, a click on the name opens the task. The clock is only on the own open tasks.
+- Logging work on a task in "To do" starts it. The dialog has the choice "The task is done" and points to it when nothing
+  is left. The entry and the new status are one step for undo.
+- A sprint in planning has a board, too. The board of a closed sprint only shows the result.
 
 ## Steps
 
@@ -267,8 +276,8 @@ A lead plans the sprint, three developers work on it, and not everything goes we
 ### Rules that follow from it
 
 1. The side menu has a group "In planning". A sprint opens on the tab Plan until it starts.
-2. Logging work on a task in "To do" moves it to "In progress". Logging with nothing left offers to finish the task. Today
-   the board accepts work only for tasks in progress, and the status must be changed by hand.
+2. Logging work on a task in "To do" moves it to "In progress". Logging with nothing left offers to finish the task. This
+   works since step 8.
 3. "Close sprint" shows all open tasks, also those hidden by a filter, and asks where they go. Today it is a status field
    without a question.
 4. A closed sprint can be opened again. Its result is written once, when it is closed.
