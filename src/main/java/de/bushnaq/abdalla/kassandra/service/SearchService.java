@@ -21,6 +21,7 @@ import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
 import de.bushnaq.abdalla.kassandra.dao.FeatureDAO;
 import de.bushnaq.abdalla.kassandra.dao.ProductDAO;
 import de.bushnaq.abdalla.kassandra.dao.SprintDAO;
+import de.bushnaq.abdalla.kassandra.dao.TaskPrefixDAO;
 import de.bushnaq.abdalla.kassandra.dao.VersionDAO;
 import de.bushnaq.abdalla.kassandra.dto.SearchResult;
 import de.bushnaq.abdalla.kassandra.dto.SearchResult.Type;
@@ -48,13 +49,14 @@ public class SearchService {
     private final       ProductAclService   productAclService;
     private final       ProductRepository   productRepository;
     private final       SprintRepository    sprintRepository;
+    private final       TaskPrefixRepository taskPrefixRepository;
     private final       TaskRepository      taskRepository;
     private final       VersionRepository   versionRepository;
 
     /**
      * Searches everything that the current user may see.
      *
-     * @param text            words that must all be part of the name, or the key of a task such as T-28
+     * @param text            words that must all be part of the name, the key of a task such as KAS-28, or its number
      * @param currentSprintId sprint that the user looks at, its tasks come first; may be null
      * @return the best results first
      */
@@ -72,7 +74,9 @@ public class SearchService {
                 .filter(sprint -> features.containsKey(sprint.getFeatureId())).toList(), SprintDAO::getId);
 
         List<SearchResult> results = new ArrayList<>();
-        if (words.getTaskNumber().isEmpty()) {
+        // An old prefix of a product still finds its tasks
+        Optional<UUID> keyProduct = words.getTaskPrefix().flatMap(taskPrefixRepository::findById).map(TaskPrefixDAO::getProductId);
+        if (keyProduct.isEmpty()) {
             products.values().stream().filter(product -> !isDefault(product.getName()))
                     .map(product -> new SearchResult(Type.PRODUCT, product.getId(), null, product.getName(), null,
                             product.getId(), null, null, null, null)).forEach(results::add);
@@ -88,16 +92,21 @@ public class SearchService {
             results.removeIf(result -> !words.matches(result.name()));
         }
         if (!sprints.isEmpty()) {
-            findTasks(words).stream()
+            findTasks(words, keyProduct.isPresent()).stream()
                     .filter(task -> sprints.containsKey(task.getSprintId()))
-                    .filter(task -> words.matches("T-" + task.getOrderId() + " " + task.getName()))
-                    .map(task -> createTaskResult(task, sprints.get(task.getSprintId()), features, versions))
+                    .map(task -> createTaskResult(task, sprints.get(task.getSprintId()), features, versions, products))
+                    .filter(result -> keyProduct.isPresent() ? keyProduct.get().equals(result.productId())
+                            : words.matches(result.key() + " " + result.name()))
                     .forEach(results::add);
         }
-        String start = words.getWords().getFirst();
+        String start          = words.getWords().getFirst();
+        UUID   currentProduct = Optional.ofNullable(sprints.get(currentSprintId))
+                .map(sprint -> versions.get(features.get(sprint.getFeatureId()).getVersionId()).getProductId()).orElse(null);
         return results.stream().sorted(Comparator
-                        .comparingInt((SearchResult result) -> rankName(result.name(), start))
+                        .comparing((SearchResult result) -> !isNumber(result, words))
+                        .thenComparingInt(result -> rankName(result.name(), start))
                         .thenComparing(result -> currentSprintId == null || !currentSprintId.equals(result.sprintId()))
+                        .thenComparing(result -> currentProduct == null || !currentProduct.equals(result.productId()))
                         .thenComparingInt(result -> rankStatus(result.sprintStatus()))
                         .thenComparing(SearchResult::type)
                         .thenComparing(SearchResult::name, String.CASE_INSENSITIVE_ORDER)
@@ -115,10 +124,19 @@ public class SearchService {
     /**
      * The database only compares the longest word, the caller checks the others.
      */
-    private List<TaskRepository.TaskName> findTasks(SearchWords words) {
-        return words.getTaskNumber().map(taskRepository::findNamesByOrderId)
-                .orElseGet(() -> taskRepository.findNamesContaining(
-                        words.getWords().stream().max(Comparator.comparingInt(String::length)).orElseThrow()));
+    private Collection<TaskRepository.TaskName> findTasks(SearchWords words, boolean key) {
+        Map<UUID, TaskRepository.TaskName> found = new LinkedHashMap<>();
+        words.getTaskNumber().map(taskRepository::findNamesByTaskNumber).orElse(List.of()).forEach(task -> found.put(task.getId(), task));
+        if (!key) {
+            taskRepository.findNamesContaining(words.getWords().stream().max(Comparator.comparingInt(String::length)).orElseThrow())
+                    .forEach(task -> found.put(task.getId(), task));
+        }
+        return found.values();
+    }
+
+    /** With the number of a task, the tasks with this number are better than names that contain it. */
+    private static boolean isNumber(SearchResult result, SearchWords words) {
+        return result.key() != null && words.getTaskNumber().map(number -> result.key().endsWith("-" + number)).orElse(false);
     }
 
     private static SearchResult createFeatureResult(FeatureDAO feature, VersionDAO version, Map<UUID, ProductDAO> products) {
@@ -135,11 +153,12 @@ public class SearchService {
     }
 
     private static SearchResult createTaskResult(TaskRepository.TaskName task, SprintDAO sprint, Map<UUID, FeatureDAO> features,
-                                                 Map<UUID, VersionDAO> versions) {
+                                                 Map<UUID, VersionDAO> versions, Map<UUID, ProductDAO> products) {
         Type type = task.getMilestone() ? Type.MILESTONE
                 : task.getMinEstimate() == null || task.getMinEstimate().isZero() ? Type.STORY : Type.TASK;
         SearchResult parent = createSprintResult(sprint, features, versions);
-        return new SearchResult(type, task.getId(), "T-" + task.getOrderId(), task.getName(), sprint.getName(),
+        String       key    = TaskKeyService.createKey(products.get(parent.productId()).getTaskPrefix(), task.getTaskNumber());
+        return new SearchResult(type, task.getId(), key, task.getName(), sprint.getName(),
                 parent.productId(), parent.versionId(), parent.featureId(), sprint.getId(), sprint.getStatus());
     }
 

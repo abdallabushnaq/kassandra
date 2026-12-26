@@ -434,9 +434,14 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
      * Opens the details of a late task on the critical path and closes them again.
      */
     private void inspectTask(WebDriver driver, WebDriverWait wait, Narrator narrator) throws Exception {
-        logHeader("Inspecting task T-36");
+        // The generator numbers the tasks of all sprints one after the other
+        String key = (String) entityManager.createNativeQuery("""
+                SELECT CONCAT(p.task_prefix, '-', t.task_number) FROM tasks t JOIN sprints s ON s.id = t.sprint_id
+                JOIN features f ON f.id = s.feature_id JOIN versions v ON v.id = f.version_id JOIN products p ON p.id = v.product_id
+                WHERE t.order_id = 36""").getSingleResult();
+        logHeader("Inspecting task " + key);
         WebElement task = wait.until(webDriver -> webDriver
-                .findElements(By.cssSelector(".gantt-task[aria-label^='T-36']"))
+                .findElements(By.cssSelector(".gantt-task[aria-label^='" + key + " ']"))
                 .stream()
                 .findFirst()
                 .orElse(null));
@@ -445,9 +450,9 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
                 .stream()
                 .filter(WebElement::isDisplayed)
                 .findFirst()
-                .orElseThrow(() -> new IllegalStateException("Task T-36 has no visible body or label to select"));
+                .orElseThrow(() -> new IllegalStateException("Task " + key + " has no visible body or label to select"));
         narrator.narrateAsync(NORMAL,
-                "Let's click on task T 36. The panel on the right shows its details, like the planned start and finish, the assignee, the progress, "
+                "Let's click on one of the tasks. The panel on the right shows its details, like the planned start and finish, the assignee, the progress, "
                         + "and the tasks it depends on.");
         seleniumHandler.moveMouseToElement(taskTarget);
         taskTarget.click();
@@ -460,10 +465,10 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
         WebElement taskDetails = wait.until(ExpectedConditions.visibilityOfElementLocated(
                 By.cssSelector("#chart .gantt-task-details")));
         String details = taskDetails.getText();
-        assertTrue(details.contains("T-36"), "The visible side-car should describe task T-36");
+        assertTrue(details.contains(key), "The visible side-car should describe task " + key);
         assertTrue(details.contains("Assignee"), "The task details should show the assignee");
-        assertTrue(details.matches("(?s).*Progress\\s+0%.*"), "The narration says that task T-36 has not been started, but the details are: " + details);
-        assertTrue(details.matches("(?s).*Critical\\s+Yes.*"), "The narration says that task T-36 is critical, but the details are: " + details);
+        assertTrue(details.matches("(?s).*Progress\\s+0%.*"), "The narration says that the task has not been started, but the details are: " + details);
+        assertTrue(details.matches("(?s).*Critical\\s+Yes.*"), "The narration says that the task is critical, but the details are: " + details);
         awaitNarration(narrator);
         narrator.narrate(NORMAL,
                 "This one should have been finished at the beginning of March, but it is still at zero percent. Look at the letters: I was sick during exactly these days. "

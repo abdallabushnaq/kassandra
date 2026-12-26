@@ -22,6 +22,7 @@ import de.bushnaq.abdalla.kassandra.dao.*;
 import de.bushnaq.abdalla.kassandra.dto.Status;
 import de.bushnaq.abdalla.kassandra.repository.*;
 import de.bushnaq.abdalla.kassandra.service.ProductAclService;
+import de.bushnaq.abdalla.kassandra.service.TaskKeyService;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,6 +62,8 @@ public class DefaultEntitiesInitializer implements ApplicationRunner {
     private             ProductRepository         productRepository;
     @Autowired
     private             SprintRepository          sprintRepository;
+    @Autowired
+    private             TaskKeyService            taskKeyService;
     @Autowired
     private             UserGroupRepository       userGroupRepository;
     @Autowired
@@ -202,5 +205,6 @@ public class DefaultEntitiesInitializer implements ApplicationRunner {
     @Transactional
     public void run(ApplicationArguments args) {
         createMissingEntities();
+        taskKeyService.assignMissingKeys();
     }
 }

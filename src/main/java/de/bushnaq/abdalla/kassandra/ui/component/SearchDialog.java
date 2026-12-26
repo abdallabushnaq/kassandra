@@ -121,7 +121,7 @@ public class SearchDialog extends Dialog {
         results.getElement().setAttribute("role", "listbox");
         results.getElement().setAttribute("aria-label", "Results");
 
-        Div hint = new Div("Enter opens the marked row. A key such as T-28 goes directly to the task. A text that ends with a question mark goes to the agent.");
+        Div hint = new Div("Enter opens the marked row. A key such as KAS-28 goes directly to the task. A text that ends with a question mark goes to the agent.");
         hint.addClassName("search-dialog-hint");
         Div content = new Div(head, results, hint);
         content.setId(ID_CONTENT);

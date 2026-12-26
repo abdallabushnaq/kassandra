@@ -120,8 +120,9 @@ public class SearchServiceTest extends AbstractUiTestUtil {
         Sprint  other   = peg.addSprint(feature, "Other sprint");
         Task    task    = addTask(sprint, "Paint the zebra 100%");
         Task    lion    = addTask(other, "Feed the lion");
-        lion.setOrderId(task.getOrderId());
-        peg.taskApi.update(lion);
+        Product second  = peg.addProduct("Lion product");
+        Sprint  lions   = peg.addSprint(peg.addFeature(peg.addVersion(second, "1"), "Savanna"), "Lion sprint");
+        Task    hunt    = addTask(lions, "Hunt");
 
         assertEquals(List.of(SearchResult.Type.SPRINT, SearchResult.Type.FEATURE, SearchResult.Type.VERSION, SearchResult.Type.PRODUCT,
                 SearchResult.Type.TASK), searchService.search("ZEBRA", null).stream().map(SearchResult::type).toList());
@@ -130,10 +131,28 @@ public class SearchServiceTest extends AbstractUiTestUtil {
         assertEquals(List.of(), searchService.search("%", null).stream().filter(result -> !result.id().equals(task.getId())).toList());
         assertEquals(List.of(), searchService.search(" ", null));
 
-        // Both sprints have a task with this number, the one of the current sprint comes first
+        // A key finds exactly one task, also after the task was moved to another sprint
         String key = task.getKey();
-        assertEquals(List.of("Paint the zebra 100%", "Feed the lion"), names(searchService.search(key, sprint.getId())));
-        assertEquals(List.of("Feed the lion", "Paint the zebra 100%"), names(searchService.search(key, other.getId())));
+        assertEquals("ZP-1", key);
+        assertEquals("ZP-2", lion.getKey());
+        assertEquals("LP-1", hunt.getKey());
+        assertEquals(List.of("Paint the zebra 100%"), names(searchService.search("zp-1", lions.getId())));
+        assertEquals(List.of(key), searchService.search(key, null).stream().map(SearchResult::key).toList());
+        lion.setSprintId(sprint.getId());
+        peg.taskApi.update(lion);
+        assertEquals(List.of("Feed the lion"), names(searchService.search("ZP-2", null)));
+        assertEquals(List.of(), searchService.search("ZP-3", null));
+
+        // The number alone finds a task in each product, the current product comes first
+        assertEquals(List.of("Paint the zebra 100%", "Hunt"), names(searchService.search("1", other.getId())).subList(0, 2));
+        assertEquals(List.of("Hunt", "Paint the zebra 100%"), names(searchService.search("1", lions.getId())).subList(0, 2));
+
+        // After a new prefix, the old key still finds the task
+        product.setTaskPrefix("zeb");
+        peg.productApi.update(product);
+        assertEquals("ZEB-1", peg.taskApi.getById(task.getId()).getKey());
+        assertEquals(List.of("ZEB-1"), searchService.search(key, null).stream().map(SearchResult::key).toList());
+        assertEquals(List.of("ZEB-1"), searchService.search("ZEB-1", null).stream().map(SearchResult::key).toList());
 
         PersistingEntityGenerator.setUser(user2.getEmail(), "ROLE_USER");
         assertEquals(List.of(), searchService.search("zebra", null));

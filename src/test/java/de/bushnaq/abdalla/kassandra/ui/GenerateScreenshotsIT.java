@@ -952,7 +952,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.click(ProductListView.PRODUCT_GRID_EDIT_BUTTON_PREFIX + productName);
         seleniumHandler.waitForElementToBeClickable(ProductDialog.CANCEL_BUTTON); // Wait for dialog
         takeDialogHelpElements(ProductDialog.class, ProductDialog.PRODUCT_HELP_BUTTON,
-                ProductDialog.PRODUCT_NAME_FIELD, ProductDialog.GENERATE_IMAGE_BUTTON);
+                ProductDialog.PRODUCT_NAME_FIELD, ProductDialog.PRODUCT_PREFIX_FIELD, ProductDialog.GENERATE_IMAGE_BUTTON);
         takeImagePromptHelpScreenshots(ProductDialog.GENERATE_IMAGE_BUTTON, true,
                 folder + "/product-image-prompt-dialog.png");
         seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(ProductDialog.PRODUCT_DIALOG), ProductDialog.PRODUCT_DIALOG, folder + "/product-edit-dialog.png");

@@ -131,7 +131,7 @@ public class BurnDownUtil {
                 if (maxEstimate != null && !maxEstimate.isZero()) {
                     long    extraSeconds = (long) (delay * maxEstimate.getSeconds() * peg.random.nextFloat());
                     boolean capped       = randomCase != null && randomCase.isCapOverrunAtMaximum();
-                    Duration inflated = randomCase != null && randomCase.getMinimumEstimateTaskKeys().contains(task.getKey())
+                    Duration inflated = randomCase != null && randomCase.getMinimumEstimateTaskKeys().contains(SimulatorUtil.planKey(task))
                             ? task.getMinEstimate() : capped ? maxEstimate : maxEstimate.plusSeconds(extraSeconds);
                     log.debug("Inflating task '{}': minEstimate={}, inflated remainingEstimate={} (delay={})",
                             task.getName(), task.getMinEstimate(), inflated, delay);

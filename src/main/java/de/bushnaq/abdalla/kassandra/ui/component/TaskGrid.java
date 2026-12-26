@@ -584,10 +584,10 @@ public class TaskGrid extends TreeGrid<Task> {
                         .set("white-space", "nowrap")
                         .set("margin-right", "var(--lumo-space-s)")
                         .set("flex-shrink", "0");
-                div.setText(task.getParentTask() != null ? "T-" + task.getParentTask().getOrderId() : "");
+                div.setText(task.getParentTask() != null ? task.getParentTask().getKey() : "");
                 div.setId(TASK_GRID_PARENT_PREFIX + task.getName());
                 return div;
-            })).setHeader("Parent").setWidth("50px");
+            })).setHeader("Parent").setWidth("90px");
         }
         //Start - Editable only for Milestone tasks; date/time only active when manually scheduled
         {
@@ -913,7 +913,7 @@ public class TaskGrid extends TreeGrid<Task> {
     }
 
     /**
-     * Get the dependency text for display (comma-separated orderIds of visible predecessors)
+     * Get the dependency text for display (comma-separated keys of visible predecessors)
      */
     private String getDependencyText(Task task) {
         List<Relation> relations = task.getPredecessors();
@@ -925,9 +925,9 @@ public class TaskGrid extends TreeGrid<Task> {
                 .filter(Relation::isVisible) // Only show visible dependencies
                 .map(relation -> {
                     Task predecessor = sprint.getTaskById(relation.getPredecessorId());
-                    return predecessor != null ? "T-" + predecessor.getOrderId() : "";
+                    return predecessor != null ? predecessor.getKey() : "";
                 })
-                .filter(orderId -> !orderId.isEmpty())
+                .filter(key -> !key.isEmpty())
                 .collect(Collectors.joining(", "));
     }
 
