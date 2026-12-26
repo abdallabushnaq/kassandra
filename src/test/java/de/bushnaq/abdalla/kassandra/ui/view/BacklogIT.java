@@ -122,6 +122,28 @@ class BacklogIT extends AbstractKeycloakUiTestUtil {
                 By.cssSelector("vaadin-text-field[id='" + TaskGrid.TASK_GRID_NAME_PREFIX + taskName + "']")));
     }
 
+    /**
+     * Waits until exactly these tasks are visible or hidden, and stay so for a second. The table is redrawn after every
+     * typed character, and removed rows can stay in the page as hidden elements.
+     */
+    private void waitForVisibleTasks(List<String> visible, List<String> hidden) {
+        long[] correctSince = {0};
+        seleniumHandler.waitUntil(driver -> {
+            boolean correct = visible.stream().allMatch(this::isTaskVisible) && hidden.stream().noneMatch(this::isTaskVisible);
+            if (!correct) {
+                correctSince[0] = 0;
+            } else if (correctSince[0] == 0) {
+                correctSince[0] = System.nanoTime();
+            }
+            return correct && System.nanoTime() - correctSince[0] > Duration.ofSeconds(1).toNanos();
+        });
+    }
+
+    private boolean isTaskVisible(String name) {
+        return Boolean.TRUE.equals(seleniumHandler.executeJavaScript("return !!document.getElementById('"
+                + TaskGrid.TASK_GRID_NAME_PREFIX + name + "')?.checkVisibility();"));
+    }
+
     @Test
     @WithMockUser(username = "admin-user", roles = "ADMIN")
     void filtersAndSprintSelectionSurviveNavigation() throws Exception {
@@ -145,6 +167,10 @@ class BacklogIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Find this task");
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Planning story");
         seleniumHandler.ensureIsNotInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Other task");
+        seleniumHandler.click(Backlog.CLEAR_FILTER_BUTTON_ID);
+        waitForVisibleTasks(List.of("Find this task", "Planning story", "Other task"), List.of());
+        seleniumHandler.setTextField(Backlog.SEARCH_FIELD_ID, taskNamed(first, "Find this task").getKey());
+        waitForVisibleTasks(List.of("Find this task", "Planning story"), List.of("Other task"));
         seleniumHandler.click(Backlog.CLEAR_FILTER_BUTTON_ID);
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Other task");
 

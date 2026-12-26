@@ -421,7 +421,7 @@ public class Task implements Comparable<Task> {
     }
 
     /**
-     * Gets the task's key in the format "T-{id}".
+     * Gets the task's key in the format "T-{orderId}".
      *
      * @return the task key string
      */
@@ -432,7 +432,7 @@ public class Task implements Comparable<Task> {
 
     /**
      * Creates a searchable text string from this Task for filtering and search operations.
-     * Combines all relevant text fields including name, notes, task status, and task mode
+     * Combines all relevant text fields including key, name, notes, task status, and task mode
      * into a single string that can be used for text-based searching.
      *
      * @return a string containing all searchable text from this task, trimmed of excess whitespace
@@ -441,10 +441,8 @@ public class Task implements Comparable<Task> {
     public String getSearchableText() {
         StringBuilder searchText = new StringBuilder();
 
-        // Add task ID
-        if (id != null) {
-            searchText.append(id).append(" ");
-        }
+        // Add task number
+        searchText.append(getKey()).append(" ");
 
         // Add task name
         if (name != null) {
@@ -476,6 +474,17 @@ public class Task implements Comparable<Task> {
         }
 
         return searchText.toString().trim();
+    }
+
+    /**
+     * Checks if the name or the key of this task, for example "T-28", contains the text. Ignores upper and lower case.
+     *
+     * @param text the text to search for
+     * @return true if this task matches
+     */
+    public boolean matchesNameOrKey(String text) {
+        String searchFor = text.toLowerCase();
+        return (name != null && name.toLowerCase().contains(searchFor)) || getKey().toLowerCase().contains(searchFor);
     }
 
     /**

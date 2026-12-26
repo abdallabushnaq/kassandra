@@ -23,6 +23,10 @@ import de.bushnaq.abdalla.kassandra.ui.dialog.UserGroupDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.UserGroupListView;
 import org.junit.jupiter.api.Assertions;
+import org.openqa.selenium.By;
+import org.openqa.selenium.Keys;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
@@ -214,13 +218,16 @@ public class UserGroupListViewTester extends AbstractViewTester {
     /**
      * Tests global filtering of user groups.
      * <p>
-     * Enters a search term in the global filter field and waits for results to update.
+     * Enters a search term in the global filter field, presses Enter and leaves the field.
      *
      * @param filterText the text to filter by
      */
     public void filterGroups(String filterText) {
         seleniumHandler.setTextField(UserGroupListView.GROUP_GLOBAL_FILTER, filterText);
-        seleniumHandler.wait(500); // Wait for filter to apply
+        WebElement input = seleniumHandler.getDriver().findElement(By.id(UserGroupListView.GROUP_GLOBAL_FILTER))
+                .findElement(By.tagName("input"));
+        input.sendKeys(Keys.ENTER);
+        input.sendKeys(Keys.TAB);
     }
 
     /**
@@ -292,15 +299,17 @@ public class UserGroupListViewTester extends AbstractViewTester {
     }
 
     /**
-     * Verifies that the filter shows the expected number of results.
+     * Verifies which groups are visible after filtering, and that the page shows the active filter.
      *
-     * @param expectedCount the expected number of filtered results
+     * @param filterText  the active filter
+     * @param visibleName name of a group that matches
+     * @param hiddenName  name of a group that does not match
      */
-    public void verifyFilteredResults(int expectedCount) {
-        // This would check the row counter or count visible rows
-        // Implementation depends on how the grid displays filtered results
-        seleniumHandler.wait(500);
-        // TODO: Implement actual verification of filtered count
+    public void verifyFilteredResults(String filterText, String visibleName, String hiddenName) {
+        seleniumHandler.ensureIsNotInList(UserGroupListView.GROUP_GRID_NAME_PREFIX, hiddenName);
+        seleniumHandler.ensureIsInList(UserGroupListView.GROUP_GRID_NAME_PREFIX, visibleName);
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(
+                By.id(UserGroupListView.GROUP_GLOBAL_FILTER + "-status"), "Filtered by \"" + filterText + "\""));
     }
 
     /**

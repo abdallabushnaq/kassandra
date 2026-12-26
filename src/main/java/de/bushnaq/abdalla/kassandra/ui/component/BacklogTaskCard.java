@@ -162,10 +162,7 @@ public class BacklogTaskCard extends Div {
     }
 
     private String formatTaskKey(Task task) {
-        if (task.getId() != null) {
-            return "T-" + task.getId();
-        }
-        return "T-???";
+        return task.getKey();
     }
 
     private String getStatusColor(String status) {

@@ -846,9 +846,7 @@ public class Backlog extends Main implements AfterNavigationObserver, BeforeEnte
         List<Task> filteredTasks = new ArrayList<>();
 
         for (Task task : tasks) {
-            boolean matchesSearch = searchText.isEmpty() ||
-                    (task.getName() != null && task.getName().toLowerCase().contains(searchText)) ||
-                    (task.getId() != null && ("T-" + task.getId()).toLowerCase().contains(searchText));
+            boolean matchesSearch = task.matchesNameOrKey(searchText);
 
             boolean matchesUser = selectedUsers.isEmpty() ||
                     (task.getResourceId() != null && selectedUsers.stream()
@@ -859,9 +857,7 @@ public class Backlog extends Main implements AfterNavigationObserver, BeforeEnte
                 boolean hasMatchingChild = false;
                 for (Task childTask : tasks) {
                     if (childTask.getParentTaskId() != null && childTask.getParentTaskId().equals(task.getId())) {
-                        boolean childMatchesSearch = searchText.isEmpty() ||
-                                (childTask.getName() != null && childTask.getName().toLowerCase().contains(searchText)) ||
-                                (childTask.getId() != null && ("T-" + childTask.getId()).toLowerCase().contains(searchText));
+                        boolean childMatchesSearch = childTask.matchesNameOrKey(searchText);
 
                         boolean childMatchesUser = selectedUsers.isEmpty() ||
                                 (childTask.getResourceId() != null && selectedUsers.stream()
