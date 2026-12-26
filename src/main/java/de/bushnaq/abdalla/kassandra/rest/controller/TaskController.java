@@ -148,17 +148,17 @@ public class TaskController {
     }
 
     /**
-     * Batch-updates a list of tasks belonging to the given sprint in a single transaction.
+     * Batch-updates a list of tasks in a single transaction. A task may move to another sprint.
      * <p>
-     * Sprint-level access is checked once instead of per-task to keep the operation efficient.
-     * All supplied tasks must belong to the sprint identified by {@code sprintId}.
+     * The user needs access to the given sprint, to the sprints in which the tasks are now and to the sprints in which
+     * they are saved. Each sprint is checked once.
      * </p>
      *
      * @param tasks    the tasks to update
-     * @param sprintId the sprint all tasks belong to (used for ACL check)
+     * @param sprintId the sprint that the user works on
      */
     @PutMapping("/sprint/{sprintId}/batch")
-    @PreAuthorize("@aclSecurityService.hasSprintAccess(#sprintId) or hasRole('ADMIN')")
+    @PreAuthorize("(@aclSecurityService.hasSprintAccess(#sprintId) and @aclSecurityService.hasAccessToTasks(#tasks)) or hasRole('ADMIN')")
     @Transactional
     public void updateBatch(@RequestBody List<TaskDAO> tasks, @PathVariable UUID sprintId) {
         planningChangeService.updateBatch(tasks, "Updated task batch");
