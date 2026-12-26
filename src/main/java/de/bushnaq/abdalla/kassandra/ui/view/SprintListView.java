@@ -23,8 +23,6 @@ import com.vaadin.flow.component.DetachEvent;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.combobox.MultiSelectComboBox;
-import com.vaadin.flow.component.combobox.MultiSelectComboBoxVariant;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Image;
@@ -54,7 +52,11 @@ import de.bushnaq.abdalla.kassandra.rest.dto.overview.SprintOverviewDto;
 import de.bushnaq.abdalla.kassandra.service.SprintsOverviewService;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.AbstractMainGrid;
+import de.bushnaq.abdalla.kassandra.ui.component.AiRowFilter;
+import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
+import de.bushnaq.abdalla.kassandra.ui.component.FilterablePage;
 import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
+import de.bushnaq.abdalla.kassandra.ui.component.PageFilter;
 import de.bushnaq.abdalla.kassandra.ui.component.ThemeChangedEvent;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.SprintDialog;
@@ -84,9 +86,10 @@ import java.util.stream.Collectors;
 @PageTitle("Sprints")
 @PermitAll
 @Slf4j
-public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNavigationObserver {
+public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNavigationObserver, FilterablePage {
     public static final  String                       CREATE_SPRINT_BUTTON             = "create-sprint-button";
-    public static final  String                       FEATURE_SELECTOR                 = "feature-selector";
+    /** Name of the feature filter in the address. */
+    public static final  String                       FEATURES_PARAMETER               = "features";
     /**
      * Identifier of the page help button.
      */
@@ -96,28 +99,26 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
      */
     public static final  String                       OVERVIEW_CONTAINER_ID            = "sprints-overview-chart-container";
     public static final  String                       SPRINT_AI_PANEL_BUTTON           = MainLayout.ID_AI_PANEL_BUTTON;
-    public static final  String                       SPRINT_GLOBAL_FILTER             = "sprint-global-filter";
     public static final  String                       SPRINT_GRID                      = "sprint-grid";
     public static final  String                       SPRINT_GRID_CONFIG_BUTTON_PREFIX = "sprint-grid-config-button-";
     public static final  String                       SPRINT_GRID_DELETE_BUTTON_PREFIX = "sprint-grid-delete-button-";
     public static final  String                       SPRINT_GRID_EDIT_BUTTON_PREFIX   = "sprint-grid-edit-button-";
     public static final  String                       SPRINT_GRID_NAME_PREFIX          = "sprint-grid-name-";
     public static final  String                       SPRINT_LIST_PAGE_TITLE           = "sprint-list-page-title";
-    public static final  String                       SPRINT_ROW_COUNTER               = "sprint-row-counter";
     private              List<Sprint>                 allSprints                       = new ArrayList<>();
     private final        AvatarService                avatarService;
     private final        Clock                        clock;
     private final        FeatureApi                   featureApi;
     private              UUID                         featureId;
     private final        Map<UUID, Feature>           featureMap                       = new HashMap<>();
-    private final        MultiSelectComboBox<Feature> featureSelector;
+    private final        PageFilter<Sprint>           filter                           = new PageFilter<>("sprint", "sprints", this::getSearchText);
+    private final        FilterBar<Sprint>            filterBar;
     /**
      * Avatar {@link Image} shown in the page header next to the title.
      * Displays the selected feature's avatar when exactly one feature is selected;
      * hidden otherwise.
      */
     private final        Image                        headerAvatar;
-    private              boolean                      isRestoringFromUrl               = false;
     private final        JsonMapper                   jsonMapper;
     /**
      * Container for the client-side chart. The JS function renders an SVG into this div.
@@ -130,8 +131,8 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
     private final        ProductApi                   productApi;
     private              UUID                         productId;
     private final        Map<UUID, Product>           productMap                       = new HashMap<>();
-    private              String                       requestedFeatureIds;
-    private              Set<Feature>                 selectedFeatures                 = new HashSet<>();
+    /** Address of the last navigation, read when the data is loaded. Null when it was already read. */
+    private              Map<String, List<String>>    requestedParameters;
     private final        SprintApi                    sprintApi;
     private final        SprintsOverviewService       sprintsOverviewService;
     private final        StableDiffusionService       stableDiffusionService;
@@ -160,28 +161,17 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
 
         add(createSmartHeader("Sprints", SPRINT_LIST_PAGE_TITLE, headerAvatar,
                 CREATE_SPRINT_BUTTON, () -> openSprintDialog(null),
-                SPRINT_ROW_COUNTER, SPRINT_GLOBAL_FILTER, aiFilterService, mapper, "Sprint"));
+                null, null, aiFilterService, mapper, "Sprint"));
 
-        featureSelector = new MultiSelectComboBox<>();
-        featureSelector.addThemeVariants(MultiSelectComboBoxVariant.LUMO_SMALL);
-        featureSelector.setId(FEATURE_SELECTOR);
-        // Feature names are only unique within one version,
-        // and version names within one product — prefix with "Product / Version"
-        // to guarantee uniqueness across the entire server.
-        featureSelector.setItemLabelGenerator(this::getFeatureLabel);
-        featureSelector.setPlaceholder("All features");
-        featureSelector.setClearButtonVisible(true);
-        featureSelector.setWidth("380px");
-        featureSelector.addValueChangeListener(e -> {
-            if (e.isFromClient()) {
-                selectedFeatures = new HashSet<>(e.getValue());
-                updateHeaderForSelection();
-                updateUrlParameters();
-                applyFeatureFilter();
-                updateAgentContext();
-            }
+        filter.setEntries(getDataProvider().getItems());
+        filter.addChoice(FEATURES_PARAMETER, "Features", sprint -> String.valueOf(sprint.getFeatureId()));
+        filterBar = new FilterBar<>(filter);
+        filterBar.setAiFilter(sentence -> AiRowFilter.create(aiFilterService, "Sprint", getDataProvider().getItems(), sentence));
+        filterBar.setOnChange(() -> {
+            updateAddress();
+            showFilteredSprints();
         });
-        getSmartHeader().addFilters(featureSelector);
+        getSmartHeader().setSearch(filterBar);
 
         HelpDrawer helpDrawer = new HelpDrawer("Sprints", "help/sprint-list.md", true);
         getSmartHeader().setHelpButton(helpDrawer.createToggleButton(HELP_BUTTON_ID));
@@ -210,15 +200,7 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
         productId = readId(queryParameters, "product");
         versionId = readId(queryParameters, "version");
         featureId = readId(queryParameters, "feature");
-        if (featureId == null && !queryParameters.getParameters().containsKey("features")) {
-            selectedFeatures = new HashSet<>();
-            featureSelector.clear();
-        }
-        // Capture requested features from URL for initial ComboBox preselection.
-        requestedFeatureIds = null;
-        if (queryParameters.getParameters().containsKey("features")) {
-            requestedFeatureIds = queryParameters.getParameters().get("features").getFirst();
-        }
+        requestedParameters = queryParameters.getParameters();
 
         //- update breadcrumbs
         MainLayout.findParent(this)
@@ -258,20 +240,34 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
                 });
 
         refreshGrid();
+        filterBar.applyAiFromLink(queryParameters.getParameters());
+    }
+
+    @Override
+    public FilterBar<?> getFilterBar() {
+        return filterBar;
     }
 
     /**
-     * Applies a data-provider filter so the grid shows only sprints whose feature is
-     * selected in the MultiSelectComboBox.  When the selection is empty the filter is
-     * cleared and all sprints are shown.
+     * Collects the words by which a sprint is found. A sprint is also found by its feature, version, product and status.
      */
-    private void applyFeatureFilter() {
-        if (!selectedFeatures.isEmpty()) {
-            Set<UUID> ids = selectedFeatures.stream().map(Feature::getId).collect(Collectors.toSet());
-            getDataProvider().setFilter(sprint -> ids.contains(sprint.getFeatureId()));
-        } else {
-            getDataProvider().setFilter(null);
-        }
+    private String getSearchText(Sprint sprint) {
+        Feature feature = featureMap.get(sprint.getFeatureId());
+        return sprint.getName() + " " + (feature == null ? "" : getFeatureLabel(feature)) + " " + sprint.getStatus();
+    }
+
+    private List<Feature> getSelectedFeatures() {
+        return filter.getSelected(FEATURES_PARAMETER).stream().map(id -> featureMap.get(UUID.fromString(id)))
+                .filter(Objects::nonNull).toList();
+    }
+
+    /**
+     * Shows only the sprints that match the filters.
+     */
+    private void showFilteredSprints() {
+        getDataProvider().setFilter(filter.isActive() ? filter::test : null);
+        updateHeaderForSelection();
+        updateAgentContext();
     }
 
     private void confirmDelete(Sprint sprint) {
@@ -503,8 +499,9 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
      * Lists the features that can get a new sprint: the selected feature, or all if none or several are selected.
      */
     private List<Feature> getFeaturesForNewSprint() {
+        List<Feature> selectedFeatures = getSelectedFeatures();
         if (selectedFeatures.size() == 1) {
-            return List.copyOf(selectedFeatures);
+            return selectedFeatures;
         }
         return featureMap.values().stream()
                 .filter(feature -> {
@@ -566,9 +563,7 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
     }
 
     /**
-     * Reloads sprints from the API, refreshes the feature ComboBox item list while
-     * preserving (or initially setting) the current selection, then re-applies
-     * the grid filter and triggers a client-side chart refresh.
+     * Reloads the sprints, keeps the filters and triggers a client-side chart refresh.
      */
     private void refreshGrid() {
         // Reload sprints and rebuild all lookup maps
@@ -589,65 +584,35 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
         getDataProvider().getItems().clear();
         getDataProvider().getItems().addAll(freshSprints);
 
-        // Update ComboBox items while preserving / establishing selection
-        if (featureSelector != null) {
-            Set<Feature> currentSelection = featureSelector.getValue();
-            isRestoringFromUrl = true;
-            featureSelector.setItems(freshFeatures);
-            if (!currentSelection.isEmpty()) {
-                // Preserve the previously selected features (match by ID)
-                Set<UUID> selectedIds = currentSelection.stream().map(Feature::getId).collect(Collectors.toSet());
-                Set<Feature> toRestore = freshFeatures.stream()
-                        .filter(f -> selectedIds.contains(f.getId()))
-                        .collect(Collectors.toSet());
-                if (!toRestore.isEmpty()) {
-                    selectedFeatures = toRestore;
-                    featureSelector.setValue(toRestore);
-                }
-            } else if (requestedFeatureIds != null) {
-                // URL contained a 'features' key — it is authoritative.
-                if (!requestedFeatureIds.isEmpty()) {
-                    Set<Feature> toSelect = new HashSet<>();
-                    for (String idStr : requestedFeatureIds.split(",")) {
-                        try {
-                            UUID id = UUID.fromString(idStr.trim());
-                            freshFeatures.stream().filter(f -> f.getId().equals(id)).findFirst().ifPresent(toSelect::add);
-                        } catch (NumberFormatException e) {
-                            log.warn("Invalid feature ID in URL: {}", idStr);
-                        }
-                    }
-                    if (!toSelect.isEmpty()) {
-                        selectedFeatures = toSelect;
-                        featureSelector.setValue(toSelect);
-                    }
-                }
-            } else if (featureId != null) {
-                // Default: preselect the navigation-context feature
-                freshFeatures.stream()
-                        .filter(f -> featureId.equals(f.getId()))
-                        .findFirst()
-                        .ifPresent(f -> {
-                            selectedFeatures = new HashSet<>(Set.of(f));
-                            featureSelector.setValue(selectedFeatures);
-                        });
-            }
-            isRestoringFromUrl = false;
-        }
-
-        // Apply ComboBox-driven filter
-        applyFeatureFilter();
+        filter.setOptions(FEATURES_PARAMETER, freshFeatures.stream()
+                .map(feature -> new PageFilter.Option(feature.getId().toString(), getFeatureLabel(feature), feature.getName()))
+                .sorted(Comparator.comparing(PageFilter.Option::label, String.CASE_INSENSITIVE_ORDER)).toList());
+        readRequestedParameters();
+        filterBar.refresh();
+        showFilteredSprints();
 
         // Force complete refresh of the grid
         getDataProvider().refreshAll();
-        getGrid().getDataProvider().refreshAll();
         getUI().ifPresent(ui -> ui.push());
-
-        // Sync header title/avatar to the current feature selection
-        updateHeaderForSelection();
-        updateAgentContext();
 
         // Trigger client-side chart refresh after the grid is updated
         refreshClientChart();
+    }
+
+    /**
+     * Sets the filters from the address, once after each navigation.
+     */
+    private void readRequestedParameters() {
+        if (requestedParameters == null) {
+            return;
+        }
+        filter.clear();
+        filter.readParameters(requestedParameters);
+        if (featureId != null && !requestedParameters.containsKey(FEATURES_PARAMETER)) {
+            // Opened from the list of features
+            filter.setSelected(FEATURES_PARAMETER, List.of(featureId.toString()));
+        }
+        requestedParameters = null;
     }
 
     private void refreshUndoRedoToolbar() {
@@ -664,8 +629,9 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
         if (getHeaderPageTitle() == null || headerAvatar == null) {
             return;
         }
+        List<Feature> selectedFeatures = getSelectedFeatures();
         if (selectedFeatures.size() == 1) {
-            Feature single = selectedFeatures.iterator().next();
+            Feature single = selectedFeatures.getFirst();
             getHeaderPageTitle().setText(single.getName());
             if (single.getLightAvatarHash() != null && !single.getLightAvatarHash().isEmpty()) {
                 boolean isDark = UI.getCurrent().getElement().getThemeList().contains(Lumo.DARK);
@@ -681,6 +647,7 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
     }
 
     private void updateAgentContext() {
+        List<Feature> selectedFeatures = getSelectedFeatures();
         // Describe only the live selector state; the navigation featureId/versionId/productId from the URL may be stale.
         String context = "The user is viewing the sprint list";
         if (selectedFeatures.isEmpty()) {
@@ -699,9 +666,13 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
             context += ". The visible sprints are filtered to these features: " + selectedFeatureNames + ".";
         }
         if (selectedFeatures.size() == 1) {
-            context += " Use featureId=" + selectedFeatures.iterator().next().getId() + " when calling createSprint or another sprint tool that requires a featureId.";
+            context += " Use featureId=" + selectedFeatures.getFirst().getId() + " when calling createSprint or another sprint tool that requires a featureId.";
         } else {
             context += " If a sprint tool requires a featureId, ask the user which feature to use unless it is clear from the request.";
+        }
+        String filters = filterBar.describeForAgent();
+        if (filters != null) {
+            context += " " + filters;
         }
         String viewContext = context;
         MainLayout.findParent(this)
@@ -711,30 +682,20 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
     }
 
     /**
-     * Pushes the current {@code product}, {@code version}, {@code feature}, and
-     * selected {@code sprint} into the URL so that the filter state survives
-     * browser refresh and can be bookmarked.  No-op while restoring state from a
-     * URL to prevent feedback loops.
+     * Writes the filters into the address, so that a link shows the same result.
      */
-    private void updateUrlParameters() {
-        if (isRestoringFromUrl) {
-            return;
-        }
-        Map<String, String> params = new HashMap<>();
+    private void updateAddress() {
+        Map<String, String> parameters = filter.toParameters();
+        parameters.putIfAbsent(FEATURES_PARAMETER, ""); // tells "all features" from the feature of the address
         if (productId != null) {
-            params.put("product", String.valueOf(productId));
+            parameters.put("product", productId.toString());
         }
         if (versionId != null) {
-            params.put("version", String.valueOf(versionId));
+            parameters.put("version", versionId.toString());
         }
         if (featureId != null) {
-            params.put("feature", String.valueOf(featureId));
+            parameters.put("feature", featureId.toString());
         }
-        // Always write the key — empty string signals "user intentionally cleared".
-        String featureIds = selectedFeatures.stream()
-                .map(f -> String.valueOf(f.getId()))
-                .collect(Collectors.joining(","));
-        params.put("features", featureIds);
-        getUI().ifPresent(ui -> ui.navigate(SprintListView.class, QueryParameters.simple(params)));
+        FilterBar.updateAddress("sprint-list", parameters);
     }
 }

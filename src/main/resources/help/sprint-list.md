@@ -22,26 +22,23 @@ Open a chapter for the task you need. **Expand all** opens every chapter;
 
 ## Find and compare sprints
 
-![Feature selector](images/help/light/SprintListView/feature-selector.png)
+Opened from the menu, the page shows the sprints of all features. Opened from a
+feature, it starts with a filter for this feature.
 
-Opened from the menu, the page shows the sprints of all features.
-Select features using their **Product / Version / Feature** labels. Clearing
-the selector shows all accessible sprints. One selected feature supplies the
-heading; otherwise it shows **Sprints**. Selection is kept in the URL.
+![Filters of the sprints](images/help/light/SprintListView/filter-bar.png)
 
-![Sprint filter](images/help/light/SprintListView/sprint-global-filter.png)
+{{include:filter-bar}}
 
-{{include:filtering}}
+![Window to add a filter](images/help/light/SprintListView/filter-window.png)
 
-Text search and the feature selector replace the active table filter rather
-than combine. Changing the selection restores feature filtering; clearing the
-text filter clears the active filter even if chips remain.
+- The **text** finds a sprint by its name, status, feature, version and product.
+- **Let the AI find them** is for a sentence such as "sprints that end in April".
+  It takes some seconds and needs the AI service. If the service does not work,
+  the filters stay as they were.
+- **Features** are shown as **Product / Version / Feature**. If exactly one is
+  chosen, the page has its name.
 
-![Filter examples](images/help/light/SprintListView/sprint-global-filter-help-button.png)
-
-The filter's own question mark opens search examples.
-
-![Matching sprint count](images/help/light/SprintListView/sprint-row-counter.png)
+The filters change the table. The chart always shows all sprints.
 
 {{include:sorting}}
 
@@ -68,7 +65,7 @@ you manage stories, tasks, dependencies and scheduling.
 
 ![Create sprint](images/help/light/SprintListView/create-sprint-button.png)
 
-A new sprint belongs to the feature chosen in the feature selector. When the
+A new sprint belongs to the feature that is chosen as filter. When the
 page shows none or several features, the form asks for the feature.
 Enter the required sprint information and Save; Cancel discards unsaved changes.
 
@@ -95,7 +92,7 @@ products. Return to Products when you need another product's recorded changes.
 ## Work with the AI assistant
 
 The **speech bubble** in the top bar toggles the shared assistant. It receives your navigation context, not a new
-creation destination from the feature selector. Name the product, version,
+creation destination from the feature filter. Name the product, version,
 feature and sprint when requesting changes. Available AI services and your
 normal access permissions are required.
 
@@ -108,5 +105,5 @@ normal access permissions are required.
 ![Sprints help](images/help/light/SprintListView/sprint-help-button.png)
 
 The page question mark opens this help. The feature selection controls viewing;
-Create uses the selected feature, history follows navigation context. If no sprint appears, clear the
-text search and reselect its feature before assuming it was deleted.
+Create uses the selected feature, history follows navigation context. If no sprint appears, choose
+**Clear all** before assuming it was deleted.

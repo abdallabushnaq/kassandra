@@ -21,29 +21,22 @@ Open a chapter for the task you need. **Expand all** opens every chapter;
 
 ## Choose the work shown on the board
 
-![Search board](images/help/light/ActiveSprints/search-field.png)
+![Filters of the board](images/help/light/ActiveSprints/filter-bar.png)
 
-Search narrows board work as you type. This is plain-text board search,
-not the AI-powered entity-list filter.
+{{include:filter-bar}}
 
-![User selector](images/help/light/ActiveSprints/user-selector.png)
+![Window to add a filter](images/help/light/ActiveSprints/filter-window.png)
 
-Select users to focus on their assigned work.
-
-![Sprint selector](images/help/light/ActiveSprints/sprint-selector.png)
-
-Select the sprints you want to follow. Check the selected sprints rather than
-assuming the board always shows just one feature.
+- The **text** finds a task by its name, number, description, person, story and
+  feature. A number such as T-2 only finds this number, not T-20.
+- **Sprints**: at the first visit one sprint is chosen. Without a sprint filter the
+  board shows all active sprints. The chart needs exactly one sprint.
+- **People** shows only the work of these people.
 
 ![Grouping](images/help/light/ActiveSprints/grouping-mode-selector.png)
 
-The grouping selector changes how cards are arranged, not their ownership or
-assignments. The viewing selections are represented in the URL.
-
-![Reset board filters](images/help/light/ActiveSprints/clear-filters-button.png)
-
-Clear filters resets search, user and sprint selections and restores grouping
-by Features. It does not remove tasks or clear their assignees.
+**Group by** changes how cards are arranged, not their ownership or
+assignments. It is part of the address, too.
 
 ## Work with cards
 
@@ -136,5 +129,5 @@ locate the intended history.
 
 ![Active Sprints help](images/help/light/ActiveSprints/active-sprints-help-button.png)
 
-The header's question mark opens this help. If a card is missing, clear filters
+The header's question mark opens this help. If a card is missing, choose **Clear all**
 and check the selected sprints and product access before creating replacement work.

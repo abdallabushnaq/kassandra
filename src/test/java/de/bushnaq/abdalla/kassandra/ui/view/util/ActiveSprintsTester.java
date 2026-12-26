@@ -48,12 +48,12 @@ public class ActiveSprintsTester extends AbstractViewTester {
     }
 
     public void closeConfirmDialog(String button) {
-        closeConfirmDialog(button, ActiveSprints.ID_CLEAR_FILTERS_BUTTON);
+        closeConfirmDialog(button, ActiveSprints.ID_GROUPING_MODE_SELECTOR);
     }
 
     public void closeDialog(String button) {
         seleniumHandler.closeDialog(button);
-        seleniumHandler.waitForElementToBeClickable(ActiveSprints.ID_CLEAR_FILTERS_BUTTON);
+        seleniumHandler.waitForElementToBeClickable(ActiveSprints.ID_GROUPING_MODE_SELECTOR);
     }
 
     /**
@@ -65,7 +65,7 @@ public class ActiveSprintsTester extends AbstractViewTester {
     public void switchToActiveSprints() {
         seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "sprints");
         seleniumHandler.click(ActiveSprints.MENU_ITEM_ID);
-        seleniumHandler.waitForElementToBeClickable(ActiveSprints.ID_CLEAR_FILTERS_BUTTON);
+        seleniumHandler.waitForElementToBeClickable(ActiveSprints.ID_GROUPING_MODE_SELECTOR);
 //        seleniumHandler.click("/" + ActiveSprints.ROUTE);
 //        seleniumHandler.waitForUrl("http://localhost:" + port + "/ui/" + ActiveSprints.ROUTE);
     }

@@ -31,27 +31,13 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.textfield.TextFieldVariant;
 import com.vaadin.flow.data.provider.ListDataProvider;
 import com.vaadin.flow.data.value.ValueChangeMode;
-import de.bushnaq.abdalla.kassandra.ai.filter.AiFilterGenerator;
 import de.bushnaq.abdalla.kassandra.ai.filter.AiFilterService;
-import de.bushnaq.abdalla.kassandra.ai.filter.dto.availability.AvailabilityFilterDto;
-import de.bushnaq.abdalla.kassandra.ai.filter.dto.feature.FeatureFilterDto;
-import de.bushnaq.abdalla.kassandra.ai.filter.dto.location.LocationFilterDto;
-import de.bushnaq.abdalla.kassandra.ai.filter.dto.offday.OffDayFilterDto;
-import de.bushnaq.abdalla.kassandra.ai.filter.dto.product.ProductFilterDto;
-import de.bushnaq.abdalla.kassandra.ai.filter.dto.sprint.SprintFilterDto;
-import de.bushnaq.abdalla.kassandra.ai.filter.dto.user.UserFilterDto;
-import de.bushnaq.abdalla.kassandra.ai.filter.dto.version.VersionFilterDto;
-import de.bushnaq.abdalla.kassandra.dto.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.time.LocalDate;
-import java.util.List;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * Enhanced global filter component that supports both simple text search and natural language queries.
@@ -124,22 +110,6 @@ public class GlobalAiFilter<T> extends HorizontalLayout {
         }).setFilter("event.key === 'Enter'").addEventData("element.value");
 
         add(searchField, helpButton, statusSpan);
-    }
-
-    private void applySearchQuery(Pattern regexPattern) {
-        ListDataProvider<T> dataProvider = (ListDataProvider<T>) grid.getDataProvider();
-        dataProvider.setFilter(item -> {
-                    try {
-                        String json = filterMapper.writerWithDefaultPrettyPrinter().writeValueAsString(item);
-                        // Apply the LLM-generated regex pattern
-                        return regexPattern.matcher(json).find();
-                    } catch (JacksonException e) {
-                        logger.error("Error serializing item to JSON for filtering: {}", e.getMessage());
-                        return false;
-                    }
-                }
-        );
-
     }
 
     private void clearFilters() {
@@ -215,32 +185,19 @@ public class GlobalAiFilter<T> extends HorizontalLayout {
             return;
         }
         ListDataProvider<T> dataProvider = (ListDataProvider<T>) grid.getDataProvider();
-        LocalDate           now          = LocalDate.now();
-        String              javascriptFunction;
+        Predicate<T>        predicate;
         try {
-            // The real filter objects are needed to check the generated JavaScript against actual data
-            List<Object> filterDtos = dataProvider.getItems().stream().map(this::toFilterDto).collect(Collectors.toList());
-            javascriptFunction = aiFilterService.parseQuery(query, entityType, AiFilterGenerator.FilterType.JAVASCRIPT, filterDtos, now);
+            predicate = AiRowFilter.create(aiFilterService, entityType, dataProvider.getItems(), query);
         } catch (RuntimeException e) {
             logger.error("AI filter for '{}' failed: {}", query, e.getMessage(), e);
             clearFilters();
             showStatus("The AI filter did not work. All rows are shown.", "var(--lumo-error-color)");
             return;
         }
-        dataProvider.setFilter(item -> matches(javascriptFunction, item, now));
+        dataProvider.setFilter(predicate::test);
         appliedQuery = query;
         showStatus("Filtered by \"" + query + "\"", "var(--lumo-success-color)");
         contextChangedListener.accept(query);
-    }
-
-    private boolean matches(String javascriptFunction, T item, LocalDate now) {
-        try {
-            return aiFilterService.applyJavaScriptSearchQuery(javascriptFunction, toFilterDto(item), now);
-        } catch (RuntimeException e) {
-            // One row that cannot be checked must not break the whole list
-            logger.warn("AI filter could not check a row: {}", e.getMessage());
-            return false;
-        }
     }
 
     private void showSearchHelp() {
@@ -262,19 +219,5 @@ public class GlobalAiFilter<T> extends HorizontalLayout {
         statusSpan.setText(text);
         statusSpan.getStyle().set("color", color);
         statusSpan.setVisible(true);
-    }
-
-    private Object toFilterDto(T item) {
-        return switch (item) {
-            case Availability availability -> AvailabilityFilterDto.from(availability);
-            case Product product -> ProductFilterDto.from(product);
-            case Feature feature -> FeatureFilterDto.from(feature);
-            case Location location -> LocationFilterDto.from(location);
-            case OffDay offDay -> OffDayFilterDto.from(offDay);
-            case Sprint sprint -> SprintFilterDto.from(sprint);
-            case User user -> UserFilterDto.from(user);
-            case Version version -> VersionFilterDto.from(version);
-            default -> item;
-        };
     }
 }

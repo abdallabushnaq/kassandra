@@ -25,17 +25,12 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.combobox.ComboBoxVariant;
-import com.vaadin.flow.component.combobox.MultiSelectComboBox;
-import com.vaadin.flow.component.combobox.MultiSelectComboBoxVariant;
 import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.Scroller;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.component.textfield.TextFieldVariant;
-import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.*;
 import com.vaadin.flow.shared.Registration;
 import com.vaadin.flow.theme.lumo.Lumo;
@@ -47,8 +42,11 @@ import de.bushnaq.abdalla.kassandra.rest.api.*;
 import de.bushnaq.abdalla.kassandra.rest.dto.gantt.GanttBurndownChartDto;
 import de.bushnaq.abdalla.kassandra.service.GanttBurndownChartService;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
+import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
+import de.bushnaq.abdalla.kassandra.ui.component.FilterablePage;
 import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
 import de.bushnaq.abdalla.kassandra.ui.component.MergedScrumBoard;
+import de.bushnaq.abdalla.kassandra.ui.component.PageFilter;
 import de.bushnaq.abdalla.kassandra.ui.component.SmartHeader;
 import de.bushnaq.abdalla.kassandra.ui.component.ThemeChangedEvent;
 import de.bushnaq.abdalla.util.GanttErrorHandler;
@@ -60,13 +58,14 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Route(value = "active-sprints", layout = MainLayout.class)
 @PageTitle("Active Sprints")
 @PermitAll
 @RolesAllowed({"USER", "ADMIN"})
 @Slf4j
-public class ActiveSprints extends Main implements AfterNavigationObserver {
+public class ActiveSprints extends Main implements AfterNavigationObserver, FilterablePage {
     /**
      * Identifier of the merged task board below the chart.
      */
@@ -75,15 +74,13 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
      * Identifier of the Active Sprints Gantt/burndown chart container.
      */
     public static final String                      GANTT_BURNDOWN_CONTAINER_ID         = "active-sprints-gantt-burndown-container";
+    /** Name of the grouping in the address. */
+    public static final String                      GROUP_BY_PARAMETER                  = "groupBy";
     /**
      * Identifier of the page help button.
      */
     public static final String                      HELP_BUTTON_ID                      = "active-sprints-help-button";
-    public static final String                      ID_CLEAR_FILTERS_BUTTON             = "clear-filters-button";
     public static final String                      ID_GROUPING_MODE_SELECTOR           = "grouping-mode-selector";
-    public static final String                      ID_SEARCH_FIELD                     = "search-field";
-    public static final String                      ID_SPRINT_SELECTOR                  = "sprint-selector";
-    public static final String                      ID_USER_SELECTOR                    = "user-selector";
     public static final String                      MENU_ITEM_ID                        = MainLayout.ID_TAB_BASE + "active-sprints";
     /**
      * Identifier of the control that opens the Active Sprints chart in a separate browser window.
@@ -91,42 +88,43 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
     public static final String                      OPEN_GANTT_BURNDOWN_CHART_BUTTON_ID = "open-active-sprints-gantt-burndown-chart-button";
     //    public static final String                      ACTIVE_SPRINTS_PAGE_TITLE_ID = "active-sprints-title";
     public static final String                      ROUTE                               = "active-sprints";
+    /** Name of the sprint filter in the address. */
+    public static final String                      SPRINTS_PARAMETER                   = "sprints";
+    /** Name of the filter for people in the address. */
+    public static final String                      USERS_PARAMETER                     = "users";
     private             List<Sprint>                allSprints                          = new ArrayList<>();
     private final       VerticalLayout              contentLayout;
     private final       Scroller                    contentScroller;
     //    private final       DateTimeFormatter           dateFormatter      = DateTimeFormatter.ofPattern("MMM dd, yyyy");
     private final       FeatureApi                  featureApi;
     private final       Map<UUID, Feature>          featureMap                          = new HashMap<>();
+    private final       PageFilter<Task>            filter                              = new PageFilter<>("task", "tasks", this::getSearchText);
+    private final       FilterBar<Task>             filterBar;
     private             Div                         ganttBurndownChartContainer;
     @Autowired
     private             GanttBurndownChartService   ganttBurndownChartService;
     private final       GanttErrorHandler           ganttErrorHandler                   = new GanttErrorHandler();
     private             ComboBox<GroupingMode>      groupingModeSelector;
-    private             boolean                     hasUrlParameters                    = false;
     /**
      * Avatar image shown in the header when exactly one sprint is selected.
      */
     private             Image                       headerAvatar;
     private final       HorizontalLayout            headerLayout;
-    private             boolean                     isRestoringFromUrl                  = false;
     private final       JsonMapper                  jsonMapper;
+    private             MergedScrumBoard            mergedBoard;
     /**
      * Page title component updated to reflect the current sprint selection.
      */
     private             H2                          pageTitle;
-    private             String                      savedGroupByValue                   = null;
-    private             String                      savedSprintIds                      = null;
-    private             String                      savedUserIds                        = null;
-    private             String                      searchText                          = "";
-    private             Set<Sprint>                 selectedSprints                     = new HashSet<>();
-    private             Set<User>                   selectedUsers                       = new HashSet<>();
+    /** Address of the last navigation, read when the data is loaded. Null when it was already read. */
+    private             Map<String, List<String>>   requestedParameters;
+    /** The sprints for which the chart and the board are shown. */
+    private             List<UUID>                  shownSprintIds;
     private final       SprintApi                   sprintApi;
-    private             MultiSelectComboBox<Sprint> sprintSelector;
     private final       TaskApi                     taskApi;
     private             Registration                themeChangedRegistration;
     private final       UserApi                     userApi;
     private final       Map<UUID, User>             userMap                             = new HashMap<>();
-    private             MultiSelectComboBox<User>   userSelector;
     private             List<User>                  users                               = new ArrayList<>();
     private final       VersionApi                  versionApi;
     private final       WorklogApi                  worklogApi;
@@ -161,6 +159,11 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
                     .set("min-height", "0");
 
             addClassNames(LumoUtility.BoxSizing.BORDER, LumoUtility.Display.FLEX, LumoUtility.FlexDirection.COLUMN);
+
+            filter.addChoice(SPRINTS_PARAMETER, "Sprints", task -> String.valueOf(task.getSprintId()));
+            filter.addChoice(USERS_PARAMETER, "People", task -> task.getResourceId() == null ? null : task.getResourceId().toString());
+            filterBar = new FilterBar<>(filter);
+            filterBar.setOnChange(this::showFilteredTasks);
 
             // Create header
             headerLayout = createHeader();
@@ -201,74 +204,26 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
                     }
                 });
 
-        // Read query parameters directly (like SprintListView does)
-        com.vaadin.flow.router.Location location        = event.getLocation();
-        QueryParameters                 queryParameters = location.getQueryParameters();
-
-//        log.info("=== afterNavigation called (ActiveSprints) ===");
-//        log.info("URL: {}", location.getPath());
-//        log.info("Query params from event: {}", queryParameters.getParameters());
-
-        // Check if this is likely the "first" afterNavigation on F5 (no params but UI might have them)
-        // If the event has no params but we have component state, skip this call
-        if (queryParameters.getParameters().isEmpty() && !selectedSprints.isEmpty()) {
-            log.info("Event has no params but we have state - likely first afterNavigation on F5, skipping");
+        Map<String, List<String>> parameters = event.getLocation().getQueryParameters().getParameters();
+        if (parameters.isEmpty() && shownSprintIds != null) {
+            // The page was opened again from the menu: it keeps its filters
+            updateAddress();
             return;
         }
-
-        // Set flag to prevent URL updates during restoration
-        isRestoringFromUrl = true;
-
-        // Check if any parameters exist (to distinguish first visit from cleared filters)
-        hasUrlParameters = !queryParameters.getParameters().isEmpty();
-        log.info("hasUrlParameters: {}", hasUrlParameters);
-
-        // Restore filter state from URL - save to fields
-        if (queryParameters.getParameters().containsKey("sprints")) {
-            savedSprintIds = queryParameters.getParameters().get("sprints").get(0);
-            log.info("Restored sprints from URL: {}", savedSprintIds);
-        } else {
-            savedSprintIds = null;
-            log.info("No sprints in URL, set to null");
-        }
-        if (queryParameters.getParameters().containsKey("users")) {
-            savedUserIds = queryParameters.getParameters().get("users").get(0);
-            log.info("Restored users from URL: {}", savedUserIds);
-        } else {
-            savedUserIds = null;
-            log.info("No users in URL, set to null");
-        }
-        if (queryParameters.getParameters().containsKey("groupBy")) {
-            savedGroupByValue = queryParameters.getParameters().get("groupBy").get(0);
-            log.info("Restored groupBy from URL: {}", savedGroupByValue);
-        } else {
-            savedGroupByValue = null;
-            log.info("No groupBy in URL, set to null");
-        }
-        if (queryParameters.getParameters().containsKey("search")) {
-            searchText = queryParameters.getParameters().get("search").get(0).toLowerCase().trim();
-            log.info("Restored search from URL: {}", searchText);
-        } else {
-            searchText = "";
-            log.info("No search in URL, set to empty");
-        }
-
-        // Load data and populate scrum boards
+        requestedParameters = parameters;
         loadData();
-
-        // Clear restoration flag after load complete
-        isRestoringFromUrl = false;
-//        log.info("=== afterNavigation complete (ActiveSprints) ===");
+        filterBar.applyAiFromLink(parameters);
     }
 
     /**
      * Apply filters to the displayed sprints and tasks
      */
-    private void applyFilters() {
+    private void showSprints() {
         updateAgentContext();
         try {
-            // Clear previous content
             contentLayout.removeAll();
+            mergedBoard    = null;
+            shownSprintIds = getSelectedSprints().stream().map(Sprint::getId).toList();
 
             if (allSprints.isEmpty()) {
                 clearDetachedChart();
@@ -282,28 +237,8 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
                 return;
             }
 
-            // Get selected sprints from filter (or all if none selected)
-            List<Sprint> sprintsToShow = selectedSprints.isEmpty() ? allSprints : new ArrayList<>(selectedSprints);
-
-            if (sprintsToShow.isEmpty()) {
-                clearDetachedChart();
-                Div emptyMessage = new Div();
-                emptyMessage.setText("No sprints match the current filters.");
-                emptyMessage.getStyle()
-                        .set("padding", "var(--lumo-space-l)")
-                        .set("text-align", "center")
-                        .set("color", "var(--lumo-secondary-text-color)");
-                contentLayout.add(emptyMessage);
-                return;
-            }
-
             createGanttBurndownChart();
-
-            // Get grouping mode
-            GroupingMode mode = groupingModeSelector != null ? groupingModeSelector.getValue() : GroupingMode.FEATURES;
-
-            // Merge all selected sprints into a combined view
-            createMergedBoard(sprintsToShow, mode, searchText);
+            showBoard();
 
         } catch (Exception e) {
             log.error("Error applying filters", e);
@@ -317,19 +252,16 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
     }
 
     private void updateAgentContext() {
+        List<Sprint> selectedSprints = getSelectedSprints();
         String sprints = selectedSprints.isEmpty()
                 ? "all active sprints"
                 : selectedSprints.stream().map(sprint -> sprint.getName() + " (sprintId=" + sprint.getId() + ")")
                         .sorted(String.CASE_INSENSITIVE_ORDER).collect(Collectors.joining(", "));
-        String users = selectedUsers.isEmpty()
-                ? "all users"
-                : selectedUsers.stream().map(User::getName).sorted(String.CASE_INSENSITIVE_ORDER).collect(Collectors.joining(", "));
-        GroupingMode groupingMode = groupingModeSelector == null || groupingModeSelector.getValue() == null
-                ? GroupingMode.FEATURES : groupingModeSelector.getValue();
-        String context = "The user is viewing Active Sprints grouped by " + groupingMode.getDisplayName()
-                + ". The visible sprints are " + sprints + "; the user filter is " + users + ".";
-        if (!searchText.isBlank()) {
-            context += " The visible board is also filtered by search text '" + searchText + "'.";
+        String context = "The user is viewing Active Sprints grouped by " + groupingModeSelector.getValue().getDisplayName()
+                + ". The visible sprints are " + sprints + ".";
+        String filters = filterBar.describeForAgent();
+        if (filters != null) {
+            context += " " + filters;
         }
         String viewContext = context;
         MainLayout.findParent(this)
@@ -343,9 +275,10 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
     }
 
     private void createGanttBurndownChart() {
+        List<Sprint> selectedSprints = getSelectedSprints();
         if (selectedSprints.size() != 1) {
             Div message = new Div();
-            message.setText("Select exactly one sprint to display its Gantt and burndown chart.");
+            message.setText("Choose exactly one sprint in the filter to see its Gantt and burndown chart.");
             message.getStyle()
                     .set("padding", "var(--lumo-space-m)")
                     .set("color", "var(--lumo-secondary-text-color)");
@@ -354,7 +287,7 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
             return;
         }
 
-        Sprint selectedSprint = selectedSprints.iterator().next();
+        Sprint selectedSprint = selectedSprints.getFirst();
         if (selectedSprint.getStart() == null || selectedSprint.getEnd() == null) {
             Div message = new Div();
             message.setText("The selected sprint needs start and end dates before its chart can be displayed.");
@@ -392,7 +325,7 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
     }
 
     /**
-     * Creates the header layout with search, sprint filter, and clear button
+     * Creates the header with the filters and the grouping
      */
     private SmartHeader createHeader() {
         headerAvatar = new Image();
@@ -402,110 +335,25 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
         header.setId("page-header");
         pageTitle = header.getPageTitle();
 
-        // 1. Search input box with magnifying glass icon and label for alignment
-        TextField searchField = new TextField();
-        searchField.addThemeVariants(TextFieldVariant.LUMO_SMALL);
-        searchField.setId(ID_SEARCH_FIELD);
-        searchField.setClearButtonVisible(true);
-//        searchField.setLabel("Search");
-        searchField.setPlaceholder("search board");
-        searchField.setPrefixComponent(VaadinIcon.SEARCH.create());
-        searchField.setValueChangeMode(ValueChangeMode.EAGER);
-        searchField.addValueChangeListener(e -> {
-            // Only update if change is from user interaction
-            if (e.isFromClient()) {
-                searchText = e.getValue() != null ? e.getValue().toLowerCase().trim() : "";
-                updateUrlParameters();
-                applyFilters();
-            }
-        });
-        searchField.setWidth("300px");
-
-        // 2. User multi-select dropdown
-        userSelector = new MultiSelectComboBox<>();
-        userSelector.addThemeVariants(MultiSelectComboBoxVariant.LUMO_SMALL);
-        userSelector.setId(ID_USER_SELECTOR);
-//        userSelector.setLabel("User");
-        userSelector.setItemLabelGenerator(User::getName);
-        userSelector.setPlaceholder("Select users");
-        userSelector.setWidth("300px");
-        userSelector.addValueChangeListener(e -> {
-            log.info("=== User selector value changed (ActiveSprints) ===");
-            log.info("isFromClient: {}", e.isFromClient());
-            log.info("Old value IDs: {}", e.getOldValue().stream().map(User::getId).toList());
-            log.info("New value IDs: {}", e.getValue().stream().map(User::getId).toList());
-            log.info("selectedUsers IDs before: {}", selectedUsers.stream().map(User::getId).toList());
-
-            // Only update if change is from user interaction
-            if (e.isFromClient()) {
-                selectedUsers = new HashSet<>(e.getValue());
-                log.info("selectedUsers IDs after update: {}", selectedUsers.stream().map(User::getId).toList());
-                log.info("Calling updateUrlParameters synchronously...");
-                updateUrlParameters();
-                log.info("Calling applyFilters...");
-                applyFilters();
-            } else {
-                log.info("Skipping update - not from client");
-            }
-        });
-
-        // 3. Sprint multi-select dropdown
-        sprintSelector = new MultiSelectComboBox<>();
-        sprintSelector.addThemeVariants(MultiSelectComboBoxVariant.LUMO_SMALL);
-        sprintSelector.setId(ID_SPRINT_SELECTOR);
-//        sprintSelector.setLabel("Sprint");
-        sprintSelector.setItemLabelGenerator(Sprint::getName);
-        sprintSelector.setClearButtonVisible(true);
-        sprintSelector.setPlaceholder("Select sprints");
-        sprintSelector.setWidth("300px");
-        sprintSelector.addValueChangeListener(e -> {
-            // Only update if change is from user interaction
-            if (e.isFromClient()) {
-                selectedSprints = new HashSet<>(e.getValue());
-                updateUrlParameters();
-                applyFilters();
-                updateHeaderForSelection();
-                updateUndoRedoProductScope();
-            }
-        });
-
-        // 4. Grouping mode selector
         groupingModeSelector = new ComboBox<>();
         groupingModeSelector.addThemeVariants(ComboBoxVariant.LUMO_SMALL);
         groupingModeSelector.setId(ID_GROUPING_MODE_SELECTOR);
-//        groupingModeSelector.setLabel("Group by");
+        groupingModeSelector.setAriaLabel("Group by");
+        groupingModeSelector.setPrefixComponent(new Span("Group by"));
         groupingModeSelector.setItems(GroupingMode.values());
         groupingModeSelector.setItemLabelGenerator(GroupingMode::getDisplayName);
         groupingModeSelector.setValue(GroupingMode.FEATURES); // Default to Features mode
-        groupingModeSelector.setWidth("200px");
+        groupingModeSelector.setWidth("210px");
         groupingModeSelector.addValueChangeListener(e -> {
-            // Only update if change is from user interaction
             if (e.isFromClient()) {
-                updateUrlParameters();
-                applyFilters();
+                updateAddress();
+                updateAgentContext();
+                showBoard();
             }
         });
 
-        // 5. Clear filter button (right after filters, no spacer)
-        Button clearButton = new Button("Clear filter", VaadinIcon.CLOSE_SMALL.create());
-        clearButton.setId(ID_CLEAR_FILTERS_BUTTON);
-        clearButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
-        clearButton.addClickListener(e -> {
-            searchField.clear();
-            userSelector.clear();
-            sprintSelector.clear();
-            // Create new mutable sets instead of calling clear() on potentially immutable ones
-            selectedSprints = new HashSet<>();
-            selectedUsers   = new HashSet<>();
-            searchText      = "";
-            groupingModeSelector.setValue(GroupingMode.FEATURES);
-            updateUrlParameters();
-            applyFilters();
-        });
-
-        header.setSearch(searchField);
-        header.addFilters(userSelector, sprintSelector, groupingModeSelector);
-        header.addActions(clearButton);
+        header.setSearch(filterBar);
+        header.addActions(groupingModeSelector);
 
         HelpDrawer helpDrawer = new HelpDrawer("Active Sprints", "help/active-sprints.md", true);
         header.setHelpButton(helpDrawer.createToggleButton(HELP_BUTTON_ID));
@@ -513,57 +361,64 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
         return header;
     }
 
-    /**
-     * Create a merged board combining all selected sprints
-     */
-    private void createMergedBoard(List<Sprint> sprints, GroupingMode mode, String filterText) {
-        // Merge all tasks from selected sprints
-        List<Task> allTasks = new ArrayList<>();
-        for (Sprint sprint : sprints) {
-            if (sprint.getTasks() != null) {
-                allTasks.addAll(sprint.getTasks());
-            }
-        }
+    @Override
+    public FilterBar<?> getFilterBar() {
+        return filterBar;
+    }
 
-        if (allTasks.isEmpty()) {
-            Div emptyMessage = new Div();
-            emptyMessage.setText("No tasks found in selected sprints.");
-            emptyMessage.getStyle()
-                    .set("padding", "var(--lumo-space-l)")
-                    .set("text-align", "center")
-                    .set("color", "var(--lumo-secondary-text-color)");
-            contentLayout.add(emptyMessage);
+    /**
+     * Collects the words by which a task is found. The task is also found by its story and its feature.
+     */
+    private String getSearchText(Task task) {
+        Task    story   = task.getParentTask();
+        Sprint  sprint  = task.getSprint();
+        Feature feature = sprint == null ? null : featureMap.get(sprint.getFeatureId());
+        User    person  = task.getResourceId() == null ? null : userMap.get(task.getResourceId());
+        return Stream.of(task.getKey(), task.getName(), task.getNotes(), story == null ? null : story.getKey(),
+                        story == null ? null : story.getName(), feature == null ? null : feature.getName(),
+                        person == null ? null : person.getName())
+                .filter(Objects::nonNull).collect(Collectors.joining(" "));
+    }
+
+    private List<Sprint> getSelectedSprints() {
+        Set<String> ids = filter.getSelected(SPRINTS_PARAMETER);
+        return allSprints.stream().filter(sprint -> ids.contains(sprint.getId().toString())).toList();
+    }
+
+    /**
+     * Shows the board with the filtered tasks, below the chart.
+     */
+    private void showBoard() {
+        if (allSprints.isEmpty()) {
             return;
         }
-
-        // Create a virtual sprint that contains all merged tasks
-        Sprint mergedSprint = new Sprint();
-        mergedSprint.setId(UUID.fromString("00000000-0000-0000-0000-000000000001")); // Virtual ID
-        mergedSprint.setName("Merged View");
-        mergedSprint.getTasks().addAll(allTasks);
-
-        // Set featureId based on mode - for features mode, we'll handle multiple features
-        // For now, use the first sprint's featureId (will be handled in ScrumBoard)
-        if (!sprints.isEmpty() && sprints.get(0).getFeatureId() != null) {
-            mergedSprint.setFeatureId(sprints.get(0).getFeatureId());
+        List<Sprint> selectedSprints = getSelectedSprints();
+        List<Sprint> sprints         = selectedSprints.isEmpty() ? allSprints : selectedSprints;
+        List<Task>   allTasks        = sprints.stream().flatMap(sprint -> sprint.getTasks().stream()).toList();
+        MergedScrumBoard newBoard = new MergedScrumBoard(sprints, allTasks, taskApi, userMap, filter, groupingModeSelector.getValue(),
+                featureMap, worklogApi, this::refreshAfterPlanningChange);
+        newBoard.setId(BOARD_ID);
+        if (mergedBoard == null) {
+            contentLayout.add(newBoard);
+        } else {
+            contentLayout.replace(mergedBoard, newBoard);
         }
+        mergedBoard = newBoard;
+    }
 
-        // Create merged scrum board
-        MergedScrumBoard mergedBoard = new MergedScrumBoard(
-                sprints,
-                allTasks,
-                taskApi,
-                userMap,
-                filterText,
-                mode,
-                featureMap,
-                selectedUsers,
-                worklogApi
-                , this::refreshAfterPlanningChange
-        );
-        mergedBoard.setId(BOARD_ID);
-
-        contentLayout.add(mergedBoard);
+    /**
+     * Shows the result after the user has changed a filter. The chart only changes with the sprints.
+     */
+    private void showFilteredTasks() {
+        updateAddress();
+        if (getSelectedSprints().stream().map(Sprint::getId).toList().equals(shownSprintIds)) {
+            updateAgentContext();
+            showBoard();
+        } else {
+            showSprints();
+            updateHeaderForSelection();
+            updateUndoRedoProductScope();
+        }
     }
 
     /**
@@ -576,31 +431,6 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
             userMap.clear();
             for (User user : users) {
                 userMap.put(user.getId(), user);
-            }
-
-            // Populate user selector
-            if (userSelector != null) {
-                userSelector.setItems(users);
-
-                // Restore selected users from URL
-                if (savedUserIds != null && !savedUserIds.isEmpty()) {
-                    Set<User> usersToSelect = new HashSet<>();
-                    for (String idStr : savedUserIds.split(",")) {
-                        try {
-                            UUID id = UUID.fromString(idStr.trim());
-                            users.stream()
-                                    .filter(u -> u.getId().equals(id))
-                                    .findFirst()
-                                    .ifPresent(usersToSelect::add);
-                        } catch (NumberFormatException e) {
-                            log.warn("Invalid user ID in URL: {}", idStr);
-                        }
-                    }
-                    if (!usersToSelect.isEmpty()) {
-                        selectedUsers = usersToSelect;
-                        userSelector.setValue(usersToSelect);
-                    }
-                }
             }
 
             // Load all features and cache them
@@ -628,69 +458,16 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
                 sprint.recalculate(ParameterOptions.getLocalNow());
             }
 
-            // Populate sprint filter dropdown with all active sprints
-            if (sprintSelector != null) {
-                sprintSelector.setItems(allSprints);
-
-                // Restore selected sprints from URL or select first sprint by default
-                if (savedSprintIds != null && !savedSprintIds.isEmpty()) {
-                    Set<Sprint> sprintsToSelect = new HashSet<>();
-                    for (String idStr : savedSprintIds.split(",")) {
-                        try {
-                            UUID id = UUID.fromString(idStr.trim());
-                            allSprints.stream()
-                                    .filter(s -> s.getId().equals(id))
-                                    .findFirst()
-                                    .ifPresent(sprintsToSelect::add);
-                        } catch (NumberFormatException e) {
-                            log.warn("Invalid sprint ID in URL: {}", idStr);
-                        }
-                    }
-                    if (!sprintsToSelect.isEmpty()) {
-                        selectedSprints = sprintsToSelect;
-                        sprintSelector.setValue(sprintsToSelect);
-                    }
-                } else if (!hasUrlParameters && !allSprints.isEmpty()) {
-                    // Only select first sprint by default if NO URL parameters at all (first visit)
-                    // If hasUrlParameters is true but no sprints, user explicitly cleared all sprints
-                    selectedSprints = new HashSet<>();
-                    selectedSprints.add(allSprints.get(0));
-                    sprintSelector.setValue(selectedSprints);
-                }
-            }
-
-            // Restore grouping mode from URL
-            if (savedGroupByValue != null && groupingModeSelector != null) {
-                try {
-                    GroupingMode mode = GroupingMode.valueOf(savedGroupByValue);
-                    groupingModeSelector.setValue(mode);
-                } catch (IllegalArgumentException e) {
-                    log.warn("Invalid groupBy value in URL: {}", savedGroupByValue);
-                }
-            }
-
-            // Restore search text in field
-            if (searchText != null && !searchText.isEmpty()) {
-                getUI().ifPresent(ui -> ui.access(() -> {
-                    if (getChildren().findFirst().isPresent()) {
-                        getChildren()
-                                .filter(c -> c instanceof HorizontalLayout)
-                                .findFirst()
-                                .ifPresent(header -> {
-                                    header.getChildren()
-                                            .filter(c -> c instanceof TextField)
-                                            .map(c -> (TextField) c)
-                                            .findFirst()
-                                            .ifPresent(field -> field.setValue(searchText));
-                                });
-                    }
-                }));
-            }
-
-            // Apply filters to show sprints
-            if (!allSprints.isEmpty()) {
-                applyFilters();
-            }
+            filter.setOptions(SPRINTS_PARAMETER, allSprints.stream()
+                    .map(sprint -> new PageFilter.Option(sprint.getId().toString(), sprint.getName())).toList());
+            filter.setOptions(USERS_PARAMETER, users.stream().sorted(Comparator.comparing(User::getName, String.CASE_INSENSITIVE_ORDER))
+                    .map(user -> new PageFilter.Option(user.getId().toString(), user.getName())).toList());
+            // The board shows the tasks of the stories
+            filter.setEntries(allSprints.stream().flatMap(sprint -> sprint.getTasks().stream())
+                    .filter(task -> task.getParentTask() != null && task.getParentTask().isStory()).toList());
+            readRequestedParameters();
+            filterBar.refresh();
+            showSprints();
 
             updateHeaderForSelection();
             updateUndoRedoProductScope();
@@ -708,6 +485,25 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
     }
 
     /**
+     * Sets the filters from the address, once after each navigation.
+     */
+    private void readRequestedParameters() {
+        if (requestedParameters == null) {
+            return;
+        }
+        filter.clear();
+        filter.readParameters(requestedParameters);
+        if (requestedParameters.isEmpty() && !allSprints.isEmpty()) {
+            // First visit: start with one sprint. An address without sprints shows all of them.
+            filter.setSelected(SPRINTS_PARAMETER, List.of(allSprints.getFirst().getId().toString()));
+        }
+        List<String> groupBy = requestedParameters.get(GROUP_BY_PARAMETER);
+        groupingModeSelector.setValue(Arrays.stream(GroupingMode.values())
+                .filter(mode -> groupBy != null && groupBy.contains(mode.name())).findFirst().orElse(GroupingMode.FEATURES));
+        requestedParameters = null;
+    }
+
+    /**
      * Refreshes the header image when the active UI theme changes.
      *
      * @param attachEvent the attach event
@@ -717,8 +513,8 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
         super.onAttach(attachEvent);
         themeChangedRegistration = ComponentUtil.addListener(attachEvent.getUI(), ThemeChangedEvent.class, e -> {
             updateHeaderForSelection();
-            if (selectedSprints.size() == 1 && ganttBurndownChartContainer != null) {
-                refreshGanttBurndownChart(selectedSprints.iterator().next());
+            if (getSelectedSprints().size() == 1 && ganttBurndownChartContainer != null) {
+                refreshGanttBurndownChart(getSelectedSprints().getFirst());
             }
         });
     }
@@ -786,8 +582,9 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
         if (pageTitle == null || headerAvatar == null) {
             return;
         }
+        List<Sprint> selectedSprints = getSelectedSprints();
         if (selectedSprints.size() == 1) {
-            Sprint single = selectedSprints.iterator().next();
+            Sprint single = selectedSprints.getFirst();
             pageTitle.setText(single.getName());
             boolean isDark = UI.getCurrent().getElement().getThemeList().contains(Lumo.DARK);
             MainLayout.findParent(this)
@@ -811,7 +608,7 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
     }
 
     private void updateUndoRedoProductScope() {
-        List<Sprint> displayedSprints = selectedSprints.isEmpty() ? allSprints : new ArrayList<>(selectedSprints);
+        List<Sprint> displayedSprints = getSelectedSprints().isEmpty() ? allSprints : getSelectedSprints();
         Set<UUID> productIds = displayedSprints.stream()
                 .map(Sprint::getFeatureId)
                 .map(featureMap::get)
@@ -827,45 +624,12 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
     }
 
     /**
-     * Update URL parameters to persist filter state
+     * Writes the filters into the address, so that a link shows the same result.
      */
-    private void updateUrlParameters() {
-        // Don't update URL if we're currently restoring from URL (prevents infinite loop)
-        if (isRestoringFromUrl) {
-            return;
-        }
-
-        Map<String, String> params = new HashMap<>();
-
-        if (!searchText.isEmpty()) {
-            params.put("search", searchText);
-        }
-
-        if (!selectedUsers.isEmpty()) {
-            String userIds = selectedUsers.stream()
-                    .map(u -> String.valueOf(u.getId()))
-                    .collect(Collectors.joining(","));
-            params.put("users", userIds);
-        }
-
-        if (!selectedSprints.isEmpty()) {
-            String sprintIds = selectedSprints.stream()
-                    .map(s -> String.valueOf(s.getId()))
-                    .collect(Collectors.joining(","));
-            params.put("sprints", sprintIds);
-        }
-
-        if (groupingModeSelector != null && groupingModeSelector.getValue() != null) {
-            params.put("groupBy", groupingModeSelector.getValue().name());
-        }
-
-        // Always add a marker parameter so we can distinguish first visit from cleared filters
-        if (params.isEmpty()) {
-            params.put("_", ""); // Empty marker parameter
-        }
-
-        // Update URL with query parameters
-        QueryParameters queryParameters = QueryParameters.simple(params);
-        getUI().ifPresent(ui -> ui.navigate(ActiveSprints.class, queryParameters));
+    private void updateAddress() {
+        Map<String, String> parameters = filter.toParameters();
+        parameters.putIfAbsent(SPRINTS_PARAMETER, ""); // tells "all sprints" from the first visit
+        parameters.put(GROUP_BY_PARAMETER, groupingModeSelector.getValue().name());
+        FilterBar.updateAddress(ROUTE, parameters);
     }
 }

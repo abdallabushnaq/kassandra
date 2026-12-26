@@ -18,6 +18,8 @@
 package de.bushnaq.abdalla.kassandra.ui;
 
 import dasniko.testcontainers.keycloak.KeycloakContainer;
+import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
+import de.bushnaq.abdalla.kassandra.ui.component.SearchDialog;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
 import de.bushnaq.abdalla.kassandra.dao.OidcProviderDAO;
@@ -372,9 +374,10 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     }
 
     private void takeActiveSprintsElementScreenshots(ETheme theme) throws IOException {
-        takeHelpElements(ActiveSprints.class, "page-header", theme, ActiveSprints.ID_SEARCH_FIELD,
-                ActiveSprints.ID_USER_SELECTOR, ActiveSprints.ID_SPRINT_SELECTOR, ActiveSprints.ID_GROUPING_MODE_SELECTOR,
-                ActiveSprints.ID_CLEAR_FILTERS_BUTTON, ActiveSprints.OPEN_GANTT_BURNDOWN_CHART_BUTTON_ID);
+        takeHelpElements(ActiveSprints.class, "page-header", theme, FilterBar.ID_BAR, ActiveSprints.ID_GROUPING_MODE_SELECTOR,
+                ActiveSprints.OPEN_GANTT_BURNDOWN_CHART_BUTTON_ID);
+        takeFilterWindowScreenshot(ActiveSprints.class);
+        takeSearchScreenshots();
         seleniumHandler.takeHelpVisibleElementScreenshot(ActiveSprints.class, ActiveSprints.GANTT_BURNDOWN_CONTAINER_ID);
         seleniumHandler.takeHelpVisibleElementScreenshot(ActiveSprints.class, ActiveSprints.BOARD_ID);
         seleniumHandler.takeHelpRowActionScreenshot(ActiveSprints.class, TaskCard.TASK_CARD_TITLE_ID_PREFIX);
@@ -1087,8 +1090,9 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         takeSprintElementScreenshots(eTheme);
         seleniumHandler.takeScreenShot(folder + "/sprint-list-view.png");
         takeSprintDialogScreenshots(folder);
-        // Clear the feature selector in SprintOverview before capturing the backlog sprint.
-        seleniumHandler.clearMultiSelectComboBoxValue(SprintListView.FEATURE_SELECTOR);
+        // Remove the filter for one feature before capturing the backlog sprint.
+        seleniumHandler.click(FilterBar.ID_CLEAR_BUTTON);
+        seleniumHandler.waitUntilGone(By.id(FilterBar.ID_CLEAR_BUTTON)); // the other buttons move
         seleniumHandler.waitForChartRendered(ChartIds.SPRINTS_OVERVIEW_CHART);
         sprintListViewTester.selectSprint(QUALITY_BOARD_SPRINT_NAME_DELAYED);
 
@@ -1136,9 +1140,12 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         //ActiveSprints
         //-----------------
         activeSprintsTester.switchToActiveSprints();
-        seleniumHandler.clearMultiSelectComboBoxValue(ActiveSprints.ID_SPRINT_SELECTOR);
+        seleniumHandler.click(FilterBar.ID_CLEAR_BUTTON);
+        seleniumHandler.waitUntilGone(By.id(FilterBar.ID_CLEAR_BUTTON)); // the other buttons move
         seleniumHandler.waitForPageLoaded(200);
-        seleniumHandler.setMultiSelectComboBoxValue(ActiveSprints.ID_SPRINT_SELECTOR, new String[]{ACTIVE_SPRINT_NAME});
+        seleniumHandler.click(FilterBar.ID_ADD_BUTTON);
+        seleniumHandler.setMultiSelectComboBoxValue(FilterBar.ID_CHOICE_PREFIX + ActiveSprints.SPRINTS_PARAMETER, new String[]{ACTIVE_SPRINT_NAME});
+        seleniumHandler.closePopover(FilterBar.ID_TEXT);
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
         takeActiveSprintsElementScreenshots(eTheme);
         aboutViewTester.login(ACTIVE_SPRINT_USER_NAME, "password", null, testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
@@ -1309,14 +1316,33 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         sprintListViewTester.closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
     }
 
+    private void takeFilterWindowScreenshot(Class<?> view) throws IOException {
+        seleniumHandler.click(FilterBar.ID_ADD_BUTTON);
+        seleniumHandler.takeHelpElementScreenshot(view, FilterBar.ID_WINDOW);
+        seleniumHandler.closePopover(FilterBar.ID_TEXT);
+    }
+
+    /**
+     * Shows the search on a page that can be filtered, so that all three groups are visible.
+     */
+    private void takeSearchScreenshots() throws IOException {
+        seleniumHandler.takeHelpElementScreenshot(MainLayout.class, MainLayout.ID_SEARCH_BUTTON);
+        seleniumHandler.click(MainLayout.ID_SEARCH_BUTTON);
+        seleniumHandler.setTextField(SearchDialog.ID_FIELD, "design");
+        seleniumHandler.waitForElementToBeClickable(SearchDialog.ID_ROW_ASK);
+        seleniumHandler.takeHelpElementScreenshot(MainLayout.class, SearchDialog.ID_CONTENT);
+        seleniumHandler.closePopover(SearchDialog.ID_FIELD);
+    }
+
     private void takeSprintElementScreenshots(ETheme theme) throws IOException {
         takeHelpListElements(SprintListView.class, SprintListView.SPRINT_LIST_PAGE_TITLE, theme,
-                SprintListView.SPRINT_GRID, SprintListView.CREATE_SPRINT_BUTTON, SprintListView.SPRINT_GLOBAL_FILTER,
-                SprintListView.SPRINT_ROW_COUNTER, SprintListView.SPRINT_GRID_EDIT_BUTTON_PREFIX,
-                SprintListView.SPRINT_GRID_DELETE_BUTTON_PREFIX, SprintListView.FEATURE_SELECTOR,
+                SprintListView.SPRINT_GRID, SprintListView.CREATE_SPRINT_BUTTON, FilterBar.ID_BAR,
+                SprintListView.SPRINT_GRID_EDIT_BUTTON_PREFIX,
+                SprintListView.SPRINT_GRID_DELETE_BUTTON_PREFIX,
                 SprintListView.SPRINT_AI_PANEL_BUTTON, MainLayout.ID_ACTION_HISTORY_BUTTON);
         seleniumHandler.takeHelpRowActionScreenshot(SprintListView.class, SprintListView.SPRINT_GRID_CONFIG_BUTTON_PREFIX);
         seleniumHandler.takeHelpElementScreenshot(SprintListView.class, SprintListView.OVERVIEW_CONTAINER_ID);
+        takeFilterWindowScreenshot(SprintListView.class);
         seleniumHandler.prepareHelpScreenshots(SprintListView.SPRINT_LIST_PAGE_TITLE);
         takePageHelpScreenshot(SprintListView.class, SprintListView.HELP_BUTTON_ID);
     }

@@ -42,13 +42,6 @@ class TaskSearchTest {
     }
 
     @Test
-    void boardFindsNumberAndNotesButNotTheInternalId() {
-        assertTrue(task.getSearchableText().contains("T-28"));
-        assertTrue(task.getSearchableText().contains("London"));
-        assertFalse(task.getSearchableText().contains("abcdef01"));
-    }
-
-    @Test
     void nameAndNumberFindTheTask() {
         assertTrue(task.matchesNameOrKey("t-28"));
         assertTrue(task.matchesNameOrKey("T-28"));

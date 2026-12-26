@@ -577,6 +577,19 @@ public class ChatAgentPanel extends VerticalLayout {
     }
 
     /**
+     * Sends a question that was entered somewhere else. While the agent still answers, the question is only written
+     * into the field.
+     *
+     * @param question the question
+     */
+    public void ask(String question) {
+        queryInput.setValue(question);
+        if (submitButton.isEnabled()) {
+            handleQuery();
+        }
+    }
+
+    /**
      * Called from JavaScript when Enter key is pressed in queryInput.
      */
     @ClientCallable

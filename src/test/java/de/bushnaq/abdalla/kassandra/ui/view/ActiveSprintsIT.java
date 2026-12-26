@@ -17,6 +17,12 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view;
 
+import org.openqa.selenium.Keys;
+import org.openqa.selenium.interactions.Actions;
+import de.bushnaq.abdalla.kassandra.ui.dialog.TaskDialog;
+import de.bushnaq.abdalla.kassandra.ui.component.SearchDialog;
+import de.bushnaq.abdalla.kassandra.ui.component.PageFilter;
+import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
 import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.ui.component.TaskCard;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
@@ -40,6 +46,9 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Test class for the ActiveSprints view.
@@ -157,6 +166,21 @@ public class ActiveSprintsIT extends AbstractKeycloakUiTestUtil {
         return sprint;
     }
 
+    private void openSearch(String text) {
+        // Vaadin ignores the shortcut while another window is still fading out
+        seleniumHandler.waitUntil(ExpectedConditions.numberOfElementsToBe(By.cssSelector("#" + SearchDialog.ID_DIALOG + ", #" + TaskDialog.TASK_DIALOG), 0));
+        new Actions(seleniumHandler.getDriver()).keyDown(Keys.CONTROL).sendKeys("k").keyUp(Keys.CONTROL).perform();
+        seleniumHandler.setTextField(SearchDialog.ID_FIELD, text);
+    }
+
+    private void removeLabel(String key) {
+        seleniumHandler.findElement(By.cssSelector("#" + FilterBar.ID_LABEL_PREFIX + key + "-0 vaadin-button")).click();
+    }
+
+    private void waitForCount(String text) {
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), text));
+    }
+
     @Test
     @WithMockUser(username = "admin-user", roles = "ADMIN")
     public void testActiveSprintsView() throws Exception {
@@ -176,7 +200,7 @@ public class ActiveSprintsIT extends AbstractKeycloakUiTestUtil {
         // Take screenshot
         // takeScreenshot("active_sprints_initial");
 
-        seleniumHandler.waitForElementToBeClickable(ActiveSprints.ID_SPRINT_SELECTOR);
+        seleniumHandler.waitForElementToBeClickable(FilterBar.ID_ADD_BUTTON);
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
         seleniumHandler.waitForChartRendered(ChartIds.BURNDOWN_CHART);
 
@@ -186,9 +210,53 @@ public class ActiveSprintsIT extends AbstractKeycloakUiTestUtil {
         By     card     = By.id(TaskCard.TASK_CARD_TITLE_ID_PREFIX + key);
         By     other    = By.id(TaskCard.TASK_CARD_TITLE_ID_PREFIX + otherKey);
         seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(other));
-        seleniumHandler.setTextField(ActiveSprints.ID_SEARCH_FIELD, key);
+        waitForCount("6 of 6 tasks"); // the first visit starts with the filter for one sprint
+        seleniumHandler.click(FilterBar.ID_ADD_BUTTON);
+        seleniumHandler.setTextField(FilterBar.ID_TEXT, key);
         seleniumHandler.waitUntil(ExpectedConditions.invisibilityOfElementLocated(other));
         seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(card));
+        waitForCount("1 of 6 tasks");
+
+        // A second filter: this person has no task with this number
+        seleniumHandler.setMultiSelectComboBoxValue(FilterBar.ID_CHOICE_PREFIX + ActiveSprints.USERS_PARAMETER, new String[]{"Christopher Paul"});
+        waitForCount("0 of 6 tasks");
+        seleniumHandler.closePopover(FilterBar.ID_TEXT);
+        removeLabel(PageFilter.TEXT_PARAMETER);
+        waitForCount("3 of 6 tasks");
+        seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(other));
+        seleniumHandler.waitUntil(ExpectedConditions.invisibilityOfElementLocated(card));
+
+        // The address shows the same result again
+        String address = seleniumHandler.getCurrentUrl();
+        assertTrue(address.contains(ActiveSprints.USERS_PARAMETER + "="), address);
+        seleniumHandler.getAndCheck(address);
+        waitForCount("3 of 6 tasks");
+        seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(other));
+        removeLabel(ActiveSprints.USERS_PARAMETER);
+        waitForCount("6 of 6 tasks");
+
+        // Ctrl K, then the number of a task opens the task
+        openSearch(key);
+        seleniumHandler.waitUntil(ExpectedConditions.textToBePresentInElementLocated(By.id(SearchDialog.ID_ROW_PREFIX + "0"), key));
+        assertEquals("1 of 6 tasks", seleniumHandler.findElement(By.cssSelector("#" + SearchDialog.ID_ROW_FILTER + " .search-dialog-detail")).getText());
+        new Actions(seleniumHandler.getDriver()).sendKeys(Keys.ENTER).perform();
+        // The dialog is higher than the window, so its last button must be scrolled into view
+        seleniumHandler.waitUntil(ExpectedConditions.presenceOfElementLocated(By.id(TaskDialog.CANCEL_BUTTON)));
+        seleniumHandler.executeJavaScript("document.getElementById(arguments[0]).scrollIntoView({block: 'center'})", TaskDialog.CANCEL_BUTTON);
+        seleniumHandler.waitForElementToBeClickable(TaskDialog.CANCEL_BUTTON);
+        assertEquals(task12.getName(), seleniumHandler.getTextField(TaskDialog.NAME_FIELD_ID));
+        seleniumHandler.closeDialog(TaskDialog.CANCEL_BUTTON);
+
+        // The arrow keys move to the filter of the page. Enter directly after typing uses the complete text.
+        openSearch("persistence error");
+        seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(By.id(SearchDialog.ID_ROW_FILTER)));
+        new Actions(seleniumHandler.getDriver()).sendKeys(Keys.ARROW_DOWN).perform();
+        seleniumHandler.waitUntil(ExpectedConditions.attributeContains(By.id(SearchDialog.ID_ROW_FILTER), "class", "search-dialog-marked"));
+        new Actions(seleniumHandler.getDriver()).sendKeys(Keys.ENTER).perform();
+        waitForCount("1 of 6 tasks");
+        openSearch(sprintName);
+        new Actions(seleniumHandler.getDriver()).sendKeys(Keys.ENTER).perform();
+        seleniumHandler.waitForElementToBeLocated(QualityBoard.OPEN_GANTT_BURNDOWN_CHART_BUTTON_ID);
         log.info("ActiveSprints view test completed successfully");
     }
 }

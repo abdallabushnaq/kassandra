@@ -49,9 +49,12 @@ import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
 import de.bushnaq.abdalla.kassandra.config.KassandraProperties;
 import de.bushnaq.abdalla.kassandra.dto.Product;
+import de.bushnaq.abdalla.kassandra.dto.SearchResult;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
+import de.bushnaq.abdalla.kassandra.dto.Status;
 import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.rest.api.ProductApi;
+import de.bushnaq.abdalla.kassandra.rest.api.SearchApi;
 import de.bushnaq.abdalla.kassandra.rest.api.SprintApi;
 import de.bushnaq.abdalla.kassandra.rest.api.UndoRedoApi;
 import de.bushnaq.abdalla.kassandra.rest.api.UserApi;
@@ -92,6 +95,8 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     public static final String             ID_NAVIGATION                   = "main-layout-navigation";
     /** Prefix of the identifiers of the page tabs, followed by the route. */
     public static final String             ID_TAB_BASE                     = "main-layout-tab-";
+    /** Stable ID for the button that opens the search. */
+    public static final String             ID_SEARCH_BUTTON                = "main-layout-search-button";
     public static final String             ID_THEME_TOGGLE                 = "main-layout-theme-toggle";
     public static final String             ID_USER_MENU                    = "main-layout-user-menu";
     public static final String             ID_USER_MENU_ABOUT              = "main-layout-user-menu-about";
@@ -132,6 +137,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     private       Class<? extends Component>  currentViewClass;
     private       String                      filterContext;
     private       Button                      historyButton;
+    private       FilterBar<?>                filterBar;
     private final Div                         helpSlot                  = new Div();
     private final Div                         historyPane;
     private       boolean                     historyPaneOpen;
@@ -141,10 +147,13 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     private final ProductApi                  productApi;
     private       String                      routeContext;
     private       String                      routeParameterContext;
+    private final SearchApi                   searchApi;
+    private       SearchDialog                searchDialog;
     private final SideMenu                    sideMenu;
     private final SprintApi                   sprintApi;
     private final SprintTimeService           sprintTimeService;
     private final Map<MenuSection.Page, RouterLink> tabLinks            = new LinkedHashMap<>();
+    private final TaskDialogOpener            taskDialogOpener;
     private final Tabs                        tabs                      = new Tabs();
     private       String                      tabsUserEmail;
     private final ThemeSessionState           themeSessionState;
@@ -159,7 +168,9 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     MainLayout(ProductApi productApi, SprintApi sprintApi, SprintTimeService sprintTimeService, UserApi userApi, ThemeSessionState themeSessionState, UndoRedoApi undoRedoApi,
                KassandraProperties kassandraProperties,
                ServerSettingsService serverSettingsService, AiAssistantService aiAssistantService,
-               ChatPanelSessionState chatSessionState) {
+               ChatPanelSessionState chatSessionState, SearchApi searchApi, TaskDialogOpener taskDialogOpener) {
+        this.searchApi             = searchApi;
+        this.taskDialogOpener      = taskDialogOpener;
         this.productApi            = productApi;
         this.sprintApi             = sprintApi;
         this.sprintTimeService     = sprintTimeService;
@@ -192,6 +203,8 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         addToDrawer(createSideBar());
         addToNavbar(createTopBar());
         applyChatPaneState(chatSessionState.isPanelOpen());
+        Shortcuts.addShortcutListener(this, this::openSearch, Key.KEY_K, KeyModifier.CONTROL);
+        Shortcuts.addShortcutListener(this, this::openSearch, Key.KEY_K, KeyModifier.META);
     }
 
     /**
@@ -292,9 +305,49 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         toggle.addThemeVariants(ButtonVariant.LUMO_SMALL);
         Div user = new Div(createUserMenu(), toggle);
         user.addClassName("side-bar-user");
-        Div sideBar = new Div(logoImage, sideMenu, user);
+        Div sideBar = new Div(logoImage, createSearchButton(), sideMenu, user);
         sideBar.addClassName("side-bar");
         return sideBar;
+    }
+
+    private Component createSearchButton() {
+        Span shortcut = new Span("Ctrl K");
+        shortcut.addClassName("side-bar-search-key");
+        Button button = new Button("Search or ask", VaadinIcon.SEARCH.create(), event -> openSearch());
+        button.setSuffixComponent(shortcut);
+        button.setId(ID_SEARCH_BUTTON);
+        button.addClassName("side-bar-search");
+        button.addThemeVariants(ButtonVariant.LUMO_SMALL);
+        return button;
+    }
+
+    /**
+     * Opens the search field on top of the page.
+     */
+    public void openSearch() {
+        if (searchDialog != null && searchDialog.isOpened()) {
+            return;
+        }
+        searchDialog = new SearchDialog(text -> searchApi.search(text, currentSprintId), this::openSearchResult, filterBar, text -> {
+            openChat();
+            chatAgentPanel.ask(text);
+        });
+        searchDialog.open();
+    }
+
+    private void openSearchResult(SearchResult result) {
+        UI ui = UI.getCurrent();
+        switch (result.type()) {
+            case PRODUCT -> ui.navigate(VersionListView.class, QueryParameters.of("product", result.productId().toString()));
+            case VERSION -> ui.navigate(FeatureListView.class, QueryParameters.simple(Map.of(
+                    "product", result.productId().toString(), "version", result.versionId().toString())));
+            case FEATURE -> ui.navigate(SprintListView.class, QueryParameters.simple(Map.of(
+                    "product", result.productId().toString(), "version", result.versionId().toString(),
+                    "feature", result.featureId().toString())));
+            case SPRINT -> ui.navigate(result.sprintStatus() == Status.CREATED ? Backlog.class : QualityBoard.class,
+                    QueryParameters.of("sprint", result.sprintId().toString()));
+            case STORY, TASK, MILESTONE -> taskDialogOpener.open(result.sprintId(), result.id());
+        }
     }
 
     private Component createTopBar() {
@@ -739,6 +792,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         Component target = content == null ? null
                 : content.getElement().getComponent()
                 .orElseThrow(() -> new IllegalArgumentException("AppLayout content must be a Component"));
+        filterBar = target instanceof FilterablePage page ? page.getFilterBar() : null;
         if (target != null) {
             target.getElement().getClassList().add("page-content");
         }

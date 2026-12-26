@@ -37,6 +37,25 @@ in planning opens its Backlog.
 The **three lines** at the upper left close and open the menu. On a narrow
 screen the menu is closed until you open it.
 
+### Search or ask
+
+![Search field](images/help/light/MainLayout/main-layout-search-button.png)
+
+**Search or ask** at the top of the menu, or **Ctrl K** on any page, opens the
+search. For each text it offers three things:
+
+![Search window](images/help/light/MainLayout/search-dialog-content.png)
+
+- **Go to**: products, versions, features, sprints and tasks that you may see.
+  The number of a task, for example T-28, opens the task. If several sprints
+  have this number, the sprint of the current page comes first.
+- **Filter this page**: only the entries with this text. It also says how many
+  they are. For a sentence, some lists offer to let the AI find the entries.
+- **Ask the agent**: sends the text to the assistant.
+
+The arrow keys move the mark, **Enter** opens the marked row and **Escape**
+closes the window. A text that ends with a question mark goes to the agent.
+
 ### Use the tabs of an area
 
 The **tabs at the top** switch between the pages of the current area. When a

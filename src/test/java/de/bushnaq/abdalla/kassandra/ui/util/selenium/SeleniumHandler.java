@@ -195,6 +195,18 @@ class SeleniumHandler {
         log.trace("Clicked element with mouse movement");
     }
 
+    /**
+     * Closes a small window, for example the filters of a page, with the Escape key.
+     *
+     * @param contentId an element inside the window
+     */
+    public void closePopover(String contentId) {
+        if (!isEnabled())
+            return;
+        new org.openqa.selenium.interactions.Actions(driver).sendKeys(Keys.ESCAPE).perform();
+        waitUntil(ExpectedConditions.invisibilityOfElementLocated(By.id(contentId)));
+    }
+
     public void copy() {
         if (!isEnabled())
             return;
