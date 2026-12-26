@@ -44,6 +44,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -392,6 +393,59 @@ public class TaskAclApiTest extends AbstractUiTestUtil {
         assertThrows(AccessDeniedException.class, () -> {
             peg.taskApi.getById(task1.getId());
         });
+    }
+
+    /**
+     * Validates that saving several tasks at once checks each task, not only the sprint of the request:
+     * - Users cannot change a task of another product by naming a sprint of their own
+     * - Users cannot move their own task into a sprint of another product
+     * - One forbidden task stops the whole request
+     * - Users can still save their own tasks, also when they move to another sprint of the same product
+     */
+    @ParameterizedTest
+    @MethodSource("listRandomCases")
+    public void testUserCannotSaveTasksOfOtherProductsTogether(RandomCase randomCase, TestInfo testInfo) throws Exception {
+        init(randomCase, testInfo);
+
+        PersistingEntityGenerator.setUser(user1.getEmail(), "ROLE_USER");
+        Product product1 = peg.addProduct("User1 Product");
+        Version version1 = peg.addVersion(product1, "Version 1.0");
+        Feature feature1 = peg.addFeature(version1, "Feature 1");
+        Sprint  sprint1  = peg.addSprint(feature1, "Sprint 1");
+        Sprint  other1   = peg.addSprint(feature1, "Other sprint 1");
+        UUID    own      = addTask(sprint1, "Own task").getId();
+
+        PersistingEntityGenerator.setUser(user2.getEmail(), "ROLE_USER");
+        Product product2 = peg.addProduct("User2 Product");
+        Version version2 = peg.addVersion(product2, "Version 2.0");
+        Feature feature2 = peg.addFeature(version2, "Feature 2");
+        Sprint  sprint2  = peg.addSprint(feature2, "Sprint 2");
+        Task    foreign  = addTask(sprint2, "Foreign task");
+
+        PersistingEntityGenerator.setUser(user1.getEmail(), "ROLE_USER");
+        foreign.setName("Changed");
+        assertThrows(AccessDeniedException.class, () -> peg.taskApi.updateBatch(List.of(foreign), sprint1.getId()));
+        foreign.setSprintId(sprint1.getId());
+        assertThrows(AccessDeniedException.class, () -> peg.taskApi.updateBatch(List.of(foreign), sprint1.getId()));
+
+        Task moved = peg.taskApi.getById(own);
+        moved.setSprintId(sprint2.getId());
+        assertThrows(AccessDeniedException.class, () -> peg.taskApi.updateBatch(List.of(moved), sprint1.getId()));
+
+        Task renamed = peg.taskApi.getById(own);
+        renamed.setName("Renamed");
+        assertThrows(AccessDeniedException.class, () -> peg.taskApi.updateBatch(List.of(renamed, foreign), sprint1.getId()));
+        assertEquals("Own task", peg.taskApi.getById(own).getName());
+
+        renamed.setSprintId(other1.getId());
+        peg.taskApi.updateBatch(List.of(renamed), other1.getId());
+        assertEquals("Renamed", peg.taskApi.getById(own).getName());
+        assertEquals(other1.getId(), peg.taskApi.getById(own).getSprintId());
+
+        PersistingEntityGenerator.setUser(user2.getEmail(), "ROLE_USER");
+        Task unchanged = peg.taskApi.getById(foreign.getId());
+        assertEquals("Foreign task", unchanged.getName());
+        assertEquals(sprint2.getId(), unchanged.getSprintId());
     }
 
     /**

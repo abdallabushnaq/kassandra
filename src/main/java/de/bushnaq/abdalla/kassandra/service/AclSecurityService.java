@@ -17,6 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.service;
 
+import de.bushnaq.abdalla.kassandra.dao.TaskDAO;
 import de.bushnaq.abdalla.kassandra.dao.UserDAO;
 import de.bushnaq.abdalla.kassandra.dao.VersionDAO;
 import de.bushnaq.abdalla.kassandra.repository.*;
@@ -25,8 +26,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -254,6 +257,28 @@ public class AclSecurityService {
                 .map(VersionDAO::getProductId)
                 .map(this::hasProductAccess)
                 .orElse(false);
+    }
+
+    /**
+     * Check if current user may save several tasks at once. This needs access to the sprint in which each task is now
+     * and to the sprint in which it is saved.
+     *
+     * @param tasks the changed tasks
+     * @return true if user has access to all of them, false also if a task does not exist
+     */
+    public boolean hasAccessToTasks(List<TaskDAO> tasks) {
+        Set<UUID> taskIds   = new HashSet<>();
+        Set<UUID> sprintIds = new HashSet<>();
+        for (TaskDAO task : tasks) {
+            if (task.getId() == null || task.getSprintId() == null) {
+                return false;
+            }
+            taskIds.add(task.getId());
+            sprintIds.add(task.getSprintId());
+        }
+        List<TaskDAO> saved = taskRepository.findAllById(taskIds);
+        saved.forEach(task -> sprintIds.add(task.getSprintId()));
+        return saved.size() == taskIds.size() && sprintIds.stream().allMatch(this::hasSprintAccess);
     }
 
     /**
