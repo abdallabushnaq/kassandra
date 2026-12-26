@@ -45,7 +45,8 @@ public class SprintInsightsGenerator {
             
             DATA EXPLANATION:
             - actualProgressDisplay: "95%%" means 95%% complete, "100%%" means 100%% complete
-            - expectedProgressDisplay: "88%%" means expected to be 88%% complete at current time
+            - expectedProgressDisplay: "88%%" means the plan of the Gantt chart is 88%% complete at current time
+            - bufferUsed: used part of the delivery buffer, 0.6 means 60%% is used, more than 1 means it is not enough
             - delayFraction: 0.12 means 12%% behind schedule, -0.05 means 5%% ahead of schedule
             - status: "GOOD", "WARNING", or "CRITICAL" indicates sprint health
             - effortEstimateDisplay vs originalEstimation: shows if estimates changed

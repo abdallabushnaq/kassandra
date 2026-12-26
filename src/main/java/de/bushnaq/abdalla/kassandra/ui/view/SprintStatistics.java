@@ -20,6 +20,7 @@ package de.bushnaq.abdalla.kassandra.ui.view;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.ui.HtmlColor;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintDelay;
 import de.bushnaq.abdalla.util.date.DateUtil;
 import de.bushnaq.abdalla.util.date.ReportUtil;
 import lombok.Getter;
@@ -37,6 +38,7 @@ public class SprintStatistics {
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy.MM.dd");
     @JsonIgnore
     private final        double            actualProgress;
+    private final        Double            bufferUsed;
     private final        String            currentEfficiency;
     private final        String            currentEffortDelay;
     private final        String            currentScheduleDelay;
@@ -86,18 +88,17 @@ public class SprintStatistics {
         this.remainingWorkDays = DateUtil.calculateWorkingDaysIncluding(currentTime, sprint.getEnd());
 
         // Progress calculations
-        this.expectedProgress = ReportUtil.calculateExpectedProgress(sprint.getStart(), currentTime, sprint.getEnd(), sprint.getWorked(), sprint.getOriginalEstimation(), effortEstimate, sprint.getRemaining());
+        SprintDelay delay = SprintDelay.of(sprint, currentTime);
+        this.expectedProgress = delay.expectedProgress();
         this.actualProgress   = ReportUtil.calculateProgress(sprint.getWorked(), effortEstimate);
 
         // Delay calculations
-        this.delayFraction        = ReportUtil.calculateDelayFraction(sprint.getStart(), currentTime, sprint.getEnd(), sprint.getWorked(), effortEstimate, sprint.isClosed(), sprint.getReleaseDate());
-        this.currentEffortDelay   = ReportUtil.calculateEffortDelayString(sprint.getStart(), currentTime, sprint.getEnd(), sprint.getWorked(), effortEstimate, sprint.isClosed(), sprint.getReleaseDate());
+        this.delayFraction        = delay.effortFraction();
+        this.currentEffortDelay   = delayFraction == null ? "NA" : DateUtil.createWorkDayDurationString(delay.effort(), false, true, false);
         this.isActualReleaseDate  = sprint.isClosed() || (effortRemaining != null && effortRemaining.isZero());
-        Duration scheduleDelay = ReportUtil.calculateWorkDaysMillisecondsDelay(sprint.getStart(), currentTime, sprint.getEnd(),
-                sprint.getWorked(), sprint.getOriginalEstimation(), effortEstimate, sprint.getRemaining(), sprint.isClosed(), sprint.getReleaseDate());
-        this.currentScheduleDelay = DateUtil.createDurationString(scheduleDelay, false, true, false);
-        this.currentScheduleStatus = HtmlColor.calculateStatusColor(ReportUtil.calculateCurrentScheduleDelayFraction(sprint.getStart(), currentTime, sprint.getEnd(),
-                sprint.getWorked(), sprint.getOriginalEstimation(), effortEstimate, sprint.getRemaining(), sprint.isClosed(), sprint.getReleaseDate()));
+        this.currentScheduleDelay = DateUtil.createDurationString(delay.schedule(), false, true, false);
+        this.currentScheduleStatus = HtmlColor.calculateStatusColor(delay.scheduleFraction());
+        this.bufferUsed = delay.bufferUsed();
 
         this.extrapolatedDelayFraction = ReportUtil.calculateExtrapolatedScheduleDelayFraction(sprint.getStart(), sprint.getEnd(), sprint.getReleaseDate(), sprint.getRemaining(), sprint.isClosed());
         if (extrapolatedDelayFraction != null)

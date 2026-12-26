@@ -86,12 +86,11 @@ For each scenario, the contributor recalculates the Quality Board effort and sch
 counterfactual states. The signed difference is **observed delay minus replay delay**: positive means the observed
 metric was higher; negative means the replay metric was higher. An unavailable value is not zero.
 
-Effort delay is the Quality Board's effort-based progress measure, not simply hours spent beyond an estimate.
-Schedule delay is a separate sprint-level measure. The simulation measurement uses release-date lateness for a
-completed or closed sprint and the progress-based Quality Board calculation for an ongoing sprint. A schedule
-comparison can be unavailable. The formatted current schedule value in `QualityBoardUtil.SprintDetails` is produced
-separately using the progress-based display calculation, so do not assume it is identical to the simulation's
-completed-sprint measurement.
+Both delays compare the sprint with its plan, the lower guardrail of the burndown chart (`SprintPlan`). Effort delay is
+the work left minus the work that the plan has left. Schedule delay is the working time since the plan had the same work
+left. For a completed or closed sprint it is the time between the planned end and the release. `SprintDelay` calculates
+both for the Quality Board, the chart, the sprint statistics and the simulations, so the numbers are always the same.
+A comparison can be unavailable.
 
 Overrun and cascading delay also report **task-days**: signed working-day differences between observed and replayed
 completion dates, summed across comparable cost-impacting tasks, and separately across those on the *original*

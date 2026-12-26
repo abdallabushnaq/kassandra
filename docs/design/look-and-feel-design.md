@@ -148,7 +148,8 @@ All values are in `src/main/resources/META-INF/resources/css/theme.css`, for lig
 - `Theme` has 12 colors for people. The first six are easy to tell apart, also for color-blind people, in light and dark mode.
   New people get the next color, and everybody can change their color in the profile.
 - Help for mouse and keyboard is in the help panel, not in the chart.
-- The line "days behind" needs [#15](https://github.com/abdallabushnaq/kassandra/issues/15) and is added with it.
+- A line with "N days behind" goes from the day on which the lower guardrail had the same work left to today. It only shows
+  if the sprint is at least one day behind, and only while the slider is at its end.
 
 ## Side menu and page frame
 

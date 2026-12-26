@@ -68,7 +68,7 @@ The day-by-day replay applies these constraints to the sickness-free workload in
 a fixed delay; its resulting metrics are then compared with those of the observed sprint. It replays all eligible
 cost-impacting tasks, not just those originally marked critical. The sick-leave result compares sprint-level
 Quality Board metrics; it does not explicitly calculate a new critical path or sum critical-task shifts. For ongoing
-sprints, the reported schedule delay is progress-based rather than simply a change in finish date. The replay remains
+sprints, the reported schedule delay is measured against the plan rather than as a change in finish date. The replay remains
 a simplified model, not an alternative history known to be true. The
 [overview example](ai-insights-design.md#why-the-factors-need-a-replay) illustrates a delayed parallel task.
 

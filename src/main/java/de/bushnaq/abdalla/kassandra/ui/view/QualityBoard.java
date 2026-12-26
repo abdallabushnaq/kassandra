@@ -482,9 +482,14 @@ public class QualityBoard extends Main implements AfterNavigationObserver {
         gridContainer.add(createFieldDisplay("Version", details.versionName()));//column 1
         gridContainer.add(createFieldDisplay(details.releaseDateLabel(), details.releaseDate(), details.releaseDateStatus()));//column 2
         gridContainer.add(createFieldDisplay("Optimal Efficiency", details.optimalEfficiency()));//column 3
-        gridContainer.add(createFieldDisplay("Efficiency", details.efficiency(), details.status()));//column 4
+        gridContainer.add(createFieldDisplay("Efficiency", details.efficiency(), details.releaseDateStatus()));//column 4
         gridContainer.add(createFieldDisplay("Extrapolated Schedule Delay", details.extrapolatedScheduleDelay(), details.extrapolatedStatus()));//column 6
         gridContainer.add(createFieldDisplay("&Sigma; Remaining Effort Estimate", details.remainingEffortEstimate()));//column 7
+
+        // Fourth row, below the delays
+        Div bufferUsed = createFieldDisplay("Buffer Used", details.bufferUsed(), details.bufferStatus());
+        bufferUsed.getStyle().set("grid-column", "5");
+        gridContainer.add(bufferUsed);
 
 
         pageContent.add(gridContainer);

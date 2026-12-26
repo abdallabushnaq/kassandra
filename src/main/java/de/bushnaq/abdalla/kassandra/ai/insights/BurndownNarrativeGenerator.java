@@ -97,6 +97,7 @@ public class BurndownNarrativeGenerator {
                 - Expected progress: %s
                 - Progress: %s
                 - Current schedule delay: %s
+                - Used part of the delivery buffer (more than 100%%: the buffer is not enough): %s
                 - Effort estimate: %s
                 - Version: %s
                 - %s: %s
@@ -112,7 +113,7 @@ public class BurndownNarrativeGenerator {
                 - Signed sick-leave schedule-delay contribution: %s
                 """.formatted(details.sprintName(), details.sprintStartDate(), details.totalWorkDays(),
                 details.remainingWorkDays(), details.currentEffortDelay(), details.effortSpent(), details.featureName(),
-                details.sprintEndDate(), details.expectedProgress(), details.progress(), details.currentScheduleDelay(),
+                details.sprintEndDate(), details.expectedProgress(), details.progress(), details.currentScheduleDelay(), details.bufferUsed(),
                 details.effortEstimate(), details.versionName(), details.releaseDateLabel(), details.releaseDate(),
                 details.optimalEfficiency(), details.efficiency(), details.extrapolatedScheduleDelay(),
                 details.remainingEffortEstimate(), workDayDuration(sickLeave.effortDelayWithoutSickLeave()),
