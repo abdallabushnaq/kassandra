@@ -71,7 +71,25 @@ Missing assignments, estimates or worklogs can affect the displayed forecast.
 Zoom in to reveal additional Gantt task and milestone details and dependency
 lines; zooming out simplifies the task bars.
 
-When weekdays are visible, drag the replay slider below them to show worklogs
+To move around in the chart:
+
+- **Alt + mouse wheel** zooms in and out.
+- **Shift + mouse wheel** makes the days wider or narrower and keeps the text size.
+- Scroll sideways, or drag the chart with the left mouse button, to see other days.
+
+How to read the chart:
+
+- Every color is one person, with the same color in both halves. The upper edge
+  of all colors is the remaining work of the team, in hours.
+- The two **guardrails** show how the remaining work should go down. The lower one
+  follows the minimum estimates, the upper one adds the delivery buffer.
+- The dashed **forecast** continues the average pace until no work is left. It is
+  green if the forecast is not later than the planned end, otherwise red.
+- The strong part of a task is finished, the pale part is open. Tasks with a
+  border are on the critical path. A small letter marks a day on which the person
+  is absent.
+
+When the weekends are shaded, drag the replay slider below them to show worklogs
 through an earlier day. Gantt task progress, the remaining estimate and release
 forecast are recalculated for that day. The earliest position is the day before
 the first milestone. If no work has been logged yet, the chart shows the guide and

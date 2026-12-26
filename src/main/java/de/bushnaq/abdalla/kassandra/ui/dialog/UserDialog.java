@@ -655,11 +655,6 @@ public class UserDialog extends Dialog {
             }
         }
 
-        // color is managed by the user profile now; ensure a default is present for new users
-        if (!isEditMode && userToSave.getColor() == null) {
-            userToSave.setColor(new Color(211, 211, 211)); // Light Gray default
-        }
-
         userToSave.setFirstWorkingDay(firstWorkingDayPicker.getValue());
         userToSave.setLastWorkingDay(lastWorkingDayPicker.getValue());
 

@@ -164,6 +164,9 @@ public class ThemeDto {
 
         // ── SprintOverviewTheme ────────────────────────────────────────────────
         dto.sprintOverviewTheme.createdSprintBgColor = rgb(theme.sprintOverviewTheme.createdSprintBgColor);
+        dto.sprintOverviewTheme.createdSprintBorderColor = rgb(theme.sprintOverviewTheme.createdSprintBorderColor);
+        dto.sprintOverviewTheme.attentionSprintBgColor = rgb(theme.sprintOverviewTheme.attentionSprintBgColor);
+        dto.sprintOverviewTheme.attentionSprintColor = rgb(theme.sprintOverviewTheme.attentionSprintColor);
         dto.sprintOverviewTheme.startedSprintBgColor = rgb(theme.sprintOverviewTheme.startedSprintBgColor);
         dto.sprintOverviewTheme.closedSprintBgColor  = rgb(theme.sprintOverviewTheme.closedSprintBgColor);
         dto.sprintOverviewTheme.sprintTextColor      = rgb(theme.sprintOverviewTheme.sprintTextColor);

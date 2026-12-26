@@ -24,41 +24,27 @@ import java.lang.reflect.Field;
 import java.util.*;
 
 public class Theme {
+    /**
+     * Colors of people. The first six are easy to tell apart, also for color-blind people, on light and dark pages.
+     */
     private static final    Color[]             BASE_COLOR_PALETTE       = {
-            new Color(200, 16, 46),    // Ruby Red
-            new Color(244, 107, 66),   // Coral Orange
-            new Color(245, 196, 0),    // Golden Yellow
-            new Color(0, 168, 143),    // Teal Green
-            new Color(0, 159, 195),    // Ocean Blue
-            new Color(96, 52, 154),    // Royal Purple
-
-            new Color(233, 67, 80),    // Rose Red
-            new Color(242, 138, 50),   // Tangerine
-            new Color(246, 214, 107),  // Butter Yellow
-            new Color(114, 198, 174),  // Mint Green
-            new Color(69, 183, 204),   // Turquoise
-            new Color(161, 138, 203),  // Lavender
-
-            new Color(245, 166, 173),  // Blush Pink
-            new Color(244, 196, 157),  // Peach
-            new Color(245, 229, 165),  // Vanilla Cream
-            new Color(180, 220, 203),  // Seafoam Green
-            new Color(163, 214, 228),  // Powder Blue
-            new Color(201, 185, 222),  // Lilac
-
-            //too similar to previous row
-            new Color(245, 221, 226),  // Pale Rose
-            new Color(240, 225, 210),  // Warm Beige
-            new Color(241, 235, 221),  // Ivory
-            new Color(220, 235, 221),  // Pale Sage
-            new Color(209, 231, 237),  // Ice Blue
-            new Color(228, 221, 240)   // Pale Lavender
+            new Color(0x2aa496),
+            new Color(0xe6715b),
+            new Color(0xa37ef4),
+            new Color(0xa44181),
+            new Color(0x85670b),
+            new Color(0x1369cb),
+            new Color(0x6b961e),
+            new Color(0x6685c6),
+            new Color(0x17754e),
+            new Color(0x725ea1),
+            new Color(0xae69ac),
+            new Color(0x7575e9),
     };
     /**
      * Number of colors available in the shared palette.
      */
     public static final     int                 PALETTE_SIZE             = BASE_COLOR_PALETTE.length;
-    private static volatile Color[]             RANDOMIZED_COLOR_PALETTE = BASE_COLOR_PALETTE.clone();
     public final            BurndownTheme       burndownTheme            = new BurndownTheme();
     public final            CalendarTheme       calendarTheme            = new CalendarTheme();
     public final            ChartTheme          chartTheme               = new ChartTheme();
@@ -85,19 +71,7 @@ public class Theme {
      * @return the color at the wrapped index
      */
     public static Color getPaletteColor(int index) {
-        Color[] palette = RANDOMIZED_COLOR_PALETTE;
-        return palette[Math.floorMod(index, palette.length)];
-    }
-
-    /**
-     * Shuffles the shared palette deterministically from the supplied seed.
-     *
-     * @param seed the seed used to reproduce the palette order
-     */
-    public static void shufflePalette(long seed) {
-        Color[] palette = BASE_COLOR_PALETTE.clone();
-        Collections.shuffle(Arrays.asList(palette), new Random(seed));
-        RANDOMIZED_COLOR_PALETTE = palette;
+        return BASE_COLOR_PALETTE[Math.floorMod(index, BASE_COLOR_PALETTE.length)];
     }
 
     /**

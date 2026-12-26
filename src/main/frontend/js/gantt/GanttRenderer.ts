@@ -7,6 +7,7 @@ import {ColorUtils} from '../ColorUtils.js';
 import {SvgUtils} from '../SvgUtils.js';
 import {DateUtils} from '../DateUtils.js';
 import {getCalendarException} from './date-helpers.js';
+import {GraphColorUtil} from '../GraphColorUtil.js';
 import {AbstractGanttRenderer, SECONDS_PER_DAY, TASK_BODY_MARGIN} from './AbstractGanttRenderer.js';
 import {CalendarSize} from "../CalendarSize.js";
 import {TaskDto} from './dto/TaskDto.js';
@@ -36,7 +37,7 @@ function convertTaskDates(task: TaskDto): TaskDto {
 export class GanttRenderer extends AbstractGanttRenderer {
     static GANTT_TASK_POST_SPACE: number = 0;
     static GANTT_TASK_PRI_SPACE: number = 0;
-    private static readonly noneWorkingDayFont: FontSpec = new FontSpec(FontSpec.SANS_SERIF, 22, FontSpec.BOLD);
+    private static readonly noneWorkingDayFont: FontSpec = new FontSpec(FontSpec.SANS_SERIF, 10, FontSpec.PLAIN);
     calendarSize: CalendarSize;
     data: GanttChartDto;
     private taskSelection: GanttTaskSelection | null = null;
@@ -119,36 +120,31 @@ export class GanttRenderer extends AbstractGanttRenderer {
         if (SvgUtils.isClipped(x1 - 1, x1 - 1 + this.dayWidth, this.chart.containerWidth))
             return;
         const dayLeft = x1 - 1;
+        if (layer !== RenderLayer.BACKGROUND_AND_TEXT) {
+            this.drawDateLine(g, currentDay, this._calendarH, this.tasks.length * (this.getTaskHeight() + 1));
+            return;
+        }
+        if (!this.calendarXAxes.isDayBarsVisible())
+            return;
+        if (!DateUtils.isWorkDay(currentDay))
+            g.appendChild(SvgUtils.createRect(dayLeft, this._calendarH, this.dayWidth, this.tasks.length * (this.getTaskHeight() + 1), {
+                fill: ColorUtils.intToHex(GraphColorUtil.getDayOfWeekBgColor(this.theme, currentDay)),
+            }));
         for (const task of this.tasks) {
-            const y1 = this._calendarH + task.rowIndex * (this.getTaskHeight() + 1) /*+ this.getTaskHeight() / 2*/;
-
-            if (layer === RenderLayer.BACKGROUND_AND_TEXT) {
-                const bgColor = this.getGanttDayStripeColor(task, currentDay);
-                g.appendChild(SvgUtils.createRect(dayLeft, y1, this.dayWidth, this.getTaskHeight() + 1, {fill: bgColor}));
-                const ex = getCalendarException(currentDay, this.getCalendarExceptions(task));
-                if (ex?.letter && this.dayWidth >= 14) {
-                    const cx = x1 + this.dayWidth / 2;
-                    const letter = SvgUtils.createText(cx, y1 + this.getTaskHeight() / 2 + 1, ex.letter, {
-                        fill: ColorUtils.intToHex(this.theme.ganttTheme.outOfOfficeColor),
-                        ...SvgUtils.createFontSpecAttribute(GanttRenderer.noneWorkingDayFont),
-                        'text-anchor': 'middle',
-                        'dominant-baseline': 'alphabetic',
-                        dy: '0.35em',
-                    });
-                    letter.appendChild(SvgUtils.createTitle(ex.name || ex.type || 'Off-day'));
-                    g.appendChild(letter);
-                }
-            } else {
-                const gridColor = ColorUtils.intToHex(this.theme.ganttTheme.gridColor);
-                g.appendChild(SvgUtils.createLine(dayLeft + this.dayWidth, y1, dayLeft + this.dayWidth, y1 + this.getTaskHeight() + 1, {
-                    stroke: gridColor,
-                    'vector-effect': 'non-scaling-stroke',
-                }));//left |
-                g.appendChild(SvgUtils.createLine(dayLeft, y1 + this.getTaskHeight() + 1, dayLeft + this.dayWidth, y1 + this.getTaskHeight() + 1, {
-                    stroke: gridColor,
-                    'vector-effect': 'non-scaling-stroke',
-                }));//bottom --
-            }
+            const ex = getCalendarException(currentDay, this.getCalendarExceptions(task));
+            if (!ex || !DateUtils.isWorkDay(currentDay))
+                continue;
+            const y1 = this._calendarH + task.rowIndex * (this.getTaskHeight() + 1);
+            const cell = SvgUtils.createRect(dayLeft + 1, y1 + 1, this.dayWidth - 2, this.getTaskHeight() - 1, {
+                fill: this.getGanttDayStripeColor(task, currentDay), rx: 2,
+            });
+            cell.appendChild(SvgUtils.createTitle(ex.name || ex.type || 'Off-day'));
+            g.appendChild(cell);
+            if (ex.letter && this.dayWidth >= 14)
+                g.appendChild(SvgUtils.createText(dayLeft + this.dayWidth / 2, y1 + this.getTaskHeight() / 2 + 4, ex.letter, {
+                    fill: ColorUtils.intToHex(this.theme.ganttTheme.outOfOfficeColor), 'pointer-events': 'none',
+                    ...SvgUtils.createFontSpecAttribute(GanttRenderer.noneWorkingDayFont), 'text-anchor': 'middle',
+                }));
         }
     }
 
@@ -215,11 +211,11 @@ export class GanttRenderer extends AbstractGanttRenderer {
         // this.legacyCalendarXAxes.initPosition(this.firstDayX + x, y);
         this.calendarXAxes.initSize(this.containerWidth, this.dayWidth, this.calendarAtBottom, this.calendarSize);
         this.calendarXAxes.drawCalendar(svg, true, this.containerWidth);
-        this.calendarXAxes.drawMilestones(svg);
 
         const gTasks = SvgUtils.createGroup({class: 'tasks'});
         this.drawGanttChart(gTasks);
         svg.appendChild(gTasks);
+        this.calendarXAxes.drawMilestones(svg);
 
         // svg.appendChild(this.renderNowLine(y + totalH));
     }
@@ -275,7 +271,7 @@ export class GanttRenderer extends AbstractGanttRenderer {
         const attrs = {
             class: 'gantt-task-outline',
             fill: 'none',
-            stroke: this.theme.themeVariance === 'dark' ? '#93c5fd' : '#2563eb',
+            stroke: ColorUtils.intToHex(this.theme.ganttTheme.storyColor),
             'vector-effect': 'non-scaling-stroke',
         };
         if (task.milestone && !task.story) {

@@ -21,8 +21,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -38,6 +40,8 @@ public class SprintsOverviewServiceTest {
     KassandraProperties properties;
     @Mock
     SprintRepository       sprintRepository;
+    @Mock
+    SprintTimeService      sprintTimeService;
     @Mock
     VersionRepository      versionRepository;
 
@@ -56,6 +60,7 @@ public class SprintsOverviewServiceTest {
     @Test
     void testLaneAssignment() {
         SprintDAO a = new SprintDAO();
+        a.setId(UUID.randomUUID());
         a.setName("A");
         a.setStart(LocalDateTime.of(2026, 5, 1, 9, 0));
         a.setEnd(LocalDateTime.of(2026, 5, 10, 17, 0));
@@ -64,6 +69,7 @@ public class SprintsOverviewServiceTest {
         a.setRemaining(Duration.ofHours(6));
 
         SprintDAO b = new SprintDAO();
+        b.setId(UUID.randomUUID());
         b.setName("B");
         b.setStart(LocalDateTime.of(2026, 5, 5, 9, 0));
         b.setEnd(LocalDateTime.of(2026, 5, 15, 17, 0));
@@ -95,5 +101,7 @@ public class SprintsOverviewServiceTest {
         assertEquals(10, dto.meta.zoomSettings.renderSprintProgressAtDayWidth);
         assertEquals(12, dto.meta.zoomSettings.renderSprintStatusAtDayWidth);
         assertEquals(calendarAxesZoom, dto.meta.calendarAxesZoom);
+        assertTrue(dto.lanes.get(0).sprints.get(0).needsAttention, "the planned end of A has passed");
+        assertTrue(dto.lanes.get(1).sprints.get(0).needsAttention, "the planned end of B has passed");
     }
 }

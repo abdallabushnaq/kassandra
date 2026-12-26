@@ -14,16 +14,12 @@ import {RenderLayer} from './RenderLayer.js';
 import {Theme} from './theme/Theme.js';
 import {Milestones} from './Milestones.js';
 import type {IRenderer} from './IRenderer.js';
-import {TextAlignment} from "./TextAlignment.js";
-import {FontMetrics} from "./FontMetrics.js";
-import {FontSpec} from "./FontSpec.js";
 import {AbstractChart} from "./AbstractChart.js";
 import {Milestone} from './Milestone.js';
 import {GraphColorUtil} from "./GraphColorUtil.js";
 import type {CalendarAxesZoomSettings} from './CalendarAxesZoomSettings.js';
 
 export abstract class AbstractRenderer implements IRenderer {
-    protected static readonly STANDARD_LINE_STROKE_WIDTH: number = 3.1;
     chart: AbstractChart;
     chartWidth: number;
     chartHeight: number;
@@ -105,28 +101,26 @@ export abstract class AbstractRenderer implements IRenderer {
     }
 
 
-    /** Override per-renderer to draw day background bars. */
+    /** Marks weekends, if single days are wide enough. */
     drawDayBars(g: SVGElement, currentDay: Date, layer: RenderLayer): void {
-        const x = this.calculateDayX(currentDay);
-        const dw = this.calendarXAxes.dayOfWeek.getWidth() ?? 0;
-        if (SvgUtils.isClipped(x - dw / 2, x - (dw / 2) + dw - 1, this.chart.containerWidth))
+        const dw = this.calendarXAxes.dayOfWeek.getWidth();
+        const x = this.calculateDayX(currentDay) - dw / 2;
+        if (layer !== RenderLayer.BACKGROUND_AND_TEXT || DateUtils.isWorkDay(currentDay) || !this.calendarXAxes.isDayBarsVisible()
+            || SvgUtils.isClipped(x, x + dw, this.chart.containerWidth))
             return;
-        const dayLeft = x - dw / 2;
-        if (layer === RenderLayer.BACKGROUND_AND_TEXT) {
-            const color = GraphColorUtil.getDayOfWeekBgColor(this.theme, currentDay);
-            g.appendChild(SvgUtils.createRect(
-                dayLeft, this.diagram.y, dw, this.diagram.height,
-                {fill: ColorUtils.intToHex(color)},
-            ));
-        } else {
-            g.appendChild(SvgUtils.createLine(
-                dayLeft + dw, this.diagram.y, dayLeft + dw, this.diagram.y + this.diagram.height,
-                {
-                    stroke: ColorUtils.intToHex(this.theme.ganttTheme.gridColor),
-                    'vector-effect': 'non-scaling-stroke',
-                },
-            ));
-        }
+        g.appendChild(SvgUtils.createRect(x, this.diagram.y, dw, this.diagram.height, {
+            fill: ColorUtils.intToHex(GraphColorUtil.getDayOfWeekBgColor(this.theme, currentDay)),
+        }));
+    }
+
+    /** Draws a line where a new week, month or year starts, the same place as its date. */
+    protected drawDateLine(g: SVGElement, currentDay: Date, y: number, height: number): void {
+        const x = this.calculateDayX(currentDay) - this.calendarXAxes.dayOfWeek.getWidth() / 2;
+        if (!this.calendarXAxes.isLabelDay(currentDay) || SvgUtils.isClipped(x, x + 1, this.chart.containerWidth))
+            return;
+        g.appendChild(SvgUtils.createLine(x, y, x, y + height, {
+            stroke: ColorUtils.intToHex(this.theme.ganttTheme.gridColor), 'vector-effect': 'non-scaling-stroke',
+        }));
     }
 
     calculateDayWidth(): void {
@@ -149,7 +143,7 @@ export abstract class AbstractRenderer implements IRenderer {
             this.calendarXAxes.initPosition(x, this.diagram.y + this.diagram.height + 1);
         } else {
             this.calendarXAxes.initPosition(x, y);
-            this.diagram.initPosition(x, this.calendarXAxes.year.getY() + this.calendarXAxes.getHeight());
+            this.diagram.initPosition(x, y + this.calendarXAxes.getHeight());
         }
     }
 
@@ -180,38 +174,6 @@ export abstract class AbstractRenderer implements IRenderer {
         //     diagram.initSize(chartWidth - x, chartHeight - legacyCalendarXAxes.getHeight());
         //     legacyCalendarXAxes.initSize(chartWidth, legacyCalendarXAxes.dayOfWeek.getWidth(), calendarAtBottom, calendarSize);
         // }
-
-    }
-
-    drawGraphText(g: SVGElement, x: number, y: number, text: string, textColor: number | null, font: FontSpec, aligned: TextAlignment) {
-        const fm = new FontMetrics(font);
-        const textWidth = fm.stringWidth(text);
-        switch (aligned) {
-            case TextAlignment.left:
-                g.appendChild(SvgUtils.createRect(x, y - 9 + 2, textWidth, 12, {fill: ColorUtils.intToHex(this.theme.chartTheme.graphTextBackgroundColor)}));
-                // graphics2D.fillRect(x, y - 9 + 2, width, 12);
-                // graphics2D.setColor(textColor);
-                // graphics2D.drawString(text, x, y + 2);
-                g.appendChild(SvgUtils.createText(x, y + 2, text, {
-                    fill: ColorUtils.intToHex(textColor),
-                    'font-size': font.size,
-                    'font-family': font.family,
-                    'text-anchor': 'left',
-                }));
-                break;
-            case TextAlignment.right:
-                // graphics2D.fillRect(x - width, y - 9 + 2, width, 12);
-                g.appendChild(SvgUtils.createRect(x - textWidth, y - 9 + 2, textWidth, 12, {fill: ColorUtils.intToHex(textColor)}));
-                // graphics2D.setColor(textColor);
-                // graphics2D.drawString(text, x - width, y + 2);
-                g.appendChild(SvgUtils.createText(x - textWidth, y + 2, text, {
-                    fill: ColorUtils.intToHex(textColor),
-                    'font-size': font.size,
-                    'font-family': font.family,
-                    'text-anchor': 'right',
-                }));
-                break;
-        }
 
     }
 
@@ -254,79 +216,6 @@ export abstract class AbstractRenderer implements IRenderer {
     //     const firstMilestoneDay = this.milestones.firstMilestone;
     //     return DateUtils.calculateDays(firstMilestoneDay, date);
     // }
-
-    // ── Java: protected void drawLegend() / LegacyAbstractRenderer.drawLegend(x, y, interpolationColor) ──
-    protected drawLegend(svg: SVGElement, x: number, y: number, interpolationColor: number | null): void {
-        const lineHeight = 14;
-        let legendY = y + lineHeight;
-        const legendX1 = x;
-        const legendX2 = legendX1 + 10;
-        let legendTextY = legendY + 1;
-        let legendTextX = legendX2 + 4;
-        const milestoneX = legendX1 + 5;
-        let milestoneY = legendY - this.calendarXAxes.milestone.height / 2;
-
-        svg.appendChild(SvgUtils.createLine(legendX1, legendY, legendX2, legendY, {
-            stroke: ColorUtils.intToHex(this.theme.chartTheme.surroundingSquareColor),
-            'stroke-width': AbstractRenderer.STANDARD_LINE_STROKE_WIDTH,
-            'stroke-dasharray': '3'
-        }));
-        this.drawGraphText(svg, legendTextX, legendTextY, "Guideline", this.theme.burndownTheme.tickTextColor, this.calendarXAxes.dayOfWeek.getFont(), TextAlignment.left);
-
-        legendY += lineHeight;
-        legendTextY += lineHeight;
-        milestoneY += lineHeight;
-        svg.appendChild(SvgUtils.createLine(legendX1, legendY, legendX2, legendY, {
-            stroke: ColorUtils.intToHex(interpolationColor),
-            'stroke-width': AbstractRenderer.STANDARD_LINE_STROKE_WIDTH
-        }));
-        this.drawGraphText(svg, legendTextX, legendTextY, "extrapolated release date", this.theme.burndownTheme.tickTextColor, this.calendarXAxes.dayOfWeek.getFont(), TextAlignment.left);
-
-        legendY += lineHeight;
-        legendTextY += lineHeight;
-        milestoneY += lineHeight;
-        svg.appendChild(SvgUtils.createLine(legendX1, legendY, legendX2, legendY, {
-            stroke: ColorUtils.intToHex(this.theme.burndownTheme.borderColor),
-            'stroke-width': AbstractRenderer.STANDARD_LINE_STROKE_WIDTH
-        }));
-        this.drawGraphText(svg, legendTextX, legendTextY, "Remaining work", this.theme.burndownTheme.tickTextColor, this.calendarXAxes.dayOfWeek.getFont(), TextAlignment.left);
-
-        legendY += lineHeight;
-        legendTextY += lineHeight;
-        milestoneY += lineHeight;
-        this.calendarXAxes.drawMilestone(svg, null, null, milestoneX, milestoneY, this.theme.xAxesTheme.pastEventColor, "S", true, null, null, false, false);// start
-        this.drawGraphText(svg, legendTextX, legendTextY, "Start date (sprint)", this.theme.burndownTheme.tickTextColor, this.calendarXAxes.dayOfWeek.getFont(), TextAlignment.left);
-
-        legendY += lineHeight;
-        legendTextY += lineHeight;
-        milestoneY += lineHeight;
-        this.calendarXAxes.drawMilestone(svg, null, null, milestoneX, milestoneY, this.theme.xAxesTheme.nowEventColor, "N", true, null, null, false, false);// now
-        this.drawGraphText(svg, legendTextX, legendTextY, "Now date", this.theme.burndownTheme.tickTextColor, this.calendarXAxes.dayOfWeek.getFont(), TextAlignment.left);
-
-        legendY += lineHeight;
-        legendTextY += lineHeight;
-        milestoneY += lineHeight;
-        this.calendarXAxes.drawMilestone(svg, null, null, milestoneX, milestoneY, this.theme.burndownTheme.delayEventColor, "R", true, null, null, false, false);// release
-        this.drawGraphText(svg, legendTextX, legendTextY, "Release date", this.theme.burndownTheme.tickTextColor, this.calendarXAxes.dayOfWeek.getFont(), TextAlignment.left);
-
-        legendY += lineHeight;
-        legendTextY += lineHeight;
-        milestoneY += lineHeight;
-        this.calendarXAxes.drawMilestone(svg, null, null, milestoneX, milestoneY, this.theme.xAxesTheme.futureEventColor, "E", true, null, null, false, false);// end
-        this.drawGraphText(svg, legendTextX, legendTextY, "End date (sprint)", this.theme.burndownTheme.tickTextColor, this.calendarXAxes.dayOfWeek.getFont(), TextAlignment.left);
-
-        legendY += lineHeight;
-        legendTextY += lineHeight;
-        milestoneY += lineHeight;
-        this.calendarXAxes.drawMilestone(svg, null, null, milestoneX, milestoneY, this.theme.xAxesTheme.futureEventColor, "F", true, null, null, false, false);// first
-        this.drawGraphText(svg, legendTextX, legendTextY, "First punch-in", this.theme.burndownTheme.tickTextColor, this.calendarXAxes.dayOfWeek.getFont(), TextAlignment.left);
-
-        legendY += lineHeight;
-        legendTextY += lineHeight;
-        milestoneY += lineHeight;
-        this.calendarXAxes.drawMilestone(svg, null, null, milestoneX, milestoneY, this.theme.xAxesTheme.futureEventColor, "L", true, null, null, false, false);// Last
-        this.drawGraphText(svg, legendTextX, legendTextY, "Last punch-out", this.theme.burndownTheme.tickTextColor, this.calendarXAxes.dayOfWeek.getFont(), TextAlignment.left);
-    }
 
     protected drawCalendar(g: SVGElement, drawDays: boolean = true, viewportWidth: number) {
         this.calendarXAxes.drawCalendar(g, drawDays, viewportWidth);

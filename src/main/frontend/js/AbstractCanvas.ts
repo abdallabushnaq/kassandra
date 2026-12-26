@@ -32,8 +32,6 @@ export abstract class AbstractCanvas {
     protected footerGroupEl: SVGGElement | null = null;
     /** Reference to the background rect so it can be resized together with the SVG on visual zoom. */
     private backgroundEl: SVGRectElement | null = null;
-    /** Reference to the border rect so it can be resized together with the SVG on visual zoom. */
-    private borderEl: SVGRectElement | null = null;
     /** Reference to the root SVG element so its height can be updated on visual zoom without a full rebuild. */
     private svgEl: SVGSVGElement | null = null;
     /** Reference to the content group element for fast transform-only scroll and visual-zoom updates. */
@@ -67,18 +65,6 @@ export abstract class AbstractCanvas {
         svg.appendChild(rect);
     }
 
-    /** Draws a 1px border around the chart. */
-    drawBorder(svg: SVGElement): void {
-        const borderColor = ColorUtils.intToHex(this.theme.chartTheme.chartBorderColor);
-        const rect = SvgUtils.createRect(0.5, 0.5, this.chartWidth - 1, this.chartHeight - 1, {
-            fill: 'none',
-            stroke: borderColor,
-            'stroke-width': '1',
-        });
-        this.borderEl = rect;
-        svg.appendChild(rect);
-    }
-
     /** Abstract – implemented by LegacyAbstractChart to draw the caption. */
     drawCaption(_svg: SVGElement): void { /* to be overridden */
     }
@@ -93,7 +79,7 @@ export abstract class AbstractCanvas {
 
     /**
      * Renders the complete chart into an SVG and appends it to the container.
-     * Order: background → caption → report → footer → border.
+     * Order: background → caption → report → footer.
      * Mirrors Java: AbstractCanvas.render(…).
      */
     render(container: HTMLElement): void {
@@ -113,7 +99,6 @@ export abstract class AbstractCanvas {
         clippedSvg.appendChild(scrollingGroup);
         this.createReport(scrollingGroup);
         this.drawFooter(clippedSvg);
-        this.drawBorder(clippedSvg);
         container.innerHTML = '';
         container.appendChild(svg);
     }
@@ -149,8 +134,8 @@ export abstract class AbstractCanvas {
 
     /**
      * Updates the SVG root element's height to accommodate the current visual-zoom scale.
-     * Also resizes the background and border rects, which live outside the content group and
-     * therefore do not receive the scale transform automatically.
+     * Also resizes the background, which lives outside the content group and
+     * therefore does not receive the scale transform automatically.
      * Called after {@link updateContentTransform} so the container grows/shrinks with the content.
      * <p>
      * When {@link verticalScrollEnabled} is {@code true}, the SVG is kept at
@@ -165,7 +150,6 @@ export abstract class AbstractCanvas {
             : Math.ceil(height);
         this.svgEl?.setAttribute('height', String(h));
         this.backgroundEl?.setAttribute('height', String(h));
-        this.borderEl?.setAttribute('height', String(h - 1));
         if (this.footerGroupEl) {
             // When vertical scroll is active, keep footer at its rendered position (delta=0).
             // Otherwise, shift it down by the extra pixels added by the visual zoom scale.

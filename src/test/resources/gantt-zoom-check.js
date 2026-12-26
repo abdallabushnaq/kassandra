@@ -121,13 +121,9 @@ function taskEdge(id, side) {
     const x = Number(rect.getAttribute('x'));
     const width = Number(rect.getAttribute('width'));
     const y = Number(rect.getAttribute('y'));
-    const storySide = body ? null : task.querySelectorAll(':scope > rect')[1];
-    if (!body)
-        assertPresent(storySide, `story side for ${id}`);
     return {
         x: side === 'right' ? x + width - (body ? 0 : 1) : x,
-        y: body ? y + Number(rect.getAttribute('height')) / 2
-            : (y + Number(storySide.getAttribute('y')) + Number(storySide.getAttribute('height'))) / 2,
+        y: y + Number(rect.getAttribute('height')) / 2,
     };
 }
 
@@ -428,8 +424,8 @@ async function verifyTaskInspection(type, data, render) {
             data.meta.theme = {...theme, themeVariance: 'dark'};
             render(settings(0));
             await selectTask(isolatedId);
-            assertEqual(getComputedStyle(details()).backgroundColor, 'rgb(30, 41, 59)', `${type} dark inspector background`);
-            assertEqual(getComputedStyle(details()).color, 'rgb(241, 245, 249)', `${type} dark inspector text`);
+            assertEqual(getComputedStyle(details()).backgroundColor, 'rgb(30, 33, 38)', `${type} dark inspector background`);
+            assertEqual(getComputedStyle(details()).color, 'rgb(236, 238, 242)', `${type} dark inspector text`);
         } finally {
             data.meta.theme = theme;
         }
@@ -477,93 +473,35 @@ export async function verifyGanttZoom(gantt, combined) {
             assertPresent(document.querySelector('#chart svg'), `${type} chart SVG`);
         };
 
-        render({...settings(0), renderTaskBorderAtDayWidth: 13.5, renderMilestoneBorderAtDayWidth: 16.5}, 20, 1.5);
-        const meter = document.querySelector('.zoom-meter');
-        const track = meter?.querySelector('.zoom-meter-track');
-        const currentMarker = meter?.querySelector('.zoom-meter-current');
-        const svg = document.querySelector('#chart svg');
-        const captionTitle = svg.querySelector('text');
-        const canvas = document.createElement('canvas');
-        const context = canvas.getContext('2d');
-        context.font = 'normal 18px sans-serif';
-        const leftTextEnd = 3 + context.measureText(captionTitle.textContent).width + 8;
-        const availableGap = Number(svg.getAttribute('width')) - 4 - 350 - leftTextEnd;
-        if (availableGap >= 256)
-            assertPresent(track, `${type} zoom meter track with available gap ${availableGap}`);
-        else
-            assertAbsent(meter, `${type} meter omitted with available gap ${availableGap}`);
-        if (track) {
-            assertEqual(track.getAttribute('width'), '256', `${type} zoom meter width`);
-            assertEqual(track.getAttribute('height'), '14', `${type} zoom meter height`);
-            assertEqual(Number(track.getAttribute('data-max-effective-day-width')), 32,
-                `${type} maximum effective day width`);
-            const isDarkTheme = source.meta.theme.themeVariance.toLowerCase() === 'dark';
-            assertEqual(track.getAttribute('stroke'), isDarkTheme ? '#64748b' : '#94a3b8',
-                `${type} zoom meter border color`);
-            assertPresent(currentMarker, `${type} current zoom marker`);
-            assertEqual(currentMarker.getAttribute('stroke'), isDarkTheme ? '#fb7185' : '#e11d48',
-                `${type} current zoom color`);
-            assertEqual(Number(currentMarker.getAttribute('data-effective-day-width')), 30,
-                `${type} current zoom includes visual scale`);
-            const timelineHint = [...svg.querySelectorAll('text')]
-                .find(element => element.textContent.includes('Shift + mouse wheel:'));
-            assertPresent(timelineHint, `${type} timeline zoom hint`);
-            assertCondition(timelineHint.textContent.includes('(30px)'), `${type} hint reports effective day width`,
-                '(30px)', timelineHint.textContent);
-            const minWidth = Number(track.getAttribute('data-min-effective-day-width'));
-            const maxWidth = Number(track.getAttribute('data-max-effective-day-width'));
-            const expectedMarkerX = Number(track.getAttribute('x'))
-                + ((30 - minWidth) / (maxWidth - minWidth)) * Number(track.getAttribute('width'));
-            assertCondition(Math.abs(Number(currentMarker.getAttribute('x1')) - expectedMarkerX) < 1e-7,
-                `${type} current zoom marker position`, expectedMarkerX, currentMarker.getAttribute('x1'));
-            const borderThreshold = [...meter.querySelectorAll('.zoom-meter-threshold')]
-                .find(line => Number(line.getAttribute('data-effective-day-width')) === 13.5);
-            assertPresent(borderThreshold, `${type} task border threshold marker`);
-            assertEqual(borderThreshold.getAttribute('stroke'), isDarkTheme ? '#cbd5e1' : '#475569',
-                `${type} threshold color`);
-            assertEqual(borderThreshold.querySelector('title').textContent, 'Task borders',
-                `${type} task border threshold tooltip`);
-            assertCondition(!borderThreshold.querySelector('title').textContent.includes('appear'),
-                `${type} task border threshold tooltip omits "appear"`);
-            const borderHitArea = [...meter.querySelectorAll('.zoom-meter-threshold-hit-area')]
-                .find(area => Number(area.getAttribute('data-effective-day-width')) === 13.5);
-            assertPresent(borderHitArea, `${type} task border threshold hover area`);
-            assertEqual(borderHitArea.getAttribute('width'), '6', `${type} threshold hover target width`);
-            assertEqual(borderHitArea.getAttribute('pointer-events'), 'all', `${type} threshold hover target`);
-            assertEqual(borderHitArea.querySelector('title').textContent, 'Task borders',
-                `${type} task border threshold hover tooltip`);
-            const sharedThreshold = [...meter.querySelectorAll('.zoom-meter-threshold')]
-                .find(line => Number(line.getAttribute('data-effective-day-width')) === 16.5);
-            assertPresent(sharedThreshold, `${type} shared calendar/detail threshold marker`);
-            assertEqual(sharedThreshold.querySelector('title').textContent,
-                'Milestone borders\nDay-of-week labels and grid', `${type} multiline threshold tooltip`);
-            assertEqual(sharedThreshold.querySelector('title').textContent.includes('px'), false,
-                `${type} threshold tooltip omits width`);
-        }
+        render(settings(0));
+        const texts = [...document.querySelectorAll('#chart svg text')].map(element => element.textContent);
+        assertCondition(!texts.some(text => text.includes('mouse wheel')), `${type} chart without usage hints`, 'no hint', texts);
+        if (type === 'combined')
+            assertCondition(texts.includes('Guardrails') === !!data.ganttGuideWithBuffer, 'legend names only visible guides',
+                !!data.ganttGuideWithBuffer, texts);
 
+        document.getElementById('chart').style.display = ''; // hidden by the separate window of the previous chart
+        const bodyWidth = () => group(taskId).querySelector('.task-body').getBoundingClientRect().width;
+        render(settings(0), 20, 1.6);
+        const largestWidth = bodyWidth();
+        render(settings(0), 20, 1);
+        assertCondition(bodyWidth() < largestWidth, `${type} zoom makes tasks wider`, `less than ${largestWidth}`, bodyWidth());
         render(settings(0), 20, 10);
-        const cappedTrack = document.querySelector('.zoom-meter-track');
-        const cappedMarker = document.querySelector('.zoom-meter-current');
-        const cappedTimelineHint = [...document.querySelectorAll('#chart svg text')]
-            .find(element => element.textContent.includes('Shift + mouse wheel:'));
-        assertPresent(cappedTimelineHint, `${type} capped timeline zoom hint`);
-        assertCondition(cappedTimelineHint.textContent.includes('(32px)'), `${type} zoom capped at 32 effective px/day`,
-            '(32px)', cappedTimelineHint.textContent);
-        if (cappedTrack) {
-            assertEqual(Number(cappedTrack.getAttribute('data-max-effective-day-width')), 32,
-                `${type} capped meter maximum`);
-            assertEqual(Number(cappedMarker.getAttribute('data-effective-day-width')), 32,
-                `${type} capped marker position`);
-        }
+        assertCondition(Math.abs(bodyWidth() - largestWidth) < 0.1, `${type} zoom capped at 32 effective px/day`,
+            largestWidth, bodyWidth());
 
-        const host = document.getElementById('chart');
-        const originalWidth = host.style.width;
-        try {
-            host.style.width = '600px';
-            render(settings(0));
-            assertAbsent(document.querySelector('.zoom-meter'), `${type} meter omitted when caption gap is too narrow`);
-        } finally {
-            host.style.width = originalWidth;
+        for (const width of [3, 5, 8, 12, 16, 20, 30]) {
+            render(settings(0), width);
+            const labels = [...document.querySelectorAll('.date-label, .day-label, .today-label')].map(label => label.getBoundingClientRect());
+            const taskTexts = [...document.querySelectorAll('.gantt-task text')].map(text => text.getBoundingClientRect());
+            assertCondition(labels.length > 0, `${type} has dates at ${width}`, 'at least one date', labels.length);
+            const covered = labels.some(label => taskTexts.some(text => label.left < text.right && text.left < label.right
+                && label.top < text.bottom && text.top < label.bottom));
+            assertCondition(!covered, `${type} dates do not cover tasks at ${width}`, false, covered);
+            if (type === 'gantt') {
+                const gap = Math.min(...taskTexts.map(text => text.top)) - Math.max(...labels.map(label => label.bottom));
+                assertCondition(gap < 16, `${type} has no empty row below the dates at ${width}`, 'less than 16', gap);
+            }
         }
 
         for (const [key, visible] of Object.entries(features)) {
@@ -799,7 +737,7 @@ export async function verifyGanttInspection(gantt, combined) {
                     && !readout.textContent.includes('Bob:'), 'lower boundary readout', 'total and Alice', readout.textContent);
                 assertEqual(document.querySelector('.burndown-point-guide').getAttribute('display'), null, 'vertical guide shown');
                 assertEqual(document.querySelector('.burndown-point-marker').getAttribute('display'), null, 'active marker shown');
-                assertEqual(document.querySelector('.burndown-point-marker').getAttribute('fill'), 'red', 'active marker is red');
+                assertEqual(document.querySelector('.burndown-point-marker').getAttribute('fill'), '#cf2560ff', 'active marker has the brand color');
                 assertEqual(document.querySelector('.burndown-point-marker').getAttribute('r'), '6', 'active marker diameter is 12');
                 hover(upper);
                 assertCondition(readout.textContent.includes('Total remaining: 1d 02h 15m')
@@ -874,9 +812,9 @@ export async function verifyGanttInspection(gantt, combined) {
                 assertPresent(slider(), 'unstarted sprint renders replay slider');
                 assertAbsent(document.querySelector('.burndown-actual-work'), 'unstarted sprint has no actual-work bars');
                 assertAbsent(document.querySelector('.burndown-actual-point'), 'unstarted sprint has no actual points');
-                assertCondition([...document.querySelectorAll('svg text')].some(element => /^\d+pd$/.test(element.textContent.trim())),
-                    'unstarted sprint retains y-axis', 'person-day tick', 'no person-day tick');
-                assertPresent(document.querySelector('svg line[stroke-dasharray="3"]'), 'unstarted sprint retains guide');
+                assertCondition([...document.querySelectorAll('svg text')].some(element => /^\d+h$/.test(element.textContent.trim())),
+                    'unstarted sprint retains y-axis', 'hour tick', 'no hour tick');
+                assertPresent(document.querySelector('svg .min-effort-guide'), 'unstarted sprint retains guide');
                 window.disposeKassandraChart('chart');
                 data.replayTasks[0].worklogs = replayWorklogs;
                 data.authors[0].workPerDay[1] = 27000;
@@ -895,8 +833,8 @@ export async function verifyGanttInspection(gantt, combined) {
                 const detailsProgress = () => [...document.querySelectorAll('.gantt-task-details dt')]
                     .find(term => term.textContent === 'Progress')?.nextElementSibling?.textContent;
                 assertEqual(progressText(), '80%', 'initial Gantt progress uses worklogs through current day');
-                const completedOtherWidth = Number(group(shortTaskId).querySelector('.task-progress-bar').getAttribute('width'));
-                const finalBarWidth = Number(progressBar().getAttribute('width'));
+                const completedOtherWidth = Number(group(shortTaskId).querySelector('.task-progress-bar').getAttribute('data-width'));
+                const finalBarWidth = Number(progressBar().getAttribute('data-width'));
                 await selectTask(taskId);
                 assertEqual(detailsProgress(), '80%', 'selected task displays replay progress');
                 slider().dispatchEvent(new KeyboardEvent('keydown', {key: 'Home', bubbles: true, cancelable: true}));
@@ -909,7 +847,7 @@ export async function verifyGanttInspection(gantt, combined) {
                 assertAbsent(document.querySelector('.burndown-actual-work'), 'pre-work replay has no actual-work bars');
                 assertAbsent(document.querySelector(".burndown-actual-point[data-date='2025-05-31']"),
                     'pre-work replay has no actual point');
-                assertPresent(document.querySelector('svg line[stroke-dasharray="3"]'), 'pre-work replay retains guide');
+                assertPresent(document.querySelector('svg .min-effort-guide'), 'pre-work replay retains guide');
                 assertAbsent(document.querySelector(".burndown-actual-point[data-date='2025-06-01']"),
                     'pre-work replay excludes first-day work');
                 assertCondition(![...document.querySelectorAll('svg title')]
@@ -921,11 +859,11 @@ export async function verifyGanttInspection(gantt, combined) {
                 assertPresent(firstPoint, 'first replay day actual point');
                 assertEqual(progressText(), '33%', 'first-day Gantt progress uses worked and remaining');
                 assertEqual(detailsProgress(), '33%', 'selected task details update to first-day progress');
-                assertCondition(Number(progressBar().getAttribute('width')) < finalBarWidth,
-                    'first-day progress bar is shorter than final bar', `less than ${finalBarWidth}`, progressBar().getAttribute('width'));
-                assertCondition(Math.abs(Number(group(shortTaskId).querySelector('.task-progress-bar').getAttribute('width'))
+                assertCondition(Number(progressBar().getAttribute('data-width')) < finalBarWidth,
+                    'first-day progress bar is shorter than final bar', `less than ${finalBarWidth}`, progressBar().getAttribute('data-width'));
+                assertCondition(Math.abs(Number(group(shortTaskId).querySelector('.task-progress-bar').getAttribute('data-width'))
                     - completedOtherWidth / 2) < 1e-7, 'non-cost task progress is replayed independently',
-                    completedOtherWidth / 2, group(shortTaskId).querySelector('.task-progress-bar').getAttribute('width'));
+                    completedOtherWidth / 2, group(shortTaskId).querySelector('.task-progress-bar').getAttribute('data-width'));
                 assertCondition(group(taskId).querySelector('.task-body title').textContent.includes('Progress: 33%'),
                     'task tooltip uses replay progress', 'Progress: 33%', group(taskId).querySelector('.task-body title').textContent);
                 assertPresent(document.querySelector('.burndown-actual-work polygon'), 'first worklog restores actual-work bars');
@@ -933,31 +871,30 @@ export async function verifyGanttInspection(gantt, combined) {
                 assertAbsent(document.querySelector(".burndown-actual-point[data-date='2025-06-02']"),
                     'future points excluded from replay');
                 const maxTick = () => Math.max(...[...document.querySelectorAll('svg text')]
-                    .map(element => element.textContent.trim()).filter(text => /^\d+pd$/.test(text))
+                    .map(element => element.textContent.trim()).filter(text => /^\d+h$/.test(text))
                     .map(text => Number.parseInt(text, 10)));
                 const firstMaxTick = maxTick();
-                const releaseX = () => [...document.querySelectorAll('svg title')]
-                    .filter(title => title.textContent.startsWith('R = Release (Estimated release date)'))
-                    .map(title => title.parentElement?.getAttribute('x')).join(',');
-                const firstRelease = releaseX();
+                const releaseLabel = () => [...document.querySelectorAll('svg .chart-label')]
+                    .map(label => label.textContent).filter(text => text.startsWith('Forecast')).join(',');
+                const firstRelease = releaseLabel();
                 for (let day = 1; day <= 2; day++) {
                     slider().dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true, cancelable: true}));
                     await waitFor(() => Number(slider()?.getAttribute('aria-valuenow')) === day, 'replay advances one day');
                     if (day === 1) {
                         assertEqual(document.querySelector(".burndown-actual-point[data-date='2025-06-02']").dataset.seconds,
                             '54000', 'replay retains the latest estimate on days without worklogs');
-                        assertCondition(Math.abs(Number(group(shortTaskId).querySelector('.task-progress-bar').getAttribute('width'))
+                        assertCondition(Math.abs(Number(group(shortTaskId).querySelector('.task-progress-bar').getAttribute('data-width'))
                             - completedOtherWidth * 2 / 3) < 1e-7, 'estimate-only worklog updates non-cost task progress',
-                            completedOtherWidth * 2 / 3, group(shortTaskId).querySelector('.task-progress-bar').getAttribute('width'));
+                            completedOtherWidth * 2 / 3, group(shortTaskId).querySelector('.task-progress-bar').getAttribute('data-width'));
                     }
                 }
                 assertEqual(document.querySelector(".burndown-actual-point[data-date='2025-06-03']").dataset.seconds,
                     '9000', 'replay uses the latest task estimate');
                 assertEqual(progressText(), '80%', 'Gantt progress reflects latest estimate');
                 assertEqual(detailsProgress(), '80%', 'selected task details follow latest estimate');
-                assertEqual(Number(progressBar().getAttribute('width')), finalBarWidth, 'progress bar returns to final width');
+                assertEqual(Number(progressBar().getAttribute('data-width')), finalBarWidth, 'progress bar returns to final width');
                 assertCondition(maxTick() < firstMaxTick, 'y-axis uses selected-day worked plus remaining', firstMaxTick, maxTick());
-                assertCondition(releaseX() !== firstRelease, 'release forecast changes with replay', firstRelease, releaseX());
+                assertCondition(releaseLabel() !== firstRelease, 'release forecast changes with replay', firstRelease, releaseLabel());
                 slider().dispatchEvent(new KeyboardEvent('keydown', {key: 'Home', bubbles: true, cancelable: true}));
                 await waitFor(() => Number(slider()?.getAttribute('aria-valuenow')) === -1, 'replay returns to pre-work day');
                 assertAbsent(document.querySelector('.burndown-actual-work'), 'returning to pre-work removes actual-work bars');

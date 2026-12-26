@@ -181,6 +181,8 @@ public class GanttZoomTest extends AbstractTestUtil {
         TaskDto task = task("00000000-0000-0000-0000-000000000001", "Alpha",
                 "2025-06-06T08:00:00", "2025-06-09T16:30:00", 0);
         task.progress         = 0.5;
+        task.critical         = true; // only critical tasks have a border
+        task.borderColor      = "#b03a09";
         task.progressColor    = "#99bbddff";
         task.key              = "K-1";
         task.assignedUserName = "Alice";
@@ -219,6 +221,8 @@ public class GanttZoomTest extends AbstractTestUtil {
                         const [gantt, combined, verification, done] = arguments;
                         import('/gantt-zoom-check.js')
                             .then(module => module[verification](JSON.parse(gantt), JSON.parse(combined)))
+                            // The size observer draws a new chart once more, which replaces its elements.
+                            .then(() => new Promise(resolve => setTimeout(resolve, 300)))
                             .then(() => done('ok'))
                             .catch(error => done(String(error.stack || error)));
                         """, jsonMapper.writeValueAsString(gantt), jsonMapper.writeValueAsString(combined), browserVerification);

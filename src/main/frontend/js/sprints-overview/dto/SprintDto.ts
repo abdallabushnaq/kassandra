@@ -15,4 +15,6 @@ export interface SprintDto {
     color?: string;
     hasGantt?: boolean;
     delay?: boolean;
+    /** True if the sprint should have ended, or will end too late. */
+    needsAttention?: boolean;
 }

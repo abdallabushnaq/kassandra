@@ -35,6 +35,7 @@ import de.bushnaq.abdalla.kassandra.repository.SprintRepository;
 import de.bushnaq.abdalla.kassandra.rest.JacksonConfig;
 import de.bushnaq.abdalla.kassandra.service.GanttBurndownChartService;
 import de.bushnaq.abdalla.kassandra.service.GanttChartService;
+import de.bushnaq.abdalla.kassandra.service.SprintTimeService;
 import de.bushnaq.abdalla.kassandra.service.SprintsOverviewService;
 import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.FrontendCoverageCollector;
@@ -417,7 +418,7 @@ public class GanttGenerator extends EntityGenerator {
         when(repository.findAll()).thenReturn(List.of(sprintDao));
         StableDiffusionConfig  config          = new StableDiffusionConfig();
         SprintsOverviewService overviewService = new SprintsOverviewService(
-                repository, new LightTheme(config), new DarkTheme(config), new KassandraProperties());
+                repository, mock(SprintTimeService.class), new LightTheme(config), new DarkTheme(config), new KassandraProperties());
         String json = new JacksonConfig().jsonMapper().writeValueAsString(
                 overviewService.getOverview(ParameterOptions.getLocalNow(), null, testTheme == ETheme.dark));
         captureJsChart(Path.of(testFolder), "/js/generated/sprints-overview/sprints-overview-bundle.js", "mountSprintsOverviewChart", json, chartName(testInfo) + "-overview-chart-projectOverviewChart", ChartIds.SPRINTS_OVERVIEW_CHART, visualScale, false);

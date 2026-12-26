@@ -99,7 +99,7 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
         video.setVersion(3);
         video.setTitle("16 Burndown Gantt Chart");
         video.setDescription(
-                "How to read the Gantt and burndown chart on Kassandra's Quality Board: remaining work, guides, "
+                "How to read the Gantt and burndown chart on Kassandra's Quality Board: remaining work, guardrails, "
                         + "delivery buffer, critical path, milestones, and release forecast, including zooming and the replay slider.");
     }
 
@@ -193,13 +193,9 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
         dispatchAltWheel(driver, -100, 5);
         waitForZoomIndicator(browserWait, "121%");
         narrator.narrate(NORMAL,
-                "The closer we get, the more detail the chart shows. Now we can see the days of the week, the task keys, the progress of each task "
-                        + "in percent, and arrows between tasks that depend on each other.").pause();
-        moveMouseTo(driver, findChartElement(driver, "#chart .zoom-meter-track"));
-        narrator.narrate(NORMAL,
-                "This small scale at the top is the zoom-o-meter. The red marker is our current zoom level. "
-                        + "Every other mark is a level at which more details appear.").pause();
-        narrator.narrateAsync(NORMAL, "When I zoom out one step, the red marker moves to the left, and the task keys and percentages disappear.");
+                "The closer we get, the more detail the chart shows. Now we also see the task keys, the progress of each task "
+                        + "in percent, and which days are weekends or holidays.").pause();
+        narrator.narrateAsync(NORMAL, "When I zoom out one step, the task keys and percentages disappear.");
         dispatchAltWheel(driver, 100, 1);
         waitForZoomIndicator(browserWait, "110%");
         awaitNarration(narrator);
@@ -212,56 +208,54 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
         logHeader("Reading the burndown");
         moveMouseTo(driver, findMiddleElement(driver, "#chart .burndown-actual-work polygon"));
         narrator.narrate(NORMAL,
-                "Let's read the burndown chart first. The scale on the left is the remaining work, here in person weeks. Every color is one person, "
-                        + "and it is the same color as their tasks in the Gantt chart. The yellow line on top is the remaining work of the whole team.").pause();
+                "Let's read the burndown chart first. The scale on the left is the remaining work, here in hours. Every color is one person, "
+                        + "and it is the same color as their tasks in the Gantt chart. The upper edge of all colors is the remaining work of the whole team.").pause();
         showUserPointTooltips(driver, narrator);
 
         logHeader("Guides");
         WebElement minEffortGuide = findVisibleGuide(driver, "#chart .min-effort-guide", GUIDE_POSITION);
         moveMouseTo(driver, minEffortGuide);
         narrator.narrate(NORMAL,
-                "But is this good or bad? That is what the two gray dotted guides are for. They are calculated from the Gantt chart, "
+                "But is this good or bad? That is what the two guardrails are for. They are calculated from the Gantt chart, "
                         + "and show how the remaining work should go down if everything goes to plan. "
-                        + "This is the lower guide. It uses the minimum estimate of every task.").pause();
+                        + "This is the lower guardrail. It uses the minimum estimate of every task.").pause();
         WebElement maxEffortGuide = findVisibleGuide(driver, "#chart .max-effort-guide", GUIDE_POSITION);
         moveMouseTo(driver, maxEffortGuide);
         narrator.narrate(NORMAL,
-                "The upper guide adds the delivery buffer. That is the gray task at the end of the Gantt chart. "
+                "The upper guardrail adds the delivery buffer. That is the gray task at the end of the Gantt chart. "
                         + "Its size is the difference between the maximum and the minimum estimates of all tasks on the critical path.").pause();
         narrator.narrate(NORMAL,
-                "So here is how to read it. If the yellow line follows the lower guide, everything goes to plan. Between the guides, we are using up our buffer. "
-                        + "Above the upper guide, the buffer is gone, and the sprint is at risk.").pause();
+                "So here is how to read it. If the remaining work follows the lower guardrail, everything goes to plan. Between the guardrails, we are using up our buffer. "
+                        + "Above the upper guardrail, the buffer is gone, and the sprint is at risk.").pause();
         narrator.narrate(NORMAL,
-                "In this sprint, the yellow line is far above the upper guide, from the first day until today. "
+                "In this sprint, the remaining work is far above the upper guardrail, from the first day until today. "
                         + "The tasks turned out to be much bigger than we had estimated. Even our maximum estimates were too optimistic. That is a clear warning.").pause();
         showRemainingWorkOfToday(driver, narrator);
 
         logHeader("Gantt chart");
         moveMouseTo(driver, findMiddleElement(driver, "#chart .gantt-task"));
         narrator.narrate(NORMAL,
-                "So let's look at the Gantt chart. A red letter marks a day on which somebody is not available: H is a public holiday, S is sick leave, "
-                        + "and V is vacation. Where a task is transparent, nobody is working on it. "
+                "So let's look at the Gantt chart. A small letter marks a day on which somebody is not available: H is a public holiday, S is sick leave, "
+                        + "and V is vacation. The strong part of a bar is finished, and the pale part is still open. "
                         + "Tasks with a red border are on the critical path. If one of them is late, the whole sprint is late.").pause();
         inspectTask(driver, browserWait, narrator);
 
         logHeader("Milestones and forecast");
-        narrator.narrate(NORMAL, "Now to the second question: when will we be done? For this, we look at the milestones between the two charts.");
-        moveMouseTo(driver, findMilestone(driver, "S"));
-        narrator.narrate(NORMAL, "S is the start of the sprint.").pause();
-        moveMouseTo(driver, findMilestone(driver, "N"));
-        narrator.narrate(NORMAL, "N is now. The red line marks today in both charts.").pause();
-        moveMouseTo(driver, findMilestone(driver, "E"));
-        narrator.narrate(NORMAL, "E is the planned end of the sprint.").pause();
-        moveMouseTo(driver, findMilestone(driver, "R"));
-        narrator.narrate(NORMAL, "And R is the estimated release date. This is when we expect to be done.").pause();
+        narrator.narrate(NORMAL, "Now to the second question: when will we be done? For this, we look at the names on the right side of the burndown chart.");
+        moveMouseTo(driver, findLabel(driver, "Today"));
+        narrator.narrate(NORMAL, "The red line marks today in both charts.").pause();
+        moveMouseTo(driver, findLabel(driver, "Planned end"));
+        narrator.narrate(NORMAL, "This is the planned end of the sprint.").pause();
+        moveMouseTo(driver, findLabel(driver, "Forecast"));
+        narrator.narrate(NORMAL, "And this is the forecast. On this day, we expect to be done.").pause();
         WebElement extrapolationLine = findVisibleGuide(driver, "#chart .extrapolation-line", GUIDE_POSITION);
         moveMouseTo(driver, extrapolationLine);
         narrator.narrate(NORMAL,
-                "It comes from this dotted line, the forecast. It takes the average pace of the team since the start of the sprint, and continues it until no work is left. "
-                        + "Here, R is before E, so the line is green. If R was after E, it would be red.").pause();
+                "It comes from this dashed line. It takes the average pace of the team since the start of the sprint, and continues it until no work is left. "
+                        + "Here, the forecast is not later than the planned end, so the line is green. If it was later, it would be red.").pause();
         narrator.narrate(NORMAL,
                 "But be careful. This is the average pace of three people, and we have just seen that only one of them still has work to do. "
-                        + "So the forecast is too optimistic here. Always look at the guides and the forecast together.").pause();
+                        + "So the forecast is too optimistic here. Always look at the guardrails and the forecast together.").pause();
 
         demonstrateReplay(driver, browserWait, narrator);
 
@@ -277,7 +271,7 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
 
         logHeader("Closing");
         narrator.narrate(NORMAL,
-                "Let's sum it up. First, compare the yellow line with the two guides. Then check if R is before E. "
+                "Let's sum it up. First, compare the remaining work with the two guardrails. Then check if the forecast is before the planned end. "
                         + "And if something looks wrong, the Gantt chart shows you where to look. Thanks for watching!").pause();
         narrator.pauseIfDisabled(3000);
         driver.close();
@@ -331,11 +325,11 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
         int today = getReplayDay(driver);
         moveMouseTo(driver, findChartElement(driver, "#chart [data-replay-slider] circle"));
         narrator.narrate(NORMAL,
-                "The chart can also travel back in time. This yellow handle is the replay slider. You can drag it with the mouse, or use the arrow keys.");
+                "The chart can also travel back in time. This red handle is the replay slider. You can drag it with the mouse, or use the arrow keys.");
         ((JavascriptExecutor) driver).executeScript("document.querySelector('#chart [data-replay-slider]').focus();");
         narrator.narrateAsync(NORMAL,
                 "I will go back day by day. The remaining work, the forecast, and the progress of every task are calculated again for the selected day. "
-                        + "The plan and the guides stay as they are.");
+                        + "The plan and the guardrails stay as they are.");
         for (int step = 1; step <= REPLAY_DAYS; step++) {
             new Actions(driver).sendKeys(Keys.ARROW_LEFT).perform();
             waitForReplayDay(wait, today - step);
@@ -385,14 +379,15 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
     }
 
     /**
-     * Finds a milestone letter of the burndown chart and verifies that the viewer can see it.
+     * Finds the name of a day in the burndown chart and verifies that the viewer can see it.
      */
-    private WebElement findMilestone(WebDriver driver, String letter) {
-        // The legend shows the same letters, but only real milestones have a tooltip.
-        WebElement milestone = driver.findElement(By.xpath(
-                "//*[@id='chart']//*[local-name()='text'][*[local-name()='title'][starts-with(., '" + letter + " = ')]]"));
-        assertTrue(isInsideViewport(driver, milestone), "Milestone " + letter + " should be visible while it is explained");
-        return milestone;
+    private WebElement findLabel(WebDriver driver, String name) {
+        WebElement label = driver.findElements(By.cssSelector("#chart .chart-label")).stream()
+                .filter(element -> element.getText().startsWith(name))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("The burndown chart has no label " + name));
+        assertTrue(isInsideViewport(driver, label), name + " should be visible while it is explained");
+        return label;
     }
 
     /**
@@ -471,7 +466,7 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
         assertTrue(details.matches("(?s).*Critical\\s+Yes.*"), "The narration says that task T-36 is critical, but the details are: " + details);
         awaitNarration(narrator);
         narrator.narrate(NORMAL,
-                "This one should have been finished at the beginning of March, but it is still at zero percent. Look at the red letters: I was sick during exactly these days. "
+                "This one should have been finished at the beginning of March, but it is still at zero percent. Look at the letters: I was sick during exactly these days. "
                         + "And the task is on the critical path. This is one of the reasons why we are behind.").pause();
         taskDetails.findElement(By.cssSelector("button[aria-label='Close task details']")).click();
         wait.until(ExpectedConditions.invisibilityOfElementLocated(By.cssSelector("#chart .gantt-task-details")));

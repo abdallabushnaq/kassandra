@@ -17,6 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view.util;
 
+import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.Backlog;
 import lombok.extern.slf4j.Slf4j;
@@ -53,7 +54,8 @@ public class BacklogTester extends AbstractViewTester {
      * by checking for the presence of the page title element.
      */
     public void switchToBacklog() {
-        seleniumHandler.click("/" + Backlog.ROUTE);
-        seleniumHandler.waitForUrl("http://localhost:" + port + "/ui/" + Backlog.ROUTE);
+        seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "sprints");
+        seleniumHandler.click(Backlog.MENU_ITEM_ID);
+        seleniumHandler.waitForElementToBeClickable(Backlog.CLEAR_FILTER_BUTTON_ID);
     }
 }

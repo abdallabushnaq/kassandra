@@ -4,7 +4,7 @@
 // Copyright (C) 2025-2026 Abdalla Bushnaq – Apache License 2.0
 
 import {ColorUtils} from '../ColorUtils.js';
-import {SvgUtils} from '../SvgUtils.js';
+import {SvgAttrs, SvgUtils} from '../SvgUtils.js';
 import {DateUtils} from '../DateUtils.js';
 import {AbstractRenderer} from '../AbstractRenderer.js';
 import {getCalendarException, isWorkingDay} from './date-helpers.js';
@@ -20,14 +20,16 @@ import type {CalendarAxesZoomSettings} from '../CalendarAxesZoomSettings.js';
 // ── Constants (mirrors Java LegacyAbstractGanttRenderer field declarations) ────────
 export const LINE_HEIGHT = 18;
 const RELATION_CORNER_LENGTH = 14;
-const RELATION_STROKE_WIDTH = 2;
+const RELATION_STROKE_WIDTH = 1.5;
 const RESOURCE_NAME_TO_TASK_GAP = 3;
 export const SECONDS_PER_DAY = 85 * 6 * 60; // 30600
 export const TASK_BODY_MARGIN = 3;
-const TASK_PROGRESS_HEIGHT = 1;
-const TASK_PROGRESS_BOTTOM_GAP = 1;
+/** The open part of a task is paler than the finished part. */
+const OPEN_WORK_OPACITY = 0.42;
+const TASK_CORNER_RADIUS = 2;
+/** Space for the key of a task at the start of its row. */
+const KEY_WIDTH = 36;
 const TASK_NAME_TO_TASK_GAP = 5 + 8;        // 13
-const NONE_WORKING_DAY_FONT_SIZE = 22;
 
 export const DEFAULT_DW = 20;
 export const MIN_DW = 2;
@@ -72,6 +74,13 @@ export abstract class AbstractGanttRenderer extends AbstractRenderer {
         this._calendarH = 0;
         this._taskById = {};
         this.calendarExceptionsById = new Map();
+    }
+
+    /** Border of a text in the color of the page, so that it is readable on lines and absences. */
+    private getTextBorder(): SvgAttrs {
+        return {
+            stroke: ColorUtils.intToHex(this.theme.chartTheme.backgroundColor), 'stroke-width': 4, 'stroke-linejoin': 'round', 'paint-order': 'stroke',
+        };
     }
 
     getTaskHeight(): number {
@@ -120,7 +129,7 @@ export abstract class AbstractGanttRenderer extends AbstractRenderer {
     //             const letter = SvgUtils.createText(cx, rowY + LINE_HEIGHT / 2, exception.letter, {
     //                 fill: ColorUtils.intToHex(this.theme.ganttTheme.outOfOfficeColor),
     //                 'font-size': String(NONE_WORKING_DAY_FONT_SIZE),
-    //                 'font-family': 'sans-serif', 'font-weight': 'bold',
+    //                 'font-family': FontSpec.SANS_SERIF, 'font-weight': 'bold',
     //                 'text-anchor': 'middle', 'dominant-baseline': 'middle',
     //             });
     //             letter.appendChild(SvgUtils.createTitle(exception.type || 'Off-day'));
@@ -223,7 +232,7 @@ export abstract class AbstractGanttRenderer extends AbstractRenderer {
         const textColor = ColorUtils.intToHex(this.theme.ganttTheme.idTextColor);
         g.appendChild(SvgUtils.createRect(x1 + 1, y - this.getTaskHeight() / 2, x2 - x1 - 1, this.getTaskHeight(), {fill: fillColor}));
         const keyText = SvgUtils.createText(x1 + 4, y, task.key || '', {
-            fill: textColor, 'font-size': '12', 'font-family': 'sans-serif', 'dominant-baseline': 'middle',
+            fill: textColor, 'font-size': '12', 'font-family': FontSpec.SANS_SERIF, 'dominant-baseline': 'middle',
         });
         if (task.name)
             keyText.appendChild(SvgUtils.createTitle(task.name));
@@ -232,7 +241,7 @@ export abstract class AbstractGanttRenderer extends AbstractRenderer {
 
     drawManualMarker(g: SVGElement, task: TaskDto, x1: number, y: number, _labelInside: boolean): void {
         if (task.manuallyScheduled) {
-            g.appendChild(SvgUtils.createRect(x1, y - this.getTaskHeight() / 2, 1, this.getTaskHeight(), {fill: '#ff0000'}));
+            g.appendChild(SvgUtils.createRect(x1, y - this.getTaskHeight() / 2, 1, this.getTaskHeight(), {fill: ColorUtils.intToHex(this.theme.ganttTheme.criticalRelationColor)}));
         }
     }
 
@@ -279,7 +288,7 @@ export abstract class AbstractGanttRenderer extends AbstractRenderer {
         const label = dateStr ? `${taskName} (${dateStr})` : taskName;
         const lbl = SvgUtils.createText(labelX, y, label, {
             class: 'milestone-label',
-            fill: textColor, 'font-size': '12', 'font-family': 'sans-serif', 'dominant-baseline': 'middle',
+            fill: textColor, 'font-size': '12', 'font-family': FontSpec.SANS_SERIF, ...this.getTextBorder(), 'dominant-baseline': 'middle',
         });
         lbl.appendChild(SvgUtils.createTitle(this.generateTaskToolTip(task)));
         g.appendChild(lbl);
@@ -366,10 +375,8 @@ export abstract class AbstractGanttRenderer extends AbstractRenderer {
 
         if (marker == null) {
             const y1 = y + TASK_BODY_MARGIN;
-            const thickness = 2;
-            g.appendChild(SvgUtils.createRect(x1, y1 - th / 2, x2 - x1 + 1, thickness, {fill: fillColor}));
-            g.appendChild(SvgUtils.createRect(x1, y1 - th / 2 + thickness, thickness, th - TASK_BODY_MARGIN * 2 - thickness, {fill: fillColor}));
-            g.appendChild(SvgUtils.createRect(x2 - 1, y1 - th / 2 + thickness, thickness, th - TASK_BODY_MARGIN * 2 - thickness, {fill: fillColor}));
+            const thickness = 3;
+            g.appendChild(SvgUtils.createRect(x1, y - thickness / 2, x2 - x1 + 1, thickness, {fill: fillColor, rx: 1.5}));
             if (x2 - x1 - 1 > 0) {
                 const tooltipRect = SvgUtils.createRect(x1 + 1, y1 - th / 2, x2 - x1 - 1, th - thickness * 2, {
                     fill: 'none',
@@ -433,7 +440,7 @@ export abstract class AbstractGanttRenderer extends AbstractRenderer {
             const storyLabelX = x2 + 10;
             if (storyLabelX < this.containerWidth + 40) {
                 const storyLabel = SvgUtils.createText(storyLabelX, y, taskName, {
-                    fill: textColor, 'font-size': '12', 'font-family': 'sans-serif',
+                    fill: textColor, 'font-size': '12', 'font-family': FontSpec.SANS_SERIF, ...this.getTextBorder(),
                     'font-weight': 'bold', 'dominant-baseline': 'middle',
                 });
                 storyLabel.appendChild(SvgUtils.createTitle(this.generateTaskToolTip(task)));
@@ -443,7 +450,7 @@ export abstract class AbstractGanttRenderer extends AbstractRenderer {
             const progress = task.progress || 0;
             this.drawTaskBody(g, task, x1, x2, y, alien, progress);
             this.drawConflictMarker(g, y, conflict);
-            if (this.showDetail(this.ganttZoom.renderTaskBorderAtDayWidth))
+            if (task.critical && this.showDetail(this.ganttZoom.renderTaskBorderAtDayWidth))
                 this.drawTaskBorder(g, task, x1, x2, y);
             this.drawManualMarker(g, task, x1, y, false);
             if (this.showDetail(this.ganttZoom.renderTaskProgressTextAtDayWidth))
@@ -457,29 +464,23 @@ export abstract class AbstractGanttRenderer extends AbstractRenderer {
                     g.appendChild(SvgUtils.createClipPath(clipId3, labelRight, y - th, clipW3, th * 2));
                     const taskLabel = (task.key && this.showDetail(this.ganttZoom.renderTaskKeyAtDayWidth) ? task.key + ' ' : '') + taskName;
                     const nameLabel = SvgUtils.createText(labelRight, y, taskLabel, {
-                        fill: textColor, 'font-size': '12', 'font-family': 'sans-serif',
+                        fill: textColor, 'font-size': '12', 'font-family': FontSpec.SANS_SERIF, ...this.getTextBorder(),
                         'dominant-baseline': 'middle', 'clip-path': `url(#${clipId3})`,
                     });
                     nameLabel.appendChild(SvgUtils.createTitle(this.generateTaskToolTip(task)));
                     g.appendChild(nameLabel);
                 }
             }
-            this.drawUserName(g, task, x1, y, textColor);
+            this.drawUserName(g, task, x1, y, ColorUtils.intToHex(this.theme.ganttTheme.idTextColor));
         }
     }
 
     drawProgress(g: SVGElement, task: TaskDto, x1: number, x2: number, y: number, progress: number) {
         if (SvgUtils.isClipped(x1, x2, this.chart.containerWidth))
             return;
-        const fillColor = this.theme.burndownTheme.getAuthorColor(28);
         const th = this.getTaskHeight();
         if (progress > 0) {
             //draw progress % if it fits inside the task
-            let blendedColor = ColorUtils.calculateColorBlending(fillColor, ColorUtils.WHITE);
-            if (progress > 0.5) {
-                blendedColor = ColorUtils.calculateColorBlending(fillColor, blendedColor);// we are drawing two times
-            }
-            const highestContrast = ColorUtils.highestContrast(blendedColor);
             const barWidth = x2 - x1;
             const text = `${Math.round(progress * 100)}%`;
             const fm = new FontMetrics(AbstractGanttRenderer.taskProgressFont);
@@ -489,7 +490,7 @@ export abstract class AbstractGanttRenderer extends AbstractRenderer {
                 g.appendChild(SvgUtils.createClipPath(clipId2, x1 + 1, y - th / 2 + RESOURCE_NAME_TO_TASK_GAP, x2 - x1 - 3, th - 6));
                 g.appendChild(SvgUtils.createText(x1 + barWidth / 2, y, text, {
                     class: 'task-progress-text',
-                    fill: highestContrast,
+                    fill: progress > 0.5 ? '#ffffff' : ColorUtils.intToHex(this.theme.ganttTheme.storyTextColor),
                     'font-size': AbstractGanttRenderer.taskProgressFont.size,
                     'font-family': AbstractGanttRenderer.taskProgressFont.family,
                     'text-anchor': 'middle',
@@ -511,14 +512,18 @@ export abstract class AbstractGanttRenderer extends AbstractRenderer {
         if (!alien) {
             const y1 = y - th / 2 + TASK_BODY_MARGIN;
             const h = th - TASK_BODY_MARGIN * 2;
+            const showProgress = this.showProgressBar && (!!task.assignedUserName || progress > 0) && this.showDetail(this.ganttZoom.renderTaskProgressBarAtDayWidth);
+            const openWork = SvgUtils.createGroup({'fill-opacity': showProgress ? OPEN_WORK_OPACITY : 1});
+            g.appendChild(openWork);
             if (x2 > x1) {
                 if (!this.showDetail(this.ganttZoom.renderTaskNonWorkingDaysAtDayWidth)) {
                     const rect = SvgUtils.createRect(x1, y1, x2 - x1, h, {
                         class: 'task-body',
+                        rx: TASK_CORNER_RADIUS,
                         fill: ColorUtils.convertSprintColorToRgba(fillColor),
                     });
                     rect.appendChild(SvgUtils.createTitle(tooltip));
-                    g.appendChild(rect);
+                    openWork.appendChild(rect);
                 } else {
                     // Calculate days between start and finish (both truncated to day precision)
                     const startTruncated = DateUtils.getDayMidnight(task.start!);
@@ -557,7 +562,7 @@ export abstract class AbstractGanttRenderer extends AbstractRenderer {
                             }
                             const rect = SvgUtils.createRect(segX, y1, segW, h, {class: 'task-body', fill});
                             rect.appendChild(SvgUtils.createTitle(tooltip));
-                            g.appendChild(rect);
+                            openWork.appendChild(rect);
                         } else {
                             // Weekend/non-working day
                             // const weekendFill = ColorUtils.hexToRgbaWithAlpha(fillColor, this.theme.ganttTheme.taskWeekEndTransparency);
@@ -573,14 +578,20 @@ export abstract class AbstractGanttRenderer extends AbstractRenderer {
                     }
                 }
 
-                if (this.showProgressBar && progress > 0 && this.showDetail(this.ganttZoom.renderTaskProgressBarAtDayWidth)) {
-                    const progressW = (x2 - x1) * progress;
-                    const pRect = SvgUtils.createRect(x1, y1 + h - TASK_PROGRESS_BOTTOM_GAP - TASK_PROGRESS_HEIGHT, progressW, TASK_PROGRESS_HEIGHT, {
-                        class: 'task-progress-bar',
-                        fill: ColorUtils.intToHex(this.theme.ganttTheme.progressColor),
+                if (showProgress && progress > 0) {
+                    // The finished part: the same shape in the full color, cut off at the progress.
+                    const clipId = 'tb-' + String(task.id).replace(/-/g, '');
+                    const finishedWidth = (x2 - x1) * Math.min(1, progress);
+                    g.appendChild(SvgUtils.createClipPath(clipId, x1, y1, finishedWidth, h));
+                    const finishedWork = SvgUtils.createGroup({
+                        class: 'task-progress-bar', 'clip-path': `url(#${clipId})`, 'data-width': finishedWidth,
                     });
-                    pRect.appendChild(SvgUtils.createTitle(tooltip));
-                    g.appendChild(pRect);
+                    for (const rect of openWork.children) {
+                        const finishedRect = rect.cloneNode(true) as SVGElement;
+                        finishedRect.setAttribute('class', 'task-finished');
+                        finishedWork.appendChild(finishedRect);
+                    }
+                    g.appendChild(finishedWork);
                 }
             }
         } else {
@@ -645,13 +656,14 @@ export abstract class AbstractGanttRenderer extends AbstractRenderer {
                 return;
             const th = this.getTaskHeight();
             const rnX = x1 - textWidth - RESOURCE_NAME_TO_TASK_GAP;
-            if (rnX > -100) {
+            const keyEnd = this.firstDayX - this.scrollOffset * this.dayWidth + KEY_WIDTH;
+            if (rnX > keyEnd || (rnX > -100 && keyEnd < 0)) {
                 const clipId4 = 'rn-' + String(task.id).replace(/-/g, '');
                 const clipW4 = Math.min(120, x1 > 0 ? x1 : 0);
                 if (clipW4 > 8) {
                     g.appendChild(SvgUtils.createClipPath(clipId4, Math.max(0, rnX), y - th, clipW4, th * 2));
                     const rLabel = SvgUtils.createText(rnX + textWidth, y, resourceName, {
-                        fill: textColor, 'font-size': '12', 'font-family': 'sans-serif',
+                        fill: textColor, 'font-size': '12', 'font-family': FontSpec.SANS_SERIF, ...this.getTextBorder(),
                         'text-anchor': 'end', 'dominant-baseline': 'middle',
                         'clip-path': `url(#${clipId4})`,
                     });

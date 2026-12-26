@@ -23,13 +23,6 @@ export interface TimelineChart {
 
     updateViewState(dayWidth: number, scrollOffset: number, containerWidth: number, containerHeight: number): void;
 
-    updateTimelineCaption(
-        dayWidth: number,
-        visualScale: number,
-        minEffectiveDayWidth: number,
-        maxEffectiveDayWidth: number,
-    ): void;
-
     render(container: HTMLElement): void;
 
     updateContentTransform(tx: number, ty: number, scale: number): void;
@@ -293,12 +286,6 @@ export class InteractiveTimelineChart<TChart extends TimelineChart> implements C
     private redrawChart(): void {
         this.renderedScrollOffset = this.scrollOffset;
         this.options.beforeRender?.();
-        this.options.chart.updateTimelineCaption(
-            this.dayWidth,
-            this.visualScale,
-            this.options.minDayWidth * VISUAL_ZOOM_MIN,
-            MAX_EFFECTIVE_DAY_WIDTH,
-        );
         for (const renderer of this.options.chart.renderers)
             renderer.visualScale = this.visualScale;
         this.options.chart.updateViewState(
@@ -345,7 +332,7 @@ export class InteractiveTimelineChart<TChart extends TimelineChart> implements C
             this.zoomIndicator.style.borderRadius = '4px';
             this.zoomIndicator.style.background = 'rgba(15,23,42,0.88)';
             this.zoomIndicator.style.color = '#fff';
-            this.zoomIndicator.style.fontFamily = 'sans-serif';
+            this.zoomIndicator.style.fontFamily = 'Geist, sans-serif';
             this.zoomIndicator.style.fontSize = '12px';
             this.zoomIndicator.style.lineHeight = '1.4';
             this.zoomIndicator.style.textAlign = 'center';

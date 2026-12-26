@@ -26,6 +26,12 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 public class SprintOverviewThemeDto {
     /** Background color for sprints that have not started. */
     public Integer createdSprintBgColor;
+    /** Border color for sprints that have not started. */
+    public Integer createdSprintBorderColor;
+    /** Background color for sprints that need attention. */
+    public Integer attentionSprintBgColor;
+    /** Color of the text, border and progress of sprints that need attention. */
+    public Integer attentionSprintColor;
     /** Background color for sprints that are in progress. */
     public Integer startedSprintBgColor;
     /** Background color for completed sprints. */

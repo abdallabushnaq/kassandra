@@ -97,6 +97,13 @@ export class SvgUtils {
     }
 
     /**
+     * Creates an SVG polyline element.
+     */
+    static createPolyline(additionalAttrs?: SvgAttrs): SVGPolylineElement {
+        return SvgUtils.createSvgElement('polyline', additionalAttrs);
+    }
+
+    /**
      * Creates an SVG path element.
      */
     static createPath(additionalAttrs?: SvgAttrs): SVGPathElement {
