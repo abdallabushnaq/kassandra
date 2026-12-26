@@ -18,7 +18,9 @@
 package de.bushnaq.abdalla.kassandra.repository;
 
 import de.bushnaq.abdalla.kassandra.dao.UserWorkWeekDAO;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.ListCrudRepository;
+import org.springframework.data.repository.query.Param;
 
 import java.util.UUID;
 
@@ -34,5 +36,14 @@ public interface UserWorkWeekRepository extends ListCrudRepository<UserWorkWeekD
      * @return assignment count
      */
     long countByWorkWeekId(UUID workWeekId);
+
+    /**
+     * Returns the number of people that use the given work week. A person with several assignments counts once.
+     *
+     * @param workWeekId the ID of the work week
+     * @return number of people
+     */
+    @Query("select count(distinct assignment.user.id) from UserWorkWeekDAO assignment where assignment.workWeek.id = :workWeekId")
+    long countUsersByWorkWeekId(@Param("workWeekId") UUID workWeekId);
 }
 

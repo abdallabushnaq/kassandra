@@ -22,6 +22,7 @@ import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
 import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.repository.UserGroupRepository;
+import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
 import de.bushnaq.abdalla.kassandra.ui.dialog.UserGroupDialog;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
@@ -224,29 +225,26 @@ public class V03ManagingUserGroupsIntroductionVideoIT extends AbstractIntroducti
         // Explain Edit/Delete Capabilities
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(
-                UserGroupListView.GROUP_GRID_EDIT_BUTTON_PREFIX + groupName,
-                UserGroupListView.GROUP_GRID_DELETE_BUTTON_PREFIX + groupName
-        );
-        paul.narrate(NORMAL, "You can edit group membership or details using the notepad icon, or delete groups using the trashcan icon. Just be careful - if you delete a group, all products that granted access to that group will no longer be accessible to its members.");
+        seleniumHandler.highlight(UserGroupListView.GROUP_GRID_MENU_BUTTON_PREFIX + groupName);
+        paul.narrate(NORMAL, "The three dots at the end of the row open a menu. There you can edit the members and details of a group, or delete it. Just be careful - if you delete a group, all products that granted access to that group will no longer be accessible to its members.");
 
         //---------------------------------------------------------------------------------------
         // Explain Row Counter
         //---------------------------------------------------------------------------------------
 
         long groupCount = userGroupRepository.count();
-        assertEquals(String.format("Showing %d of %d rows", groupCount, groupCount),
-                seleniumHandler.findElement(By.id(UserGroupListView.GROUP_ROW_COUNTER)).getText(),
+        assertEquals(groupCount + " groups",
+                seleniumHandler.findElement(By.id(FilterBar.ID_COUNT)).getText(),
                 "The group row counter should match the number of groups");
-        seleniumHandler.highlight(UserGroupListView.GROUP_ROW_COUNTER);
+        seleniumHandler.highlight(FilterBar.ID_COUNT);
         paul.narrate(NORMAL, "The counter at the top shows you how many user groups currently exist in the system.");
 
         //---------------------------------------------------------------------------------------
         // Explain Global Filter
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(UserGroupListView.GROUP_GLOBAL_FILTER);
-        paul.narrate(NORMAL, "As you create more groups, you can use the search filter to quickly find specific groups by typing their name or description.");
+        seleniumHandler.highlight(FilterBar.ID_ADD_BUTTON);
+        paul.narrate(NORMAL, "As you create more groups, you can use the filter to quickly find specific groups by their name or description.");
 
         //---------------------------------------------------------------------------------------
         // Closing

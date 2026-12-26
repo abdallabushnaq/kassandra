@@ -113,10 +113,14 @@ class SideMenuIT extends AbstractKeycloakUiTestUtil {
                 if (page.view() == InsightsView.class && seleniumHandler.getDriver().findElements(By.id(tabId)).isEmpty()) {
                     continue; // an optional prototype page
                 }
-                seleniumHandler.click(tabId);
-                waitForRoute(page.route());
-                seleniumHandler.waitUntil(ExpectedConditions.attributeToBe(By.xpath("//*[@id='" + tabId + "']/ancestor::vaadin-tab"),
-                        "aria-selected", "true"));
+                if (section.getPages().size() == 1) {
+                    seleniumHandler.waitUntil(ExpectedConditions.invisibilityOfElementLocated(By.id(tabId))); // no choice, no tabs
+                } else {
+                    seleniumHandler.click(tabId);
+                    waitForRoute(page.route());
+                    seleniumHandler.waitUntil(ExpectedConditions.attributeToBe(By.xpath("//*[@id='" + tabId + "']/ancestor::vaadin-tab"),
+                            "aria-selected", "true"));
+                }
                 assertEquals(1, seleniumHandler.getDriver().findElements(By.cssSelector(".side-menu [aria-current='page']")).size(),
                         "One marked entry in the menu for " + page.title());
                 if (page.view() == InsightsView.class) {

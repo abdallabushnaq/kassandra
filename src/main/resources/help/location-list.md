@@ -25,15 +25,11 @@ Open a chapter for the task you need. **Expand all** opens every chapter;
 The account menu opens your location history. Check the user context when
 managing someone else's records.
 
-![Location filter](images/help/light/LocationListView/location-global-filter.png)
+![Filters](images/help/light/LocationListView/filter-bar.png)
 
-{{include:filtering}}
+{{include:filter-bar}}
 
-![Filter examples](images/help/light/LocationListView/location-global-filter-help-button.png)
-
-The filter's question mark opens examples.
-
-![Matching locations](images/help/light/LocationListView/location-row-counter.png)
+The **text** searches the dates, countries and regions.
 
 {{include:sorting}}
 
@@ -45,13 +41,14 @@ Use Create for a location that begins on a new effective date. Select the
 country and region offered by the form, then Save. A later record determines
 the location from its start date; it does not erase earlier location history.
 
-![Edit location](images/help/light/LocationListView/location-edit-button-.png)
+![Menu of a row](images/help/light/LocationListView/location-menu-button-.png)
+
+Click a row, or choose **Edit** or **Delete** in the menu with the three dots at
+its end.
 
 Edit corrects an existing date, country or region. Save applies the correction;
 Cancel leaves the saved record unchanged. Changing a region can change the
 public holidays used for scheduling.
-
-![Delete location](images/help/light/LocationListView/location-delete-button-.png)
 
 Delete removes the record after confirmation, which can make an earlier
 location apply for longer. A user must retain at least one location, so the

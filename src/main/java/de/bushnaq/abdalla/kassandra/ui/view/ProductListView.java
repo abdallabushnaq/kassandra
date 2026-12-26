@@ -18,309 +18,486 @@
 package de.bushnaq.abdalla.kassandra.ui.view;
 
 import com.vaadin.flow.component.UI;
-import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.Image;
+import com.vaadin.flow.component.html.Main;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.data.renderer.ComponentRenderer;
-import com.vaadin.flow.router.*;
+import com.vaadin.flow.component.treegrid.TreeGrid;
+import com.vaadin.flow.data.provider.hierarchy.TreeData;
+import com.vaadin.flow.router.AfterNavigationEvent;
+import com.vaadin.flow.router.AfterNavigationObserver;
+import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.QueryParameters;
+import com.vaadin.flow.router.Route;
+import com.vaadin.flow.router.RouteAlias;
 import com.vaadin.flow.theme.lumo.Lumo;
-import de.bushnaq.abdalla.kassandra.ai.filter.AiFilterService;
+import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.AvatarService;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
-import de.bushnaq.abdalla.kassandra.dto.Product;
-import de.bushnaq.abdalla.kassandra.dto.ProductAclEntry;
+import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.rest.api.*;
+import de.bushnaq.abdalla.kassandra.service.SprintTimeService;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintKeyNumbers;
+import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
-import de.bushnaq.abdalla.kassandra.ui.component.AbstractMainGrid;
-import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
-import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
-import de.bushnaq.abdalla.kassandra.ui.dialog.ProductDialog;
+import de.bushnaq.abdalla.kassandra.ui.component.*;
+import de.bushnaq.abdalla.kassandra.ui.component.ProductTree.Kind;
+import de.bushnaq.abdalla.kassandra.ui.component.ProductTree.Row;
+import de.bushnaq.abdalla.kassandra.ui.dialog.*;
 import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
-import tools.jackson.databind.json.JsonMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 
-import java.time.Clock;
-import java.time.format.DateTimeFormatter;
-import java.time.format.FormatStyle;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
-@Route(value = "product-list", layout = MainLayout.class)
+/**
+ * All products with their versions, features and sprints in one table. The addresses of the former lists of versions
+ * and features open this page, too.
+ */
+@Route(value = ProductListView.ROUTE, layout = MainLayout.class)
+@RouteAlias(value = "version-list", layout = MainLayout.class)
+@RouteAlias(value = "feature-list", layout = MainLayout.class)
 @PageTitle("Product List Page")
 @PermitAll
 @RolesAllowed({"USER", "ADMIN"})
-public class ProductListView extends AbstractMainGrid<Product> implements AfterNavigationObserver {
+public class ProductListView extends Main implements AfterNavigationObserver, FilterablePage {
+    /** Prefix of the menu entry that adds a feature to a version. */
+    public static final  String                 ADD_FEATURE_BUTTON_PREFIX         = "product-grid-add-feature-";
+    /** Prefix of the menu entry that adds a sprint to a feature. */
+    public static final  String                 ADD_SPRINT_BUTTON_PREFIX          = "product-grid-add-sprint-";
+    /** Prefix of the menu entry that adds a version to a product. */
+    public static final  String                 ADD_VERSION_BUTTON_PREFIX         = "product-grid-add-version-";
     public static final  String                 CREATE_PRODUCT_BUTTON             = "create-product-button";
+    /** Prefix of the menu entry that deletes a feature. */
+    public static final  String                 FEATURE_GRID_DELETE_BUTTON_PREFIX = "feature-grid-delete-button-prefix-";
+    /** Prefix of the menu entry that edits a feature. */
+    public static final  String                 FEATURE_GRID_EDIT_BUTTON_PREFIX   = "feature-grid-edit-button-prefix-";
+    /** Prefix of the menu entry that shows the sprints of a feature in the list of sprints. */
+    public static final  String                 FEATURE_GRID_LIST_BUTTON_PREFIX   = "feature-grid-list-button-";
+    /** Prefix of the button that opens the menu of a feature. */
+    public static final  String                 FEATURE_GRID_MENU_BUTTON_PREFIX   = "feature-grid-menu-button-";
+    public static final  String                 FEATURE_GRID_NAME_PREFIX          = "feature-grid-name-";
     public static final  String                 MENU_ITEM_ID                      = "main-layout-menu-products";
     public static final  String                 PRODUCT_AI_PANEL_BUTTON           = MainLayout.ID_AI_PANEL_BUTTON;
-    public static final  String                 PRODUCT_GLOBAL_FILTER             = "product-global-filter";
-    /**
-     * Stable ID of the Products help button.
-     */
-    public static final  String                 PRODUCT_HELP_BUTTON               = "product-help-button";
     public static final  String                 PRODUCT_GRID                      = "product-grid";
     public static final  String                 PRODUCT_GRID_ACCESS_PREFIX        = "product-grid-access-";
+    /** Prefix of the menu entry that deletes a product. */
     public static final  String                 PRODUCT_GRID_DELETE_BUTTON_PREFIX = "product-grid-delete-button-prefix-";
+    /** Prefix of the menu entry that edits a product. */
     public static final  String                 PRODUCT_GRID_EDIT_BUTTON_PREFIX   = "product-grid-edit-button-prefix-";
+    /** Prefix of the button that opens the menu of a product. */
+    public static final  String                 PRODUCT_GRID_MENU_BUTTON_PREFIX   = "product-grid-menu-button-";
     public static final  String                 PRODUCT_GRID_NAME_PREFIX          = "product-grid-name-";
+    /** Identifier of the page help button. */
+    public static final  String                 PRODUCT_HELP_BUTTON               = "product-help-button";
     public static final  String                 PRODUCT_LIST_PAGE_TITLE           = "product-list-page-title";
-    public static final  String                 PRODUCT_ROW_COUNTER               = "product-row-counter";
     public static final  String                 ROUTE                             = "product-list";
-    private final        AvatarService          avatarService;
-    private final        ProductAclApi          productAclApi;
-    private final        ProductApi             productApi;
-    private final        StableDiffusionService stableDiffusionService;
-    private final        UndoRedoApi            undoRedoApi;
-    private final        UserApi                userApi;
-    private final        UserGroupApi           userGroupApi;
+    /** Prefix of the menu entry that deletes a sprint. */
+    public static final  String                 SPRINT_DELETE_BUTTON_PREFIX       = "product-grid-delete-sprint-";
+    /** Prefix of the menu entry that edits a sprint. */
+    public static final  String                 SPRINT_EDIT_BUTTON_PREFIX         = "product-grid-edit-sprint-";
+    /** Prefix of the button that opens the menu of a sprint. */
+    public static final  String                 SPRINT_MENU_BUTTON_PREFIX         = "product-grid-sprint-menu-button-";
+    /** Prefix of the name of a sprint. */
+    public static final  String                 SPRINT_NAME_PREFIX                = "product-grid-sprint-";
+    /** Name of the status filter in the address. */
+    public static final  String                 STATUS_PARAMETER                  = "status";
+    /** Prefix of the menu entry that deletes a version. */
+    public static final  String                 VERSION_GRID_DELETE_BUTTON_PREFIX = "version-grid-delete-button-prefix-";
+    /** Prefix of the menu entry that edits a version. */
+    public static final  String                 VERSION_GRID_EDIT_BUTTON_PREFIX   = "version-grid-edit-button-prefix-";
+    /** Prefix of the button that opens the menu of a version. */
+    public static final  String                 VERSION_GRID_MENU_BUTTON_PREFIX   = "version-grid-menu-button-";
+    public static final  String                 VERSION_GRID_NAME_PREFIX          = "version-grid-name-";
+    private static final String                 CLOSED                            = "Closed";
+    private final        Map<UUID, String>      access                            = new HashMap<>();
+    @Autowired
+    private              AvatarService          avatarService;
+    @Autowired
+    private              FeatureApi             featureApi;
+    private final        PageFilter<Row>        filter                            = new PageFilter<>("entry", "entries", this::getSearchText);
+    private final        FilterBar<Row>         filterBar;
+    private final        TreeGrid<Row>          grid                              = new TreeGrid<>();
+    /** The row that the user opened last, or null. */
+    private              Row                    opened;
+    @Autowired
+    private              ProductAclApi          productAclApi;
+    @Autowired
+    private              ProductApi             productApi;
+    @Autowired
+    private              SprintApi              sprintApi;
+    @Autowired
+    private              SprintTimeService      sprintTimeService;
+    @Autowired
+    private              StableDiffusionService stableDiffusionService;
+    private              ProductTree            tree                              = new ProductTree(List.of(), List.of(), List.of(), List.of());
+    @Autowired
+    private              UndoRedoApi            undoRedoApi;
+    @Autowired
+    private              UserApi                userApi;
+    @Autowired
+    private              UserGroupApi           userGroupApi;
+    @Autowired
+    private              VersionApi             versionApi;
 
-    public ProductListView(ProductApi productApi, ProductAclApi productAclApi, UndoRedoApi undoRedoApi, UserApi userApi,
-                           UserGroupApi userGroupApi,
-                           Clock clock, AiFilterService aiFilterService, JsonMapper mapper,
-                           AvatarService avatarService,
-                           StableDiffusionService stableDiffusionService) {
-        super(clock);
-        this.productApi             = productApi;
-        this.productAclApi          = productAclApi;
-        this.undoRedoApi            = undoRedoApi;
-        this.userApi                = userApi;
-        this.userGroupApi           = userGroupApi;
-        this.avatarService          = avatarService;
-        this.stableDiffusionService = stableDiffusionService;
+    public ProductListView() {
+        addClassNames("list-page", "products-page");
 
-        // Build the smart header
-        add(
-                createSmartHeader(
-                        "Products",
-                        PRODUCT_LIST_PAGE_TITLE,
-                        (Image) null,
-                        CREATE_PRODUCT_BUTTON,
-                        () -> openProductDialog(null),
-                        PRODUCT_ROW_COUNTER,
-                        PRODUCT_GLOBAL_FILTER,
-                        aiFilterService, mapper, "Product"
-                )
-        );
+        SmartHeader header = new SmartHeader("Products", PRODUCT_LIST_PAGE_TITLE, null);
+        header.setId("page-layout");
+        filter.addChoice(STATUS_PARAMETER, "Status of the sprints", row -> row.getKind() == Kind.SPRINT ? getStatusName((Sprint) row.getEntity()) : null);
+        filter.setOptions(STATUS_PARAMETER, Stream.concat(Arrays.stream(SprintMenuGroup.values()).map(SprintMenuGroup::getTitle), Stream.of(CLOSED))
+                .map(name -> new PageFilter.Option(name, name)).toList());
+        filter.setTotal(() -> {
+            int sprints = tree.getProducts().stream().mapToInt(row -> row.getSprints().size()).sum();
+            return count(tree.getProducts().size(), "product") + ", " + count(sprints, "sprint");
+        });
+        filterBar = new FilterBar<>(filter);
+        filterBar.setOnChange(() -> {
+            FilterBar.updateAddress(ROUTE, filter.toParameters());
+            showRows(true);
+        });
+        header.setSearch(filterBar);
+
+        Button add = new Button("Product", VaadinIcon.PLUS.create(), event -> openProductDialog(null));
+        add.setId(CREATE_PRODUCT_BUTTON);
+        add.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SMALL);
+        header.addActions(add);
 
         HelpDrawer helpDrawer = new HelpDrawer("Products", "help/product-list.md", true);
-        getSmartHeader().setHelpButton(helpDrawer.createToggleButton(PRODUCT_HELP_BUTTON));
-        add(helpDrawer);
+        header.setHelpButton(helpDrawer.createToggleButton(PRODUCT_HELP_BUTTON));
+        initGrid();
+        add(header, grid, helpDrawer);
+    }
 
-        add(getGridPanelWrapper());
+    private void addMenu(ButtonMenu menu, Row row) {
+        String name = row.getName();
+        switch (row.getKind()) {
+            case PRODUCT -> {
+                Product product = (Product) row.getEntity();
+                menu.addItem("Add a version", ADD_VERSION_BUTTON_PREFIX + name, () -> openVersionDialog(null, row));
+                menu.addItem("Edit", PRODUCT_GRID_EDIT_BUTTON_PREFIX + name, () -> openProductDialog(product));
+                menu.addItem("Delete", PRODUCT_GRID_DELETE_BUTTON_PREFIX + name, () -> confirmDelete("product", name, () -> productApi.deleteById(row.getId())));
+            }
+            case VERSION -> {
+                menu.addItem("Add a feature", ADD_FEATURE_BUTTON_PREFIX + name, () -> openFeatureDialog(null, row));
+                menu.addItem("Edit", VERSION_GRID_EDIT_BUTTON_PREFIX + name, () -> openVersionDialog((Version) row.getEntity(), row.getParent()));
+                menu.addItem("Delete", VERSION_GRID_DELETE_BUTTON_PREFIX + name, () -> confirmDelete("version", name, () -> versionApi.deleteById(row.getId())));
+            }
+            case FEATURE -> {
+                menu.addItem("Add a sprint", ADD_SPRINT_BUTTON_PREFIX + name, () -> openSprintDialog(null, row));
+                menu.addItem("Show its sprints as a list", FEATURE_GRID_LIST_BUTTON_PREFIX + name, () -> openSprintList(row));
+                menu.addItem("Edit", FEATURE_GRID_EDIT_BUTTON_PREFIX + name, () -> openFeatureDialog((Feature) row.getEntity(), row.getParent()));
+                menu.addItem("Delete", FEATURE_GRID_DELETE_BUTTON_PREFIX + name, () -> confirmDelete("feature", name, () -> featureApi.deleteById(row.getId())));
+            }
+            case SPRINT -> {
+                Sprint sprint = (Sprint) row.getEntity();
+                menu.addItem("Open the plan", null, () -> openPlan(sprint));
+                menu.addItem("Edit", SPRINT_EDIT_BUTTON_PREFIX + name, () -> openSprintDialog(sprint, row.getParent()));
+                menu.addItem("Delete", SPRINT_DELETE_BUTTON_PREFIX + name, () -> confirmDelete("sprint", name, () -> sprintApi.deleteById(row.getId())));
+            }
+        }
     }
 
     @Override
     public void afterNavigation(AfterNavigationEvent event) {
-        MainLayout.findParent(this)
-                .ifPresent(component -> {
-                    if (component instanceof MainLayout mainLayout) {
-                        mainLayout.getChatAgentPanel().setOnAiReply(this::refreshGrid);
-                        mainLayout.setActiveProductIds(productApi.getAll().stream()
-                                .filter(product -> !DefaultEntitiesInitializer.DEFAULT_NAME.equals(product.getName()))
-                                .map(Product::getId)
-                                .toList());
-                        mainLayout.setHistoryProductIds(undoRedoApi.historyProductIds());
-                        mainLayout.getBreadcrumbs().clear();
-                        mainLayout.getBreadcrumbs().addItem("Products", ProductListView.class);
-                    }
-                });
-
-        refreshGrid();
+        MainLayout.findParent(this).filter(MainLayout.class::isInstance).map(MainLayout.class::cast).ifPresent(mainLayout -> {
+            mainLayout.getChatAgentPanel().setOnAiReply(this::refresh);
+            mainLayout.getBreadcrumbs().clear();
+            mainLayout.getBreadcrumbs().addItem("Products", ProductListView.class);
+        });
+        load();
+        QueryParameters parameters = event.getLocation().getQueryParameters();
+        filter.clear();
+        filter.readParameters(parameters.getParameters());
+        opened = null;
+        showRows(true);
+        // A link to a product, version or feature opens its row
+        Stream.of("feature", "version", "product").map(parameters::getSingleParameter).flatMap(Optional::stream)
+                .map(ProductListView::readId).filter(Objects::nonNull).map(tree::find).filter(Objects::nonNull).findFirst().ifPresent(this::open);
     }
 
-    private void confirmDelete(Product product) {
-        String message = "Are you sure you want to delete product \"" + product.getName() + "\"?";
-        ConfirmDialog dialog = new ConfirmDialog(
-                "Confirm Delete",
-                message,
-                "Delete",
-                () -> {
-                    productApi.deleteById(product.getId());
-                    refreshGrid();
-                    Notification.show("Product deleted", 3000, Notification.Position.BOTTOM_END);
-                }
-        );
+    private void confirmDelete(String kind, String name, Runnable delete) {
+        new ConfirmDialog("Confirm Delete", "Are you sure you want to delete " + kind + " \"" + name + "\"?", "Delete", () -> {
+            delete.run();
+            refresh();
+            Notification.show(Character.toUpperCase(kind.charAt(0)) + kind.substring(1) + " deleted", 3000, Notification.Position.BOTTOM_END);
+        }).open();
+    }
+
+    private static String count(int count, String singular) {
+        return count + " " + singular + (count == 1 ? "" : "s");
+    }
+
+    private static Div createName(Row row) {
+        String picture = row.getEntity() instanceof Product product
+                ? product.getAvatarUrl(UI.getCurrent().getElement().getThemeList().contains(Lumo.DARK)) : null;
+        String prefix = switch (row.getKind()) {
+            case PRODUCT -> PRODUCT_GRID_NAME_PREFIX;
+            case VERSION -> VERSION_GRID_NAME_PREFIX;
+            case FEATURE -> FEATURE_GRID_NAME_PREFIX;
+            case SPRINT -> SPRINT_NAME_PREFIX;
+        };
+        return EntityListPage.createName(picture, prefix + row.getName(), row.getName());
+    }
+
+    /** Describes who can use a product. */
+    private String describeAccess(Product product, UUID everyone) {
+        List<ProductAclEntry> entries = productAclApi.getAcl(product.getId());
+        if (entries.stream().anyMatch(entry -> everyone != null && everyone.equals(entry.getGroupId()))) {
+            return "Everyone";
+        }
+        int people = (int) entries.stream().filter(ProductAclEntry::isUserEntry).count();
+        int groups = (int) entries.stream().filter(ProductAclEntry::isGroupEntry).count();
+        String text = Stream.of(people == 0 ? "" : people == 1 ? "1 person" : people + " people", groups == 0 ? "" : count(groups, "group"))
+                .filter(part -> !part.isEmpty()).collect(Collectors.joining(", "));
+        return text.isEmpty() ? "Only administrators" : text;
+    }
+
+    private static String describeChange(Row row) {
+        OffsetDateTime changed = row.getChanged();
+        if (changed == null) {
+            return "";
+        }
+        LocalDateTime now  = ParameterOptions.getLocalNow();
+        LocalDateTime time = changed.atZoneSameInstant(ParameterOptions.getNow().getOffset()).toLocalDateTime();
+        return time.toLocalDate().equals(now.toLocalDate()) ? "Today" : SprintKeyNumbers.formatDay(time, now);
+    }
+
+    private static String describeType(Row row) {
+        return switch (row.getKind()) {
+            case PRODUCT -> "Product";
+            case VERSION -> "Version";
+            case FEATURE -> "Feature";
+            case SPRINT -> "Sprint, " + getStatusName((Sprint) row.getEntity()).toLowerCase(Locale.ENGLISH);
+        };
+    }
+
+    private static String describeWork(Row row) {
+        if (row.getKind() != Kind.SPRINT) {
+            int sprints = row.getSprints().size();
+            return sprints == 0 ? "No sprints" : count(sprints, "sprint");
+        }
+        Sprint        sprint = (Sprint) row.getEntity();
+        LocalDateTime now    = ParameterOptions.getLocalNow();
+        return SprintMenuGroup.of(sprint, now).map(group -> {
+            if (group == SprintMenuGroup.PLANNING) {
+                return sprint.getStart() == null ? "No start yet" : "Starts " + SprintKeyNumbers.formatDay(sprint.getStart(), now);
+            }
+            return sprint.getRemaining() == null ? "" : SprintKeyNumbers.formatHours(sprint.getRemaining()) + " left";
+        }).orElse("");
+    }
+
+    @Override
+    public FilterBar<?> getFilterBar() {
+        return filterBar;
+    }
+
+    private static String getMenuId(Row row) {
+        return switch (row.getKind()) {
+            case PRODUCT -> PRODUCT_GRID_MENU_BUTTON_PREFIX;
+            case VERSION -> VERSION_GRID_MENU_BUTTON_PREFIX;
+            case FEATURE -> FEATURE_GRID_MENU_BUTTON_PREFIX;
+            case SPRINT -> SPRINT_MENU_BUTTON_PREFIX;
+        } + row.getName();
+    }
+
+    /** The words by which a row is found: its own name, type and status. */
+    private String getSearchText(Row row) {
+        return row.getName() + " " + describeType(row);
+    }
+
+    private static String getStatusName(Sprint sprint) {
+        return SprintMenuGroup.of(sprint, ParameterOptions.getLocalNow()).map(SprintMenuGroup::getTitle).orElse(CLOSED);
+    }
+
+    private void initGrid() {
+        grid.setId(PRODUCT_GRID);
+        EntityListPage.styleTable(grid);
+        grid.setAllRowsVisible(true);
+        grid.setWidthFull();
+        grid.addComponentHierarchyColumn(ProductListView::createName).setHeader("Name").setWidth("230px").setFlexGrow(3);
+        grid.addColumn(ProductListView::describeType).setHeader("Type").setWidth("190px").setFlexGrow(0).setPartNameGenerator(row -> "soft");
+        grid.addColumn(ProductListView::describeWork).setHeader("Work").setWidth("150px").setFlexGrow(1);
+        grid.addComponentColumn(row -> {
+            Span text = new Span(access.getOrDefault(row.getId(), ""));
+            if (row.getKind() == Kind.PRODUCT) {
+                text.setId(PRODUCT_GRID_ACCESS_PREFIX + row.getName());
+            }
+            return text;
+        }).setHeader("Access").setWidth("170px").setFlexGrow(1);
+        grid.addColumn(ProductListView::describeChange).setHeader("Changed").setWidth("130px").setFlexGrow(0).setPartNameGenerator(row -> "soft");
+        EntityListPage.addRowMenu(grid, ProductListView::getMenuId, Row::getName, this::addMenu);
+        grid.addExpandListener(event -> {
+            if (event.isFromClient()) {
+                setOpened(event.getItems().iterator().next());
+            }
+        });
+        grid.addCollapseListener(event -> {
+            if (event.isFromClient()) {
+                setOpened(event.getItems().iterator().next().getParent());
+            }
+        });
+        grid.addItemClickListener(event -> {
+            Row row = event.getItem();
+            if (row.getKind() == Kind.SPRINT) {
+                AbstractSprintsPage.openSprint((Sprint) row.getEntity());
+            } else if (grid.isExpanded(row)) {
+                grid.collapse(row);
+                setOpened(row.getParent());
+            } else {
+                grid.expand(row);
+                setOpened(row);
+            }
+        });
+    }
+
+    private void load() {
+        List<Product> products = productApi.getAll();
+        List<Sprint>  sprints  = sprintApi.getAll();
+        sprintTimeService.refreshTimes(sprints);
+        tree = new ProductTree(products, versionApi.getAll(), featureApi.getAll(), sprints);
+        // Only administrators may read the groups, others see how many groups have access
+        UUID everyone = !SecurityUtils.isAdmin() ? null : userGroupApi.getAll().stream()
+                .filter(group -> DefaultEntitiesInitializer.ALL_USERS_GROUP_NAME.equals(group.getName())).map(UserGroup::getId).findFirst().orElse(null);
+        access.clear();
+        tree.getProducts().forEach(row -> access.put(row.getId(), describeAccess((Product) row.getEntity(), everyone)));
+        filter.setEntries(tree.stream().toList());
+        MainLayout.findParent(this).filter(MainLayout.class::isInstance).map(MainLayout.class::cast).ifPresent(mainLayout -> {
+            mainLayout.setActiveProductIds(tree.getProducts().stream().map(Row::getId).toList());
+            mainLayout.setHistoryProductIds(undoRedoApi.historyProductIds());
+            mainLayout.refreshUndoRedoToolbar();
+        });
+    }
+
+    /** Opens a row and the rows above it. */
+    private void open(Row row) {
+        grid.expand(Stream.concat(row.path(), Stream.of(row)).toList());
+        setOpened(row);
+    }
+
+    private void openFeatureDialog(Feature feature, Row version) {
+        FeatureDialog dialog = new FeatureDialog(feature, avatarService, stableDiffusionService, featureApi, version.getId());
+        dialog.addOpenedChangeListener(event -> {
+            if (!event.isOpened()) {
+                refresh();
+                open(version);
+            }
+        });
         dialog.open();
     }
 
-    /**
-     * Creates a searchable text string from a Product for global filtering
-     */
-    private String getSearchableText(Product product) {
-        if (product == null) return "";
-
-        StringBuilder searchText = new StringBuilder();
-
-        if (product.getKey() != null) {
-            searchText.append(product.getKey()).append(" ");
-        }
-
-        if (product.getName() != null) {
-            searchText.append(product.getName()).append(" ");
-        }
-
-        DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.LONG)
-                .withZone(Clock.systemDefaultZone().getZone())
-                .withLocale(getLocale());
-
-        if (product.getCreated() != null) {
-            searchText.append(dateTimeFormatter.format(product.getCreated())).append(" ");
-        }
-
-        if (product.getUpdated() != null) {
-            searchText.append(dateTimeFormatter.format(product.getUpdated())).append(" ");
-        }
-
-        return searchText.toString().trim();
-    }
-
-    protected void initGrid(Clock clock) {
-        DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.LONG).withZone(clock.getZone()).withLocale(getLocale());
-
-        getGrid().setId(PRODUCT_GRID);
-
-        getGrid().addItemClickListener(event -> {
-            Product             selectedProduct = event.getItem();
-            Map<String, String> params          = new HashMap<>();
-            params.put("product", String.valueOf(selectedProduct.getId()));
-            UI.getCurrent().navigate(VersionListView.class, QueryParameters.simple(params));
-        });
-
-        {
-            Grid.Column<Product> keyColumn = getGrid().addColumn(Product::getKey);
-            VaadinUtil.addSimpleHeader(keyColumn, "Key", VaadinIcon.KEY);
-        }
-        {
-            Grid.Column<Product> avatarColumn = getGrid().addColumn(new ComponentRenderer<>(product -> {
-                com.vaadin.flow.component.html.Image avatar = new com.vaadin.flow.component.html.Image();
-                avatar.setWidth("24px");
-                avatar.setHeight("24px");
-                avatar.getStyle()
-                        .set("border-radius", "var(--lumo-border-radius)")
-                        .set("object-fit", "cover")
-                        .set("display", "block")
-                        .set("margin", "0")
-                        .set("padding", "0");
-                boolean isDark = UI.getCurrent().getElement().getThemeList().contains(Lumo.DARK);
-                avatar.setSrc(product.getAvatarUrl(isDark));
-                avatar.setAlt(product.getName());
-                return avatar;
-            }));
-            avatarColumn.setWidth("48px");
-            avatarColumn.setFlexGrow(0);
-            avatarColumn.setHeader("");
-        }
-        {
-            Grid.Column<Product> nameColumn = getGrid().addColumn(new ComponentRenderer<>(product -> {
-                Div div = new Div();
-                div.add(product.getName());
-                div.setId(PRODUCT_GRID_NAME_PREFIX + product.getName());
-                return div;
-            }));
-            nameColumn.setComparator((product1, product2) ->
-                    product1.getName().compareToIgnoreCase(product2.getName()));
-            VaadinUtil.addSimpleHeader(nameColumn, "Name", VaadinIcon.CUBE);
-        }
-        {
-            Grid.Column<Product> aclColumn = getGrid().addColumn(new ComponentRenderer<>(product -> {
-                List<ProductAclEntry> aclEntries = productAclApi.getAcl(product.getId());
-
-                if (aclEntries.isEmpty()) {
-                    Span badge = new Span("Owner only");
-                    badge.getStyle()
-                            .set("display", "inline-block")
-                            .set("padding", "2px 8px")
-                            .set("border-radius", "12px")
-                            .set("background-color", "var(--lumo-contrast-10pct)")
-                            .set("font-size", "var(--lumo-font-size-s)")
-                            .set("color", "var(--lumo-secondary-text-color)");
-                    return badge;
-                }
-
-                long userCount  = aclEntries.stream().filter(ProductAclEntry::isUserEntry).count();
-                long groupCount = aclEntries.stream().filter(ProductAclEntry::isGroupEntry).count();
-
-                HorizontalLayout layout = new HorizontalLayout();
-                layout.setId(PRODUCT_GRID_ACCESS_PREFIX + product.getName());
-                layout.setSpacing(true);
-                layout.setPadding(false);
-                layout.getStyle().set("flex-wrap", "wrap");
-
-                if (userCount > 0) {
-                    Span userBadge = new Span(userCount + " " + (userCount == 1 ? "user" : "users"));
-                    userBadge.getElement().getThemeList().add("badge");
-                    userBadge.getStyle()
-                            .set("display", "inline-block")
-                            .set("padding", "2px 8px")
-                            .set("border-radius", "12px")
-                            .set("background-color", "var(--lumo-primary-color-10pct)")
-                            .set("color", "var(--lumo-primary-text-color)")
-                            .set("font-size", "var(--lumo-font-size-s)")
-                            .set("font-weight", "500");
-                    layout.add(userBadge);
-                }
-
-                if (groupCount > 0) {
-                    Span groupBadge = new Span(groupCount + " " + (groupCount == 1 ? "group" : "groups"));
-                    groupBadge.getElement().getThemeList().add("badge");
-                    groupBadge.getStyle()
-                            .set("display", "inline-block")
-                            .set("padding", "2px 8px")
-                            .set("border-radius", "12px")
-                            .set("background-color", "var(--lumo-success-color-10pct)")
-                            .set("color", "var(--lumo-success-text-color)")
-                            .set("font-size", "var(--lumo-font-size-s)")
-                            .set("font-weight", "500");
-                    layout.add(groupBadge);
-                }
-
-                return layout;
-            }));
-            VaadinUtil.addSimpleHeader(aclColumn, "Access", VaadinIcon.LOCK);
-        }
-        {
-            Grid.Column<Product> createdColumn = getGrid().addColumn(product -> dateTimeFormatter.format(product.getCreated()));
-            VaadinUtil.addSimpleHeader(createdColumn, "Created", VaadinIcon.CALENDAR);
-        }
-        {
-            Grid.Column<Product> updatedColumn = getGrid().addColumn(product -> dateTimeFormatter.format(product.getUpdated()));
-            VaadinUtil.addSimpleHeader(updatedColumn, "Updated", VaadinIcon.CALENDAR);
-        }
-        VaadinUtil.addActionColumn(
-                getGrid(),
-                PRODUCT_GRID_EDIT_BUTTON_PREFIX,
-                PRODUCT_GRID_DELETE_BUTTON_PREFIX,
-                Product::getName,
-                this::openProductDialog,
-                this::confirmDelete
-        );
+    private static void openPlan(Sprint sprint) {
+        UI.getCurrent().navigate(Backlog.class, QueryParameters.of("sprint", sprint.getId().toString()));
     }
 
     private void openProductDialog(Product product) {
         ProductDialog dialog = new ProductDialog(product, avatarService, stableDiffusionService, productApi, productAclApi, userApi, userGroupApi);
         dialog.addOpenedChangeListener(event -> {
             if (!event.isOpened()) {
-                refreshGrid();
+                refresh();
             }
         });
         dialog.open();
     }
 
-    private void refreshGrid() {
-        getDataProvider().getItems().clear();
-        productApi.getAll().stream()
-                .filter(p -> !DefaultEntitiesInitializer.DEFAULT_NAME.equals(p.getName()))
-                .forEach(p -> getDataProvider().getItems().add(p));
-        getDataProvider().refreshAll();
-        getGrid().getDataProvider().refreshAll();
-        getUI().ifPresent(ui -> ui.push());
+    private void openSprintDialog(Sprint sprint, Row feature) {
+        SprintDialog dialog = new SprintDialog(sprint, avatarService, stableDiffusionService, sprintApi,
+                List.of((Feature) feature.getEntity()), Feature::getName);
+        dialog.setOnCreated(ProductListView::openPlan);
+        dialog.addOpenedChangeListener(event -> {
+            if (!event.isOpened()) {
+                refresh();
+                open(feature);
+            }
+        });
+        dialog.open();
     }
 
+    private static void openSprintList(Row feature) {
+        Map<String, String> parameters = new HashMap<>();
+        parameters.put("feature", feature.getId().toString());
+        parameters.put("version", feature.getParent().getId().toString());
+        parameters.put("product", feature.getParent().getParent().getId().toString());
+        UI.getCurrent().navigate(SprintListView.class, QueryParameters.simple(parameters));
+    }
+
+    private void openVersionDialog(Version version, Row product) {
+        VersionDialog dialog = new VersionDialog(version, (savedVersion, versionDialog) -> {
+            try {
+                if (version != null) {
+                    versionApi.update(savedVersion);
+                } else {
+                    savedVersion.setProductId(product.getId());
+                    versionApi.persist(savedVersion);
+                }
+                Notification.show(version != null ? "Version updated" : "Version created", 3000, Notification.Position.BOTTOM_END);
+                versionDialog.close();
+                refresh();
+                open(product);
+            } catch (Exception e) {
+                VaadinUtil.handleApiException(e, "name", versionDialog::setNameFieldError, versionDialog::showDialogError);
+            }
+        });
+        dialog.open();
+    }
+
+    private static UUID readId(String text) {
+        try {
+            return UUID.fromString(text);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /** Loads everything again. Open rows stay open. */
+    private void refresh() {
+        load();
+        showRows(false);
+        getUI().ifPresent(UI::push);
+    }
+
+    /**
+     * Shows the rows that match the filter.
+     *
+     * @param openMatches true to open the way to all rows that match
+     */
+    private void showRows(boolean openMatches) {
+        filterBar.refresh();
+        Set<Row>      visible = new HashSet<>(filter.isActive() ? tree.findVisible(filter) : tree.stream().toList());
+        TreeData<Row> data    = grid.getTreeData();
+        data.clear();
+        data.addItems(tree.getProducts().stream().filter(visible::contains).toList(), row -> row.getChildren().stream().filter(visible::contains).toList());
+        grid.getDataProvider().refreshAll();
+        if (openMatches && filter.isActive()) {
+            grid.expand(tree.stream().filter(filter).flatMap(Row::path).distinct().toList());
+        }
+        MainLayout.findParent(this).filter(MainLayout.class::isInstance).map(MainLayout.class::cast).ifPresent(mainLayout -> {
+            mainLayout.setFilterContext(filterBar.describeForAgent());
+        });
+        setOpened(opened == null ? null : tree.find(opened.getId()));
+    }
+
+    /**
+     * Remembers the row that the user opened last and tells the agent. New entries that the user asks for belong there.
+     *
+     * @param row the row, or null if no row is open
+     */
+    private void setOpened(Row row) {
+        opened = row;
+        String context = "The user is viewing the page of all products with their versions, features and sprints. "
+                + (row == null ? "No row is open. " : "The user last opened " + row.describePath() + ". Use it if the user does not name another one. ")
+                + "Look up other ids by name, or ask the user if it is not clear.";
+        MainLayout.findParent(this).filter(MainLayout.class::isInstance).map(MainLayout.class::cast)
+                .ifPresent(mainLayout -> mainLayout.setViewContext(context));
+    }
 }

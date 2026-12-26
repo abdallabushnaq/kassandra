@@ -97,6 +97,14 @@ of London are demo data. The other sprints, the maximum estimates, the access ri
 
 ![Products with versions, features and sprints](look-and-feel/screen-products.png)
 
+### People
+
+![People with role, place and work week](look-and-feel/screen-people-users.png)
+
+![Groups with their members and products](look-and-feel/screen-people-groups.png)
+
+![Work weeks with days and hours](look-and-feel/screen-people-weeks.png)
+
 ### Dialog, search and panels
 
 ![Task dialog](look-and-feel/screen-task-dialog.png)
@@ -226,6 +234,21 @@ Decided when the search and filter bar was built:
 - The AI is off by default, because opening a page must not start a local model or use a subscription. When it is on, it
   only gets the calculated sentence. Its own sentence is shown if all numbers and dates are the same and no person is named.
 - The AI is asked in the background, and only when the facts have changed. Until then the calculated sentence is shown.
+
+## Lists
+
+- All lists have one style: filters above the table, no internal identifiers, readable dates, and a menu with the actions
+  at the end of each row.
+- Products, versions, features and sprints are one table with levels. A click opens a level, or the sprint. The addresses of
+  the former pages for versions and features open the right row of this table.
+- A version, feature or sprint is added in the menu of the row it belongs to. A new sprint opens in its Plan.
+- A filter keeps the way to each match and everything below it. The products page has no AI filter, because its table mixes
+  four kinds of entries.
+- "Access" shows what was chosen for the product. A group counts as one, because its members can change.
+- People has the tabs Users, Groups and Work weeks. A click on a row opens its dialog.
+- The absence pages show the table next to the calendar. An entry that must stay, for example the only location, has a
+  disabled "Delete" that tells the reason.
+- A section with one page has no tabs.
 
 ## Steps
 

@@ -17,55 +17,60 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view;
 
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
-import com.vaadin.flow.data.renderer.ComponentRenderer;
-import com.vaadin.flow.router.AfterNavigationEvent;
-import com.vaadin.flow.router.AfterNavigationObserver;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import de.bushnaq.abdalla.kassandra.ai.filter.AiFilterService;
 import de.bushnaq.abdalla.kassandra.dto.WorkWeek;
 import de.bushnaq.abdalla.kassandra.rest.api.WorkWeekApi;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
-import de.bushnaq.abdalla.kassandra.ui.component.AbstractMainGrid;
+import de.bushnaq.abdalla.kassandra.ui.MenuSection;
+import de.bushnaq.abdalla.kassandra.ui.component.EntityListPage;
 import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
+import de.bushnaq.abdalla.kassandra.ui.component.PageFilter;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.WorkWeekDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
 import jakarta.annotation.security.RolesAllowed;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * Admin-only view for managing global work week definitions.
  * Allows admins to create, edit and delete work weeks that can then be assigned to users.
  */
 @Route(value = "work-week-list", layout = MainLayout.class)
-@PageTitle("Work Week List")
+@PageTitle("Work weeks")
 @RolesAllowed("ADMIN")
-public class WorkWeekListView extends AbstractMainGrid<WorkWeek> implements AfterNavigationObserver {
+public class WorkWeekListView extends EntityListPage<WorkWeek> {
+    public static final String      CREATE_BUTTON             = "create-work-week-button";
+    public static final String      GRID                      = "work-week-grid";
+    public static final String      GRID_CANNOT_DELETE_BUTTON = "work-week-cannot-delete-ok-button";
+    /** Prefix of the menu entry that deletes a work week. */
+    public static final String      GRID_DELETE_BUTTON_PREFIX = "work-week-delete-button-";
+    /** Prefix of the menu entry that edits a work week. */
+    public static final String      GRID_EDIT_BUTTON_PREFIX   = "work-week-edit-button-";
+    /** Prefix of the button that opens the menu of a work week. */
+    public static final String      GRID_MENU_BUTTON_PREFIX   = "work-week-menu-button-";
+    public static final String      GRID_NAME_PREFIX          = "work-week-name-";
+    public static final String      GRID_USER_COUNT_PREFIX    = "work-week-user-count-";
     /** Identifier of the page help button. */
-    public static final String HELP_BUTTON_ID = "work-week-help-button";
-
-    public static final String CREATE_BUTTON             = "create-work-week-button";
-    public static final String GLOBAL_FILTER             = "work-week-global-filter";
-    public static final String GRID                      = "work-week-grid";
-    public static final String GRID_CANNOT_DELETE_BUTTON = "work-week-cannot-delete-ok-button";
-    public static final String GRID_DELETE_BUTTON_PREFIX = "work-week-delete-button-";
-    public static final String GRID_DESCRIPTION_PREFIX   = "work-week-description-";
-    public static final String GRID_EDIT_BUTTON_PREFIX   = "work-week-edit-button-";
-    public static final String GRID_NAME_PREFIX          = "work-week-name-";
-    public static final String GRID_USER_COUNT_PREFIX    = "work-week-user-count-";
-    public static final String GRID_WORKING_DAYS_PREFIX  = "work-week-working-days-";
-    public static final String PAGE_TITLE                = "work-week-page-title";
-    public static final String ROUTE                     = "work-week-list";
-    public static final String ROW_COUNTER               = "work-week-row-counter";
-    private final WorkWeekApi workWeekApi;
+    public static final String      HELP_BUTTON_ID            = "work-week-help-button";
+    public static final String      PAGE_TITLE                = "work-week-page-title";
+    public static final String      ROUTE                     = "work-week-list";
+    private final       WorkWeekApi workWeekApi;
 
     /**
      * Constructs the view.
@@ -73,55 +78,35 @@ public class WorkWeekListView extends AbstractMainGrid<WorkWeek> implements Afte
      * @param workWeekApi     REST client for work weeks
      * @param clock           application clock
      * @param aiFilterService AI filter service
-     * @param mapper          JSON mapper
      */
-    public WorkWeekListView(WorkWeekApi workWeekApi, Clock clock, AiFilterService aiFilterService, JsonMapper mapper) {
-        super(clock);
+    public WorkWeekListView(WorkWeekApi workWeekApi, Clock clock, AiFilterService aiFilterService) {
+        super(clock, "Work weeks", new PageFilter<>("work week", "work weeks", workWeek -> workWeek.getName() + " "
+                + Objects.toString(workWeek.getDescription(), "") + " " + workWeek.describeDays() + " " + workWeek.describeHours()));
         this.workWeekApi = workWeekApi;
-
-        add(
-                createSmartHeader(
-                        "Work Weeks",
-                        PAGE_TITLE,
-                        VaadinIcon.CALENDAR,
-                        CREATE_BUTTON,
-                        () -> openDialog(null),
-                        ROW_COUNTER,
-                        GLOBAL_FILTER,
-                        aiFilterService, mapper, "WorkWeek"
-                ),
-                getGridPanelWrapper()
-        );
-        HelpDrawer helpDrawer = new HelpDrawer("Work Weeks", "help/work-week-list.md", true);
-        getSmartHeader().setHelpButton(helpDrawer.createToggleButton(HELP_BUTTON_ID));
-        add(helpDrawer);
-    }
-
-    @Override
-    public void afterNavigation(AfterNavigationEvent event) {
-        refreshGrid();
+        createHeader(MenuSection.PEOPLE.getTitle(), PAGE_TITLE, "Work week", CREATE_BUTTON, () -> openDialog(null),
+                aiFilterService, "WorkWeek", new HelpDrawer("Work Weeks", "help/work-week-list.md", true), HELP_BUTTON_ID);
     }
 
     private void confirmDelete(WorkWeek workWeek) {
         if (workWeek.getUserCount() > 0) {
             // Show an informational dialog explaining why deletion is not possible
             int count = workWeek.getUserCount();
-            String message = "Cannot delete work week \"" + workWeek.getName() + "\": it is currently assigned to "
-                    + count + (count == 1 ? " user." : " users.")
-                    + " Reassign or remove all user assignments before deleting.";
-            com.vaadin.flow.component.dialog.Dialog infoDialog = new com.vaadin.flow.component.dialog.Dialog();
+            String message = "Cannot delete work week \"" + workWeek.getName() + "\": it is used by "
+                    + count + (count == 1 ? " person." : " people.")
+                    + " Give them another work week first.";
+            Dialog infoDialog = new Dialog();
             infoDialog.setWidth("480px");
             infoDialog.getHeader().add(VaadinUtil.createDialogHeader("Cannot Delete", VaadinIcon.WARNING));
-            com.vaadin.flow.component.orderedlayout.VerticalLayout layout =
-                    new com.vaadin.flow.component.orderedlayout.VerticalLayout();
+            VerticalLayout layout =
+                    new VerticalLayout();
             layout.setPadding(false);
             layout.setSpacing(true);
             layout.add(new Span(message));
-            com.vaadin.flow.component.button.Button okButton =
-                    new com.vaadin.flow.component.button.Button("OK",
-                            new com.vaadin.flow.component.icon.Icon(VaadinIcon.CHECK));
+            Button okButton =
+                    new Button("OK",
+                            new Icon(VaadinIcon.CHECK));
             okButton.setId(GRID_CANNOT_DELETE_BUTTON);
-            okButton.addThemeVariants(com.vaadin.flow.component.button.ButtonVariant.LUMO_PRIMARY);
+            okButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
             okButton.addClickListener(e -> infoDialog.close());
             layout.add(okButton);
             infoDialog.add(layout);
@@ -134,7 +119,7 @@ public class WorkWeekListView extends AbstractMainGrid<WorkWeek> implements Afte
                 () -> {
                     try {
                         workWeekApi.deleteById(workWeek.getId());
-                        refreshGrid();
+                        refresh();
                     } catch (Exception ex) {
                         Notification notification =
                                 Notification.show(
@@ -148,82 +133,33 @@ public class WorkWeekListView extends AbstractMainGrid<WorkWeek> implements Afte
 
     @Override
     protected void initGrid(Clock clock) {
-        getGrid().setId(GRID);
+        Grid<WorkWeek> grid = getGrid();
+        grid.setId(GRID);
+        styleTable(grid);
+        grid.addItemClickListener(event -> openDialog(event.getItem()));
+        grid.addComponentColumn(workWeek -> createName(null, GRID_NAME_PREFIX + workWeek.getName(), workWeek.getName()))
+                .setHeader("Name").setWidth("180px").setFlexGrow(2).setTooltipGenerator(WorkWeek::getDescription)
+                .setComparator(Comparator.comparing(WorkWeek::getName, String.CASE_INSENSITIVE_ORDER));
+        grid.addColumn(WorkWeek::describeDays).setHeader("Working days").setSortable(true).setWidth("180px").setFlexGrow(2);
+        grid.addColumn(WorkWeek::describeHours).setHeader("Hours").setSortable(true).setWidth("180px").setFlexGrow(1);
+        grid.addComponentColumn(workWeek -> {
+            int  count = workWeek.getUserCount();
+            Span users = new Span(count == 0 ? "Nobody" : count + (count == 1 ? " person" : " people"));
+            users.setId(GRID_USER_COUNT_PREFIX + workWeek.getName());
+            return users;
+        }).setHeader("Used by").setWidth("130px").setFlexGrow(0).setComparator(Comparator.comparingInt(WorkWeek::getUserCount));
+        addRowMenu(grid, GRID_MENU_BUTTON_PREFIX, WorkWeek::getName, (menu, workWeek) -> {
+            menu.addItem("Edit", GRID_EDIT_BUTTON_PREFIX + workWeek.getName(), () -> openDialog(workWeek));
+            menu.addItem("Delete", GRID_DELETE_BUTTON_PREFIX + workWeek.getName(), () -> confirmDelete(workWeek));
+        });
+    }
 
-        // Name column
-        {
-            Grid.Column<WorkWeek> col = getGrid().addColumn(new ComponentRenderer<>(ww -> {
-                Span span = new Span(ww.getName());
-                span.setId(GRID_NAME_PREFIX + ww.getName());
-                return span;
-            }));
-            VaadinUtil.addSimpleHeader(col, "Name", VaadinIcon.TAG);
-        }
-
-        // Description column
-        {
-            Grid.Column<WorkWeek> col = getGrid().addColumn(new ComponentRenderer<>(ww -> {
-                String text = ww.getDescription() != null ? ww.getDescription() : "";
-                Span   span = new Span(text);
-                span.setId(GRID_DESCRIPTION_PREFIX + (ww.getId() != null ? ww.getId() : ""));
-                return span;
-            }));
-            VaadinUtil.addSimpleHeader(col, "Description", VaadinIcon.INFO_CIRCLE);
-        }
-
-        // Working days summary column
-        {
-            Grid.Column<WorkWeek> col = getGrid().addColumn(new ComponentRenderer<>(ww -> {
-                String text = ww.getWorkingDaysSummary();
-                Span   span = new Span(text);
-                span.setId(GRID_WORKING_DAYS_PREFIX + (ww.getId() != null ? ww.getId() : ""));
-                return span;
-            }));
-            VaadinUtil.addSimpleHeader(col, "Working Days", VaadinIcon.CALENDAR);
-        }
-
-        // Users column – shows how many users reference this work week
-        {
-            Grid.Column<WorkWeek> col = getGrid().addColumn(new ComponentRenderer<>(ww -> {
-                int  count = ww.getUserCount();
-                Span span  = new Span(count + (count == 1 ? " user" : " users"));
-                span.setId(GRID_USER_COUNT_PREFIX + ww.getName());
-                span.getStyle()
-                        .set("display", "inline-block")
-                        .set("padding", "2px 8px")
-                        .set("border-radius", "12px")
-                        .set("background-color", count > 0
-                                ? "var(--lumo-primary-color-10pct)"
-                                : "var(--lumo-contrast-10pct)")
-                        .set("color", count > 0
-                                ? "var(--lumo-primary-text-color)"
-                                : "var(--lumo-secondary-text-color)")
-                        .set("font-size", "var(--lumo-font-size-s)")
-                        .set("font-weight", "500");
-                return span;
-            }));
-            VaadinUtil.addSimpleHeader(col, "Users", VaadinIcon.USERS);
-        }
-
-        // Action column
-        VaadinUtil.addActionColumn(
-                getGrid(),
-                GRID_EDIT_BUTTON_PREFIX,
-                GRID_DELETE_BUTTON_PREFIX,
-                ww -> ww.getName(),
-                this::openDialog,
-                this::confirmDelete
-        );
+    @Override
+    protected List<WorkWeek> loadEntries() {
+        return workWeekApi.getAll().stream().sorted(Comparator.comparing(WorkWeek::getName, String.CASE_INSENSITIVE_ORDER)).toList();
     }
 
     private void openDialog(WorkWeek workWeek) {
-        WorkWeekDialog dialog = new WorkWeekDialog(workWeek, workWeekApi, this::refreshGrid);
-        dialog.open();
-    }
-
-    private void refreshGrid() {
-        getDataProvider().getItems().clear();
-        getDataProvider().getItems().addAll(workWeekApi.getAll());
-        getDataProvider().refreshAll();
+        new WorkWeekDialog(workWeek, workWeekApi, this::refresh).open();
     }
 }

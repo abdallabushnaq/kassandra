@@ -18,14 +18,14 @@
 package de.bushnaq.abdalla.kassandra.ui.view.util;
 
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
+import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
+import de.bushnaq.abdalla.kassandra.ui.component.PageFilter;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.UserGroupDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.UserGroupListView;
 import org.junit.jupiter.api.Assertions;
 import org.openqa.selenium.By;
-import org.openqa.selenium.Keys;
-import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -133,7 +133,7 @@ public class UserGroupListViewTester extends AbstractViewTester {
      * @param name the name of the user group to attempt to delete
      */
     public void deleteUserGroupCancel(String name) {
-        seleniumHandler.click(UserGroupListView.GROUP_GRID_DELETE_BUTTON_PREFIX + name);
+        clickInRowMenu(UserGroupListView.GROUP_GRID_MENU_BUTTON_PREFIX, UserGroupListView.GROUP_GRID_DELETE_BUTTON_PREFIX, name);
         closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
         seleniumHandler.ensureIsInList(UserGroupListView.GROUP_GRID_NAME_PREFIX, name);
     }
@@ -148,7 +148,7 @@ public class UserGroupListViewTester extends AbstractViewTester {
      * @param name the name of the user group to delete
      */
     public void deleteUserGroupConfirm(String name) {
-        seleniumHandler.click(UserGroupListView.GROUP_GRID_DELETE_BUTTON_PREFIX + name);
+        clickInRowMenu(UserGroupListView.GROUP_GRID_MENU_BUTTON_PREFIX, UserGroupListView.GROUP_GRID_DELETE_BUTTON_PREFIX, name);
         closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
         seleniumHandler.wait(300);
         seleniumHandler.ensureIsNotInList(UserGroupListView.GROUP_GRID_NAME_PREFIX, name);
@@ -163,7 +163,7 @@ public class UserGroupListViewTester extends AbstractViewTester {
      * @param memberNames the names of users to add as members (variable arguments)
      */
     public void editUserGroupAddMembers(String groupName, String... memberNames) {
-        seleniumHandler.click(UserGroupListView.GROUP_GRID_EDIT_BUTTON_PREFIX + groupName);
+        clickInRowMenu(UserGroupListView.GROUP_GRID_MENU_BUTTON_PREFIX, UserGroupListView.GROUP_GRID_EDIT_BUTTON_PREFIX, groupName);
 
         // TODO: Select additional members using multi-select combo box
         // This functionality needs to be implemented in SeleniumHandler
@@ -187,7 +187,7 @@ public class UserGroupListViewTester extends AbstractViewTester {
      * @param newDescription      the description to attempt to assign to the user group
      */
     public void editUserGroupCancel(String originalName, String newName, String originalDescription, String newDescription) {
-        seleniumHandler.click(UserGroupListView.GROUP_GRID_EDIT_BUTTON_PREFIX + originalName);
+        clickInRowMenu(UserGroupListView.GROUP_GRID_MENU_BUTTON_PREFIX, UserGroupListView.GROUP_GRID_EDIT_BUTTON_PREFIX, originalName);
         seleniumHandler.setTextField(UserGroupDialog.GROUP_NAME_FIELD, newName);
         seleniumHandler.setTextArea(UserGroupDialog.GROUP_DESCRIPTION_FIELD, newDescription);
         closeDialog(UserGroupDialog.CANCEL_BUTTON);
@@ -207,7 +207,7 @@ public class UserGroupListViewTester extends AbstractViewTester {
      * @param newDescription the new description to assign to the user group
      */
     public void editUserGroupConfirm(String originalName, String newName, String newDescription) {
-        seleniumHandler.click(UserGroupListView.GROUP_GRID_EDIT_BUTTON_PREFIX + originalName);
+        clickInRowMenu(UserGroupListView.GROUP_GRID_MENU_BUTTON_PREFIX, UserGroupListView.GROUP_GRID_EDIT_BUTTON_PREFIX, originalName);
         seleniumHandler.setTextField(UserGroupDialog.GROUP_NAME_FIELD, newName);
         seleniumHandler.setTextArea(UserGroupDialog.GROUP_DESCRIPTION_FIELD, newDescription);
         closeDialog(UserGroupDialog.CONFIRM_BUTTON);
@@ -216,18 +216,18 @@ public class UserGroupListViewTester extends AbstractViewTester {
     }
 
     /**
-     * Tests global filtering of user groups.
-     * <p>
-     * Enters a search term in the global filter field, presses Enter and leaves the field.
+     * Shows only the groups with a text.
      *
      * @param filterText the text to filter by
      */
     public void filterGroups(String filterText) {
-        seleniumHandler.setTextField(UserGroupListView.GROUP_GLOBAL_FILTER, filterText);
-        WebElement input = seleniumHandler.getDriver().findElement(By.id(UserGroupListView.GROUP_GLOBAL_FILTER))
-                .findElement(By.tagName("input"));
-        input.sendKeys(Keys.ENTER);
-        input.sendKeys(Keys.TAB);
+        seleniumHandler.click(FilterBar.ID_ADD_BUTTON);
+        seleniumHandler.setTextField(FilterBar.ID_TEXT, filterText);
+    }
+
+    /** Lets the AI find the groups with the text that was entered. */
+    public void filterGroupsWithAi() {
+        seleniumHandler.click(FilterBar.ID_AI_BUTTON);
     }
 
     /**
@@ -301,15 +301,16 @@ public class UserGroupListViewTester extends AbstractViewTester {
     /**
      * Verifies which groups are visible after filtering, and that the page shows the active filter.
      *
-     * @param filterText  the active filter
+     * @param filterKey   {@link PageFilter#TEXT_PARAMETER} or {@link PageFilter#AI_PARAMETER}
+     * @param filterText  the text on the label of the filter
      * @param visibleName name of a group that matches
      * @param hiddenName  name of a group that does not match
      */
-    public void verifyFilteredResults(String filterText, String visibleName, String hiddenName) {
+    public void verifyFilteredResults(String filterKey, String filterText, String visibleName, String hiddenName) {
         seleniumHandler.ensureIsNotInList(UserGroupListView.GROUP_GRID_NAME_PREFIX, hiddenName);
         seleniumHandler.ensureIsInList(UserGroupListView.GROUP_GRID_NAME_PREFIX, visibleName);
         seleniumHandler.waitUntil(ExpectedConditions.textToBe(
-                By.id(UserGroupListView.GROUP_GLOBAL_FILTER + "-status"), "Filtered by \"" + filterText + "\""));
+                By.cssSelector("#" + FilterBar.ID_LABEL_PREFIX + filterKey + "-0 .filter-label-text"), filterText));
     }
 
     /**
@@ -336,7 +337,7 @@ public class UserGroupListViewTester extends AbstractViewTester {
      * @param description the expected description
      */
     public void verifyUserGroupDialogFields(String name, String description) {
-        seleniumHandler.click(UserGroupListView.GROUP_GRID_EDIT_BUTTON_PREFIX + name);
+        clickInRowMenu(UserGroupListView.GROUP_GRID_MENU_BUTTON_PREFIX, UserGroupListView.GROUP_GRID_EDIT_BUTTON_PREFIX, name);
         String actualName = seleniumHandler.getTextField(UserGroupDialog.GROUP_NAME_FIELD);
         String actualDesc = seleniumHandler.getTextArea(UserGroupDialog.GROUP_DESCRIPTION_FIELD);
 

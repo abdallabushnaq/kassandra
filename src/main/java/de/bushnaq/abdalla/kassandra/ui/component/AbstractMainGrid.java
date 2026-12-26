@@ -19,30 +19,23 @@ package de.bushnaq.abdalla.kassandra.ui.component;
 
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.HasComponents;
 import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.DetachEvent;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
-import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Main;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.Scroller;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.data.provider.DataProvider;
 import com.vaadin.flow.data.provider.ListDataProvider;
 import com.vaadin.flow.shared.Registration;
 import com.vaadin.flow.theme.lumo.LumoUtility;
-import de.bushnaq.abdalla.kassandra.ai.filter.AiFilterService;
-import de.bushnaq.abdalla.kassandra.ui.MainLayout;
-import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
 import lombok.AccessLevel;
 import lombok.Getter;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
 import java.util.ArrayList;
@@ -54,12 +47,8 @@ public abstract class AbstractMainGrid<T> extends Main {
     private final VerticalLayout      gridPanelWrapper;
     @Getter(AccessLevel.NONE)
     private final VerticalLayout      pageContent;
-    /**
-     * Reference to the {@code H2} title element of the most recently built smart header.
-     * Subclasses may call {@code getHeaderPageTitle()} to update the title text dynamically.
-     */
-    private       H2                  headerPageTitle;
-    private       Registration        rowCounterRegistration;
+    /** Button of the header that creates a new entry. */
+    private       Button              createButton;
     private       SmartHeader         smartHeader;
     /**
      * Registration for the {@link ThemeChangedEvent} listener; removed in {@link #onDetach}.
@@ -134,192 +123,35 @@ public abstract class AbstractMainGrid<T> extends Main {
     }
 
     /**
-     * Creates a standardized header layout with a title, icon, smart global filter, and create button.
-     * The smart filter supports both simple text search and natural language queries.
+     * Creates the header of the page with a button for a new entry.
      *
-     * @param title                    The title text to display
-     * @param titleId                  ID for the title component
-     * @param titleIcon                Icon to display next to the title
-     * @param createButtonId           ID for the create button
-     * @param createButtonClickHandler Click handler for the create button
-     * @param grid                     Optional grid to count rows from (can be null)
-     * @param rowCounterId             Optional ID for row counter (can be null if grid is null)
-     * @param globalFilterId           ID for the global filter field
-     * @param aiFilterService          Natural language search service
-     * @param mapper                   JsonMapper for JSON serialization
-     * @param entityType               The type of entity being searched (e.g., "Product", "Version")
-     * @return the configured shared header
+     * @param title          title of the page
+     * @param titleId        identifier of the title
+     * @param createButtonId identifier of the button
+     * @param create         opens the dialog for a new entry
+     * @return the header
      */
-    private <T> SmartHeader createSmartHeader(
-            String title,
-            String titleId,
-            Component titleIcon,
-            String createButtonId,
-            VaadinUtil.CreateButtonClickHandler createButtonClickHandler,
-            Grid<T> grid,
-            String rowCounterId,
-            String globalFilterId,
-            AiFilterService aiFilterService,
-            JsonMapper mapper,
-            String entityType) {
-
-        SmartHeader headerLayout = new SmartHeader(title, titleId, titleIcon);
-        headerLayout.setFallbackIcon(switch (entityType) {
-            case "Product" -> VaadinIcon.FACTORY;
-            case "Version" -> VaadinIcon.ARCHIVE;
-            case "Feature" -> VaadinIcon.LIGHTBULB;
-            case "Sprint" -> VaadinIcon.CALENDAR;
-            default -> VaadinIcon.GRID;
-        });
-        headerLayout.setId("page-layout");
-        smartHeader     = headerLayout;
-        headerPageTitle = headerLayout.getPageTitle();
-
-        // Add smart global filter to the left side so filters stay with the title.
-        if (globalFilterId != null && grid != null) {
-            GlobalAiFilter<T> smartFilter =
-                    new GlobalAiFilter<>(
-                            globalFilterId,
-                            grid,
-                            aiFilterService,
-                            mapper,
-                            entityType
-                    );
-            smartFilter.setContextChangedListener(query -> updateGlobalFilterContext(entityType, query));
-            headerLayout.setSearch(smartFilter);
-        }
-
-        if (rowCounterRegistration != null) {
-            rowCounterRegistration.remove();
-            rowCounterRegistration = null;
-        }
-        // Add row counter to the left side before the action controls.
-        if (grid != null && rowCounterId != null) {
-            Span rowCounter = new Span();
-            rowCounter.setId(rowCounterId);
-            rowCounter.getStyle().set("color", "var(--lumo-secondary-text-color)");
-
-            // Initial counter update
-            updateRowCounter(grid, rowCounter);
-
-            // Register a ComponentEventListener for grid's data changes, will be triggered when filtering
-            rowCounterRegistration = grid.getDataProvider().addDataProviderListener(event -> {
-                updateRowCounter(grid, rowCounter);
-            });
-
-            headerLayout.setSummary(rowCounter);
-        }
-
-        Button createButton = new Button("Create", new Icon(VaadinIcon.PLUS));
+    protected SmartHeader createSmartHeader(String title, String titleId, String createButtonId, Runnable create) {
+        smartHeader = new SmartHeader(title, titleId, null);
+        smartHeader.setId("page-layout");
+        createButton = new Button("Create", new Icon(VaadinIcon.PLUS), event -> create.run());
         createButton.setId(createButtonId);
         createButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SMALL);
-        createButton.addClickListener(e -> createButtonClickHandler.onClick());
-
-        headerLayout.addActions(createButton);
-        return headerLayout;
+        smartHeader.addActions(createButton);
+        return smartHeader;
     }
 
     /**
-     * Creates a shared header for the supplied grid.
+     * Puts the table into a component that takes its place in the page.
      *
-     * @param <T>                      grid item type
-     * @param title                    page title
-     * @param titleId                  title identifier
-     * @param titleIcon                page icon
-     * @param createButtonId           create action identifier
-     * @param createButtonClickHandler create action
-     * @param grid                     grid to filter and count
-     * @param rowCounterId             counter identifier
-     * @param globalFilterId           search identifier
-     * @param aiFilterService          natural-language filter service
-     * @param mapper                   JSON mapper
-     * @param entityType               searchable entity type
-     * @return configured shared header
+     * @param container shows the table as its first component
      */
-    public <T> SmartHeader createSmartHeader(
-            String title,
-            String titleId,
-            VaadinIcon titleIcon,
-            String createButtonId,
-            VaadinUtil.CreateButtonClickHandler createButtonClickHandler,
-            Grid<T> grid,
-            String rowCounterId,
-            String globalFilterId,
-            AiFilterService aiFilterService,
-            JsonMapper mapper,
-            String entityType) {
-        return createSmartHeader(title, titleId, new Icon(titleIcon), createButtonId, createButtonClickHandler, grid, rowCounterId, globalFilterId, aiFilterService, mapper, entityType);
-    }
-
-    /**
-     * Creates a shared header for this view's grid.
-     *
-     * @param title                    page title
-     * @param titleId                  title identifier
-     * @param titleIcon                page icon
-     * @param createButtonId           create action identifier
-     * @param createButtonClickHandler create action
-     * @param rowCounterId             counter identifier
-     * @param globalFilterId           search identifier
-     * @param aiFilterService          natural-language filter service
-     * @param mapper                   JSON mapper
-     * @param entityType               searchable entity type
-     * @return configured shared header
-     */
-    public SmartHeader createSmartHeader(
-            String title,
-            String titleId,
-            VaadinIcon titleIcon,
-            String createButtonId,
-            VaadinUtil.CreateButtonClickHandler createButtonClickHandler,
-            String rowCounterId,
-            String globalFilterId,
-            AiFilterService aiFilterService,
-            JsonMapper mapper,
-            String entityType) {
-        return createSmartHeader(title, titleId, new Icon(titleIcon), createButtonId, createButtonClickHandler, grid, rowCounterId, globalFilterId, aiFilterService, mapper, entityType);
-    }
-
-    /**
-     * Creates a shared header with an entity avatar for this view's grid.
-     *
-     * @param title                    page title
-     * @param titleId                  title identifier
-     * @param image                    entity avatar, or null
-     * @param createButtonId           create action identifier
-     * @param createButtonClickHandler create action
-     * @param rowCounterId             counter identifier
-     * @param globalFilterId           search identifier
-     * @param aiFilterService          natural-language filter service
-     * @param mapper                   JSON mapper
-     * @param entityType               searchable entity type
-     * @return configured shared header
-     */
-    public SmartHeader createSmartHeader(
-            String title,
-            String titleId,
-            Image image,
-            String createButtonId,
-            VaadinUtil.CreateButtonClickHandler createButtonClickHandler,
-            String rowCounterId,
-            String globalFilterId,
-            AiFilterService aiFilterService,
-            JsonMapper mapper,
-            String entityType) {
-        return createSmartHeader(title, titleId, image, createButtonId, createButtonClickHandler, grid, rowCounterId, globalFilterId, aiFilterService, mapper, entityType);
+    protected void wrapTable(HasComponents container) {
+        pageContent.replace(gridPanelWrapper, (Component) container);
+        container.addComponentAsFirst(gridPanelWrapper);
     }
 
     protected abstract void initGrid(Clock clock);
-
-    private void updateGlobalFilterContext(String entityType, String query) {
-        String context = query == null || query.isBlank()
-                ? null
-                : "The visible " + entityType.toLowerCase() + " rows are filtered by the applied search query '" + query + "'.";
-        MainLayout.findParent(this)
-                .filter(MainLayout.class::isInstance)
-                .map(MainLayout.class::cast)
-                .ifPresent(mainLayout -> mainLayout.setFilterContext(context));
-    }
 
     /**
      * Subscribes to {@link ThemeChangedEvent} so that the grid's component renderers
@@ -349,37 +181,6 @@ public abstract class AbstractMainGrid<T> extends Main {
             themeChangedRegistration = null;
         }
         super.onDetach(detachEvent);
-    }
-
-    /**
-     * Updates a row counter component with the current visible row count vs total rows
-     *
-     * @param <T>        The type of items in the grid
-     * @param grid       The grid to count rows from
-     * @param rowCounter The Span component to update with the row count
-     */
-    private static <T> void updateRowCounter(Grid<T> grid, Span rowCounter) {
-        DataProvider<T, ?> dataProvider = grid.getDataProvider();
-
-        // Get counts based on the type of DataProvider
-        int totalSize;
-        int filteredSize;
-
-        // Handle ListDataProvider
-        ListDataProvider<T> listProvider = (ListDataProvider<T>) dataProvider;
-        totalSize = listProvider.getItems().size();
-
-        // Handle the case when no filter is applied yet (filter is null)
-        if (listProvider.getFilter() == null) {
-            filteredSize = totalSize;
-        } else {
-            filteredSize = listProvider.getItems().stream()
-                    .filter(item -> listProvider.getFilter().test(item))
-                    .toList().size();
-        }
-
-        String text = String.format("Showing %d of %d rows", filteredSize, totalSize);
-        rowCounter.setText(text);
     }
 
 }

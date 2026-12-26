@@ -37,7 +37,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 /**
- * Integration test for the VersionListView UI component.
+ * Integration test for the versions on the products page.
  * Tests create, edit, and delete operations for versions in the UI.
  * <p>
  * These tests use {@link VersionListViewTester} to interact with the UI elements

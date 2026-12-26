@@ -20,6 +20,7 @@ package de.bushnaq.abdalla.kassandra.ui.view;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
+import de.bushnaq.abdalla.kassandra.ui.view.ProductListView;
 import de.bushnaq.abdalla.kassandra.ui.view.util.AboutViewTester;
 import de.bushnaq.abdalla.kassandra.ui.view.util.FeatureListViewTester;
 import de.bushnaq.abdalla.kassandra.ui.view.util.ProductListViewTester;
@@ -117,7 +118,7 @@ public class FeatureListViewIT extends AbstractKeycloakUiTestUtil {
     }
 
     /**
-     * Exercises collapsible Features help, element images, themes and narrow screens.
+     * Exercises collapsible Products help, element images, themes and narrow screens.
      */
     @Test
     @WithMockUser(username = "admin-user", roles = "ADMIN")
@@ -125,21 +126,21 @@ public class FeatureListViewIT extends AbstractKeycloakUiTestUtil {
         WebDriver          driver     = seleniumHandler.getDriver();
         WebDriverWait      wait       = new WebDriverWait(driver, Duration.ofSeconds(30));
         JavascriptExecutor javascript = (JavascriptExecutor) driver;
-        By                 toggle     = By.id(FeatureListView.FEATURE_HELP_BUTTON);
-        By                 drawer     = By.id(FeatureListView.FEATURE_HELP_BUTTON + "-drawer");
-        By close = By.cssSelector("#" + FeatureListView.FEATURE_HELP_BUTTON
+        By                 toggle     = By.id(ProductListView.PRODUCT_HELP_BUTTON);
+        By                 drawer     = By.id(ProductListView.PRODUCT_HELP_BUTTON + "-drawer");
+        By close = By.cssSelector("#" + ProductListView.PRODUCT_HELP_BUTTON
                 + "-drawer vaadin-button[aria-label='Close help']");
         driver.findElement(toggle).click();
         wait.until(ExpectedConditions.visibilityOfElementLocated(drawer));
-        By chapters = By.cssSelector("#" + FeatureListView.FEATURE_HELP_BUTTON + "-drawer vaadin-details.help-chapter");
-        wait.until(webDriver -> driver.findElements(chapters).size() == 6);
+        By chapters = By.cssSelector("#" + ProductListView.PRODUCT_HELP_BUTTON + "-drawer vaadin-details.help-chapter");
+        wait.until(webDriver -> driver.findElements(chapters).size() == 8);
         assertTrue(driver.findElements(chapters).stream().noneMatch(chapter -> chapter.getDomAttribute("opened") != null));
-        assertTrue(driver.findElement(drawer).getText().contains("A feature groups related work"));
+        assertTrue(driver.findElement(drawer).getText().contains("This page shows all products"));
         assertTrue(driver.findElement(drawer).getText().contains("Use the main menu and header"));
         wait.until(webDriver -> Boolean.TRUE.equals(javascript.executeScript(
                 "return [...document.querySelectorAll('#' + arguments[0] + ' vaadin-details vaadin-markdown')]"
                         + ".every(markdown => markdown.getClientRects().length === 0)",
-                FeatureListView.FEATURE_HELP_BUTTON + "-drawer")));
+                ProductListView.PRODUCT_HELP_BUTTON + "-drawer")));
 
         WebElement firstChapter = driver.findElements(chapters).getFirst();
         firstChapter.findElement(By.tagName("h2")).click();
@@ -151,43 +152,43 @@ public class FeatureListViewIT extends AbstractKeycloakUiTestUtil {
         summary.sendKeys(Keys.ENTER);
         wait.until(webDriver -> firstChapter.getDomAttribute("opened") != null);
 
-        By expand   = By.xpath("//*[@id='" + FeatureListView.FEATURE_HELP_BUTTON + "-drawer']//vaadin-button[normalize-space(.)='Expand all']");
-        By collapse = By.xpath("//*[@id='" + FeatureListView.FEATURE_HELP_BUTTON + "-drawer']//vaadin-button[normalize-space(.)='Collapse all']");
+        By expand   = By.xpath("//*[@id='" + ProductListView.PRODUCT_HELP_BUTTON + "-drawer']//vaadin-button[normalize-space(.)='Expand all']");
+        By collapse = By.xpath("//*[@id='" + ProductListView.PRODUCT_HELP_BUTTON + "-drawer']//vaadin-button[normalize-space(.)='Collapse all']");
         driver.findElement(expand).click();
         wait.until(webDriver -> driver.findElements(chapters).stream().allMatch(chapter -> chapter.getDomAttribute("opened") != null));
         wait.until(webDriver -> Boolean.TRUE.equals(javascript.executeScript(
                 "return [...document.querySelectorAll('#' + arguments[0] + ' vaadin-details vaadin-markdown')]"
                         + ".every(markdown => markdown.getBoundingClientRect().height > 0)",
-                FeatureListView.FEATURE_HELP_BUTTON + "-drawer")));
+                ProductListView.PRODUCT_HELP_BUTTON + "-drawer")));
         String text = driver.findElement(drawer).getDomProperty("textContent").replaceAll("\\s+", " ");
-        assertTrue(text.contains("Current filtering behavior:"), text);
+        assertTrue(text.contains("belongs to the row where you added it"), text);
         assertTrue(text.contains("Manage Availability"), text);
         assertTrue(text.contains("Manage Work Week"), text);
         assertTrue(text.contains("Undo history"), text);
         assertTrue(text.contains("Administer the server"), text);
         assertTrue(!text.contains("{{audience}}"), text);
-        wait.withMessage("Sorting guidance must follow the feature filter image").until(webDriver -> Boolean.TRUE.equals(javascript.executeScript(
+        wait.withMessage("The levels must be explained after the filter image").until(webDriver -> Boolean.TRUE.equals(javascript.executeScript(
                 "const root = document.getElementById(arguments[0]);"
-                        + " const image = root.querySelector('img[src$=\"feature-global-filter.png\"]');"
-                        + " const sorting = [...root.querySelectorAll('h3')].find(h => h.textContent.trim() === 'Compare the results');"
+                        + " const image = root.querySelector('img[src$=\"filter-bar.png\"]');"
+                        + " const sorting = [...root.querySelectorAll('h3')].find(h => h.textContent.trim() === 'Open the levels');"
                         + " return !!image && !!sorting && !!(image.compareDocumentPosition(sorting) & Node.DOCUMENT_POSITION_FOLLOWING);",
-                FeatureListView.FEATURE_HELP_BUTTON + "-drawer")));
+                ProductListView.PRODUCT_HELP_BUTTON + "-drawer")));
         for (int theme = 0; theme < 2; theme++) {
-            wait.withMessage("Features help element images failed to load in the active theme")
+            wait.withMessage("Products help element images failed to load in the active theme")
                     .until(webDriver -> Boolean.TRUE.equals(javascript.executeScript(
                             "const images = [...document.querySelectorAll('#' + arguments[0] + ' img')];"
                                     + " const dark = document.body.matches('[theme~=dark]') || document.documentElement.matches('[theme~=dark]');"
-                                    + " const owners = ['/FeatureListView/', '/MainLayout/', '/ProductListView/'];"
+                                    + " const owners = ['/MainLayout/', '/ProductListView/'];"
                                     + " return owners.every(owner => images.some(i => i.src.includes(owner)))"
                                     + " && images.every(i => i.complete && i.naturalWidth > 0"
                                     + " && /^[a-z0-9-]+\\.png$/.test(i.src.split('/').pop())"
                                     + " && owners.some(owner =>"
                                     + " i.src.includes('/' + (dark ? 'dark' : 'light') + owner)))",
-                            FeatureListView.FEATURE_HELP_BUTTON + "-drawer")));
+                            ProductListView.PRODUCT_HELP_BUTTON + "-drawer")));
             assertTrue(Boolean.TRUE.equals(javascript.executeScript(
                     "return [...document.querySelectorAll('#' + arguments[0] + ' img')]"
                             + ".every(i => i.clientWidth <= i.naturalWidth)",
-                    FeatureListView.FEATURE_HELP_BUTTON + "-drawer")));
+                    ProductListView.PRODUCT_HELP_BUTTON + "-drawer")));
             if (theme == 0) {
                 boolean dark = Boolean.TRUE.equals(javascript.executeScript(
                         "return document.body.matches('[theme~=dark]') || document.documentElement.matches('[theme~=dark]')"));
@@ -203,7 +204,7 @@ public class FeatureListViewIT extends AbstractKeycloakUiTestUtil {
             assertTrue(Boolean.TRUE.equals(javascript.executeScript(
                     "return [...document.querySelectorAll('#' + arguments[0] + ' img')]"
                             + ".every(i => i.getBoundingClientRect().width <= window.innerWidth)",
-                    FeatureListView.FEATURE_HELP_BUTTON + "-drawer")));
+                    ProductListView.PRODUCT_HELP_BUTTON + "-drawer")));
         } finally {
             driver.manage().window().setSize(original);
         }
@@ -212,11 +213,11 @@ public class FeatureListViewIT extends AbstractKeycloakUiTestUtil {
         wait.until(webDriver -> Boolean.TRUE.equals(javascript.executeScript(
                 "return [...document.querySelectorAll('#' + arguments[0] + ' vaadin-details vaadin-markdown')]"
                         + ".every(markdown => markdown.getClientRects().length === 0)",
-                FeatureListView.FEATURE_HELP_BUTTON + "-drawer")));
+                ProductListView.PRODUCT_HELP_BUTTON + "-drawer")));
         driver.findElement(close).sendKeys(Keys.ESCAPE);
         seleniumHandler.waitUntilGone(drawer);
         wait.until(webDriver -> Boolean.TRUE.equals(javascript.executeScript(
-                "return document.activeElement.id === arguments[0]", FeatureListView.FEATURE_HELP_BUTTON)));
+                "return document.activeElement.id === arguments[0]", ProductListView.PRODUCT_HELP_BUTTON)));
     }
 
     /**

@@ -366,7 +366,7 @@ public class V14AgentSmokeIT extends AbstractGanttTestUtil {
 
         // TestCase 7: Create users and add them to the Team group.
         {
-            String userListContext = "The user is viewing the User List Page page.";
+            String userListContext = "The user is viewing the Users page.";
             ask("please add the users Ahmet Mustafa, ahmet.mustafa@kassandra.org and Elke Mueller, elke.mueller@kassandra.org and add them to the Team group.", userListContext);
             //evaluate
             assertTrue(peg.userApi.getByEmail("ahmet.mustafa@kassandra.org").isPresent(), "Ahmet Mustafa should exist");

@@ -343,7 +343,12 @@
     font-weight: 400;
 }
 
-.button-menu > vaadin-button:hover {
+.button-menu > vaadin-button[disabled] {
+    color: var(--k-soft);
+    opacity: .6;
+}
+
+.button-menu > vaadin-button:hover:not([disabled]) {
     background: var(--k-selected);
 }
 

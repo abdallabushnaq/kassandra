@@ -25,6 +25,7 @@ import de.bushnaq.abdalla.kassandra.dto.Product;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Version;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
+import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
 import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
@@ -217,8 +218,8 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
                 testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo),
                 "christopher.paul@kassandra.org", "password");
         long userCount = userRepository.count();
-        assertEquals(String.format("Showing %d of %d rows", userCount, userCount),
-                seleniumHandler.findElement(By.id(UserListView.USER_ROW_COUNTER)).getText(),
+        assertEquals(userCount + " people",
+                seleniumHandler.findElement(By.id(FilterBar.ID_COUNT)).getText(),
                 "The user row counter should match the number of users");
 
         paul.narrate(NORMAL, "This is the Users page. Every team member who needs to log in to Kassandra or be assigned to tasks must have a user record here.").pause();

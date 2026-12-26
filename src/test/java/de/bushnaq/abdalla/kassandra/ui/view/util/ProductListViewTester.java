@@ -21,8 +21,8 @@ import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ProductDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.ProductListView;
-import de.bushnaq.abdalla.kassandra.ui.view.VersionListView;
 import lombok.extern.slf4j.Slf4j;
+import lombok.Getter;
 import org.openqa.selenium.By;
 import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebElement;
@@ -49,6 +49,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @Lazy
 @Slf4j
 public class ProductListViewTester extends AbstractViewTester {
+    /** Name of the product whose row was opened last. A new version is added there. */
+    @Getter
+    private String selectedProduct;
 
     /**
      * Constructs a new ProductViewTester with the given Selenium handler and server port.
@@ -161,7 +164,7 @@ public class ProductListViewTester extends AbstractViewTester {
      * @param name the name of the product to attempt to delete
      */
     public void deleteProductCancel(String name) {
-        seleniumHandler.click(ProductListView.PRODUCT_GRID_DELETE_BUTTON_PREFIX + name);
+        clickInRowMenu(ProductListView.PRODUCT_GRID_MENU_BUTTON_PREFIX, ProductListView.PRODUCT_GRID_DELETE_BUTTON_PREFIX, name);
         closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
         seleniumHandler.ensureIsInList(ProductListView.PRODUCT_GRID_NAME_PREFIX, name);
     }
@@ -176,7 +179,7 @@ public class ProductListViewTester extends AbstractViewTester {
      * @param name the name of the product to delete
      */
     public void deleteProductConfirm(String name) {
-        seleniumHandler.click(ProductListView.PRODUCT_GRID_DELETE_BUTTON_PREFIX + name);
+        clickInRowMenu(ProductListView.PRODUCT_GRID_MENU_BUTTON_PREFIX, ProductListView.PRODUCT_GRID_DELETE_BUTTON_PREFIX, name);
         closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
         seleniumHandler.ensureIsNotInList(ProductListView.PRODUCT_GRID_NAME_PREFIX, name);
     }
@@ -192,7 +195,7 @@ public class ProductListViewTester extends AbstractViewTester {
      * @param groupNames names of groups to grant access (varargs)
      */
     public void editProductAddAcl(String name, String[] userNames, String[] groupNames) {
-        seleniumHandler.click(ProductListView.PRODUCT_GRID_EDIT_BUTTON_PREFIX + name);
+        clickInRowMenu(ProductListView.PRODUCT_GRID_MENU_BUTTON_PREFIX, ProductListView.PRODUCT_GRID_EDIT_BUTTON_PREFIX, name);
 
         // Select users for ACL
         if (userNames != null) {
@@ -218,7 +221,7 @@ public class ProductListViewTester extends AbstractViewTester {
      * @param newName the new name to attempt to assign to the product
      */
     public void editProductCancel(String name, String newName) {
-        seleniumHandler.click(ProductListView.PRODUCT_GRID_EDIT_BUTTON_PREFIX + name);
+        clickInRowMenu(ProductListView.PRODUCT_GRID_MENU_BUTTON_PREFIX, ProductListView.PRODUCT_GRID_EDIT_BUTTON_PREFIX, name);
         seleniumHandler.setTextField(ProductDialog.PRODUCT_NAME_FIELD, newName);
         closeDialog(ProductDialog.CANCEL_BUTTON);
         seleniumHandler.ensureIsInList(ProductListView.PRODUCT_GRID_NAME_PREFIX, name);
@@ -236,7 +239,7 @@ public class ProductListViewTester extends AbstractViewTester {
      * @param newName the new name to assign to the product
      */
     public void editProductConfirm(String name, String newName) {
-        seleniumHandler.click(ProductListView.PRODUCT_GRID_EDIT_BUTTON_PREFIX + name);
+        clickInRowMenu(ProductListView.PRODUCT_GRID_MENU_BUTTON_PREFIX, ProductListView.PRODUCT_GRID_EDIT_BUTTON_PREFIX, name);
         seleniumHandler.setTextField(ProductDialog.PRODUCT_NAME_FIELD, newName);
         closeDialog(ProductDialog.CONFIRM_BUTTON);
         seleniumHandler.ensureIsInList(ProductListView.PRODUCT_GRID_NAME_PREFIX, newName);
@@ -253,7 +256,7 @@ public class ProductListViewTester extends AbstractViewTester {
      * @param groupNames names of groups to revoke access (varargs)
      */
     public void editProductRemoveAcl(String name, String[] userNames, String[] groupNames) {
-        seleniumHandler.click(ProductListView.PRODUCT_GRID_EDIT_BUTTON_PREFIX + name);
+        clickInRowMenu(ProductListView.PRODUCT_GRID_MENU_BUTTON_PREFIX, ProductListView.PRODUCT_GRID_EDIT_BUTTON_PREFIX, name);
 
         if (userNames != null) {
             removeAclChips(ProductDialog.PRODUCT_ACL_USERS_FIELD, userNames);
@@ -291,7 +294,7 @@ public class ProductListViewTester extends AbstractViewTester {
      * @param newName the duplicate name to attempt to use
      */
     public void editProductWithDuplicateNameFails(String name, String newName) {
-        seleniumHandler.click(ProductListView.PRODUCT_GRID_EDIT_BUTTON_PREFIX + name);
+        clickInRowMenu(ProductListView.PRODUCT_GRID_MENU_BUTTON_PREFIX, ProductListView.PRODUCT_GRID_EDIT_BUTTON_PREFIX, name);
         seleniumHandler.setTextField(ProductDialog.PRODUCT_NAME_FIELD, newName);
         seleniumHandler.wait(200);
         seleniumHandler.click(ProductDialog.CONFIRM_BUTTON);//do not use closeDialog to avoid waiting for invisibility
@@ -314,7 +317,8 @@ public class ProductListViewTester extends AbstractViewTester {
      * @param name the name of the product to select
      */
     public void selectProduct(String name) {
-        seleniumHandler.selectGridRow(PRODUCT_GRID_NAME_PREFIX, VersionListView.class, name);
+        expandRow(PRODUCT_GRID_NAME_PREFIX, name);
+        selectedProduct = name;
     }
 
     /**
@@ -346,7 +350,7 @@ public class ProductListViewTester extends AbstractViewTester {
         String     cellText = aclCell.getText();
 
         if (expectedUserCount >= 0) {
-            String userText = expectedUserCount == 1 ? "1 user" : expectedUserCount + " users";
+            String userText = expectedUserCount == 1 ? "1 person" : expectedUserCount + " people";
             assertTrue(cellText.contains(userText),
                     "Expected '" + userText + "' but got: " + cellText);
         }

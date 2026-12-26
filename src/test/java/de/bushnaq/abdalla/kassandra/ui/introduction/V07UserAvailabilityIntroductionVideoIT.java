@@ -212,7 +212,7 @@ public class V07UserAvailabilityIntroductionVideoIT extends AbstractIntroduction
         // Mention Edit/Delete Capabilities
         //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "With the little notepad and trashcan icons, on the right side, you can edit or delete any existing availability record.");
+        paul.narrate(NORMAL, "With the menu at the end of the row, you can edit or delete any existing availability record.");
 
         //---------------------------------------------------------------------------------------
         // Mention Minimum Availability Requirement

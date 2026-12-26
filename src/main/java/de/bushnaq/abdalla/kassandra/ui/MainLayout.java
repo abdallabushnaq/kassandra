@@ -341,8 +341,8 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     private void openSearchResult(SearchResult result) {
         UI ui = UI.getCurrent();
         switch (result.type()) {
-            case PRODUCT -> ui.navigate(VersionListView.class, QueryParameters.of("product", result.productId().toString()));
-            case VERSION -> ui.navigate(FeatureListView.class, QueryParameters.simple(Map.of(
+            case PRODUCT -> ui.navigate(ProductListView.class, QueryParameters.of("product", result.productId().toString()));
+            case VERSION -> ui.navigate(ProductListView.class, QueryParameters.simple(Map.of(
                     "product", result.productId().toString(), "version", result.versionId().toString())));
             case FEATURE -> ui.navigate(SprintListView.class, QueryParameters.simple(Map.of(
                     "product", result.productId().toString(), "version", result.versionId().toString(),
@@ -423,7 +423,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     private void createTabs() {
         tabLinks.clear();
         tabs.removeAll();
-        tabs.setVisible(!tabPages.isEmpty());
+        tabs.setVisible(tabPages.size() > 1); // one tab offers no choice
         for (MenuSection.Page page : tabPages) {
             if (page.view() == InsightsView.class && !kassandraProperties.getUi().getLegacyPrototypePages().isEnabled()) {
                 continue;
@@ -465,9 +465,9 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         breadcrumbs.clear();
         breadcrumbs.addItem("Products (" + product.getName() + ")", ProductListView.class);
         params.put("product", product.getId().toString());
-        breadcrumbs.addItem("Versions (" + version.getName() + ")", VersionListView.class, Map.copyOf(params));
+        breadcrumbs.addItem("Versions (" + version.getName() + ")", ProductListView.class, Map.copyOf(params));
         params.put("version", version.getId().toString());
-        breadcrumbs.addItem("Features (" + feature.getName() + ")", FeatureListView.class, Map.copyOf(params));
+        breadcrumbs.addItem("Features (" + feature.getName() + ")", ProductListView.class, Map.copyOf(params));
         params.put("feature", feature.getId().toString());
         breadcrumbs.addItem("Sprints (" + sprint.getName() + ")", SprintListView.class, Map.copyOf(params));
         breadcrumbs.addItem(page, view, parameters);

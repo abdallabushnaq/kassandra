@@ -22,22 +22,18 @@ Open a chapter for the task you need. **Expand all** opens every chapter;
 
 ## Find and inspect a group
 
-![Group filter](images/help/light/UserGroupListView/user-group-global-filter.png)
+![Filters](images/help/light/UserGroupListView/filter-bar.png)
 
-{{include:filtering}}
+{{include:filter-bar}}
 
-![Filter examples](images/help/light/UserGroupListView/user-group-global-filter-help-button.png)
-
-The question mark beside the filter opens examples.
-
-![Matching groups](images/help/light/UserGroupListView/user-group-row-counter.png)
+The **text** finds a group by its name and its description.
 
 {{include:sorting}}
 
 ![Group table](images/help/light/UserGroupListView/user-group-grid.png)
 
-Compare the name, description and member count. Choosing a row opens the group
-for editing; it does not navigate into product work.
+**Has access to** counts the products that this group may use. Point at the number
+to see their names. Click a row to change the group.
 
 ## Create and edit membership
 
@@ -46,17 +42,15 @@ for editing; it does not navigate into product work.
 Create a named group with its description and members, then Save. Cancel
 discards unsaved changes. A new group does not automatically receive product access.
 
-![Edit group](images/help/light/UserGroupListView/user-group-grid-edit-button-prefix-.png)
+![Menu of a group](images/help/light/UserGroupListView/user-group-grid-menu-button-.png)
 
-Edit updates the existing group and its membership. Membership changes can
+**Edit** in the menu with the three dots at the end of the row updates the existing group and its membership. Membership changes can
 change access to every product granting that group access. Removing a member
 does not revoke a separate direct product grant or administrator access.
 
 ## Remove a group
 
-![Delete group](images/help/light/UserGroupListView/user-group-grid-delete-button-prefix-.png)
-
-Check the group named in the delete confirmation. Deleting a group is not the
+Choose **Delete** in the menu at the end of the row. Check the group named in the delete confirmation. Deleting a group is not the
 same as deleting its member users, but can remove their group-based route to
 product access. Review affected grants before proceeding.
 

@@ -72,21 +72,8 @@ Optional prototype pages can also appear when enabled by your administrator.
 The **speech bubble** at the upper right opens the assistant on any page. Its
 conversation continues as you navigate; the current page can supply additional context.
 
-![Products menu entry](images/help/light/MainLayout/main-layout-tab-product-list.png)
-
-**Products** is the starting point for finding a product and managing its access.
-Enter through the intended product when the ownership of new work matters.
-
-![Versions menu entry](images/help/light/MainLayout/main-layout-tab-version-list.png)
-
-**Versions** groups a product's planned releases. Open the intended product's
-version before creating features for it.
-
-![Features menu entry](images/help/light/MainLayout/main-layout-tab-feature-list.png)
-
-**Features** groups related work within versions. Opening this entry directly
-does not choose your intended creation context; navigate through Products and
-Versions when adding work to a specific version.
+**Products** shows all products with their versions, features and sprints, and who
+may use them. Add new work there in the menu of the row it belongs to.
 
 **All sprints** has three tabs:
 

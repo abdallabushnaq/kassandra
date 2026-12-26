@@ -131,7 +131,7 @@ public class UserListViewTester extends AbstractViewTester {
      * @param name the name of the user to attempt to delete
      */
     public void deleteUserCancel(String name) {
-        seleniumHandler.click(UserListView.USER_GRID_DELETE_BUTTON_PREFIX + name);
+        clickInRowMenu(UserListView.USER_GRID_MENU_BUTTON_PREFIX, UserListView.USER_GRID_DELETE_BUTTON_PREFIX, name);
         closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
         seleniumHandler.ensureIsInList(UserListView.USER_GRID_NAME_PREFIX, name);
     }
@@ -146,7 +146,7 @@ public class UserListViewTester extends AbstractViewTester {
      * @param name the name of the user to delete
      */
     public void deleteUserConfirm(String name) {
-        seleniumHandler.click(UserListView.USER_GRID_DELETE_BUTTON_PREFIX + name);
+        clickInRowMenu(UserListView.USER_GRID_MENU_BUTTON_PREFIX, UserListView.USER_GRID_DELETE_BUTTON_PREFIX, name);
         closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
         seleniumHandler.wait(300);
         seleniumHandler.ensureIsNotInList(UserListView.USER_GRID_NAME_PREFIX, name);
@@ -178,7 +178,7 @@ public class UserListViewTester extends AbstractViewTester {
         // First verify the current field values before starting the edit
         verifyUserDialogFields(originalName, originalEmail, originalFirstDay, originalLastDay, originalCountry, originalState, originalWorkWeek);
         seleniumHandler.wait(500);
-        seleniumHandler.click(UserListView.USER_GRID_EDIT_BUTTON_PREFIX + originalName);
+        clickInRowMenu(UserListView.USER_GRID_MENU_BUTTON_PREFIX, UserListView.USER_GRID_EDIT_BUTTON_PREFIX, originalName);
         seleniumHandler.setTextField(UserDialog.USER_NAME_FIELD, newName);
         seleniumHandler.setTextField(UserDialog.USER_EMAIL_FIELD, newEmail);
         seleniumHandler.setDatePickerValue(UserDialog.USER_FIRST_WORKING_DAY_PICKER, newFirstDay);
@@ -207,7 +207,7 @@ public class UserListViewTester extends AbstractViewTester {
      * @param lastWorkingDay  the new last working day for the user
      */
     public void editUserConfirm(String name, String newName, String email, LocalDate firstWorkingDay, LocalDate lastWorkingDay) {
-        seleniumHandler.click(UserListView.USER_GRID_EDIT_BUTTON_PREFIX + name);
+        clickInRowMenu(UserListView.USER_GRID_MENU_BUTTON_PREFIX, UserListView.USER_GRID_EDIT_BUTTON_PREFIX, name);
         seleniumHandler.setTextField(UserDialog.USER_NAME_FIELD, newName);
         seleniumHandler.setTextField(UserDialog.USER_EMAIL_FIELD, email);
         seleniumHandler.setDatePickerValue(UserDialog.USER_FIRST_WORKING_DAY_PICKER, firstWorkingDay);
@@ -285,7 +285,7 @@ public class UserListViewTester extends AbstractViewTester {
      */
     public void verifyUserDialogFields(String name, String expectedEmail, LocalDate expectedFirstDay, LocalDate expectedLastDay, String expectedCountry, String expectedState, String expectedWorkWeekName) {
         // Open the edit dialog for the specified user
-        seleniumHandler.click(UserListView.USER_GRID_EDIT_BUTTON_PREFIX + name);
+        clickInRowMenu(UserListView.USER_GRID_MENU_BUTTON_PREFIX, UserListView.USER_GRID_EDIT_BUTTON_PREFIX, name);
         // Read actual values from the dialog
         String    actualName     = seleniumHandler.getTextField(UserDialog.USER_NAME_FIELD);
         String    actualEmail    = seleniumHandler.getTextField(UserDialog.USER_EMAIL_FIELD);

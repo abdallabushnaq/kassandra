@@ -116,7 +116,7 @@ public class AllSprints extends AbstractSprintsPage {
     protected void initGrid(Clock clock) {
         Grid<Sprint> grid = getGrid();
         grid.setId(ATTENTION_TABLE);
-        grid.addClassName("sprints-table");
+        grid.addClassName("list-table");
         grid.addThemeVariants(GridVariant.LUMO_NO_BORDER);
         grid.addItemClickListener(event -> openSprint(event.getItem()));
         grid.addComponentColumn(sprint -> {

@@ -102,8 +102,7 @@ public abstract class AbstractSprintsPage extends AbstractMainGrid<Sprint> imple
         super(clock);
         this.pageName = pageName;
         addClassName("sprints-page");
-        add(createSmartHeader(TITLE, SPRINT_LIST_PAGE_TITLE, (com.vaadin.flow.component.html.Image) null, CREATE_SPRINT_BUTTON,
-                () -> openSprintDialog(null), null, null, null, null, "Sprint"));
+        add(createSmartHeader(TITLE, SPRINT_LIST_PAGE_TITLE, CREATE_SPRINT_BUTTON, () -> openSprintDialog(null)));
         Span today = new Span(TODAY_FORMAT.format(ParameterOptions.getLocalNow()));
         today.addClassName("sprints-today");
         getSmartHeader().setSummary(today);
@@ -404,9 +403,9 @@ public abstract class AbstractSprintsPage extends AbstractMainGrid<Sprint> imple
             Map<String, String> params = new LinkedHashMap<>();
             mainLayout.getBreadcrumbs().addItem("Products (" + product.getName() + ")", ProductListView.class);
             params.put("product", productId.toString());
-            mainLayout.getBreadcrumbs().addItem("Versions (" + version.getName() + ")", VersionListView.class, Map.copyOf(params));
+            mainLayout.getBreadcrumbs().addItem("Versions (" + version.getName() + ")", ProductListView.class, Map.copyOf(params));
             params.put("version", versionId.toString());
-            mainLayout.getBreadcrumbs().addItem("Features (" + feature.getName() + ")", FeatureListView.class, Map.copyOf(params));
+            mainLayout.getBreadcrumbs().addItem("Features (" + feature.getName() + ")", ProductListView.class, Map.copyOf(params));
             params.put("feature", featureId.toString());
             mainLayout.getBreadcrumbs().addItem("Sprints", getClass(), Map.copyOf(params));
         });

@@ -23,8 +23,6 @@ import de.bushnaq.abdalla.kassandra.ui.dialog.LocationDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.LocationListView;
 import org.junit.jupiter.api.Assertions;
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebElement;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
@@ -32,7 +30,6 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Test helper class for interacting with the Location UI components.
@@ -154,7 +151,7 @@ public class LocationListViewTester extends AbstractViewTester {
      */
     public void deleteLocationCancel(LocalDate startDate) {
         String startDateStr = startDate.format(dateFormatter);
-        seleniumHandler.click(LocationListView.LOCATION_GRID_DELETE_BUTTON_PREFIX + startDateStr);
+        clickInRowMenu(LocationListView.LOCATION_GRID_MENU_BUTTON_PREFIX, LocationListView.LOCATION_GRID_DELETE_BUTTON_PREFIX, startDateStr);
         closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
         seleniumHandler.ensureIsInList(LocationListView.LOCATION_GRID_START_DATE_PREFIX, startDateStr);
     }
@@ -170,7 +167,7 @@ public class LocationListViewTester extends AbstractViewTester {
      */
     public void deleteLocationConfirm(LocalDate startDate) {
         String startDateStr = startDate.format(dateFormatter);
-        seleniumHandler.click(LocationListView.LOCATION_GRID_DELETE_BUTTON_PREFIX + startDateStr);
+        clickInRowMenu(LocationListView.LOCATION_GRID_MENU_BUTTON_PREFIX, LocationListView.LOCATION_GRID_DELETE_BUTTON_PREFIX, startDateStr);
         closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
         seleniumHandler.ensureIsNotInList(LocationListView.LOCATION_GRID_START_DATE_PREFIX, startDateStr);
     }
@@ -198,7 +195,7 @@ public class LocationListViewTester extends AbstractViewTester {
         verifyLocationValues(originalDateStr, originalCountry, originalState);
 
         // Edit the record but cancel
-        seleniumHandler.click(LocationListView.LOCATION_GRID_EDIT_BUTTON_PREFIX + originalDateStr);
+        clickInRowMenu(LocationListView.LOCATION_GRID_MENU_BUTTON_PREFIX, LocationListView.LOCATION_GRID_EDIT_BUTTON_PREFIX, originalDateStr);
         seleniumHandler.setDatePickerValue(LocationDialog.LOCATION_START_DATE_FIELD, newStartDate);
         seleniumHandler.setComboBoxValue(LocationDialog.LOCATION_COUNTRY_FIELD, newCountry);
         seleniumHandler.setComboBoxValue(LocationDialog.LOCATION_STATE_FIELD, newState);
@@ -231,7 +228,7 @@ public class LocationListViewTester extends AbstractViewTester {
         String originalDateStr = originalStartDate.format(dateFormatter);
 
         // Edit the record and confirm
-        seleniumHandler.click(LocationListView.LOCATION_GRID_EDIT_BUTTON_PREFIX + originalDateStr);
+        clickInRowMenu(LocationListView.LOCATION_GRID_MENU_BUTTON_PREFIX, LocationListView.LOCATION_GRID_EDIT_BUTTON_PREFIX, originalDateStr);
         seleniumHandler.setDatePickerValue(LocationDialog.LOCATION_START_DATE_FIELD, newStartDate);
         seleniumHandler.setComboBoxValue(LocationDialog.LOCATION_COUNTRY_FIELD, newCountry);
         seleniumHandler.setComboBoxValue(LocationDialog.LOCATION_STATE_FIELD, newState);
@@ -292,13 +289,7 @@ public class LocationListViewTester extends AbstractViewTester {
      * @param startDate the start date of the only location record
      */
     public void verifyCannotDeleteOnlyLocation(LocalDate startDate) {
-        String startDateStr = startDate.format(dateFormatter);
-
-        // Find the delete button element for the specified location record
-        WebElement deleteButton         = seleniumHandler.findElement(By.id(LocationListView.LOCATION_GRID_DELETE_BUTTON_PREFIX + startDateStr));
-        boolean    hasDisabledAttribute = deleteButton.getAttribute("disabled") != null;
-        assertTrue(hasDisabledAttribute, "Delete button should be disabled for the only location record (missing disabled attribute)");
-
+        verifyCannotDelete(LocationListView.LOCATION_GRID_MENU_BUTTON_PREFIX, LocationListView.LOCATION_GRID_DELETE_BUTTON_PREFIX, startDate.format(dateFormatter));
     }
 
     /**
@@ -313,7 +304,7 @@ public class LocationListViewTester extends AbstractViewTester {
      * @param expectedState   the expected state/region code
      */
     private void verifyLocationValues(String startDateStr, String expectedCountry, String expectedState) {
-        seleniumHandler.click(LocationListView.LOCATION_GRID_EDIT_BUTTON_PREFIX + startDateStr);
+        clickInRowMenu(LocationListView.LOCATION_GRID_MENU_BUTTON_PREFIX, LocationListView.LOCATION_GRID_EDIT_BUTTON_PREFIX, startDateStr);
         String actualCountry = seleniumHandler.getComboBoxValue(LocationDialog.LOCATION_COUNTRY_FIELD);
         String actualState   = seleniumHandler.getComboBoxValue(LocationDialog.LOCATION_STATE_FIELD);
         closeDialog(LocationDialog.CANCEL_BUTTON);
