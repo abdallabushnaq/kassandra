@@ -1,0 +1,214 @@
+/*
+ * Copyright (C) 2025-2026 Abdalla Bushnaq
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/* Search field of the side menu, the search window and the filter bar of the pages. */
+
+/* Side menu */
+
+.side-bar-search {
+    flex: none;
+    min-height: 36px;
+    margin: 0 0 12px;
+    padding: 0 10px;
+    border: 1px solid var(--k-control);
+    border-radius: 6px;
+    background: var(--k-base);
+    color: var(--k-soft);
+    font-weight: 400;
+}
+
+.side-bar-search::part(label) {
+    flex: 1;
+    text-align: left;
+}
+
+.side-bar-search-key {
+    color: var(--k-faint);
+    font-size: var(--lumo-font-size-xs);
+}
+
+/* Search window. It is larger than the other dialogs, because it is the only thing on the screen. */
+
+.search-dialog::part(content) {
+    padding: 0;
+}
+
+.search-dialog-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+}
+
+.search-dialog-head vaadin-text-field {
+    --lumo-font-size-m: 18px;
+    --lumo-font-size-s: 18px;
+    --lumo-size-m: 44px;
+    --vaadin-input-field-background: transparent;
+    --vaadin-focus-ring-width: 0;
+    padding: 0;
+}
+
+.search-dialog-head vaadin-text-field::part(input-field) {
+    box-shadow: none;
+    outline: none;
+}
+
+.search-dialog-results {
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 4px 8px 12px;
+    border-top: 1px solid var(--k-line);
+    font-size: var(--lumo-font-size-s);
+}
+
+.search-dialog-group {
+    padding: 10px 12px 4px;
+    color: var(--k-soft);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.search-dialog-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 40px;
+    box-sizing: border-box;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.search-dialog-row:hover {
+    background: var(--lumo-contrast-5pct);
+}
+
+.search-dialog-row.search-dialog-marked {
+    background: var(--k-selected);
+}
+
+.search-dialog-row vaadin-icon {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    color: var(--k-soft);
+}
+
+.search-dialog-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.search-dialog-match {
+    font-weight: 700;
+}
+
+.search-dialog-detail {
+    flex: none;
+    max-width: 50%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--k-soft);
+}
+
+.search-dialog-note {
+    padding: 6px 12px;
+    color: var(--k-soft);
+}
+
+.search-dialog-hint {
+    padding: 12px 20px;
+    border-top: 1px solid var(--k-line);
+    color: var(--k-soft);
+    font-size: 13px;
+}
+
+/* Filter bar */
+
+.filter-bar,
+.filter-labels {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.filter-labels[hidden] {
+    display: none;
+}
+
+.filter-add {
+    border: 1px dashed var(--k-control);
+    border-radius: 999px;
+    color: var(--k-soft);
+}
+
+.filter-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 280px;
+    min-height: 28px;
+    box-sizing: border-box;
+    padding: 2px 6px 2px 12px;
+    border-radius: 999px;
+    background: var(--k-selected);
+    color: var(--k-text);
+    font-size: var(--lumo-font-size-s);
+}
+
+.filter-label > vaadin-icon {
+    width: 14px;
+    height: 14px;
+    flex: none;
+    color: var(--k-soft);
+}
+
+.filter-label vaadin-button {
+    flex: none;
+    margin: 0;
+    color: var(--k-soft);
+}
+
+.filter-label-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.filter-count {
+    color: var(--k-soft);
+    font-size: var(--lumo-font-size-s);
+    white-space: nowrap;
+}
+
+.filter-window {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 320px;
+    max-width: calc(100vw - 48px);
+    padding: 4px;
+}
+
+.filter-window vaadin-button {
+    align-self: flex-start;
+}

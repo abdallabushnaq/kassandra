@@ -290,7 +290,7 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         //---------------------------------------------------------------------------------------
         paul.narrateAsync(NORMAL, "Once a sprint is started, team members report their progress here in the Active Sprints view.");
         seleniumHandler.click(ActiveSprints.MENU_ITEM_ID);
-        seleniumHandler.waitForElementToBeClickable(ActiveSprints.ID_CLEAR_FILTERS_BUTTON);
+        seleniumHandler.waitForElementToBeClickable(ActiveSprints.ID_GROUPING_MODE_SELECTOR);
 
         paul.narrate(NORMAL, "Each task appears as a card in one of three lanes: 'To Do', 'In-Progress', and 'Done'. Developers move tasks between lanes by dragging them as they work.").pause();
         paul.narrate(NORMAL, "By clicking a task card, you open the Worklog dialog. There you record the time spent and update how much work remains. This keeps the entire team informed about real progress — not just what was planned.").pause();

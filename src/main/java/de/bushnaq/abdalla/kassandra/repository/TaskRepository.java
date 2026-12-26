@@ -60,6 +60,39 @@ public interface TaskRepository extends ListCrudRepository<TaskDAO, UUID> {
     @Query("SELECT t.id AS id, t.sprintId AS sprintId, t.minEstimate AS minEstimate FROM TaskDAO t WHERE t.impactOnCost = true AND t.sprintId IN :sprintIds")
     List<TaskEstimate> findEstimatesBySprintIdIn(@Param("sprintIds") Collection<UUID> sprintIds);
 
+    /**
+     * Finds tasks by a part of their name. Reads only what the search shows.
+     *
+     * @param word a word in lower case
+     * @return the tasks of all sprints, the caller must check the access
+     */
+    @Query("SELECT t.id AS id, t.sprintId AS sprintId, t.name AS name, t.orderId AS orderId, t.milestone AS milestone, t.minEstimate AS minEstimate FROM TaskDAO t WHERE LOCATE(:word, LOWER(t.name)) > 0")
+    List<TaskName> findNamesContaining(@Param("word") String word);
+
+    /**
+     * Finds the tasks with a number, at most one in each sprint.
+     *
+     * @param orderId for example 28 for T-28
+     * @return the tasks of all sprints, the caller must check the access
+     */
+    @Query("SELECT t.id AS id, t.sprintId AS sprintId, t.name AS name, t.orderId AS orderId, t.milestone AS milestone, t.minEstimate AS minEstimate FROM TaskDAO t WHERE t.orderId = :orderId")
+    List<TaskName> findNamesByOrderId(@Param("orderId") Integer orderId);
+
+    /** The part of a task that the search shows. */
+    interface TaskName {
+        UUID getId();
+
+        Boolean getMilestone();
+
+        Duration getMinEstimate();
+
+        String getName();
+
+        Integer getOrderId();
+
+        UUID getSprintId();
+    }
+
     /** The estimate of one task. */
     interface TaskEstimate {
         UUID getId();

@@ -21,6 +21,7 @@ import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
 import de.bushnaq.abdalla.kassandra.dto.*;
+import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
 import de.bushnaq.abdalla.kassandra.ui.component.TaskCard;
 import de.bushnaq.abdalla.kassandra.ui.dialog.TaskDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.WorklogDialog;
@@ -126,7 +127,7 @@ public class V13LoggingWorkIntroductionVideoIT extends AbstractIntroductionVideo
 
         // Navigate directly to Active Sprints view
         seleniumHandler.getAndCheck("http://localhost:" + productListViewTester.getPort() + "/ui/" + ActiveSprints.ROUTE);
-        seleniumHandler.waitForElementToBeClickable(ActiveSprints.ID_CLEAR_FILTERS_BUTTON);
+        seleniumHandler.waitForElementToBeClickable(ActiveSprints.ID_GROUPING_MODE_SELECTOR);
 
         HumanizedSeleniumHandler.setHumanize(true);
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);
@@ -144,34 +145,35 @@ public class V13LoggingWorkIntroductionVideoIT extends AbstractIntroductionVideo
         grace.pause(2000);
 
         // Demonstrate Search Field
-        grace.narrate(NORMAL, "On the left, we have the Search field. You can type here to filter tasks by name, description, or any other text. Let me search for 'controller' to see only tasks related to the controller.");
+        grace.narrate(NORMAL, "The Filter button opens all filters. In the text field you can type a part of a task name, its description, or its number. Let me search for 'controller' to see only tasks related to the controller.");
         grace.pause(2000);
 
-        seleniumHandler.setTextField(ActiveSprints.ID_SEARCH_FIELD, "controller");
+        seleniumHandler.click(FilterBar.ID_ADD_BUTTON);
+        seleniumHandler.setTextField(FilterBar.ID_TEXT, "controller");
         grace.pauseIfDisabled(1000);
         grace.pause(2000);
 
-        grace.narrate(NORMAL, "See how the board now shows only tasks matching 'controller'. Now I'll clear this search by clicking the X button.");
+        grace.narrate(NORMAL, "See how the board now shows only tasks matching 'controller', and how many they are. Now I'll clear this search by clicking the X button.");
         grace.pause(2000);
 
-        seleniumHandler.clickClearButton(ActiveSprints.ID_SEARCH_FIELD);
+        seleniumHandler.clickClearButton(FilterBar.ID_TEXT);
         grace.pauseIfDisabled(1000);
         grace.pause(1500);
 
         // Demonstrate User Filter
-        grace.narrate(NORMAL, "Next is the User filter. You can select one or more team members to see only their tasks. Let me filter to show only my tasks by selecting Grace Martin.");
+        grace.narrate(NORMAL, "Next is the filter for people. You can select one or more team members to see only their tasks. Let me filter to show only my tasks by selecting Grace Martin.");
         grace.pause(2500);
 
-        seleniumHandler.setMultiSelectComboBoxValue(ActiveSprints.ID_USER_SELECTOR, new String[]{"Grace Martin"});
-//        seleniumHandler.closeMultiSelectComboBoxValue(ActiveSprints.ID_USER_SELECTOR);
+        seleniumHandler.setMultiSelectComboBoxValue(FilterBar.ID_CHOICE_PREFIX + ActiveSprints.USERS_PARAMETER, new String[]{"Grace Martin"});
+        seleniumHandler.closePopover(FilterBar.ID_TEXT);
         grace.pauseIfDisabled(1000);
         grace.pause(2000);
 
-        grace.narrate(NORMAL, "Perfect! Now the board shows only tasks assigned to me.");
+        grace.narrate(NORMAL, "Perfect! Now the board shows only tasks assigned to me. Every filter is a small label that I can remove again.");
         grace.pause(2000);
 
         // Explain Sprint Filter
-        grace.narrate(NORMAL, "Then we have the Sprint filter. If you have multiple active sprints, you can choose which ones to display. By default, the first active sprint is shown. You can select additional sprints from the dropdown.");
+        grace.narrate(NORMAL, "The sprint is a filter, too. If you have multiple active sprints, you can choose which ones to display. By default, the first active sprint is shown.");
         grace.pause(3000);
 
         // Demonstrate Grouping Mode Selector
@@ -190,11 +192,11 @@ public class V13LoggingWorkIntroductionVideoIT extends AbstractIntroductionVideo
         grace.pause(2000);
 
         // Demonstrate Clear Filter Button
-        grace.narrate(NORMAL, "And finally, the Clear filter button resets all filters back to their defaults, including search, user selection, and sprint selection. Let me click it now to show you.");
+        grace.narrate(NORMAL, "And finally, the Clear all button removes all filters at once. Let me click it now to show you.");
         grace.pause(2500);
 
-        seleniumHandler.highlight(ActiveSprints.ID_CLEAR_FILTERS_BUTTON);
-        seleniumHandler.click(ActiveSprints.ID_CLEAR_FILTERS_BUTTON);
+        seleniumHandler.highlight(FilterBar.ID_CLEAR_BUTTON);
+        seleniumHandler.click(FilterBar.ID_CLEAR_BUTTON);
         grace.pauseIfDisabled(1000);
         grace.pause(1500);
 

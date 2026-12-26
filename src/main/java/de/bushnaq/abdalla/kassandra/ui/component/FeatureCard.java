@@ -33,10 +33,10 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -58,16 +58,15 @@ public class FeatureCard extends Div {
     private       VerticalLayout               doneLane;
     private       boolean                      expanded = true; // Default to expanded
     private final Feature                      feature;
-    private final String                       filterText;
     private       VerticalLayout               inProgressLane;
     private       HorizontalLayout             lanesContainer;
     private final Consumer<Task>               onTaskClick;
     private final BiConsumer<Task, TaskStatus> onTaskStatusChange;
     private final Consumer<Task>               onTaskTitleClick;
-    private final Set<User>                    selectedUsers;
     private final List<Task>                   stories;
     private       VerticalLayout               todoLane;
     private final Map<UUID, User>              userMap;
+    private final Predicate<Task>              visible;
 
     /**
      * Constructs a FeatureCard without click handlers.
@@ -77,12 +76,11 @@ public class FeatureCard extends Div {
      * @param allTasks           all tasks across sprints (used for child-task lookups)
      * @param userMap            user map for avatar display
      * @param onTaskStatusChange callback for drag-and-drop status changes
-     * @param filterText         current search filter text
-     * @param selectedUsers      currently selected users for filtering
+     * @param visible            decides which tasks are shown
      */
     public FeatureCard(Feature feature, List<Task> stories, List<Task> allTasks, Map<UUID, User> userMap,
-                       BiConsumer<Task, TaskStatus> onTaskStatusChange, String filterText, Set<User> selectedUsers) {
-        this(feature, stories, allTasks, userMap, onTaskStatusChange, filterText, selectedUsers, null, null);
+                       BiConsumer<Task, TaskStatus> onTaskStatusChange, Predicate<Task> visible) {
+        this(feature, stories, allTasks, userMap, onTaskStatusChange, visible, null, null);
     }
 
     /**
@@ -93,14 +91,13 @@ public class FeatureCard extends Div {
      * @param allTasks           all tasks across sprints
      * @param userMap            user map for avatar display
      * @param onTaskStatusChange callback for drag-and-drop status changes
-     * @param filterText         current search filter text
-     * @param selectedUsers      currently selected users for filtering
+     * @param visible            decides which tasks are shown
      * @param onTaskClick        handler invoked when a task card body is clicked; may be {@code null}
      */
     public FeatureCard(Feature feature, List<Task> stories, List<Task> allTasks, Map<UUID, User> userMap,
-                       BiConsumer<Task, TaskStatus> onTaskStatusChange, String filterText, Set<User> selectedUsers,
+                       BiConsumer<Task, TaskStatus> onTaskStatusChange, Predicate<Task> visible,
                        Consumer<Task> onTaskClick) {
-        this(feature, stories, allTasks, userMap, onTaskStatusChange, filterText, selectedUsers, onTaskClick, null);
+        this(feature, stories, allTasks, userMap, onTaskStatusChange, visible, onTaskClick, null);
     }
 
     /**
@@ -111,21 +108,19 @@ public class FeatureCard extends Div {
      * @param allTasks           all tasks across sprints
      * @param userMap            user map for avatar display
      * @param onTaskStatusChange callback for drag-and-drop status changes
-     * @param filterText         current search filter text
-     * @param selectedUsers      currently selected users for filtering
+     * @param visible            decides which tasks are shown
      * @param onTaskClick        handler for task card body clicks; may be {@code null}
      * @param onTaskTitleClick   handler for task title clicks (opens TaskDialog); may be {@code null}
      */
     public FeatureCard(Feature feature, List<Task> stories, List<Task> allTasks, Map<UUID, User> userMap,
-                       BiConsumer<Task, TaskStatus> onTaskStatusChange, String filterText, Set<User> selectedUsers,
+                       BiConsumer<Task, TaskStatus> onTaskStatusChange, Predicate<Task> visible,
                        Consumer<Task> onTaskClick, Consumer<Task> onTaskTitleClick) {
         this.feature            = feature;
         this.stories            = stories;
         this.allTasks           = allTasks;
         this.userMap            = userMap;
         this.onTaskStatusChange = onTaskStatusChange;
-        this.filterText         = filterText != null ? filterText.toLowerCase() : "";
-        this.selectedUsers      = selectedUsers;
+        this.visible            = visible;
         this.onTaskClick        = onTaskClick;
         this.onTaskTitleClick   = onTaskTitleClick;
 
@@ -280,27 +275,10 @@ public class FeatureCard extends Div {
     }
 
     private List<Task> getFilteredChildTasks(Task story) {
-        List<Task> childTasks = allTasks.stream()
-                .filter(t -> t.getParentTaskId() != null && t.getParentTaskId().equals(story.getId()))
+        return allTasks.stream()
+                .filter(task -> task.getParentTaskId() != null && task.getParentTaskId().equals(story.getId()))
+                .filter(visible)
                 .collect(Collectors.toList());
-
-        // Apply search filter if active
-        if (filterText != null && !filterText.isEmpty()) {
-            childTasks = childTasks.stream()
-                    .filter(t -> t.getSearchableText() != null
-                            && t.getSearchableText().toLowerCase().contains(filterText))
-                    .collect(Collectors.toList());
-        }
-
-        // Apply user filter if active
-        if (selectedUsers != null && !selectedUsers.isEmpty()) {
-            childTasks = childTasks.stream()
-                    .filter(t -> t.getResourceId() != null && selectedUsers.stream()
-                            .anyMatch(user -> user.getId().equals(t.getResourceId())))
-                    .collect(Collectors.toList());
-        }
-
-        return childTasks;
     }
 
     public boolean hasVisibleStories() {

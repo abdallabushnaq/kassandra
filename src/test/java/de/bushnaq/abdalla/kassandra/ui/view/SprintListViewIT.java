@@ -17,6 +17,14 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view;
 
+import org.openqa.selenium.By;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import de.bushnaq.abdalla.kassandra.ai.filter.AiFilterService;
+import de.bushnaq.abdalla.kassandra.ai.filter.dto.sprint.SprintFilterDto;
+import de.bushnaq.abdalla.kassandra.ui.MainLayout;
+import de.bushnaq.abdalla.kassandra.ui.component.PageFilter;
+import de.bushnaq.abdalla.kassandra.ui.component.SearchDialog;
+import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
@@ -33,7 +41,13 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
 
 /**
  * Integration test for the SprintListView UI component.
@@ -59,6 +73,8 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 public class SprintListViewIT extends AbstractKeycloakUiTestUtil {
     @Autowired
     AboutViewTester aboutViewTester;
+    @MockitoBean
+    private       AiFilterService          aiFilterService;
     @Autowired
     private       FeatureListViewTester    featureListViewTester;
     private final String                   newSprintName = "NewSprint-3";
@@ -232,5 +248,60 @@ public class SprintListViewIT extends AbstractKeycloakUiTestUtil {
 
         // Then try to edit the second sprint to have the same name as the first
         SprintListViewTester.editSprintWithDuplicateName(newSprintName, sprintName);
+    }
+
+    /**
+     * Tests the filter of the AI, from a link and from the search window. The AI itself is replaced by a fixed answer.
+     */
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    public void testAiFilter() throws Exception {
+        when(aiFilterService.parseQuery(anyString(), eq("Sprint"), any(), any(), any())).thenReturn("answer");
+        when(aiFilterService.applyJavaScriptSearchQuery(eq("answer"), any(Object.class), any()))
+                .thenAnswer(call -> ((SprintFilterDto) call.getArgument(1)).getName().equals(newSprintName));
+        SprintListViewTester.createSprintConfirm(sprintName);
+        SprintListViewTester.createSprintConfirm(newSprintName);
+        String address = seleniumHandler.getCurrentUrl().replaceAll("\\?.*", "");
+        By     label   = By.id(FilterBar.ID_LABEL_PREFIX + PageFilter.AI_PARAMETER + "-0");
+
+        seleniumHandler.getAndCheck(address + "?ai=the+new+one");
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(label, "the new one"));
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), "1 of 3 sprints"));
+        seleniumHandler.click(FilterBar.ID_CLEAR_BUTTON);
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), "3 sprints"));
+
+        seleniumHandler.click(MainLayout.ID_SEARCH_BUTTON);
+        seleniumHandler.setTextField(SearchDialog.ID_FIELD, "sprints that are new");
+        seleniumHandler.click(SearchDialog.ID_ROW_AI);
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(label, "sprints that are new"));
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), "1 of 3 sprints"));
+        seleniumHandler.waitUntil(ExpectedConditions.urlContains("ai=sprints"));
+    }
+
+    /**
+     * Tests the filters of the list: the feature from the address, a text without AI, and a link with both.
+     */
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    public void testFilter() throws Exception {
+        SprintListViewTester.createSprintConfirm(sprintName);
+        SprintListViewTester.createSprintConfirm(newSprintName);
+        By first  = By.id(SprintListView.SPRINT_GRID_NAME_PREFIX + sprintName);
+        By second = By.id(SprintListView.SPRINT_GRID_NAME_PREFIX + newSprintName);
+        // The backlog belongs to another feature
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), "2 of 3 sprints"));
+
+        seleniumHandler.click(FilterBar.ID_ADD_BUTTON);
+        seleniumHandler.setTextField(FilterBar.ID_TEXT, "newsprint");
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), "1 of 3 sprints"));
+        seleniumHandler.waitUntil(ExpectedConditions.invisibilityOfElementLocated(first));
+        seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(second));
+
+        seleniumHandler.getAndCheck(seleniumHandler.getCurrentUrl());
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), "1 of 3 sprints"));
+        seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(second));
+        seleniumHandler.click(FilterBar.ID_CLEAR_BUTTON);
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), "3 sprints"));
+        seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(first));
     }
 }

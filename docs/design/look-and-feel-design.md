@@ -164,6 +164,17 @@ All values are in `src/main/resources/META-INF/resources/css/theme.css`, for lig
 - Page headers have no background pictures.
 - The page header arranges itself by the width of the page, not by the width of the window.
 
+Decided when the search and filter bar was built:
+
+- The page itself has no search field. It shows the filters as labels, the button "+ Filter" and the number of visible
+  entries. The text can be entered there or in the search window (Ctrl K).
+- All words must be found, in any order. A key such as T-2 only finds this key, not T-20.
+- The number of a task is still only unique within its sprint. If several sprints have a T-28, the search shows all of
+  them, first the one of the current sprint, then those of the running sprints.
+- The AI only filters when the user chooses it. A link can contain such a sentence; then the page is shown first and
+  filtered when the AI has answered.
+- All sprints and the board for the active sprints use the new bar. The other pages follow with their own steps.
+
 ## Steps
 
 Kassandra must work after every step. Each step also updates the tests, help texts and screenshots of the pages that it

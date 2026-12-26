@@ -33,6 +33,7 @@ import de.bushnaq.abdalla.kassandra.ui.view.GroupingMode;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -54,29 +55,27 @@ public class MergedScrumBoard extends VerticalLayout {
     private final Map<UUID, Boolean> expandedFeatures = new HashMap<>();
     private final Map<UUID, Boolean> expandedStories  = new HashMap<>();
     private final Map<UUID, Feature> featureMap;
-    private       String             filterText       = "";
     private final GroupingMode       groupingMode;
-    private final Set<User>          selectedUsers;
     private final Runnable            onPlanningChange;
     private final List<Sprint>       sprints;
     private final List<StoryCard>    storyCards       = new ArrayList<>();
     private final TaskApi            taskApi;
     private final Map<UUID, User>    userMap;
+    private final Predicate<Task>    visible;
     private final WorklogApi         worklogApi;
 
     public MergedScrumBoard(List<Sprint> sprints, List<Task> allTasks, TaskApi taskApi,
-                            Map<UUID, User> userMap, String filterText, GroupingMode groupingMode,
-                            Map<UUID, Feature> featureMap, Set<User> selectedUsers, WorklogApi worklogApi,
+                            Map<UUID, User> userMap, Predicate<Task> visible, GroupingMode groupingMode,
+                            Map<UUID, Feature> featureMap, WorklogApi worklogApi,
                             Runnable onPlanningChange) {
         this.sprints       = sprints;
         this.allTasks      = allTasks;
         this.taskApi       = taskApi;
         this.userMap       = userMap;
-        this.filterText    = filterText != null ? filterText.toLowerCase() : "";
+        this.visible       = visible;
         this.groupingMode  = groupingMode;
         getElement().setAttribute("data-grouping-mode", groupingMode.name());
         this.featureMap    = featureMap;
-        this.selectedUsers = selectedUsers;
         this.worklogApi    = worklogApi;
         this.onPlanningChange = onPlanningChange;
 
@@ -191,71 +190,6 @@ public class MergedScrumBoard extends VerticalLayout {
         }
     }
 
-    /**
-     * Check if a task matches the current filter text
-     */
-    private boolean matchesFilter(Task task) {
-        if (filterText == null || filterText.isEmpty()) {
-            return matchesUserFilter(task);
-        }
-        String  searchableText = task.getSearchableText();
-        boolean textMatch      = searchableText != null && searchableText.toLowerCase().contains(filterText);
-        return textMatch && matchesUserFilter(task);
-    }
-
-    /**
-     * Check if a story matches the filter in Features mode
-     */
-    private boolean matchesFilterFeaturesMode(Feature feature, Task story) {
-        if (filterText == null || filterText.isEmpty()) {
-            return true;
-        }
-
-        // Check feature name
-        if (feature != null && feature.getName() != null
-                && feature.getName().toLowerCase().contains(filterText)) {
-            return true;
-        }
-
-        // Check story
-        if (story.getSearchableText() != null
-                && story.getSearchableText().toLowerCase().contains(filterText)) {
-            return true;
-        }
-
-        // Check any child task of this story
-        List<Task> childTasks = allTasks.stream()
-                .filter(t -> t.getParentTaskId() != null && t.getParentTaskId().equals(story.getId()))
-                .collect(Collectors.toList());
-
-        for (Task task : childTasks) {
-            if (task.getSearchableText() != null
-                    && task.getSearchableText().toLowerCase().contains(filterText)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Check if a task matches the selected users filter
-     */
-    private boolean matchesUserFilter(Task task) {
-        // If no users selected, show all tasks
-        if (selectedUsers == null || selectedUsers.isEmpty()) {
-            return true;
-        }
-
-        // Check if task is assigned to one of the selected users
-        if (task.getResourceId() == null) {
-            return false; // Unassigned tasks don't match when users are filtered
-        }
-
-        return selectedUsers.stream()
-                .anyMatch(user -> user.getId().equals(task.getResourceId()));
-    }
-
     public void refresh() {
         if (groupingMode == GroupingMode.FEATURES) {
             refreshFeaturesMode();
@@ -301,13 +235,6 @@ public class MergedScrumBoard extends VerticalLayout {
                             .anyMatch(sprint -> sprint.getId().equals(task.getSprintId())))
                     .collect(Collectors.toList());
 
-            // Filter stories based on search text if active
-            if (filterText != null && !filterText.isEmpty()) {
-                stories = stories.stream()
-                        .filter(story -> matchesFilterFeaturesMode(feature, story))
-                        .collect(Collectors.toList());
-            }
-
             if (!stories.isEmpty()) {
                 storiesByFeature.put(feature, stories);
             }
@@ -321,8 +248,7 @@ public class MergedScrumBoard extends VerticalLayout {
                     allTasks,
                     userMap,
                     this::handleTaskStatusChange,
-                    filterText,
-                    selectedUsers,
+                    visible,
                     this::handleTaskClick,
                     this::handleTaskTitleClick
             );
@@ -369,17 +295,7 @@ public class MergedScrumBoard extends VerticalLayout {
                         .filter(t -> t.getParentTaskId() != null && t.getParentTaskId().equals(task.getId()))
                         .collect(Collectors.toList());
 
-                // Apply filters to child tasks
-                if (filterText != null && !filterText.isEmpty()) {
-                    childTasks = childTasks.stream()
-                            .filter(this::matchesFilter)
-                            .collect(Collectors.toList());
-                } else {
-                    // Even if no text filter, still apply user filter
-                    childTasks = childTasks.stream()
-                            .filter(this::matchesUserFilter)
-                            .collect(Collectors.toList());
-                }
+                childTasks = childTasks.stream().filter(visible).collect(Collectors.toList());
 
                 // Only add story if it has child tasks after filtering
                 if (!childTasks.isEmpty()) {
@@ -409,7 +325,7 @@ public class MergedScrumBoard extends VerticalLayout {
         Div emptyState = new Div();
         emptyState.addClassName("empty-state");
 
-        Span message = new Span("No stories found in selected sprints");
+        Span message = new Span("No tasks match the filters");
         message.getStyle()
                 .set("font-size", "var(--lumo-font-size-l)")
                 .set("color", "var(--lumo-secondary-text-color)")
