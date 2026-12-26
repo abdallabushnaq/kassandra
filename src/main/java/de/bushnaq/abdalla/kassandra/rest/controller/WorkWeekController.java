@@ -93,7 +93,7 @@ public class WorkWeekController {
     @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
     public List<WorkWeekDAO> getAll() {
         List<WorkWeekDAO> workWeeks = workWeekRepository.findAll();
-        workWeeks.forEach(ww -> ww.setUserCount((int) userWorkWeekRepository.countByWorkWeekId(ww.getId())));
+        workWeeks.forEach(ww -> ww.setUserCount((int) userWorkWeekRepository.countUsersByWorkWeekId(ww.getId())));
         return workWeeks;
     }
 
@@ -108,7 +108,7 @@ public class WorkWeekController {
     public ResponseEntity<WorkWeekDAO> getById(@PathVariable UUID id) {
         return workWeekRepository.findById(id)
                 .map(ww -> {
-                    ww.setUserCount((int) userWorkWeekRepository.countByWorkWeekId(ww.getId()));
+                    ww.setUserCount((int) userWorkWeekRepository.countUsersByWorkWeekId(ww.getId()));
                     return ResponseEntity.ok(ww);
                 })
                 .orElse(ResponseEntity.notFound().build());

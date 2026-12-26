@@ -25,15 +25,11 @@ Open a chapter for the task you need. **Expand all** opens every chapter;
 The account menu opens your own availability. When managing another user,
 check the user context before changing a record.
 
-![Availability filter](images/help/light/AvailabilityListView/availability-global-filter.png)
+![Filters](images/help/light/AvailabilityListView/filter-bar.png)
 
-{{include:filtering}}
+{{include:filter-bar}}
 
-![Filter examples](images/help/light/AvailabilityListView/availability-global-filter-help-button.png)
-
-The small question mark beside the filter opens examples.
-
-![Matching records](images/help/light/AvailabilityListView/availability-row-counter.png)
+The **text** searches the dates and the percentages.
 
 {{include:sorting}}
 
@@ -45,12 +41,13 @@ Use Create for a change that takes effect on a new date. Enter the start date
 and availability percentage, then Save. A later effective record replaces the
 earlier percentage from its start date onward; it does not add to it.
 
-![Edit availability](images/help/light/AvailabilityListView/availability-edit-button-.png)
+![Menu of a row](images/help/light/AvailabilityListView/availability-menu-button-.png)
+
+Click a row, or choose **Edit** or **Delete** in the menu with the three dots at
+its end.
 
 Use Edit to correct an existing date or percentage. Save applies the change;
 Cancel leaves the saved record unchanged.
-
-![Delete availability](images/help/light/AvailabilityListView/availability-delete-button-.png)
 
 Delete removes the record after confirmation. This can change which earlier
 percentage applies to subsequent dates. A user must retain at least one

@@ -20,25 +20,24 @@ external identity provider.
 Open a chapter for the task you need. **Expand all** opens every chapter;
 **Collapse all** returns to the overview.
 
-## Find users and compare planning information
+## Find users and compare them
 
-![User filter](images/help/light/UserListView/user-global-filter.png)
+![Filters](images/help/light/UserListView/filter-bar.png)
 
-{{include:filtering}}
+{{include:filter-bar}}
 
-![Filter examples](images/help/light/UserListView/user-global-filter-help-button.png)
-
-The filter's question mark opens examples.
-
-![Matching users](images/help/light/UserListView/user-row-counter.png)
+The **text** finds a user by every value that the table shows, for example the
+name, the email or the place. You can also choose a role, a country or a work week.
 
 {{include:sorting}}
 
 ![User table](images/help/light/UserListView/user-grid.png)
 
-Compare email, roles, first/last working day, availability, country, region and
-work week. Effective-dated values are a summary, not the complete history of
-each user's scheduling records.
+- **Works** is the part of the full working time that is planned for this person.
+- **Place** decides which public holidays the person has.
+- Works, Place and Work week show what is valid today. The complete history is on
+  the pages for absences.
+- The first and the last working day are in the dialog of the user.
 
 ## Create or update an application user
 
@@ -48,9 +47,10 @@ Create opens the user form. Supply the required identity and planning fields,
 then Save. Cancel discards unsaved changes. Creating this record does not
 register credentials at the external identity provider.
 
-![Edit user](images/help/light/UserListView/user-grid-edit-button-prefix-.png)
+![Menu of a user](images/help/light/UserListView/user-grid-menu-button-.png)
 
-Edit changes the user in that row. Check email as well as name when users have
+Click a row to change this user, or choose **Edit** in the menu with the three dots
+at the end of the row. Check email as well as name when users have
 similar names. Give **ADMIN** only to people who should administer the server;
 the last administrator's role is protected.
 
@@ -60,9 +60,7 @@ Use the dedicated working-time pages for effective-dated scheduling history.
 
 ## Delete carefully
 
-![Delete user](images/help/light/UserListView/user-grid-delete-button-prefix-.png)
-
-Check the confirmation before deleting an application user. This is not a way
+Choose **Delete** in the menu at the end of the row. Check the confirmation before deleting an application user. This is not a way
 to revoke just one product grant, and it does not delete their external
 identity-provider account. Inspect any error notification before retrying.
 User administration is not replayed through planning undo/redo.

@@ -119,17 +119,11 @@ Do not treat filtering, sorting or navigation as saved changes.
 Include a shared chapter on its own line using a stable lowercase name:
 
 ```markdown
-{{include:table}}
-
-### Product columns and navigation
-
-Page-specific column meanings and row navigation.
-
 ## Filtering and sorting
 
 Filter image for this page.
 
-{{include:filtering}}
+{{include:filter-bar}}
 
 ### Product filter examples
 
@@ -156,7 +150,7 @@ images and fenced Mermaid. Avoid custom HTML and scripts.
 
 ### Collapsible chapters: Features pilot
 
-Features opts in using `new HelpDrawer("Features", "help/feature-list.md", true)`.
+Products opts in using `new HelpDrawer("Products", "help/product-list.md", true)`.
 The existing two-argument constructor keeps other pages and dialog help unchanged.
 `HelpMarkdown` composes native Vaadin `Details` components containing native
 Markdown; no custom HTML or additional dependency is needed.
@@ -237,9 +231,9 @@ mvn -Pproduction test -Dtest="GenerateScreenshotsIT#takeScreenshots" -Dselenium.
 ```
 
 Generated files belong to the application, not the wiki:
-`src\main\resources\META-INF\resources\ui\images\help\<theme>\FeatureListView\`.
+`src\main\resources\META-INF\resources\ui\images\help\<theme>\ProductListView\`.
 Folder names match view class names; filenames use DOM ID values, such as
-`create-feature-button.png`. Do not introduce a second set of screenshot names.
+`create-product-button.png`. Do not introduce a second set of screenshot names.
 Dynamic row actions use their DOM ID prefix without the entity-specific suffix,
 for example `feature-grid-edit-button-prefix-.png`. Give referenced controls a
 page-specific ID when needed. Filter help uses `<filter-id>-help-button`.
@@ -301,7 +295,7 @@ same named assets, leaving Markdown references and other controls unaffected.
 The full wiki capture also refreshes these element images when it visits Features.
 
 ```markdown
-![Create feature button](images/help/light/FeatureListView/create-feature-button.png)
+![Create product button](images/help/light/ProductListView/create-product-button.png)
 
 Use **Create (+)** at the upper right to add a feature.
 ```

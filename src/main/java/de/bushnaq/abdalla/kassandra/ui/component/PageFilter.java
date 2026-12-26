@@ -23,6 +23,7 @@ import lombok.Getter;
 import java.util.*;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -49,6 +50,8 @@ public class PageFilter<T> implements Predicate<T> {
     /** The text that the entries must contain, or an empty text. */
     @Getter
     private             String                 text           = "";
+    /** Describes all entries, or null to count them. */
+    private             Supplier<String>       total;
     private             SearchWords            words          = new SearchWords("");
 
     /**
@@ -128,6 +131,9 @@ public class PageFilter<T> implements Predicate<T> {
     }
 
     private String describe(long visible, boolean filtered) {
+        if (!filtered && total != null) {
+            return total.get();
+        }
         String unit = entries.size() == 1 ? singular : plural;
         return (filtered ? visible + " of " : "") + entries.size() + " " + unit;
     }
@@ -215,6 +221,15 @@ public class PageFilter<T> implements Predicate<T> {
     public void setText(String newText) {
         text  = newText == null ? "" : newText.trim();
         words = new SearchWords(text);
+    }
+
+    /**
+     * Sets how the page describes its entries without a filter, for example "8 products, 22 sprints".
+     *
+     * @param total creates the text
+     */
+    public void setTotal(Supplier<String> total) {
+        this.total = total;
     }
 
     @Override

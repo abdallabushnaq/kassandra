@@ -18,14 +18,8 @@
 package de.bushnaq.abdalla.kassandra.ui.view;
 
 import com.vaadin.flow.component.UI;
-import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.Image;
-import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.QueryParameters;
@@ -38,8 +32,8 @@ import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Version;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintKeyNumbers;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
-import de.bushnaq.abdalla.kassandra.ui.component.ButtonMenu;
 import de.bushnaq.abdalla.kassandra.ui.component.SprintMenuGroup;
+import de.bushnaq.abdalla.kassandra.ui.component.EntityListPage;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
 import jakarta.annotation.security.PermitAll;
 
@@ -81,12 +75,8 @@ public class SprintListView extends AbstractSprintsPage {
     }
 
     private static Div createName(Sprint sprint) {
-        Image picture = new Image(sprint.getAvatarUrl(UI.getCurrent().getElement().getThemeList().contains(Lumo.DARK)), "");
-        Span  name    = new Span(sprint.getName());
-        name.setId(SPRINT_GRID_NAME_PREFIX + sprint.getName());
-        Div cell = new Div(picture, name);
-        cell.addClassName("sprints-name");
-        return cell;
+        return EntityListPage.createName(sprint.getAvatarUrl(UI.getCurrent().getElement().getThemeList().contains(Lumo.DARK)),
+                SPRINT_GRID_NAME_PREFIX + sprint.getName(), sprint.getName());
     }
 
     private static String formatDay(LocalDateTime day) {
@@ -97,8 +87,7 @@ public class SprintListView extends AbstractSprintsPage {
     protected void initGrid(Clock clock) {
         Grid<Sprint> grid = getGrid();
         grid.setId(SPRINT_GRID);
-        grid.addClassName("sprints-table");
-        grid.addThemeVariants(GridVariant.LUMO_NO_BORDER);
+        EntityListPage.styleTable(grid);
         grid.addItemClickListener(event -> openSprint(event.getItem()));
         grid.addComponentColumn(SprintListView::createName).setHeader("Sprint").setWidth("150px").setFlexGrow(2)
                 .setComparator(Comparator.comparing(Sprint::getName, String.CASE_INSENSITIVE_ORDER));
@@ -114,23 +103,12 @@ public class SprintListView extends AbstractSprintsPage {
                 .setComparator(Comparator.comparing(Sprint::getEnd, Comparator.nullsLast(Comparator.naturalOrder())));
         grid.addComponentColumn(AbstractSprintsPage::createDoneBar).setHeader("Done").setWidth("150px").setFlexGrow(0)
                 .setComparator(Comparator.comparingDouble(SprintMenuGroup::progress));
-        grid.addComponentColumn(sprint -> {
-            Button button = new Button(VaadinIcon.ELLIPSIS_DOTS_H.create());
-            button.setId(SPRINT_GRID_MENU_BUTTON_PREFIX + sprint.getName());
-            button.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY);
-            button.setAriaLabel("More for " + sprint.getName());
-            button.addClickListener(event -> openRowMenu(button, sprint));
-            return button;
-        }).setWidth("60px").setFlexGrow(0);
-    }
-
-    private void openRowMenu(Button button, Sprint sprint) {
-        ButtonMenu menu = new ButtonMenu(button, "More for " + sprint.getName());
-        menu.addItem("Open the plan", SPRINT_GRID_CONFIG_BUTTON_PREFIX + sprint.getName(),
-                () -> UI.getCurrent().navigate(Backlog.class, QueryParameters.of("sprint", sprint.getId().toString())));
-        menu.addItem("Edit", SPRINT_GRID_EDIT_BUTTON_PREFIX + sprint.getName(), () -> openSprintDialog(sprint));
-        menu.addItem("Delete", SPRINT_GRID_DELETE_BUTTON_PREFIX + sprint.getName(), () -> confirmDelete(sprint));
-        menu.openOnce();
+        EntityListPage.addRowMenu(grid, SPRINT_GRID_MENU_BUTTON_PREFIX, Sprint::getName, (menu, sprint) -> {
+            menu.addItem("Open the plan", SPRINT_GRID_CONFIG_BUTTON_PREFIX + sprint.getName(),
+                    () -> UI.getCurrent().navigate(Backlog.class, QueryParameters.of("sprint", sprint.getId().toString())));
+            menu.addItem("Edit", SPRINT_GRID_EDIT_BUTTON_PREFIX + sprint.getName(), () -> openSprintDialog(sprint));
+            menu.addItem("Delete", SPRINT_GRID_DELETE_BUTTON_PREFIX + sprint.getName(), () -> confirmDelete(sprint));
+        });
     }
 
     @Override

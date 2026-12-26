@@ -22,6 +22,9 @@ import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.dto.UserGroup;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ProductDialog;
+import de.bushnaq.abdalla.kassandra.ui.dialog.SprintDialog;
+import de.bushnaq.abdalla.kassandra.ui.dialog.FeatureDialog;
+import de.bushnaq.abdalla.kassandra.ui.dialog.VersionDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.util.AboutViewTester;
@@ -344,12 +347,12 @@ public class ProductListViewIT extends AbstractKeycloakUiTestUtil {
     public void testEditTaskPrefix() throws Exception {
         ProductListViewTester.createProductConfirm(name);
         ProductListViewTester.createProductConfirm(newName);
-        seleniumHandler.click(ProductListView.PRODUCT_GRID_EDIT_BUTTON_PREFIX + newName);
+        ProductListViewTester.clickInRowMenu(ProductListView.PRODUCT_GRID_MENU_BUTTON_PREFIX, ProductListView.PRODUCT_GRID_EDIT_BUTTON_PREFIX, newName);
         String used = seleniumHandler.getTextField(ProductDialog.PRODUCT_PREFIX_FIELD);
         assertTrue(used.matches("[A-Z]{2,5}"), used);
         ProductListViewTester.closeDialog(ProductDialog.CANCEL_BUTTON);
 
-        seleniumHandler.click(ProductListView.PRODUCT_GRID_EDIT_BUTTON_PREFIX + name);
+        ProductListViewTester.clickInRowMenu(ProductListView.PRODUCT_GRID_MENU_BUTTON_PREFIX, ProductListView.PRODUCT_GRID_EDIT_BUTTON_PREFIX, name);
         assertNotEquals(used, seleniumHandler.getTextField(ProductDialog.PRODUCT_PREFIX_FIELD));
         seleniumHandler.setTextField(ProductDialog.PRODUCT_PREFIX_FIELD, used);
         seleniumHandler.click(ProductDialog.CONFIRM_BUTTON);
@@ -357,7 +360,7 @@ public class ProductListViewIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.setTextField(ProductDialog.PRODUCT_PREFIX_FIELD, "zoo");
         ProductListViewTester.closeDialog(ProductDialog.CONFIRM_BUTTON);
 
-        seleniumHandler.click(ProductListView.PRODUCT_GRID_EDIT_BUTTON_PREFIX + name);
+        ProductListViewTester.clickInRowMenu(ProductListView.PRODUCT_GRID_MENU_BUTTON_PREFIX, ProductListView.PRODUCT_GRID_EDIT_BUTTON_PREFIX, name);
         assertEquals("ZOO", seleniumHandler.getTextField(ProductDialog.PRODUCT_PREFIX_FIELD));
         ProductListViewTester.closeDialog(ProductDialog.CANCEL_BUTTON);
     }
@@ -447,6 +450,37 @@ public class ProductListViewIT extends AbstractKeycloakUiTestUtil {
     }
 
     /**
+     * Entries are added in the menu of the row they belong to. A new sprint opens its plan, and a filter opens the way to it.
+     */
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    public void testLevels() throws Exception {
+        ProductListViewTester.createProductConfirm(name);
+        ProductListViewTester.createProductConfirm(newName);
+        ProductListViewTester.clickInRowMenu(ProductListView.PRODUCT_GRID_MENU_BUTTON_PREFIX, ProductListView.ADD_VERSION_BUTTON_PREFIX, name);
+        seleniumHandler.setTextField(VersionDialog.VERSION_NAME_FIELD, "1.0.0");
+        ProductListViewTester.closeDialog(VersionDialog.CONFIRM_BUTTON);
+        // The product is open after a version was added
+        ProductListViewTester.clickInRowMenu(ProductListView.VERSION_GRID_MENU_BUTTON_PREFIX, ProductListView.ADD_FEATURE_BUTTON_PREFIX, "1.0.0");
+        seleniumHandler.setTextField(FeatureDialog.FEATURE_NAME_FIELD, "Levels feature");
+        ProductListViewTester.closeDialog(FeatureDialog.CONFIRM_BUTTON);
+        ProductListViewTester.clickInRowMenu(ProductListView.FEATURE_GRID_MENU_BUTTON_PREFIX, ProductListView.ADD_SPRINT_BUTTON_PREFIX, "Levels feature");
+        seleniumHandler.setTextField(SprintDialog.SPRINT_NAME_FIELD, "Levels sprint");
+        seleniumHandler.click(SprintDialog.CONFIRM_BUTTON);
+        seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains(Backlog.ROUTE + "?sprint="));
+
+        ProductListViewTester.switchToProductListView();
+        seleniumHandler.waitForElementToBeClickable(ProductListView.PRODUCT_GRID_NAME_PREFIX + newName);
+        assertTrue(seleniumHandler.getDriver().findElements(By.id(ProductListView.SPRINT_NAME_PREFIX + "Levels sprint")).isEmpty(), "The rows are closed at first");
+        String address = seleniumHandler.getCurrentUrl().split("\\?")[0];
+        seleniumHandler.getAndCheck(address + "?search=levels%20sprint");
+        seleniumHandler.waitForElementToBeClickable(ProductListView.SPRINT_NAME_PREFIX + "Levels sprint");
+        assertTrue(seleniumHandler.getDriver().findElements(By.id(ProductListView.PRODUCT_GRID_NAME_PREFIX + newName)).isEmpty(), "The other product does not match");
+        seleniumHandler.click(ProductListView.SPRINT_NAME_PREFIX + "Levels sprint");
+        seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("?sprint="));
+    }
+
+    /**
      * Exercises Products help, live diagrams, themed images and keyboard closing.
      */
     @Test
@@ -470,8 +504,8 @@ public class ProductListViewIT extends AbstractKeycloakUiTestUtil {
         wait.until(ExpectedConditions.presenceOfElementLocated(diagram));
         assertEquals("true", driver.findElement(toggle).getDomAttribute("aria-expanded"));
         String helpText = driver.findElement(drawer).getDomProperty("textContent");
-        assertTrue(helpText.contains("creator receives a user grant"), helpText);
-        assertTrue(helpText.contains("Actions"), helpText);
+        assertTrue(helpText.contains("A group counts as one"), helpText);
+        assertTrue(helpText.contains("Add a version, feature or sprint"), helpText);
         assertTrue(helpText.contains("Use the main menu and header"), helpText);
         assertTrue(helpText.contains("Recover changes"), helpText);
         new WebDriverWait(driver, Duration.ofSeconds(10)).withMessage(() -> String.valueOf(javascript.executeScript(

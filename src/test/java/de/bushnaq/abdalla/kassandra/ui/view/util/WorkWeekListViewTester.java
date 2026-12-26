@@ -129,7 +129,7 @@ public class WorkWeekListViewTester extends AbstractViewTester {
      * @param name the name of the work week to attempt to delete
      */
     public void deleteWorkWeekCancel(String name) {
-        seleniumHandler.click(WorkWeekListView.GRID_DELETE_BUTTON_PREFIX + name);
+        clickInRowMenu(WorkWeekListView.GRID_MENU_BUTTON_PREFIX, WorkWeekListView.GRID_DELETE_BUTTON_PREFIX, name);
         closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
         seleniumHandler.ensureIsInList(WorkWeekListView.GRID_NAME_PREFIX, name);
     }
@@ -143,7 +143,7 @@ public class WorkWeekListViewTester extends AbstractViewTester {
      * @param name the name of the work week to delete
      */
     public void deleteWorkWeekConfirm(String name) {
-        seleniumHandler.click(WorkWeekListView.GRID_DELETE_BUTTON_PREFIX + name);
+        clickInRowMenu(WorkWeekListView.GRID_MENU_BUTTON_PREFIX, WorkWeekListView.GRID_DELETE_BUTTON_PREFIX, name);
         closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
         seleniumHandler.ensureIsNotInList(WorkWeekListView.GRID_NAME_PREFIX, name);
     }
@@ -165,7 +165,7 @@ public class WorkWeekListViewTester extends AbstractViewTester {
         verifyWorkWeekValues(originalName, originalName, originalDescription);
 
         // Edit but cancel
-        seleniumHandler.click(WorkWeekListView.GRID_EDIT_BUTTON_PREFIX + originalName);
+        clickInRowMenu(WorkWeekListView.GRID_MENU_BUTTON_PREFIX, WorkWeekListView.GRID_EDIT_BUTTON_PREFIX, originalName);
         seleniumHandler.setTextField(WorkWeekDialog.NAME_FIELD, newName);
         seleniumHandler.setTextField(WorkWeekDialog.DESCRIPTION_FIELD, newDescription);
         closeDialog(WorkWeekDialog.CANCEL_BUTTON);
@@ -192,7 +192,7 @@ public class WorkWeekListViewTester extends AbstractViewTester {
      * @param newDescription the new description to assign
      */
     public void editWorkWeekConfirm(String originalName, String newName, String newDescription) {
-        seleniumHandler.click(WorkWeekListView.GRID_EDIT_BUTTON_PREFIX + originalName);
+        clickInRowMenu(WorkWeekListView.GRID_MENU_BUTTON_PREFIX, WorkWeekListView.GRID_EDIT_BUTTON_PREFIX, originalName);
         seleniumHandler.setTextField(WorkWeekDialog.NAME_FIELD, newName);
         seleniumHandler.setTextField(WorkWeekDialog.DESCRIPTION_FIELD, newDescription);
         closeDialog(WorkWeekDialog.CONFIRM_BUTTON);
@@ -248,7 +248,7 @@ public class WorkWeekListViewTester extends AbstractViewTester {
      * @param name the name of the work week to attempt to delete
      */
     public void verifyCannotDeleteReferencedWorkWeek(String name) {
-        seleniumHandler.click(WorkWeekListView.GRID_DELETE_BUTTON_PREFIX + name);
+        clickInRowMenu(WorkWeekListView.GRID_MENU_BUTTON_PREFIX, WorkWeekListView.GRID_DELETE_BUTTON_PREFIX, name);
         // The "Cannot Delete" info dialog opens – wait for its OK button
         seleniumHandler.waitForElementToBeClickable(WorkWeekListView.GRID_CANNOT_DELETE_BUTTON);
         WebElement okButton = seleniumHandler.findElement(By.id(WorkWeekListView.GRID_CANNOT_DELETE_BUTTON));
@@ -269,7 +269,7 @@ public class WorkWeekListViewTester extends AbstractViewTester {
      * @param expectedDescription the expected description value
      */
     private void verifyWorkWeekValues(String name, String expectedName, String expectedDescription) {
-        seleniumHandler.click(WorkWeekListView.GRID_EDIT_BUTTON_PREFIX + name);
+        clickInRowMenu(WorkWeekListView.GRID_MENU_BUTTON_PREFIX, WorkWeekListView.GRID_EDIT_BUTTON_PREFIX, name);
         String actualName        = seleniumHandler.getTextField(WorkWeekDialog.NAME_FIELD);
         String actualDescription = seleniumHandler.getTextField(WorkWeekDialog.DESCRIPTION_FIELD);
         closeDialog(WorkWeekDialog.CANCEL_BUTTON);

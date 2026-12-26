@@ -20,6 +20,7 @@ package de.bushnaq.abdalla.kassandra.ui.view;
 import de.bushnaq.abdalla.kassandra.ai.filter.java.JavaAiFilterGenerator;
 import de.bushnaq.abdalla.kassandra.ai.filter.js.JavaScriptAiFilterGenerator;
 import de.bushnaq.abdalla.kassandra.dto.User;
+import de.bushnaq.abdalla.kassandra.ui.component.PageFilter;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.util.UserGroupListViewTester;
@@ -301,8 +302,7 @@ public class UserGroupListViewIT extends AbstractKeycloakUiTestUtil {
      * Tests the global filter functionality.
      * <p>
      * Creates multiple user groups and tests filtering by name.
-     * Verifies that only matching groups are displayed and that the AI is asked only once,
-     * although the test presses Enter and also leaves the field.
+     * Verifies that only matching groups are displayed, and that the AI is only asked after a click on its button.
      *
      * @throws Exception if any error occurs during the test
      */
@@ -315,7 +315,11 @@ public class UserGroupListViewIT extends AbstractKeycloakUiTestUtil {
                 .thenReturn("return entity.getName().includes('Dev');");
         when(javaGenerator.generatePredicate(anyString(), anyString(), any())).thenReturn(group -> true);
         UserGroupListViewTester.filterGroups("Dev");
-        UserGroupListViewTester.verifyFilteredResults("Dev", "Developers", "Testers");
+        UserGroupListViewTester.verifyFilteredResults(PageFilter.TEXT_PARAMETER, "\"Dev\"", "Developers", "Testers");
+        verify(javaScriptGenerator, never()).generateFilter(anyString(), anyString(), any(), any());
+
+        UserGroupListViewTester.filterGroupsWithAi();
+        UserGroupListViewTester.verifyFilteredResults(PageFilter.AI_PARAMETER, "Dev", "Developers", "Testers");
         verify(javaScriptGenerator, times(1)).generateFilter(anyString(), anyString(), any(), any());
         verify(javaGenerator, never()).generatePredicate(anyString(), anyString(), any());
     }

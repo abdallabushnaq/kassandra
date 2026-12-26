@@ -222,7 +222,7 @@ public class V06UserLocationsIntroductionVideoIT extends AbstractIntroductionVid
         // Mention Edit/Delete Capabilities
         //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "With the little notepad and trashcan icons, on the right side, you can edit or delete any existing location.");
+        paul.narrate(NORMAL, "With the menu at the end of the row, you can edit or delete any existing location.");
 
         //---------------------------------------------------------------------------------------
         // Mention Minimum Location Requirement

@@ -17,10 +17,13 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view.util;
 
+import org.openqa.selenium.By;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import lombok.Getter;
 
 import java.time.format.DateTimeFormatter;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 public abstract class AbstractViewTester {
 
@@ -39,5 +42,47 @@ public abstract class AbstractViewTester {
         seleniumHandler.waitForElementToBeClickable(waitForElementId);
     }
 
+    /**
+     * Opens the menu at the end of a row and clicks one of its entries.
+     *
+     * @param menuPrefix  prefix of the button that opens the menu
+     * @param entryPrefix prefix of the entry
+     * @param rowName     name of the row
+     */
+    public void clickInRowMenu(String menuPrefix, String entryPrefix, String rowName) {
+        seleniumHandler.click(menuPrefix + rowName);
+        seleniumHandler.click(entryPrefix + rowName);
+    }
 
+    /**
+     * Opens a row of a table with levels. An open row and a row without children stay as they are.
+     *
+     * @param namePrefix prefix of the name in the row
+     * @param rowName    name of the row
+     */
+    public void expandRow(String namePrefix, String rowName) {
+        seleniumHandler.waitForElementToBeClickable(namePrefix + rowName);
+        if (Boolean.TRUE.equals(seleniumHandler.executeJavaScript(
+                "const toggle = document.getElementById(arguments[0]).closest('vaadin-grid-tree-toggle'); return !toggle.expanded && !toggle.leaf;",
+                namePrefix + rowName))) {
+            seleniumHandler.click(namePrefix + rowName);
+            seleniumHandler.waitUntil(driver -> Boolean.TRUE.equals(seleniumHandler.executeJavaScript(
+                    "return document.getElementById(arguments[0]).closest('vaadin-grid-tree-toggle').expanded;", namePrefix + rowName)));
+        }
+    }
+
+    /**
+     * Checks that a row cannot be deleted: the entry in its menu is disabled.
+     *
+     * @param menuPrefix   prefix of the button that opens the menu
+     * @param deletePrefix prefix of the entry
+     * @param rowName      name of the row
+     */
+    public void verifyCannotDelete(String menuPrefix, String deletePrefix, String rowName) {
+        seleniumHandler.click(menuPrefix + rowName);
+        By delete = By.id(deletePrefix + rowName);
+        seleniumHandler.waitForElementToBeVisible(delete);
+        assertNotNull(seleniumHandler.findElement(delete).getAttribute("disabled"), "Delete must be disabled for " + rowName);
+        seleniumHandler.closePopover(deletePrefix + rowName);
+    }
 }

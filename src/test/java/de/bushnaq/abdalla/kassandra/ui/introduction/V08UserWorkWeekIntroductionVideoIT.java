@@ -176,7 +176,7 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
 
         seleniumHandler.highlight(WorkWeekListView.GRID);
         paul.narrate(NORMAL, "Each row in the grid shows the schedule name, a description, which days are marked as working, and how many users are currently on that schedule.");
-        paul.narrate(NORMAL, "The user count badge helps admins understand the impact before modifying or deleting a work week.");
+        paul.narrate(NORMAL, "The last column shows how many people use a work week. It helps admins understand the impact before modifying or deleting a work week.");
 
         //---------------------------------------------------------------------------------------
         // Create the Mon-Thu 4x8 work week

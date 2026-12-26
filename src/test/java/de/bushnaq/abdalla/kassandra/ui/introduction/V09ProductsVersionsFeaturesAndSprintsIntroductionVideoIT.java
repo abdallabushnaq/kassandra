@@ -30,10 +30,8 @@ import de.bushnaq.abdalla.kassandra.ui.dialog.*;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.FeatureListView;
 import de.bushnaq.abdalla.kassandra.ui.view.ProductListView;
 import de.bushnaq.abdalla.kassandra.ui.view.SprintListView;
-import de.bushnaq.abdalla.kassandra.ui.view.VersionListView;
 import de.bushnaq.abdalla.kassandra.ui.view.util.*;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
@@ -234,21 +232,21 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
         paul.narrate(INTENSE, "And we got ourself a new product! Notice the access column shows that one group has access to this product.").pause();
 
 
-        paul.narrate(NORMAL, "With the little notepad and trashcan icons, on the right side, you can edit or delete your product.").pause();
-        paul.narrate(NORMAL, "Lets select our product...");
+        paul.narrate(NORMAL, "With the menu at the end of the row, you can edit or delete your product.").pause();
+        paul.narrate(NORMAL, "Lets open our product...");
         productListViewTester.selectProduct(productName);
 
         //---------------------------------------------------------------------------------------
-        logHeader(" Versions Page");
+        logHeader(" Versions");
         //---------------------------------------------------------------------------------------
-        paul.narrate(NORMAL, "This takes us to the Versions Page.").pause();
+        paul.narrate(NORMAL, "Everything that belongs to a product is shown below it.").pause();
         paul.narrate(NORMAL, "Every Product can have any number of versions.").pause();
         paul.narrate(NORMAL, "Jupiter is a totally new product, so lets create a first version for it.");
-        paul.narrate(NORMAL, "Select the Create button...");
+        paul.narrate(NORMAL, "Select Add a version in the menu of our product...");
         //---------------------------------------------------------------------------------------
         logHeader(" Create a Version");
         //---------------------------------------------------------------------------------------
-        seleniumHandler.click(VersionListView.CREATE_VERSION_BUTTON);
+        productListViewTester.clickInRowMenu(ProductListView.PRODUCT_GRID_MENU_BUTTON_PREFIX, ProductListView.ADD_VERSION_BUTTON_PREFIX, productName);
         paul.narrate(NORMAL, "Lets use the obvious. One, dot, zero, dot, zero.");
         seleniumHandler.setTextField(VersionDialog.VERSION_NAME_FIELD, versionName);
         assertEquals(versionName, seleniumHandler.getTextField(VersionDialog.VERSION_NAME_FIELD));
@@ -259,22 +257,22 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
         assertEquals(savedProduct.getId(), savedVersion.getProductId());
         paul.narrate(INTENSE, "And we got ourself a new version!").longPause();
 
-        paul.narrate(NORMAL, "The little notepad and trashcan icons, on the right side, can be used to edit or delete your version.").pause();
-        paul.narrate(NORMAL, "Lets select our version.");
+        paul.narrate(NORMAL, "The menu at the end of the row can be used to edit or delete your version.").pause();
+        paul.narrate(NORMAL, "Lets open our version.");
         versionListViewTester.selectVersion(versionName);
 
         //---------------------------------------------------------------------------------------
-        logHeader(" Features Page");
+        logHeader(" Features");
         //---------------------------------------------------------------------------------------
-        paul.narrate(NORMAL, "This takes us to the Features Page. Features are what we actually want to plan and track, although they are split into one or more sprints.").pause();
+        paul.narrate(NORMAL, "Below a version are its features. Features are what we actually want to plan and track, although they are split into one or more sprints.").pause();
         paul.narrate(NORMAL, "Every product version can have any number of features.").pause();
         paul.narrate(NORMAL, "Lets assume Jupiter is a cloud service.").pause();
         paul.narrate(NORMAL, "So the first feature would be a micro service that supports retrieving configurations.").pause();
-        paul.narrate(NORMAL, "Select the Create button...");
+        paul.narrate(NORMAL, "Select Add a feature in the menu of our version...");
         //---------------------------------------------------------------------------------------
         logHeader(" Create Feature");
         //---------------------------------------------------------------------------------------
-        seleniumHandler.click(FeatureListView.CREATE_FEATURE_BUTTON_ID);
+        versionListViewTester.clickInRowMenu(ProductListView.VERSION_GRID_MENU_BUTTON_PREFIX, ProductListView.ADD_FEATURE_BUTTON_PREFIX, versionName);
         paul.narrate(NORMAL, "Lets call the feature 'Config server'.");
         seleniumHandler.setTextField(FeatureDialog.FEATURE_NAME_FIELD, featureName);
         assertEquals(featureName, seleniumHandler.getTextField(FeatureDialog.FEATURE_NAME_FIELD));
@@ -340,14 +338,14 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
         assertEquals(savedVersion.getId(), savedFeature.getVersionId());
         paul.narrate(INTENSE, "Jupiter has its first feature!").longPause();
 
-        paul.narrate(NORMAL, "Again, as in the other pages, the little notepad and trashcan icons, on the right side, can be used to edit or delete your feature.").pause();
-        paul.narrate(NORMAL, "Lets select our feature...");
+        paul.narrate(NORMAL, "Again, the menu at the end of the row can be used to edit or delete your feature.").pause();
+        paul.narrate(NORMAL, "The same menu also shows the sprints of our feature as a list...");
         featureListViewTester.selectFeature(featureName);
 
         //---------------------------------------------------------------------------------------
         logHeader(" Sprints Page");
         //---------------------------------------------------------------------------------------
-        paul.narrate(NORMAL, "We are now on the Sprints page of our product. On this page we however only see sprints related to the Feature we just selected.").pause();
+        paul.narrate(NORMAL, "We are now on the Sprints page of our product. On this page we however only see sprints related to the Feature we just chose.").pause();
         paul.narrate(NORMAL, "Lets create a sprint for our feature and just call it: Minimum Viable Product.").pause();
         paul.narrate(NORMAL, "Select the Create button.");
         logHeader(" Create a Sprint");

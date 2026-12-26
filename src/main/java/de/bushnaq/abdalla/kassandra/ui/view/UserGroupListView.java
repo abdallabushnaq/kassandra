@@ -18,201 +18,134 @@
 package de.bushnaq.abdalla.kassandra.ui.view;
 
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.data.renderer.ComponentRenderer;
-import com.vaadin.flow.router.AfterNavigationEvent;
-import com.vaadin.flow.router.AfterNavigationObserver;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import de.bushnaq.abdalla.kassandra.ai.filter.AiFilterService;
+import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
+import de.bushnaq.abdalla.kassandra.dto.Product;
+import de.bushnaq.abdalla.kassandra.dto.ProductAclEntry;
 import de.bushnaq.abdalla.kassandra.dto.UserGroup;
+import de.bushnaq.abdalla.kassandra.rest.api.ProductAclApi;
+import de.bushnaq.abdalla.kassandra.rest.api.ProductApi;
 import de.bushnaq.abdalla.kassandra.rest.api.UserApi;
 import de.bushnaq.abdalla.kassandra.rest.api.UserGroupApi;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
-import de.bushnaq.abdalla.kassandra.ui.component.AbstractMainGrid;
+import de.bushnaq.abdalla.kassandra.ui.MenuSection;
+import de.bushnaq.abdalla.kassandra.ui.component.EntityListPage;
 import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
+import de.bushnaq.abdalla.kassandra.ui.component.PageFilter;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.UserGroupDialog;
-import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
 import jakarta.annotation.security.RolesAllowed;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
-import java.time.format.DateTimeFormatter;
-import java.time.format.FormatStyle;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 
 @Route(value = "user-group-list", layout = MainLayout.class)
-@PageTitle("User Group List Page")
+@PageTitle("Groups")
 @RolesAllowed("ADMIN") // Only admins can access this view
-public class UserGroupListView extends AbstractMainGrid<UserGroup> implements AfterNavigationObserver {
+public class UserGroupListView extends EntityListPage<UserGroup> {
+    public static final String                CREATE_GROUP_BUTTON             = "create-user-group-button";
+    /** Prefix of the number of products that a group has access to. */
+    public static final String                GROUP_GRID_ACCESS_PREFIX        = "user-group-grid-access-";
+    public static final String                GROUP_GRID                      = "user-group-grid";
+    /** Prefix of the menu entry that deletes a group. */
+    public static final String                GROUP_GRID_DELETE_BUTTON_PREFIX = "user-group-grid-delete-button-prefix-";
+    /** Prefix of the menu entry that edits a group. */
+    public static final String                GROUP_GRID_EDIT_BUTTON_PREFIX   = "user-group-grid-edit-button-prefix-";
+    /** Prefix of the button that opens the menu of a group. */
+    public static final String                GROUP_GRID_MENU_BUTTON_PREFIX   = "user-group-grid-menu-button-";
+    public static final String                GROUP_GRID_NAME_PREFIX          = "user-group-grid-name-";
+    public static final String                GROUP_LIST_PAGE_TITLE           = "user-group-list-page-title";
     /** Identifier of the page help button. */
-    public static final String HELP_BUTTON_ID = "user-group-help-button";
-    public static final String       CREATE_GROUP_BUTTON             = "create-user-group-button";
-    public static final String       GROUP_GLOBAL_FILTER             = "user-group-global-filter";
-    public static final String       GROUP_GRID                      = "user-group-grid";
-    public static final String       GROUP_GRID_DELETE_BUTTON_PREFIX = "user-group-grid-delete-button-prefix-";
-    public static final String       GROUP_GRID_EDIT_BUTTON_PREFIX   = "user-group-grid-edit-button-prefix-";
-    public static final String       GROUP_GRID_NAME_PREFIX          = "user-group-grid-name-";
-    public static final String       GROUP_LIST_PAGE_TITLE           = "user-group-list-page-title";
-    public static final String       GROUP_ROW_COUNTER               = "user-group-row-counter";
-    public static final String       ROUTE                           = "user-group-list";
-    private final       UserApi      userApi;
-    private final       UserGroupApi userGroupApi;
+    public static final String                HELP_BUTTON_ID                  = "user-group-help-button";
+    public static final String                ROUTE                           = "user-group-list";
+    private final       ProductAclApi         productAclApi;
+    private final       ProductApi            productApi;
+    /** Names of the products that each group has access to. */
+    private final       Map<UUID, List<String>> products                      = new HashMap<>();
+    private final       UserApi               userApi;
+    private final       UserGroupApi          userGroupApi;
 
-    public UserGroupListView(UserGroupApi userGroupApi, UserApi userApi, Clock clock, AiFilterService aiFilterService, JsonMapper mapper) {
-        super(clock);
-        this.userGroupApi = userGroupApi;
-        this.userApi      = userApi;
+    public UserGroupListView(UserGroupApi userGroupApi, UserApi userApi, ProductApi productApi, ProductAclApi productAclApi, Clock clock,
+                             AiFilterService aiFilterService) {
+        super(clock, "Groups", new PageFilter<>("group", "groups",
+                group -> group.getName() + " " + Objects.toString(group.getDescription(), "")));
+        this.userGroupApi  = userGroupApi;
+        this.userApi       = userApi;
+        this.productApi    = productApi;
+        this.productAclApi = productAclApi;
+        createHeader(MenuSection.PEOPLE.getTitle(), GROUP_LIST_PAGE_TITLE, "Group", CREATE_GROUP_BUTTON, () -> openUserGroupDialog(null),
+                aiFilterService, "UserGroup", new HelpDrawer("Groups", "help/user-group-list.md", true), HELP_BUTTON_ID);
+    }
 
-        add(
-                createSmartHeader(
-                        "User Groups",
-                        GROUP_LIST_PAGE_TITLE,
-                        VaadinIcon.GROUP,
-                        CREATE_GROUP_BUTTON,
-                        () -> openUserGroupDialog(null),
-                        GROUP_ROW_COUNTER,
-                        GROUP_GLOBAL_FILTER,
-                        aiFilterService, mapper, "UserGroup"
-                ),
-                getGridPanelWrapper()
-        );
-        HelpDrawer helpDrawer = new HelpDrawer("User Groups", "help/user-group-list.md", true);
-        getSmartHeader().setHelpButton(helpDrawer.createToggleButton(HELP_BUTTON_ID));
-        add(helpDrawer);
+    private void confirmDelete(UserGroup group) {
+        new ConfirmDialog("Confirm Delete", "Are you sure you want to delete user group \"" + group.getName() + "\"?", "Delete", () -> {
+            userGroupApi.deleteById(group.getId());
+            refresh();
+            Notification.show("User group deleted", 3000, Notification.Position.BOTTOM_END);
+        }).open();
+    }
+
+    private static String count(int count, String singular, String plural) {
+        return count == 0 ? "None" : count + " " + (count == 1 ? singular : plural);
+    }
+
+    private List<String> getProducts(UserGroup group) {
+        return products.getOrDefault(group.getId(), List.of());
     }
 
     @Override
-    public void afterNavigation(AfterNavigationEvent event) {
-        MainLayout.findParent(this)
-                .ifPresent(component -> {
-                    if (component instanceof MainLayout mainLayout) {
-                        mainLayout.getBreadcrumbs().clear();
-                        mainLayout.getBreadcrumbs().addItem("User Groups", UserGroupListView.class);
-                    }
-                });
-
-        refreshGrid();
-    }
-
-    private void confirmDelete(UserGroup userGroup) {
-        String message = "Are you sure you want to delete user group \"" + userGroup.getName() + "\"?";
-        ConfirmDialog dialog = new ConfirmDialog(
-                "Confirm Delete",
-                message,
-                "Delete",
-                () -> {
-                    userGroupApi.deleteById(userGroup.getId());
-                    refreshGrid();
-                    Notification.show("User group deleted", 3000, Notification.Position.BOTTOM_END);
-                }
-        );
-        dialog.open();
-    }
-
     protected void initGrid(Clock clock) {
-        DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.LONG).withZone(clock.getZone()).withLocale(getLocale());
-
-        getGrid().setId(GROUP_GRID);
-
-        // Add click listener to open edit dialog when clicking on a row
-        getGrid().addItemClickListener(event -> {
-            UserGroup selectedUserGroup = event.getItem();
-            openUserGroupDialog(selectedUserGroup);
+        Grid<UserGroup> grid = getGrid();
+        grid.setId(GROUP_GRID);
+        styleTable(grid);
+        grid.addItemClickListener(event -> openUserGroupDialog(event.getItem()));
+        grid.addComponentColumn(group -> createName(null, GROUP_GRID_NAME_PREFIX + group.getName(), group.getName()))
+                .setHeader("Name").setWidth("150px").setFlexGrow(2)
+                .setComparator(Comparator.comparing(UserGroup::getName, String.CASE_INSENSITIVE_ORDER));
+        grid.addColumn(UserGroup::getDescription).setHeader("Description").setSortable(true).setFlexGrow(3)
+                .setTooltipGenerator(UserGroup::getDescription).setPartNameGenerator(group -> "soft");
+        grid.addColumn(group -> count(group.getMemberCount(), "person", "people")).setHeader("Members").setWidth("130px").setFlexGrow(0)
+                .setComparator(Comparator.comparingInt(UserGroup::getMemberCount));
+        grid.addComponentColumn(group -> {
+            Span access = new Span(count(getProducts(group).size(), "product", "products"));
+            access.setId(GROUP_GRID_ACCESS_PREFIX + group.getName());
+            return access;
+        }).setHeader("Has access to").setWidth("150px").setFlexGrow(0)
+                .setComparator(Comparator.comparingInt(group -> getProducts(group).size()))
+                .setTooltipGenerator(group -> String.join(", ", getProducts(group)));
+        addRowMenu(grid, GROUP_GRID_MENU_BUTTON_PREFIX, UserGroup::getName, (menu, group) -> {
+            menu.addItem("Edit", GROUP_GRID_EDIT_BUTTON_PREFIX + group.getName(), () -> openUserGroupDialog(group));
+            menu.addItem("Delete", GROUP_GRID_DELETE_BUTTON_PREFIX + group.getName(), () -> confirmDelete(group));
         });
-
-        {
-            Grid.Column<UserGroup> keyColumn = getGrid().addColumn(UserGroup::getKey);
-            VaadinUtil.addFilterableHeader(getGrid(), keyColumn, "Key", VaadinIcon.KEY, UserGroup::getKey);
-        }
-
-        {
-            // Add name column with filtering and sorting
-            Grid.Column<UserGroup> nameColumn = getGrid().addColumn(new ComponentRenderer<>(userGroup -> {
-                Div div = new Div();
-                div.add(userGroup.getName());
-                div.setId(GROUP_GRID_NAME_PREFIX + userGroup.getName());
-                return div;
-            }));
-
-            // Configure a custom comparator to properly sort by the name property
-            nameColumn.setComparator((userGroup1, userGroup2) -> userGroup1.getName().compareToIgnoreCase(userGroup2.getName()));
-
-            VaadinUtil.addSimpleHeader(nameColumn, "Name", VaadinIcon.GROUP);
-        }
-
-        {
-            Grid.Column<UserGroup> descriptionColumn = getGrid().addColumn(UserGroup::getDescription);
-            VaadinUtil.addSimpleHeader(descriptionColumn, "Description", VaadinIcon.INFO_CIRCLE);
-        }
-
-        {
-            // Add member count column with badge styling
-            Grid.Column<UserGroup> memberCountColumn = getGrid().addColumn(new ComponentRenderer<>(userGroup -> {
-                Div badge = new Div();
-                int count = userGroup.getMemberCount();
-                badge.setText(count + (count == 1 ? " member" : " members"));
-                badge.getStyle()
-                        .set("display", "inline-block")
-                        .set("padding", "2px 8px")
-                        .set("border-radius", "12px")
-                        .set("background-color", "var(--lumo-contrast-10pct)")
-                        .set("font-size", "var(--lumo-font-size-s)")
-                        .set("font-weight", "500");
-                return badge;
-            }));
-            VaadinUtil.addSimpleHeader(memberCountColumn, "Members", VaadinIcon.USERS);
-        }
-
-        {
-            Grid.Column<UserGroup> createdColumn = getGrid().addColumn(userGroup -> dateTimeFormatter.format(userGroup.getCreated()));
-            VaadinUtil.addSimpleHeader(createdColumn, "Created", VaadinIcon.CALENDAR);
-        }
-
-        {
-            Grid.Column<UserGroup> updatedColumn = getGrid().addColumn(userGroup -> dateTimeFormatter.format(userGroup.getUpdated()));
-            VaadinUtil.addSimpleHeader(updatedColumn, "Updated", VaadinIcon.CALENDAR);
-        }
-
-        // Add actions column using VaadinUtil
-        VaadinUtil.addActionColumn(
-                getGrid(),
-                GROUP_GRID_EDIT_BUTTON_PREFIX,
-                GROUP_GRID_DELETE_BUTTON_PREFIX,
-                UserGroup::getName,
-                this::openUserGroupDialog,
-                this::confirmDelete
-        );
-
     }
 
-    private void openUserGroupDialog(UserGroup userGroup) {
-        UserGroupDialog dialog = new UserGroupDialog(userGroup, userGroupApi, userApi);
+    @Override
+    protected List<UserGroup> loadEntries() {
+        products.clear();
+        productApi.getAll().stream().filter(product -> !DefaultEntitiesInitializer.DEFAULT_NAME.equals(product.getName()))
+                .sorted(Comparator.comparing(Product::getName, String.CASE_INSENSITIVE_ORDER))
+                .forEach(product -> productAclApi.getAcl(product.getId()).stream().filter(ProductAclEntry::isGroupEntry)
+                        .forEach(entry -> products.computeIfAbsent(entry.getGroupId(), id -> new ArrayList<>()).add(product.getName())));
+        return userGroupApi.getAll().stream().sorted(Comparator.comparing(UserGroup::getName, String.CASE_INSENSITIVE_ORDER)).toList();
+    }
+
+    private void openUserGroupDialog(UserGroup group) {
+        UserGroupDialog dialog = new UserGroupDialog(group, userGroupApi, userApi);
         dialog.addOpenedChangeListener(event -> {
             if (!event.isOpened()) {
-                // Dialog was closed, refresh the grid
-                refreshGrid();
+                refresh();
             }
         });
         dialog.open();
-    }
-
-    private void refreshGrid() {
-        // Clear existing items
-        getDataProvider().getItems().clear();
-
-        // Fetch fresh data from API
-        getDataProvider().getItems().addAll(userGroupApi.getAll());
-
-        // Force complete refresh of the grid
-        getDataProvider().refreshAll();
-
-        // Force the grid to re-render
-        getGrid().getDataProvider().refreshAll();
-
-        // Push UI updates if in push mode
-        getUI().ifPresent(ui -> ui.push());
     }
 }

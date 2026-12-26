@@ -20,12 +20,14 @@ package de.bushnaq.abdalla.kassandra.ui.view.util;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.VersionDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.FeatureListView;
-import de.bushnaq.abdalla.kassandra.ui.view.VersionListView;
+import de.bushnaq.abdalla.kassandra.ui.view.ProductListView;
+import lombok.Getter;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
-import static de.bushnaq.abdalla.kassandra.ui.view.VersionListView.VERSION_GRID_NAME_PREFIX;
+import static de.bushnaq.abdalla.kassandra.ui.view.ProductListView.VERSION_GRID_NAME_PREFIX;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -39,7 +41,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Versions represent a specific release of a product and contain multiple features.
  */
 @Component
+@Lazy
 public class VersionListViewTester extends AbstractViewTester {
+    @Autowired
+    private ProductListViewTester productListViewTester;
+    /** Name of the version whose row was opened last. A new feature is added there. */
+    @Getter
+    private String                selectedVersion;
 
     /**
      * Constructs a new VersionViewTester with the given Selenium handler.
@@ -51,12 +59,12 @@ public class VersionListViewTester extends AbstractViewTester {
     }
 
     public void closeConfirmDialog(String button) {
-        closeConfirmDialog(button, VersionListView.VERSION_LIST_PAGE_TITLE);
+        closeConfirmDialog(button, ProductListView.PRODUCT_LIST_PAGE_TITLE);
     }
 
     public void closeDialog(String cancelButton) {
         seleniumHandler.closeDialog(cancelButton);
-        seleniumHandler.waitForElementToBeClickable(VersionListView.VERSION_LIST_PAGE_TITLE);
+        seleniumHandler.waitForElementToBeClickable(ProductListView.PRODUCT_LIST_PAGE_TITLE);
     }
 
     /**
@@ -68,10 +76,10 @@ public class VersionListViewTester extends AbstractViewTester {
      * @param name the name of the version to attempt to create
      */
     public void createVersionCancel(String name) {
-        seleniumHandler.click(VersionListView.CREATE_VERSION_BUTTON);
+        clickInRowMenu(ProductListView.PRODUCT_GRID_MENU_BUTTON_PREFIX, ProductListView.ADD_VERSION_BUTTON_PREFIX, productListViewTester.getSelectedProduct());
         seleniumHandler.setTextField(VersionDialog.VERSION_NAME_FIELD, name);
         closeDialog(VersionDialog.CANCEL_BUTTON);
-        seleniumHandler.ensureIsNotInList(VersionListView.VERSION_GRID_NAME_PREFIX, name);
+        seleniumHandler.ensureIsNotInList(ProductListView.VERSION_GRID_NAME_PREFIX, name);
     }
 
     /**
@@ -83,10 +91,10 @@ public class VersionListViewTester extends AbstractViewTester {
      * @param name the name of the version to create
      */
     public void createVersionConfirm(String name) {
-        seleniumHandler.click(VersionListView.CREATE_VERSION_BUTTON);
+        clickInRowMenu(ProductListView.PRODUCT_GRID_MENU_BUTTON_PREFIX, ProductListView.ADD_VERSION_BUTTON_PREFIX, productListViewTester.getSelectedProduct());
         seleniumHandler.setTextField(VersionDialog.VERSION_NAME_FIELD, name);
         closeDialog(VersionDialog.CONFIRM_BUTTON);
-        seleniumHandler.ensureIsInList(VersionListView.VERSION_GRID_NAME_PREFIX, name);
+        seleniumHandler.ensureIsInList(ProductListView.VERSION_GRID_NAME_PREFIX, name);
     }
 
     /**
@@ -99,7 +107,7 @@ public class VersionListViewTester extends AbstractViewTester {
      * @param name the duplicate name to attempt to use
      */
     public void createVersionWithDuplicateName(String name) {
-        seleniumHandler.click(VersionListView.CREATE_VERSION_BUTTON);
+        clickInRowMenu(ProductListView.PRODUCT_GRID_MENU_BUTTON_PREFIX, ProductListView.ADD_VERSION_BUTTON_PREFIX, productListViewTester.getSelectedProduct());
         seleniumHandler.setTextField(VersionDialog.VERSION_NAME_FIELD, name);
         seleniumHandler.click(VersionDialog.CONFIRM_BUTTON);
 
@@ -109,7 +117,7 @@ public class VersionListViewTester extends AbstractViewTester {
         assertTrue(errorMessage.contains("already exists"), "Error message should indicate version already exists");
 
         closeDialog(VersionDialog.CANCEL_BUTTON);
-        seleniumHandler.ensureElementCountInGrid(VersionListView.VERSION_GRID, VERSION_GRID_NAME_PREFIX, name, 1);
+        seleniumHandler.ensureElementCountInGrid(ProductListView.PRODUCT_GRID, VERSION_GRID_NAME_PREFIX, name, 1);
     }
 
     /**
@@ -121,10 +129,10 @@ public class VersionListViewTester extends AbstractViewTester {
      * @param name the name of the version to attempt to delete
      */
     public void deleteVersionCancel(String name) {
-        seleniumHandler.click(VersionListView.VERSION_GRID_DELETE_BUTTON_PREFIX + name);
+        clickInRowMenu(ProductListView.VERSION_GRID_MENU_BUTTON_PREFIX, ProductListView.VERSION_GRID_DELETE_BUTTON_PREFIX, name);
         closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
 //        seleniumHandler.waitForElementInvisibility(VersionDialog.VERSION_DIALOG);
-        seleniumHandler.ensureIsInList(VersionListView.VERSION_GRID_NAME_PREFIX, name);
+        seleniumHandler.ensureIsInList(ProductListView.VERSION_GRID_NAME_PREFIX, name);
     }
 
     /**
@@ -137,10 +145,10 @@ public class VersionListViewTester extends AbstractViewTester {
      * @param name the name of the version to delete
      */
     public void deleteVersionConfirm(String name) {
-        seleniumHandler.click(VersionListView.VERSION_GRID_DELETE_BUTTON_PREFIX + name);
+        clickInRowMenu(ProductListView.VERSION_GRID_MENU_BUTTON_PREFIX, ProductListView.VERSION_GRID_DELETE_BUTTON_PREFIX, name);
         closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
 //        seleniumHandler.waitForElementInvisibility(VersionDialog.VERSION_DIALOG);
-        seleniumHandler.ensureIsNotInList(VersionListView.VERSION_GRID_NAME_PREFIX, name);
+        seleniumHandler.ensureIsNotInList(ProductListView.VERSION_GRID_NAME_PREFIX, name);
     }
 
     /**
@@ -154,11 +162,11 @@ public class VersionListViewTester extends AbstractViewTester {
      * @param newName the new name to attempt to assign to the version
      */
     public void editVersionCancel(String name, String newName) {
-        seleniumHandler.click(VersionListView.VERSION_GRID_EDIT_BUTTON_PREFIX + name);
+        clickInRowMenu(ProductListView.VERSION_GRID_MENU_BUTTON_PREFIX, ProductListView.VERSION_GRID_EDIT_BUTTON_PREFIX, name);
         seleniumHandler.setTextField(VersionDialog.VERSION_NAME_FIELD, newName);
         closeDialog(VersionDialog.CANCEL_BUTTON);
-        seleniumHandler.ensureIsInList(VersionListView.VERSION_GRID_NAME_PREFIX, name);
-        seleniumHandler.ensureIsNotInList(VersionListView.VERSION_GRID_NAME_PREFIX, newName);
+        seleniumHandler.ensureIsInList(ProductListView.VERSION_GRID_NAME_PREFIX, name);
+        seleniumHandler.ensureIsNotInList(ProductListView.VERSION_GRID_NAME_PREFIX, newName);
     }
 
     /**
@@ -172,11 +180,11 @@ public class VersionListViewTester extends AbstractViewTester {
      * @param newName the new name to assign to the version
      */
     public void editVersionConfirm(String name, String newName) {
-        seleniumHandler.click(VersionListView.VERSION_GRID_EDIT_BUTTON_PREFIX + name);
+        clickInRowMenu(ProductListView.VERSION_GRID_MENU_BUTTON_PREFIX, ProductListView.VERSION_GRID_EDIT_BUTTON_PREFIX, name);
         seleniumHandler.setTextField(VersionDialog.VERSION_NAME_FIELD, newName);
         closeDialog(VersionDialog.CONFIRM_BUTTON);
-        seleniumHandler.ensureIsInList(VersionListView.VERSION_GRID_NAME_PREFIX, newName);
-        seleniumHandler.ensureIsNotInList(VersionListView.VERSION_GRID_NAME_PREFIX, name);
+        seleniumHandler.ensureIsInList(ProductListView.VERSION_GRID_NAME_PREFIX, newName);
+        seleniumHandler.ensureIsNotInList(ProductListView.VERSION_GRID_NAME_PREFIX, name);
     }
 
     /**
@@ -190,7 +198,7 @@ public class VersionListViewTester extends AbstractViewTester {
      * @param duplicateName the duplicate name that already exists
      */
     public void editVersionWithDuplicateName(String originalName, String duplicateName) {
-        seleniumHandler.click(VersionListView.VERSION_GRID_EDIT_BUTTON_PREFIX + originalName);
+        clickInRowMenu(ProductListView.VERSION_GRID_MENU_BUTTON_PREFIX, ProductListView.VERSION_GRID_EDIT_BUTTON_PREFIX, originalName);
         seleniumHandler.setTextField(VersionDialog.VERSION_NAME_FIELD, duplicateName);
         seleniumHandler.click(VersionDialog.CONFIRM_BUTTON);
 
@@ -200,8 +208,8 @@ public class VersionListViewTester extends AbstractViewTester {
         assertTrue(errorMessage.contains("already exists"), "Error message should indicate version already exists");
 
         closeDialog(VersionDialog.CANCEL_BUTTON);
-        seleniumHandler.ensureIsInList(VersionListView.VERSION_GRID_NAME_PREFIX, originalName);
-        seleniumHandler.ensureIsInList(VersionListView.VERSION_GRID_NAME_PREFIX, duplicateName);
+        seleniumHandler.ensureIsInList(ProductListView.VERSION_GRID_NAME_PREFIX, originalName);
+        seleniumHandler.ensureIsInList(ProductListView.VERSION_GRID_NAME_PREFIX, duplicateName);
     }
 
     /**
@@ -213,6 +221,7 @@ public class VersionListViewTester extends AbstractViewTester {
      * @param name the name of the version to select
      */
     public void selectVersion(String name) {
-        seleniumHandler.selectGridRow(VERSION_GRID_NAME_PREFIX, FeatureListView.class, name);
+        expandRow(VERSION_GRID_NAME_PREFIX, name);
+        selectedVersion = name;
     }
 }

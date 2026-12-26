@@ -17,6 +17,8 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view.util;
 
+import de.bushnaq.abdalla.kassandra.ParameterOptions;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintKeyNumbers;
 import de.bushnaq.abdalla.kassandra.dto.OffDayType;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
@@ -64,7 +66,7 @@ public class OffDayListViewTester extends AbstractViewTester {
 
     public void clickDeleteButtonForRecord(LocalDate firstDay) {
         String id = findOffDayRecordId(firstDay);
-        seleniumHandler.click(OffDayListView.OFFDAY_GRID_DELETE_BUTTON_PREFIX + id);
+        clickInRowMenu(OffDayListView.OFFDAY_GRID_MENU_BUTTON_PREFIX, OffDayListView.OFFDAY_GRID_DELETE_BUTTON_PREFIX, id);
     }
 
     /**
@@ -74,7 +76,7 @@ public class OffDayListViewTester extends AbstractViewTester {
      */
     public void clickEditButtonForRecord(LocalDate firstDay) {
         String id = findOffDayRecordId(firstDay);
-        seleniumHandler.click(OffDayListView.OFFDAY_GRID_EDIT_BUTTON_PREFIX + id);
+        clickInRowMenu(OffDayListView.OFFDAY_GRID_MENU_BUTTON_PREFIX, OffDayListView.OFFDAY_GRID_EDIT_BUTTON_PREFIX, id);
     }
 
     public void closeConfirmDialog(String button) {
@@ -169,7 +171,7 @@ public class OffDayListViewTester extends AbstractViewTester {
         String id = findOffDayRecordId(firstDay);
 
         // Click delete but cancel confirmation
-        seleniumHandler.click(OffDayListView.OFFDAY_GRID_DELETE_BUTTON_PREFIX + id);
+        clickInRowMenu(OffDayListView.OFFDAY_GRID_MENU_BUTTON_PREFIX, OffDayListView.OFFDAY_GRID_DELETE_BUTTON_PREFIX, id);
         closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
 
         // Verify the record still exists
@@ -192,7 +194,7 @@ public class OffDayListViewTester extends AbstractViewTester {
         String id = findOffDayRecordId(firstDay);
 
         // Click delete and confirm
-        seleniumHandler.click(OffDayListView.OFFDAY_GRID_DELETE_BUTTON_PREFIX + id);
+        clickInRowMenu(OffDayListView.OFFDAY_GRID_MENU_BUTTON_PREFIX, OffDayListView.OFFDAY_GRID_DELETE_BUTTON_PREFIX, id);
         closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
 
         // Verify the record is deleted
@@ -276,22 +278,15 @@ public class OffDayListViewTester extends AbstractViewTester {
     }
 
     /**
-     * Finds the ID of an off day record based on its first day.
+     * Waits for an off day record. Its first day identifies it.
      *
      * @param firstDay the first day of the record to find
-     * @return the ID of the found record
+     * @return the first day as it is used in the identifiers of the row
      */
     private String findOffDayRecordId(LocalDate firstDay) {
-        String firstDayStr = firstDay.format(dateFormatter);
-
-        // Find the span with the start date text
-        By startDateLocator = By.xpath("//span[contains(@id,'" + OffDayListView.OFFDAY_GRID_START_DATE_PREFIX + "') and text()='" + firstDayStr + "']");
-        seleniumHandler.waitForElementToBeVisible(startDateLocator);
-        WebElement startDateSpan = seleniumHandler.findElement(startDateLocator);
-
-        // Extract the ID from the span's id attribute
-        String fullId = startDateSpan.getAttribute("id");
-        return fullId.substring(OffDayListView.OFFDAY_GRID_START_DATE_PREFIX.length());
+        String id = firstDay.format(dateFormatter);
+        seleniumHandler.waitForElementToBeVisible(By.id(OffDayListView.OFFDAY_GRID_START_DATE_PREFIX + id));
+        return id;
     }
 
     /**
@@ -376,8 +371,7 @@ public class OffDayListViewTester extends AbstractViewTester {
      * @param type     the type of the off day
      */
     private void verifyOffDayRecordExists(LocalDate firstDay, LocalDate lastDay, OffDayType type) {
-        String firstDayStr = firstDay.format(dateFormatter);
-        String lastDayStr  = lastDay.format(dateFormatter);
+        String lastDayStr = SprintKeyNumbers.formatDay(lastDay.atStartOfDay(), ParameterOptions.getLocalNow());
 
         // Find the record ID based on first day
         String id = findOffDayRecordId(firstDay);
@@ -387,7 +381,7 @@ public class OffDayListViewTester extends AbstractViewTester {
         assertEquals(lastDayStr, lastDayElement.getText(), "Last day doesn't match expected value");
 
         WebElement typeElement = seleniumHandler.findElement(By.id(OffDayListView.OFFDAY_GRID_TYPE_PREFIX + id));
-        assertEquals(type.name(), typeElement.getText(), "Type doesn't match expected value");
+        assertEquals(OffDayListView.describeType(type), typeElement.getText(), "Type doesn't match expected value");
     }
 
     /**

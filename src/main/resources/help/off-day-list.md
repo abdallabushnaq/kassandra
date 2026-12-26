@@ -29,17 +29,11 @@ The table contains absences **overlapping the calendar's selected year**,
 including ranges that cross a year boundary. Change the year before concluding
 that an absence is missing.
 
-![Absence filter](images/help/light/OffDayListView/offday-global-filter.png)
+![Filters](images/help/light/OffDayListView/filter-bar.png)
 
-{{include:filtering}}
+{{include:filter-bar}}
 
-The filter searches the loaded year's records, not every year.
-
-![Filter examples](images/help/light/OffDayListView/offday-global-filter-help-button.png)
-
-The filter's question mark opens examples.
-
-![Matching absences](images/help/light/OffDayListView/offday-row-counter.png)
+The **type** and the **text** search the loaded year's absences, not every year.
 
 {{include:sorting}}
 
@@ -51,11 +45,12 @@ Use Create, enter the first and last day and the appropriate type, then Save.
 Check the user and the full date range before saving. Cancel discards unsaved
 form changes.
 
-![Edit absence](images/help/light/OffDayListView/offday-edit-button-.png)
+![Menu of a row](images/help/light/OffDayListView/offday-menu-button-.png)
+
+Click a row, or choose **Edit** or **Delete** in the menu with the three dots at
+its end.
 
 Edit corrects an existing absence rather than adding a second copy.
-
-![Delete absence](images/help/light/OffDayListView/offday-delete-button-.png)
 
 Delete removes the absence after confirmation and can make that time available
 for planning again. It does not delete the user's tasks. Off-day changes are

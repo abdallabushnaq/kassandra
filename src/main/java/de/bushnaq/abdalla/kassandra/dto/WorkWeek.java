@@ -19,7 +19,14 @@ package de.bushnaq.abdalla.kassandra.dto;
 
 import lombok.*;
 
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.time.DayOfWeek;
+import java.time.format.DateTimeFormatter;
+import java.time.format.TextStyle;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 /**
@@ -34,6 +41,7 @@ import java.util.UUID;
 @ToString(callSuper = true)
 @EqualsAndHashCode(of = {"id"}, callSuper = false)
 public class WorkWeek extends AbstractTimeAware implements Comparable<WorkWeek> {
+    private static final DateTimeFormatter HOUR_FORMAT = DateTimeFormatter.ofPattern("H:mm", Locale.ENGLISH);
 
     /**
      * Optional description.
@@ -72,7 +80,7 @@ public class WorkWeek extends AbstractTimeAware implements Comparable<WorkWeek> 
      */
     private WorkDaySchedule tuesday = new WorkDaySchedule();
     /**
-     * Number of {@link UserWorkWeek} assignments that reference this work week.
+     * Number of people with an assignment ({@link UserWorkWeek}) to this work week.
      * Populated by the server; zero when no users are assigned.
      */
     private int userCount;
@@ -142,6 +150,42 @@ public class WorkWeek extends AbstractTimeAware implements Comparable<WorkWeek> 
             }
         }
         return total == 0 ? 5 * (int) (7.5 * 60) : total; // fallback
+    }
+
+    /**
+     * Describes the working days for the user.
+     *
+     * @return for example "Monday to Friday", or "Mon, Wed, Fri" if the days do not follow each other
+     */
+    public String describeDays() {
+        List<DayOfWeek> days = Arrays.stream(DayOfWeek.values()).filter(day -> getScheduleForDay(day) != null && getScheduleForDay(day).isWorkingDay()).toList();
+        if (days.size() == 7) {
+            return "Every day";
+        }
+        // The first day of a row of days has no working day before it. The week has no end, so Sunday is before Monday.
+        List<DayOfWeek> firstDays = days.stream().filter(day -> !days.contains(day.minus(1))).toList();
+        if (days.size() < 3 || firstDays.size() != 1) {
+            return getWorkingDaysSummary();
+        }
+        return getName(firstDays.getFirst()) + " to " + getName(firstDays.getFirst().plus(days.size() - 1L));
+    }
+
+    /**
+     * Describes the working hours for the user.
+     *
+     * @return for example "8:00 to 16:30, 8h a day" with the working time without the break, or "Not the same every day"
+     */
+    public String describeHours() {
+        DecimalFormat hourNumber = new DecimalFormat("0.##", DecimalFormatSymbols.getInstance(Locale.ENGLISH));
+        List<String> hours = Arrays.stream(DayOfWeek.values()).map(this::getScheduleForDay)
+                .filter(schedule -> schedule != null && schedule.isWorkingDay() && schedule.getWorkStart() != null && schedule.getWorkEnd() != null)
+                .map(schedule -> HOUR_FORMAT.format(schedule.getWorkStart()) + " to " + HOUR_FORMAT.format(schedule.getWorkEnd())
+                        + ", " + hourNumber.format(computeMinutesForSchedule(schedule) / 60.0) + "h a day").distinct().toList();
+        return hours.isEmpty() ? "" : hours.size() == 1 ? hours.getFirst() : "Not the same every day";
+    }
+
+    private static String getName(DayOfWeek day) {
+        return day.getDisplayName(TextStyle.FULL, Locale.ENGLISH);
     }
 
     /**

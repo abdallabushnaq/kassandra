@@ -22,22 +22,18 @@ Open a chapter for the task you need. **Expand all** opens every chapter;
 
 ## Find a reusable schedule
 
-![Work-week filter](images/help/light/WorkWeekListView/work-week-global-filter.png)
+![Filters](images/help/light/WorkWeekListView/filter-bar.png)
 
-{{include:filtering}}
+{{include:filter-bar}}
 
-![Filter examples](images/help/light/WorkWeekListView/work-week-global-filter-help-button.png)
-
-The filter's question mark opens examples.
-
-![Matching work weeks](images/help/light/WorkWeekListView/work-week-row-counter.png)
+The **text** finds a work week by its name, description, days and hours.
 
 {{include:sorting}}
 
 ![Work-week table](images/help/light/WorkWeekListView/work-week-grid.png)
 
-Compare Name, Description, Working Days and Users. The user count identifies
-definitions still referenced by assignments; it is not a task or product count.
+**Hours** also shows the working time of a day without the break. **Used by** counts the people who have this work week, today or at another time.
+Point at a name to read the description.
 
 ## Create or change a definition
 
@@ -46,17 +42,15 @@ definitions still referenced by assignments; it is not a task or product count.
 Create a clearly named schedule with the required working-day/time information,
 then Save. Cancel discards unsaved changes.
 
-![Edit work week](images/help/light/WorkWeekListView/work-week-edit-button-.png)
+![Menu of a work week](images/help/light/WorkWeekListView/work-week-menu-button-.png)
 
-Edit changes the **shared definition**, affecting its users. For a schedule
+**Edit** in the menu with the three dots at the end of the row changes the **shared definition**, affecting its users. For a schedule
 change that applies to one person from a future date, use a different definition
 and a dated User Work Week assignment instead of rewriting the shared schedule.
 
 ## Remove an unused definition
 
-![Delete work week](images/help/light/WorkWeekListView/work-week-delete-button-.png)
-
-A definition with user assignments cannot be deleted. The page explains this
+Choose **Delete** in the menu at the end of the row. A definition with user assignments cannot be deleted. The page explains this
 restriction rather than deleting its users' schedules. Reassign or remove
 references first, while retaining the required assignment for each user.
 

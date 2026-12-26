@@ -82,16 +82,11 @@ public class AvailabilityCalendarComponent extends VerticalLayout {
         this.currentYear     = year;
         this.dayClickHandler = dayClickHandler;
 
-        // Set fixed width that won't resize
-        setWidth("1230px");
+        addClassName("year-calendar"); // the page gives it its width
+        setWidth(null);
         setHeight("auto");
         setPadding(false);
         setSpacing(false);
-
-        // Prevent resizing of the component
-        getStyle()
-                .set("flex-shrink", "0")
-                .set("flex-grow", "0");
 
         // Initialize color map with distinct colors for different availability levels
         initializeColorMap();

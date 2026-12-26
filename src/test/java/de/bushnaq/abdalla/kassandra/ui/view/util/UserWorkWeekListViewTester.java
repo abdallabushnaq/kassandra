@@ -23,8 +23,6 @@ import de.bushnaq.abdalla.kassandra.ui.dialog.UserWorkWeekDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.UserWorkWeekListView;
 import org.junit.jupiter.api.Assertions;
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebElement;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
@@ -32,7 +30,6 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Test helper class for interacting with the User Work Week UI components.
@@ -153,7 +150,7 @@ public class UserWorkWeekListViewTester extends AbstractViewTester {
      */
     public void deleteWorkWeekAssignmentCancel(LocalDate startDate) {
         String startDateStr = startDate.format(dateFormatter);
-        seleniumHandler.click(UserWorkWeekListView.GRID_DELETE_BUTTON_PREFIX + startDateStr);
+        clickInRowMenu(UserWorkWeekListView.GRID_MENU_BUTTON_PREFIX, UserWorkWeekListView.GRID_DELETE_BUTTON_PREFIX, startDateStr);
         closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
         seleniumHandler.ensureIsInList(UserWorkWeekListView.GRID_START_DATE_PREFIX, startDateStr);
     }
@@ -168,7 +165,7 @@ public class UserWorkWeekListViewTester extends AbstractViewTester {
      */
     public void deleteWorkWeekAssignmentConfirm(LocalDate startDate) {
         String startDateStr = startDate.format(dateFormatter);
-        seleniumHandler.click(UserWorkWeekListView.GRID_DELETE_BUTTON_PREFIX + startDateStr);
+        clickInRowMenu(UserWorkWeekListView.GRID_MENU_BUTTON_PREFIX, UserWorkWeekListView.GRID_DELETE_BUTTON_PREFIX, startDateStr);
         closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
         seleniumHandler.ensureIsNotInList(UserWorkWeekListView.GRID_START_DATE_PREFIX, startDateStr);
     }
@@ -192,7 +189,7 @@ public class UserWorkWeekListViewTester extends AbstractViewTester {
         verifyWorkWeekValues(originalDateStr, originalWorkWeekName);
 
         // Edit the record but cancel
-        seleniumHandler.click(UserWorkWeekListView.GRID_EDIT_BUTTON_PREFIX + originalDateStr);
+        clickInRowMenu(UserWorkWeekListView.GRID_MENU_BUTTON_PREFIX, UserWorkWeekListView.GRID_EDIT_BUTTON_PREFIX, originalDateStr);
         seleniumHandler.setDatePickerValue(UserWorkWeekDialog.START_DATE_FIELD, newStartDate);
         seleniumHandler.setComboBoxValue(UserWorkWeekDialog.WORK_WEEK_COMBO_FIELD, newWorkWeekName);
         closeDialog(UserWorkWeekDialog.CANCEL_BUTTON);
@@ -222,7 +219,7 @@ public class UserWorkWeekListViewTester extends AbstractViewTester {
         String originalDateStr = originalStartDate.format(dateFormatter);
 
         // Edit the record and confirm
-        seleniumHandler.click(UserWorkWeekListView.GRID_EDIT_BUTTON_PREFIX + originalDateStr);
+        clickInRowMenu(UserWorkWeekListView.GRID_MENU_BUTTON_PREFIX, UserWorkWeekListView.GRID_EDIT_BUTTON_PREFIX, originalDateStr);
         seleniumHandler.setDatePickerValue(UserWorkWeekDialog.START_DATE_FIELD, newStartDate);
         seleniumHandler.setComboBoxValue(UserWorkWeekDialog.WORK_WEEK_COMBO_FIELD, newWorkWeekName);
         closeDialog(UserWorkWeekDialog.CONFIRM_BUTTON);
@@ -283,12 +280,7 @@ public class UserWorkWeekListViewTester extends AbstractViewTester {
      * @param startDate the start date of the only work week assignment
      */
     public void verifyCannotDeleteOnlyAssignment(LocalDate startDate) {
-        String startDateStr = startDate.format(dateFormatter);
-
-        // Find the delete button element for the specified assignment
-        WebElement deleteButton         = seleniumHandler.findElement(By.id(UserWorkWeekListView.GRID_DELETE_BUTTON_PREFIX + startDateStr));
-        boolean    hasDisabledAttribute = deleteButton.getAttribute("disabled") != null;
-        assertTrue(hasDisabledAttribute, "Delete button should be disabled for the only work week assignment (missing disabled attribute)");
+        verifyCannotDelete(UserWorkWeekListView.GRID_MENU_BUTTON_PREFIX, UserWorkWeekListView.GRID_DELETE_BUTTON_PREFIX, startDate.format(dateFormatter));
     }
 
     /**
@@ -299,7 +291,7 @@ public class UserWorkWeekListViewTester extends AbstractViewTester {
      * @param expectedWorkWeekName the expected work week name
      */
     private void verifyWorkWeekValues(String startDateStr, String expectedWorkWeekName) {
-        seleniumHandler.click(UserWorkWeekListView.GRID_EDIT_BUTTON_PREFIX + startDateStr);
+        clickInRowMenu(UserWorkWeekListView.GRID_MENU_BUTTON_PREFIX, UserWorkWeekListView.GRID_EDIT_BUTTON_PREFIX, startDateStr);
         String actualWorkWeekName = seleniumHandler.getComboBoxValue(UserWorkWeekDialog.WORK_WEEK_COMBO_FIELD);
         closeDialog(UserWorkWeekDialog.CANCEL_BUTTON);
         Assertions.assertEquals(expectedWorkWeekName.toLowerCase(), actualWorkWeekName.toLowerCase(),

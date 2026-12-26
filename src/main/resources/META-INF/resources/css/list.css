@@ -1,0 +1,120 @@
+/*
+ *
+ * Copyright (C) 2025-2025 Abdalla Bushnaq
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *       http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *   Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ */
+
+/* The common style of all lists */
+.sprints-page .smart-header-icon,
+.list-page .smart-header-icon {
+    display: none;
+}
+
+.sprints-page .grid-panel-wrapper,
+.sprints-page .grid-panel-wrapper > *,
+.sprints-page .grid-panel,
+.list-page .grid-panel-wrapper,
+.list-page .grid-panel-wrapper > *,
+.list-page .grid-panel {
+    flex-shrink: 0; /* the page scrolls, not the list */
+    padding: 0;
+    background: none;
+}
+
+.list-table {
+    flex-shrink: 0;
+    --vaadin-grid-cell-padding: 4px 8px;
+    font-size: var(--lumo-font-size-s);
+}
+
+.list-table::part(header-cell) {
+    color: var(--k-soft);
+    font-weight: 400;
+}
+
+.list-table::part(body-cell),
+.list-table::part(header-cell) {
+    min-height: 40px;
+    border-top: 0;
+    border-bottom: 1px solid var(--k-line);
+}
+
+.list-table::part(body-cell) {
+    max-height: none; /* content that is higher than its cell gives the table a scrollbar of its own */
+    cursor: pointer;
+}
+
+.list-table a,
+.list-name span {
+    color: inherit;
+    font-weight: 600;
+}
+
+.list-name,
+.sprints-done {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.list-name img {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--lumo-border-radius-m);
+    object-fit: cover;
+}
+
+.list-table vaadin-button {
+    margin: 0; /* a margin makes all rows higher */
+}
+
+/* All levels of products in one table */
+.products-page {
+    height: 100%;
+    padding: 0 var(--lumo-space-m);
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+
+/* Only the products have a picture and a bold name */
+.products-page .list-name:not(:has(img)) span {
+    font-weight: 400;
+}
+
+/* Table next to the calendar of a year */
+.list-with-calendar {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--lumo-space-l);
+}
+
+.list-with-calendar > .grid-panel-wrapper {
+    flex: 1 1 480px;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.list-with-calendar > .year-calendar {
+    flex: 2 1 640px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.list-table::part(soft) {
+    color: var(--k-soft);
+}

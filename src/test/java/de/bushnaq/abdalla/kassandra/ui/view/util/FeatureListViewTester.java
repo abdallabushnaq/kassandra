@@ -20,12 +20,14 @@ package de.bushnaq.abdalla.kassandra.ui.view.util;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.FeatureDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.FeatureListView;
+import de.bushnaq.abdalla.kassandra.ui.view.ProductListView;
 import de.bushnaq.abdalla.kassandra.ui.view.SprintListView;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
-import static de.bushnaq.abdalla.kassandra.ui.view.FeatureListView.FEATURE_GRID_NAME_PREFIX;
+import static de.bushnaq.abdalla.kassandra.ui.view.ProductListView.FEATURE_GRID_NAME_PREFIX;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -40,7 +42,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * In the hierarchy: Products contain Versions, Versions contain Features, and Features contain Sprints.
  */
 @Component
+@Lazy
 public class FeatureListViewTester extends AbstractViewTester {
+    @Autowired
+    private VersionListViewTester versionListViewTester;
 
     /**
      * Constructs a new FeatureViewTester with the given Selenium handler.
@@ -52,12 +57,12 @@ public class FeatureListViewTester extends AbstractViewTester {
     }
 
     public void closeConfirmDialog(String button) {
-        closeConfirmDialog(button, FeatureListView.FEATURE_LIST_PAGE_TITLE);
+        closeConfirmDialog(button, ProductListView.PRODUCT_LIST_PAGE_TITLE);
     }
 
     public void closeDialog(String cancelButton) {
         seleniumHandler.closeDialog(cancelButton);
-        seleniumHandler.waitForElementToBeClickable(FeatureListView.FEATURE_LIST_PAGE_TITLE);
+        seleniumHandler.waitForElementToBeClickable(ProductListView.PRODUCT_LIST_PAGE_TITLE);
     }
 
     /**
@@ -69,7 +74,7 @@ public class FeatureListViewTester extends AbstractViewTester {
      * @param name the name of the feature to attempt to create
      */
     public void createFeatureCancel(String name) {
-        seleniumHandler.click(FeatureListView.CREATE_FEATURE_BUTTON_ID);
+        clickInRowMenu(ProductListView.VERSION_GRID_MENU_BUTTON_PREFIX, ProductListView.ADD_FEATURE_BUTTON_PREFIX, versionListViewTester.getSelectedVersion());
         seleniumHandler.setTextField(FeatureDialog.FEATURE_NAME_FIELD, name);
         closeDialog(FeatureDialog.CANCEL_BUTTON);
         seleniumHandler.ensureIsNotInList(FEATURE_GRID_NAME_PREFIX, name);
@@ -84,7 +89,7 @@ public class FeatureListViewTester extends AbstractViewTester {
      * @param name the name of the feature to create
      */
     public void createFeatureConfirm(String name) {
-        seleniumHandler.click(FeatureListView.CREATE_FEATURE_BUTTON_ID);
+        clickInRowMenu(ProductListView.VERSION_GRID_MENU_BUTTON_PREFIX, ProductListView.ADD_FEATURE_BUTTON_PREFIX, versionListViewTester.getSelectedVersion());
         seleniumHandler.setTextField(FeatureDialog.FEATURE_NAME_FIELD, name);
         closeDialog(FeatureDialog.CONFIRM_BUTTON);
         seleniumHandler.ensureIsInList(FEATURE_GRID_NAME_PREFIX, name);
@@ -100,7 +105,7 @@ public class FeatureListViewTester extends AbstractViewTester {
      * @param name the duplicate name to attempt to use
      */
     public void createFeatureWithDuplicateName(String name) {
-        seleniumHandler.click(FeatureListView.CREATE_FEATURE_BUTTON_ID);
+        clickInRowMenu(ProductListView.VERSION_GRID_MENU_BUTTON_PREFIX, ProductListView.ADD_FEATURE_BUTTON_PREFIX, versionListViewTester.getSelectedVersion());
         seleniumHandler.setTextField(FeatureDialog.FEATURE_NAME_FIELD, name);
         seleniumHandler.click(FeatureDialog.CONFIRM_BUTTON);
 
@@ -110,7 +115,7 @@ public class FeatureListViewTester extends AbstractViewTester {
         assertTrue(errorMessage.contains("already exists"), "Error message should indicate feature already exists");
 
         closeDialog(FeatureDialog.CANCEL_BUTTON);
-        seleniumHandler.ensureElementCountInGrid(FeatureListView.FEATURE_GRID, FEATURE_GRID_NAME_PREFIX, name, 1);
+        seleniumHandler.ensureElementCountInGrid(ProductListView.PRODUCT_GRID, FEATURE_GRID_NAME_PREFIX, name, 1);
     }
 
     /**
@@ -122,7 +127,7 @@ public class FeatureListViewTester extends AbstractViewTester {
      * @param name the name of the feature to attempt to delete
      */
     public void deleteFeatureCancel(String name) {
-        seleniumHandler.click(FeatureListView.FEATURE_GRID_DELETE_BUTTON_PREFIX + name);
+        clickInRowMenu(ProductListView.FEATURE_GRID_MENU_BUTTON_PREFIX, ProductListView.FEATURE_GRID_DELETE_BUTTON_PREFIX, name);
         closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
         seleniumHandler.ensureIsInList(FEATURE_GRID_NAME_PREFIX, name);
     }
@@ -137,7 +142,7 @@ public class FeatureListViewTester extends AbstractViewTester {
      * @param name the name of the feature to delete
      */
     public void deleteFeatureConfirm(String name) {
-        seleniumHandler.click(FeatureListView.FEATURE_GRID_DELETE_BUTTON_PREFIX + name);
+        clickInRowMenu(ProductListView.FEATURE_GRID_MENU_BUTTON_PREFIX, ProductListView.FEATURE_GRID_DELETE_BUTTON_PREFIX, name);
         closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
         seleniumHandler.ensureIsNotInList(FEATURE_GRID_NAME_PREFIX, name);
     }
@@ -153,7 +158,7 @@ public class FeatureListViewTester extends AbstractViewTester {
      * @param newName the new name to attempt to assign to the feature
      */
     public void editFeatureCancel(String name, String newName) {
-        seleniumHandler.click(FeatureListView.FEATURE_GRID_EDIT_BUTTON_PREFIX + name);
+        clickInRowMenu(ProductListView.FEATURE_GRID_MENU_BUTTON_PREFIX, ProductListView.FEATURE_GRID_EDIT_BUTTON_PREFIX, name);
         seleniumHandler.setTextField(FeatureDialog.FEATURE_NAME_FIELD, newName);
         closeDialog(FeatureDialog.CANCEL_BUTTON);
         seleniumHandler.ensureIsInList(FEATURE_GRID_NAME_PREFIX, name);
@@ -171,7 +176,7 @@ public class FeatureListViewTester extends AbstractViewTester {
      * @param newName the new name to assign to the feature
      */
     public void editFeatureConfirm(String name, String newName) {
-        seleniumHandler.click(FeatureListView.FEATURE_GRID_EDIT_BUTTON_PREFIX + name);
+        clickInRowMenu(ProductListView.FEATURE_GRID_MENU_BUTTON_PREFIX, ProductListView.FEATURE_GRID_EDIT_BUTTON_PREFIX, name);
         seleniumHandler.setTextField(FeatureDialog.FEATURE_NAME_FIELD, newName);
         closeDialog(FeatureDialog.CONFIRM_BUTTON);
         seleniumHandler.ensureIsInList(FEATURE_GRID_NAME_PREFIX, newName);
@@ -189,7 +194,7 @@ public class FeatureListViewTester extends AbstractViewTester {
      * @param duplicateName the duplicate name that already exists
      */
     public void editFeatureWithDuplicateName(String originalName, String duplicateName) {
-        seleniumHandler.click(FeatureListView.FEATURE_GRID_EDIT_BUTTON_PREFIX + originalName);
+        clickInRowMenu(ProductListView.FEATURE_GRID_MENU_BUTTON_PREFIX, ProductListView.FEATURE_GRID_EDIT_BUTTON_PREFIX, originalName);
         seleniumHandler.setTextField(FeatureDialog.FEATURE_NAME_FIELD, duplicateName);
         seleniumHandler.click(FeatureDialog.CONFIRM_BUTTON);
 
@@ -212,6 +217,7 @@ public class FeatureListViewTester extends AbstractViewTester {
      * @param name the name of the feature to select
      */
     public void selectFeature(String name) {
-        seleniumHandler.selectGridRow(FEATURE_GRID_NAME_PREFIX, SprintListView.class, name);
+        clickInRowMenu(ProductListView.FEATURE_GRID_MENU_BUTTON_PREFIX, ProductListView.FEATURE_GRID_LIST_BUTTON_PREFIX, name);
+        seleniumHandler.waitForElementToBeClickable(SprintListView.SPRINT_LIST_PAGE_TITLE);
     }
 }

@@ -16,10 +16,6 @@
  */
 
 /* The timeline, the list and the table of the sprints that need attention */
-.sprints-page .smart-header-icon {
-    display: none;
-}
-
 .sprints-today {
     color: var(--k-soft);
 }
@@ -40,63 +36,7 @@
     font-size: var(--lumo-font-size-l);
 }
 
-.sprints-page .grid-panel-wrapper,
-.sprints-page .grid-panel-wrapper > *,
-.sprints-page .grid-panel {
-    flex-shrink: 0; /* the page scrolls, not the list */
-    padding: 0;
-    background: none;
-}
-
-.sprints-table {
-    flex-shrink: 0;
-    --vaadin-grid-cell-padding: 4px 8px;
-    font-size: var(--lumo-font-size-s);
-}
-
-.sprints-table::part(header-cell) {
-    color: var(--k-soft);
-    font-weight: 400;
-}
-
-.sprints-table::part(body-cell),
-.sprints-table::part(header-cell) {
-    min-height: 40px;
-    border-top: 0;
-    border-bottom: 1px solid var(--k-line);
-}
-
-.sprints-table::part(body-cell) {
-    max-height: none; /* content that is higher than its cell gives the table a scrollbar of its own */
-    cursor: pointer;
-}
-
 /* A long reason needs several lines on a narrow page */
 .sprints-attention vaadin-grid-cell-content {
     white-space: normal;
-}
-
-.sprints-table a,
-.sprints-name span {
-    color: inherit;
-    font-weight: 600;
-}
-
-.sprints-name,
-.sprints-done {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.sprints-name img {
-    flex-shrink: 0;
-    width: 24px;
-    height: 24px;
-    border-radius: var(--lumo-border-radius-m);
-    object-fit: cover;
-}
-
-.sprints-table vaadin-button {
-    margin: 0; /* a margin makes all rows higher */
 }

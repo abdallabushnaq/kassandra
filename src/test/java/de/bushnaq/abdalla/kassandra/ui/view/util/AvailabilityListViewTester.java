@@ -22,8 +22,6 @@ import de.bushnaq.abdalla.kassandra.ui.dialog.AvailabilityDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.AvailabilityListView;
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebElement;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
@@ -174,7 +172,7 @@ public class AvailabilityListViewTester extends AbstractViewTester {
      */
     public void deleteAvailabilityCancel(LocalDate startDate) {
         String startDateStr = startDate.format(dateFormatter);
-        seleniumHandler.click(AvailabilityListView.AVAILABILITY_GRID_DELETE_BUTTON_PREFIX + startDateStr);
+        clickInRowMenu(AvailabilityListView.AVAILABILITY_GRID_MENU_BUTTON_PREFIX, AvailabilityListView.AVAILABILITY_GRID_DELETE_BUTTON_PREFIX, startDateStr);
         closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
         seleniumHandler.ensureIsInList(AvailabilityListView.AVAILABILITY_GRID_START_DATE_PREFIX, startDateStr);
     }
@@ -190,7 +188,7 @@ public class AvailabilityListViewTester extends AbstractViewTester {
      */
     public void deleteAvailabilityConfirm(LocalDate startDate) {
         String startDateStr = startDate.format(dateFormatter);
-        seleniumHandler.click(AvailabilityListView.AVAILABILITY_GRID_DELETE_BUTTON_PREFIX + startDateStr);
+        clickInRowMenu(AvailabilityListView.AVAILABILITY_GRID_MENU_BUTTON_PREFIX, AvailabilityListView.AVAILABILITY_GRID_DELETE_BUTTON_PREFIX, startDateStr);
         closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
         seleniumHandler.ensureIsNotInList(AvailabilityListView.AVAILABILITY_GRID_START_DATE_PREFIX, startDateStr);
     }
@@ -214,7 +212,7 @@ public class AvailabilityListViewTester extends AbstractViewTester {
         verifyAvailabilityValue(originalDateStr, originalPercentage);
 
         // Edit the record but cancel
-        seleniumHandler.click(AvailabilityListView.AVAILABILITY_GRID_EDIT_BUTTON_PREFIX + originalDateStr);
+        clickInRowMenu(AvailabilityListView.AVAILABILITY_GRID_MENU_BUTTON_PREFIX, AvailabilityListView.AVAILABILITY_GRID_EDIT_BUTTON_PREFIX, originalDateStr);
         seleniumHandler.setDatePickerValue(AvailabilityDialog.AVAILABILITY_START_DATE_FIELD, newStartDate);
         seleniumHandler.setTextField(AvailabilityDialog.AVAILABILITY_PERCENTAGE_FIELD, String.valueOf(newPercentage));
         closeDialog(AvailabilityDialog.CANCEL_BUTTON);
@@ -245,7 +243,7 @@ public class AvailabilityListViewTester extends AbstractViewTester {
         String originalDateStr = originalStartDate.format(dateFormatter);
 
         // Edit the record and confirm
-        seleniumHandler.click(AvailabilityListView.AVAILABILITY_GRID_EDIT_BUTTON_PREFIX + originalDateStr);
+        clickInRowMenu(AvailabilityListView.AVAILABILITY_GRID_MENU_BUTTON_PREFIX, AvailabilityListView.AVAILABILITY_GRID_EDIT_BUTTON_PREFIX, originalDateStr);
         seleniumHandler.setDatePickerValue(AvailabilityDialog.AVAILABILITY_START_DATE_FIELD, newStartDate);
         seleniumHandler.setTextField(AvailabilityDialog.AVAILABILITY_PERCENTAGE_FIELD, String.valueOf(newPercentage));
         closeDialog(AvailabilityDialog.CONFIRM_BUTTON);
@@ -346,7 +344,7 @@ public class AvailabilityListViewTester extends AbstractViewTester {
      */
     private void verifyAvailabilityValue(String startDateStr, int expectedPercentage) {
         // Open the edit dialog for the specified record
-        seleniumHandler.click(AvailabilityListView.AVAILABILITY_GRID_EDIT_BUTTON_PREFIX + startDateStr);
+        clickInRowMenu(AvailabilityListView.AVAILABILITY_GRID_MENU_BUTTON_PREFIX, AvailabilityListView.AVAILABILITY_GRID_EDIT_BUTTON_PREFIX, startDateStr);
 
         // Read the actual percentage value
         String actualPercentageText = seleniumHandler.getTextField(AvailabilityDialog.AVAILABILITY_PERCENTAGE_FIELD);
@@ -367,12 +365,6 @@ public class AvailabilityListViewTester extends AbstractViewTester {
      * @param startDate the start date of the only availability record
      */
     public void verifyCannotDeleteOnlyAvailability(LocalDate startDate) {
-        String startDateStr = startDate.format(dateFormatter);
-        // Find the delete button element for the specified availability record
-        WebElement deleteButton = seleniumHandler.findElement(By.id(AvailabilityListView.AVAILABILITY_GRID_DELETE_BUTTON_PREFIX + startDateStr));
-        // Check if the button has the disabled attribute
-        boolean hasDisabledAttribute = deleteButton.getAttribute("disabled") != null;
-        // Assert that the button is properly disabled
-        assertTrue(hasDisabledAttribute, "Delete button should be disabled for the only availability record (missing disabled attribute)");
+        verifyCannotDelete(AvailabilityListView.AVAILABILITY_GRID_MENU_BUTTON_PREFIX, AvailabilityListView.AVAILABILITY_GRID_DELETE_BUTTON_PREFIX, startDate.format(dateFormatter));
     }
 }

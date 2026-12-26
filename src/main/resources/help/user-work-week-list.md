@@ -25,15 +25,11 @@ Open a chapter for the task you need. **Expand all** opens every chapter;
 The account menu opens your own assignments. Check the user context before
 changing someone else's schedule.
 
-![Assignment filter](images/help/light/UserWorkWeekListView/user-work-week-global-filter.png)
+![Filters](images/help/light/UserWorkWeekListView/filter-bar.png)
 
-{{include:filtering}}
+{{include:filter-bar}}
 
-![Filter examples](images/help/light/UserWorkWeekListView/user-work-week-global-filter-help-button.png)
-
-The filter question mark opens examples.
-
-![Matching assignments](images/help/light/UserWorkWeekListView/user-work-week-row-counter.png)
+The **text** searches the dates and the names of the work weeks.
 
 {{include:sorting}}
 
@@ -46,13 +42,14 @@ apply. Save applies it; Cancel discards unsaved changes. A later assignment
 replaces the earlier schedule from its effective date rather than combining
 both schedules.
 
-![Edit assignment](images/help/light/UserWorkWeekListView/user-work-week-edit-button-.png)
+![Menu of a row](images/help/light/UserWorkWeekListView/user-work-week-menu-button-.png)
+
+Click a row, or choose **Edit** or **Delete** in the menu with the three dots at
+its end.
 
 Edit corrects the start date or chosen work week of the existing assignment.
 To introduce a future schedule change while preserving history, create a new
 dated assignment instead.
-
-![Delete assignment](images/help/light/UserWorkWeekListView/user-work-week-delete-button-.png)
 
 Delete removes an assignment, not its shared work-week definition. The previous
 assignment may then apply for longer. The user must retain at least one

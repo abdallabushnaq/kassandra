@@ -30,7 +30,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
 
-import java.time.Clock;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -102,35 +101,10 @@ class SmartHeaderTest extends AbstractTestUtil {
         }
     }
 
-    @Test
-    void rebuiltGridHeaderReplacesItsCounterListener() {
-        AbstractMainGrid<String> view = new AbstractMainGrid<>(Clock.systemUTC()) {
-            @Override
-            protected void initGrid(Clock clock) {
-            }
-        };
-        SmartHeader first      = gridHeader(view);
-        Span        oldCounter = (Span) findSlot(first, "summary").getChildren().findFirst().orElseThrow();
-        view.getDataProvider().getItems().addAll(List.of("Alpha", "Beta"));
-        view.getDataProvider().refreshAll();
-        assertEquals("Showing 2 of 2 rows", oldCounter.getText());
-        SmartHeader second  = gridHeader(view);
-        Span        counter = (Span) findSlot(second, "summary").getChildren().findFirst().orElseThrow();
-        view.getDataProvider().setFilter(value -> value.startsWith("A"));
-        assertEquals("Showing 1 of 2 rows", counter.getText());
-        assertEquals("Showing 2 of 2 rows", oldCounter.getText());
-        assertSame(second, view.getSmartHeader());
-    }
-
     private static Component findSlot(Component root, String name) {
         return root.getChildren().filter(child -> child.getElement().getClassList().contains("smart-header-" + name))
                 .findFirst().orElseGet(() -> root.getChildren().flatMap(child -> child.getChildren())
                         .filter(child -> child.getElement().getClassList().contains("smart-header-" + name))
                         .findFirst().orElseThrow());
-    }
-
-    private static SmartHeader gridHeader(AbstractMainGrid<String> view) {
-        return view.createSmartHeader("Items", "title", VaadinIcon.GRID, "create", () -> {
-        }, "counter", null, null, null, "Product");
     }
 }

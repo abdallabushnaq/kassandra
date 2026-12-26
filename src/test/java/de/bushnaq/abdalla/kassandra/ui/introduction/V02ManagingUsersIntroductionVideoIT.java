@@ -21,6 +21,7 @@ import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
+import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
 import de.bushnaq.abdalla.kassandra.ui.dialog.UserDialog;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
@@ -235,29 +236,26 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
         // Explain Edit/Delete Capabilities
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(
-                UserListView.USER_GRID_EDIT_BUTTON_PREFIX + userName,
-                UserListView.USER_GRID_DELETE_BUTTON_PREFIX + userName
-        );
-        paul.narrate(NORMAL, "You can edit any user's information using the notepad icon on the right, or remove them from the system using the trashcan icon. However, be careful when deleting users who have been assigned tasks, as this may affect your project history and reporting.");
+        seleniumHandler.highlight(UserListView.USER_GRID_MENU_BUTTON_PREFIX + userName);
+        paul.narrate(NORMAL, "The three dots at the end of the row open a menu. There you can edit any user's information, or remove them from the system. However, be careful when deleting users who have been assigned tasks, as this may affect your project history and reporting.");
 
         //---------------------------------------------------------------------------------------
         // Explain Row Counter
         //---------------------------------------------------------------------------------------
 
         long userCount = userRepository.count();
-        assertEquals(String.format("Showing %d of %d rows", userCount, userCount),
-                seleniumHandler.findElement(By.id(UserListView.USER_ROW_COUNTER)).getText(),
+        assertEquals(userCount + " people",
+                seleniumHandler.findElement(By.id(FilterBar.ID_COUNT)).getText(),
                 "Row counter should show every user currently in the system");
-        seleniumHandler.highlight(UserListView.USER_ROW_COUNTER);
+        seleniumHandler.highlight(FilterBar.ID_COUNT);
         paul.narrate(NORMAL, "The counter at the top shows you how many users currently have access to the system.");
 
         //---------------------------------------------------------------------------------------
         // Explain Global Filter
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(UserListView.USER_GLOBAL_FILTER);
-        paul.narrate(NORMAL, "As your team grows, you can use the search filter to quickly find specific users by typing their name or email address.");
+        seleniumHandler.highlight(FilterBar.ID_ADD_BUTTON);
+        paul.narrate(NORMAL, "As your team grows, you can use the filter to quickly find specific users by their name, email address, role, country or work week.");
 
         //---------------------------------------------------------------------------------------
         // Closing

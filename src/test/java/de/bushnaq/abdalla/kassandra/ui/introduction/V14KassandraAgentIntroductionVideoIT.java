@@ -241,20 +241,20 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
         paul.narrate(NORMAL, "As you can see, the agent has access to all information within the server, not just what you see on this page.").pause();
 
 
-        paul.narrate(NORMAL, "Lets look into the Version page...");
+        paul.narrate(NORMAL, "Lets open our product...");
         productListViewTester.selectProduct(productName);
         //---------------------------------------------------------------------------------------
         logHeader("Version AI");
         //---------------------------------------------------------------------------------------
 
-        paul.narrateAsync(NORMAL, "The agent knows the context of where you are and therefore knows that we are currently looking at the versions of Product " + productName + ". I do not need to add that information to my question.");
+        paul.narrateAsync(NORMAL, "The agent knows the context of where you are and therefore knows that we just opened the Product " + productName + ". I do not need to add that information to my question.");
         if (agentEnabled) {
             processQueryAndWaitForAnswer("Add version 2.0.0.");
         }
         if (agentEnabled && seleniumHandler.isEnabled()) {
             assertTrue(peg.versionApi.getByName(product.getId(), "2.0.0").isPresent()); //test
         }
-        paul.narrate(NORMAL, "Lets go to the Features page.");
+        paul.narrate(NORMAL, "Lets open the version.");
         versionListViewTester.selectVersion(versionName);
         //---------------------------------------------------------------------------------------
 

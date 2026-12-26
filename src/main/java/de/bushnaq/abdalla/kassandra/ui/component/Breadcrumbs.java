@@ -27,6 +27,7 @@ import com.vaadin.flow.theme.lumo.LumoUtility.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 public class Breadcrumbs extends HorizontalLayout {
 
@@ -53,7 +54,7 @@ public class Breadcrumbs extends HorizontalLayout {
     public void addItem(String title, Class<? extends Component> view, Map<String, String> params) {
         // Check if we're going back in the navigation path
         for (int i = 0; i < items.size(); i++) {
-            if (items.get(i).view.equals(view)) {
+            if (items.get(i).view.equals(view) && Objects.equals(items.get(i).params, params)) {
                 // Found existing item, truncate list at this point
                 while (items.size() > i + 1) {
                     items.remove(items.size() - 1);

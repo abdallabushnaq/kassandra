@@ -71,9 +71,9 @@ class PageHelpResourcesTest {
         Pattern includes = Pattern.compile("\\{\\{include(?:-admin)?:([a-z0-9-]+)}}");
         Pattern images   = Pattern.compile("!\\[[^]]*]\\((images/help/light/[^)]+)\\)");
         for (String page : List.of("about", "active-sprints", "audit-log", "availability-list", "backlog",
-                "feature-list", "kassandra", "location-list", "off-day-list", "oidc-provider-management",
+                "kassandra", "location-list", "off-day-list", "oidc-provider-management",
                 "product-list", "server-settings", "sprint-list", "sprint-overview", "user-group-list",
-                "user-list", "user-profile", "user-work-week-list", "version-list", "work-week-list")) {
+                "user-list", "user-profile", "user-work-week-list", "work-week-list")) {
             String markdown = readBundledHelp("help/" + page + ".md");
             assertTrue(markdown.contains("## "), page);
             assertTrue(markdown.contains("{{include:main-menu}}"), page);

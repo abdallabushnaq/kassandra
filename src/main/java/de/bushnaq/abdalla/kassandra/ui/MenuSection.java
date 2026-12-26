@@ -38,14 +38,12 @@ public enum MenuSection {
             new Page("Board", ActiveSprints.class),
             new Page("Insights", InsightsView.class))),
     PRODUCTS("Products", VaadinIcon.CUBE, List.of(
-            new Page("Products", ProductListView.class),
-            new Page("Versions", VersionListView.class),
-            new Page("Features", FeatureListView.class))),
+            new Page("Products", ProductListView.class))),
     /** Only for administrators. */
     PEOPLE("People", VaadinIcon.USERS, List.of(
             new Page("Users", UserListView.class),
-            new Page("User Groups", UserGroupListView.class),
-            new Page("Work Weeks", WorkWeekListView.class))),
+            new Page("Groups", UserGroupListView.class),
+            new Page("Work weeks", WorkWeekListView.class))),
     ABSENCES("Absences", VaadinIcon.CALENDAR_USER, List.of(
             new Page("Off Days", OffDayListView.class),
             new Page("Availability", AvailabilityListView.class),
