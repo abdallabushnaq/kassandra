@@ -42,6 +42,11 @@ public class BurndownMetaDto {
     public LocalDateTime chartStart;
     public String        copyright;
     /**
+     * Working time that the sprint is behind its plan, negative if it is ahead. {@code null} if the sprint is finished
+     * or has no planned tasks.
+     */
+    public Long          delaySeconds;
+    /**
      * Optimal guide: best-case estimated work in seconds.
      * Currently the same as {@link #maxWorkedSeconds}.
      */
@@ -75,6 +80,10 @@ public class BurndownMetaDto {
      */
     public LocalDateTime now;
     /**
+     * Moment on which the plan had the same work left as the sprint has now, see {@link #delaySeconds}.
+     */
+    public LocalDateTime planReached;
+    /**
      * Days shown after {@code sprintEnd} in the chart window.
      */
     public int           postRun;
@@ -86,6 +95,10 @@ public class BurndownMetaDto {
      * R milestone: projected release date. {@code null} if unavailable.
      */
     public LocalDateTime releaseDate;
+    /**
+     * Work left now, in seconds. Only set together with {@link #delaySeconds}.
+     */
+    public Long          remainingSeconds;
     /**
      * {@code true} if the sprint is closed (shows CLOSED watermark).
      */

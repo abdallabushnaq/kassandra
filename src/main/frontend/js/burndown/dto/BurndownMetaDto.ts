@@ -33,6 +33,9 @@ export interface BurndownMetaDto {
     firstWorklogDate?: string | null;
     lastWorklogDate?: string | null;
     releaseDate?: string | null;
+    delaySeconds?: number | null;
+    planReached?: string | null;
+    remainingSeconds?: number | null;
     maxWorkedSeconds: number;
     estimatedBestWorkSeconds: number;
     sprintName?: string | null;

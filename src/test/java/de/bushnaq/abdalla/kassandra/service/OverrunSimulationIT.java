@@ -17,6 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.service;
 
+import de.bushnaq.abdalla.kassandra.service.insights.SprintDelay;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Task;
 import de.bushnaq.abdalla.kassandra.service.insights.ContributorUtil;
@@ -24,8 +25,6 @@ import de.bushnaq.abdalla.kassandra.service.insights.overrun.OverrunImpactContri
 import de.bushnaq.abdalla.kassandra.service.insights.overrun.OverrunSimulationImpact;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.util.*;
-import de.bushnaq.abdalla.util.date.DateUtil;
-import de.bushnaq.abdalla.util.date.ReportUtil;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestInfo;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -98,11 +97,8 @@ public class OverrunSimulationIT extends AbstractKeycloakUiTestUtil {
 
     private Metrics metrics(Sprint sprint, LocalDateTime now) {
         sprint.recalculate(now);
-        Duration estimation = DateUtil.add(sprint.getWorked(), sprint.getRemaining());
-        Duration effort     = ReportUtil.calculateManDelay(sprint.getStart(), now, sprint.getEnd(), sprint.getWorked(), estimation, sprint.isClosed(), sprint.getReleaseDate());
-        Duration schedule = ReportUtil.calculateWorkDaysMillisecondsDelay(sprint.getStart(), now, sprint.getEnd(), sprint.getWorked(),
-                sprint.getOriginalEstimation(), estimation, sprint.getRemaining(), sprint.isClosed(), sprint.getReleaseDate());
-        return new Metrics(effort, schedule);
+        SprintDelay delay = SprintDelay.of(sprint, now);
+        return new Metrics(delay.effort(), delay.schedule());
     }
 
     /**

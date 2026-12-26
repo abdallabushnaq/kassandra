@@ -30,15 +30,25 @@ Inspect the displayed sprint information alongside the chart. A missing start
 date produces **No Sprint Data to Show**; an empty selection cannot produce a
 schedule. Set up the sprint and its work before interpreting a missing forecast.
 
-**Extrapolated Schedule Delay** compares the forecast release date with the
-planned end, counting working days after the end date. It shows **NA** for a
-closed or completed sprint, or when no forecast or scheduled working days are
-available. For closed or completed sprints, **Current Schedule Delay** instead
-shows the working-day delay between the planned end and the actual release date,
-using the latest worklog as the release date, or **NA** if no worklog is
-available. Completed-sprint efficiency also stops at that date. For an ongoing
-sprint past its planned end, current schedule delay shows the working days
-elapsed since that end.
+The delays compare the sprint with its plan. The plan is the **lower guardrail** of the
+burndown chart: the work that should be left on each day with the minimum estimates. It
+knows vacations, holidays, part-time work and dependencies. Today counts when the working
+day is over, at 16:30.
+
+- **Current Effort Delay** is the work that is left minus the work the plan has left.
+- **Current Schedule Delay** is the number of working days since the plan had the same work
+  left. If more work is left than in the whole plan, it counts from the first day.
+- **Buffer Used** shows where the sprint is between the two guardrails: 0% on the lower one,
+  100% on the upper one. With more than 100% the delivery buffer is not enough.
+- **Expected Progress** is the part of the work that the plan has finished.
+- **Extrapolated Schedule Delay** compares the forecast release date with the planned end,
+  in working days after the end. The forecast uses the speed of the team so far, not the
+  plan. That is why a sprint can be behind its plan and still have a good forecast.
+
+A negative delay means that the sprint is ahead of its plan. For a closed or finished
+sprint, the current schedule delay is the time between the planned end and the last logged
+work. Then there is no forecast and no used buffer, and the board shows **NA**. A sprint
+without planned tasks is compared with a straight line from its start to its end.
 
 ## Read the schedule and progress chart
 
@@ -47,7 +57,7 @@ elapsed since that end.
 This schematic uses an **illustrative example**, not the selected sprint. Its
 horizontal axis counts working days; its vertical axis shows remaining effort in
 person-days (pd). The blue line is the upper edge of the remaining-effort graph.
-The grey dashed line is a conceptual constant-rate guide; the dotted red or green
+The grey dashed line is the plan, here a simple straight line; the dotted red or green
 line extrapolates the observed efficiency. The purple line marks the observation
 day. Labels for measurements 1 and 2 are horizontal; measurements 3–8 are labeled
 vertically in the chart.
@@ -85,19 +95,18 @@ vertically in the chart.
         "expectedEffort_pd": "Effort expected to be completed by the observation day.",
         "currentEffortDelay_pd": "Expected completed effort minus actual effort spent.",
         "observedEfficiency_pdPerDay": "Observed effort spent per working day.",
-        "currentScheduleDelay_days": "Current effort delay converted to working days at observed efficiency.",
+        "currentScheduleDelay_days": "Working days since the plan had the same remaining effort.",
         "continuousRelease_x": "Continuous-efficiency forecast day when remaining effort reaches zero.",
         "forecastRelease_x": "Forecast release rounded up to a working day.",
         "extrapolatedScheduleDelay_days": "Working days forecast after the planned end, or zero if early.",
         "extrapolatedScheduleEnd_x": "Later of planned end and forecast release.",
         "constantRateRemainingEffort_pd": "Remaining effort on the constant-rate guide at the observation day.",
-        "currentScheduleEnd_x": "Observation day shifted by the current schedule delay.",
+        "planReached_x": "Day on which the plan had the same remaining effort.",
         "currentEffortDelayMidpoint_y": "Vertical midpoint of the current effort-delay measurement.",
-        "currentScheduleDelayLabel_y": "Vertical position 0.25 person-days below the current schedule-delay line.",
         "effortSpentMidpoint_y": "Vertical midpoint of the effort-spent measurement.",
         "remainingEffortMidpoint_y": "Vertical midpoint of the remaining-effort measurement.",
         "expectedProgressMidpoint_y": "Vertical midpoint of the expected-progress measurement.",
-        "currentScheduleDelayMidpoint_x": "Horizontal midpoint of the current schedule-delay measurement.",
+        "currentScheduleDelayLabel_x": "Horizontal position of the current-schedule-delay label, left of its line.",
         "extrapolatedScheduleDelayMidpoint_x": "Horizontal midpoint of the extrapolated schedule-delay measurement.",
         "extrapolatedScheduleDelayLabel_y": "Vertical position of the extrapolated schedule-delay label, 1.5 person-days above the lower-chart label position.",
         "extrapolatedSprintReleaseDateLabel_y": "Vertical position of the release-date label, one person-day above the lower-chart label position.",
@@ -129,13 +138,13 @@ vertically in the chart.
     {"calculate": "totalEffort_pd * datum.expectedProgress_fraction", "as": "expectedEffort_pd"},
     {"calculate": "datum.expectedEffort_pd - effortSpent_pd", "as": "currentEffortDelay_pd"},
     {"calculate": "effortSpent_pd / elapsed_x", "as": "observedEfficiency_pdPerDay"},
-    {"calculate": "datum.currentEffortDelay_pd / datum.observedEfficiency_pdPerDay", "as": "currentScheduleDelay_days"},
+    {"calculate": "plannedEnd_x * (totalEffort_pd - datum.remainingEffort_pd) / totalEffort_pd", "as": "planReached_x"},
+    {"calculate": "elapsed_x - datum.planReached_x", "as": "currentScheduleDelay_days"},
     {"calculate": "totalEffort_pd / datum.observedEfficiency_pdPerDay", "as": "continuousRelease_x"},
     {"calculate": "datum.continuousRelease_x", "as": "forecastRelease_x"},
     {"calculate": "max(0, datum.forecastRelease_x - plannedEnd_x)", "as": "extrapolatedScheduleDelay_days"},
     {"calculate": "max(plannedEnd_x, datum.forecastRelease_x)", "as": "extrapolatedScheduleEnd_x"},
-    {"calculate": "totalEffort_pd - datum.expectedEffort_pd", "as": "constantRateRemainingEffort_pd"},
-    {"calculate": "elapsed_x + datum.currentScheduleDelay_days", "as": "currentScheduleEnd_x"}
+    {"calculate": "totalEffort_pd - datum.expectedEffort_pd", "as": "constantRateRemainingEffort_pd"}
   ],
   "width": 580,
   "height": 330,
@@ -197,11 +206,11 @@ vertically in the chart.
         },
         {
           "name": "currentScheduleDelay",
-          "description": "Current schedule delay: the horizontal distance from today to the shifted schedule guide.",
+          "description": "Current schedule delay: the horizontal distance from the plan with the same remaining effort to today.",
           "mark": {"type": "rule", "description": "Current schedule delay measurement.", "stroke": "#d08000", "strokeWidth": 1},
           "encoding": {
-            "x": {"datum": {"expr": "elapsed_x"}}, "x2": {"field": "currentScheduleEnd_x", "type": "quantitative"},
-            "y": {"field": "constantRateRemainingEffort_pd"}
+            "x": {"field": "planReached_x"}, "x2": {"datum": {"expr": "elapsed_x"}},
+            "y": {"field": "remainingEffort_pd"}
           }
         },
         {
@@ -288,11 +297,10 @@ vertically in the chart.
           "transform": [
             {"calculate": "currentEffortDelay_x + 0.25", "as": "currentEffortDelayLabel_x"},
             {"calculate": "(datum.remainingEffort_pd + datum.constantRateRemainingEffort_pd) / 2", "as": "currentEffortDelayMidpoint_y"},
-            {"calculate": "datum.constantRateRemainingEffort_pd - 0.5", "as": "currentScheduleDelayLabel_y"},
             {"calculate": "(totalEffort_pd + datum.remainingEffort_pd) / 2", "as": "effortSpentMidpoint_y"},
             {"calculate": "datum.remainingEffort_pd / 2", "as": "remainingEffortMidpoint_y"},
             {"calculate": "(totalEffort_pd + datum.constantRateRemainingEffort_pd) / 2", "as": "expectedProgressMidpoint_y"},
-            {"calculate": "(elapsed_x + datum.currentScheduleEnd_x) / 2", "as": "currentScheduleDelayMidpoint_x"},
+            {"calculate": "datum.planReached_x - 0.15", "as": "currentScheduleDelayLabel_x"},
             {"calculate": "(plannedEnd_x + datum.extrapolatedScheduleEnd_x) / 2", "as": "extrapolatedScheduleDelayMidpoint_x"},
             {"calculate": "totalEffort_pd * 0.2", "as": "lowerMeasurementLabel_y"},
             {"calculate": "datum.lowerMeasurementLabel_y + 1.5", "as": "extrapolatedScheduleDelayLabel_y"},
@@ -300,7 +308,7 @@ vertically in the chart.
           ],
           "layer": [
             {"name": "currentEffortDelayLabel", "description": "Horizontal label for the current effort delay, placed 0.25 working days right of its measurement line.", "mark": {"type": "text", "description": "Current effort delay annotation.","angle": 270, "color": "#c27900", "fontSize": 11}, "encoding": {"x": {"field": "currentEffortDelayLabel_x"}, "y": {"field": "currentEffortDelayMidpoint_y"}, "text": {"value": "Current Effort Delay"}}},
-            {"name": "currentScheduleDelayLabel", "description": "Horizontal label 0.25 person-days below the current schedule-delay line.", "mark": {"type": "text", "description": "Current schedule-delay annotation.", "color": "#c27900", "fontSize": 11}, "encoding": {"x": {"field": "currentScheduleDelayMidpoint_x"}, "y": {"field": "currentScheduleDelayLabel_y"}, "text": {"value": "Current Schedule Delay"}}},
+            {"name": "currentScheduleDelayLabel", "description": "Horizontal label left of the current schedule-delay line.", "mark": {"type": "text", "description": "Current schedule-delay annotation.", "align": "right", "color": "#c27900", "fontSize": 11}, "encoding": {"x": {"field": "currentScheduleDelayLabel_x"}, "y": {"field": "remainingEffort_pd"}, "text": {"value": "Current Schedule Delay"}}},
             {"name": "extrapolatedScheduleDelayLabel", "description": "Vertical label 1.5 person-days above the lower-chart label position.", "mark": {"type": "text", "description": "Extrapolated schedule delay label.", "angle": 270, "align": "center", "color": "#c27900", "fontSize": 11}, "encoding": {"x": {"field": "extrapolatedScheduleDelayMidpoint_x"}, "y": {"field": "extrapolatedScheduleDelayLabel_y"}, "text": {"value": "Extrapolated Schedule Delay"}}},
             {"name": "totalEffortEstimateLabel", "description": "Vertical label 0.25 working days left of the total-effort estimate line.", "mark": {"type": "text", "description": "Effort estimate label.", "angle": 270, "align": "center", "color": "#c27900", "fontSize": 11}, "encoding": {"x": {"datum": {"expr": "totalEffortEstimate_x - 0.25"}}, "y": {"datum": {"expr": "totalEffort_pd / 2"}}, "text": {"value": "Effort Estimate"}}},
             {"name": "extrapolatedSprintReleaseDateLabel", "description": "Vertical label for the rounded extrapolated sprint release date, raised one person-day.", "mark": {"type": "text", "description": "Extrapolated sprint release date label.", "angle": 270, "align": "center", "color": "#c27900", "fontSize": 11, "dx": -8}, "encoding": {"x": {"field": "forecastRelease_x"}, "y": {"field": "extrapolatedSprintReleaseDateLabel_y"}, "text": {"value": "Extrapolated Sprint Release Date"}}},
@@ -314,17 +322,16 @@ vertically in the chart.
 }
 ```
 
-The effort delay is expected work minus effort spent. Before the planned end,
-the current schedule delay divides that effort delay by the observed efficiency. The continuous
+The current schedule delay is the distance to the plan at the same height: on the day where
+the line starts, the plan had as much work left as the sprint has now. The continuous
 extrapolation reaches zero before the rounded working-day release marker when
 the result is not a whole working day.
 
 The board computes the effort estimate as effort spent plus the remaining
-effort estimate. Expected progress and current delays use working-day counts;
-the forecast is rounded to a working day. Extrapolated schedule delay counts
+effort estimate. The forecast is rounded to a working day. Extrapolated schedule delay counts
 working days **after** the planned end, so an early release gives zero.
-Missing data can make a forecast unavailable. The actual chart's planned guide
-can follow the Gantt schedule rather than this schematic's straight guide.
+Missing data can make a forecast unavailable. The real
+plan follows the Gantt chart, so it is rarely a straight line.
 
 ![Combined chart](images/help/light/QualityBoard/quality-board-gantt-burndown-container.png)
 
@@ -348,6 +355,9 @@ How to read the chart:
   follows the minimum estimates, the upper one adds the delivery buffer.
 - The dashed **forecast** continues the average pace until no work is left. It is
   green if the forecast is not later than the planned end, otherwise red.
+- The line **days behind** starts on the day on which the lower guardrail had the
+  same work left as the sprint has today. It only shows if the sprint is at least
+  one working day behind.
 - The strong part of a task is finished, the pale part is open. Tasks with a
   border are on the critical path. A small letter marks a day on which the person
   is absent.

@@ -84,12 +84,8 @@ public final class ContributorUtil {
      */
     public static QualityBoardDelayMetrics calculateQualityBoardDelayMetrics(Sprint sprint, LocalDateTime now) {
         sprint.recalculate(now);
-        Duration estimation = DateUtil.add(sprint.getWorked(), sprint.getRemaining());
-        Duration effortDelay = ReportUtil.calculateManDelay(sprint.getStart(), now, sprint.getEnd(),
-                sprint.getWorked(), estimation, sprint.isClosed(), sprint.getReleaseDate());
-        Duration scheduleDelay = ReportUtil.calculateWorkDaysMillisecondsDelay(sprint.getStart(), now, sprint.getEnd(),
-                sprint.getWorked(), sprint.getOriginalEstimation(), estimation, sprint.getRemaining(), sprint.isClosed(), sprint.getReleaseDate());
-        return new QualityBoardDelayMetrics(effortDelay, scheduleDelay);
+        SprintDelay delay = SprintDelay.of(sprint, now);
+        return new QualityBoardDelayMetrics(delay.effort(), delay.schedule());
     }
 
     /**

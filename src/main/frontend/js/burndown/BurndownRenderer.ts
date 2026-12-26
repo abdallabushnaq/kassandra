@@ -36,6 +36,7 @@ const TICK_HOURS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000]
 const MAX_TICKS = 6;
 /** Mirrors Java: public static final int Y_AXIS_WIDTH = 50; */
 export const Y_AXIS_WIDTH = 50;
+const SECONDS_PER_WORKING_DAY = 7.5 * 60 * 60;
 const LINE_WIDTH = 2;
 /** A line gets a border in the color of the page, so that it stands out from the colors of the people. */
 const LINE_BORDER_WIDTH = 5;
@@ -186,6 +187,7 @@ export class BurndownRenderer extends AbstractRenderer {
         this.drawCalendar(svg, true, this.containerWidth);
         this.createBurnDownChart(svg);
         this.drawMilestones(svg);
+        this.drawDelay(svg);
         this.drawLabels(svg);
         this.drawReplaySlider(svg);
     }
@@ -478,6 +480,32 @@ export class BurndownRenderer extends AbstractRenderer {
         if (this.milestones.get('R'))
             items.push({name: 'Forecast', kind: 'line', color: this.extrapolationColor});
         return items;
+    }
+
+    /** Shows how many working days ago the plan had the same work left as the sprint has today. */
+    private drawDelay(svg: SVGElement): void {
+        const {delaySeconds, planReached, remainingSeconds} = this.data.meta;
+        const today = this.milestones.get('N');
+        const days = Math.round((delaySeconds ?? 0) / SECONDS_PER_WORKING_DAY);
+        // The delay is only known for today, not for the earlier days of the slider.
+        if (!today || !planReached || remainingSeconds == null || days < 1 || this.replayDayIndex !== this.getReplayEndDayIndex())
+            return;
+        const reached = new Date(planReached);
+        const part = (reached.getHours() * 60 + reached.getMinutes()) / (24 * 60);
+        const x1 = this.calculateDayX(DateUtils.getDayMidnight(reached)) + (part - 0.5) * this.dayWidth;
+        const x2 = this.calculateDayX(today.time);
+        const y = this.diagram.y + this.diagram.height - this.calculateGraphHeight(remainingSeconds);
+        const color = this.theme.burndownTheme.delayEventColor;
+        const group = SvgUtils.createGroup({class: 'delay-line', 'pointer-events': 'none'});
+        for (const [x, top, bottom] of [[x1, y - 5, y + 5], [x2, y - 5, y + 5]]) {
+            group.appendChild(SvgUtils.createLine(x, top, x, bottom, {stroke: ColorUtils.intToHex(color), 'stroke-width': LINE_WIDTH}));
+        }
+        group.appendChild(SvgUtils.createLine(x1, y, x2, y, {
+            stroke: ColorUtils.intToHex(this.theme.chartTheme.backgroundColor), 'stroke-width': LINE_BORDER_WIDTH,
+        }));
+        group.appendChild(SvgUtils.createLine(x1, y, x2, y, {stroke: ColorUtils.intToHex(color), 'stroke-width': LINE_WIDTH}));
+        svg.appendChild(group);
+        this.drawLabel(svg, x2 - 8, y - 7, `${days} ${days === 1 ? 'day' : 'days'} behind`, color, 'end');
     }
 
     /** Names today, the planned end and the forecast directly in the chart. */

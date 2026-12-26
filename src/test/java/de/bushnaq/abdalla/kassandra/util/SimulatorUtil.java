@@ -20,6 +20,7 @@ package de.bushnaq.abdalla.kassandra.util;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintDelay;
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
 import de.bushnaq.abdalla.kassandra.dto.*;
@@ -32,7 +33,6 @@ import de.bushnaq.abdalla.kassandra.service.insights.simulator.AppliedReplay;
 import de.bushnaq.abdalla.kassandra.service.insights.simulator.ReplayResult;
 import de.bushnaq.abdalla.kassandra.service.insights.simulator.TaskReplay;
 import de.bushnaq.abdalla.util.date.DateUtil;
-import de.bushnaq.abdalla.util.date.ReportUtil;
 import jakarta.persistence.EntityManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
@@ -131,12 +131,9 @@ public final class SimulatorUtil {
      */
     public static void appendSprintSummaryRow(StringBuilder csv, Sprint sprint, LocalDateTime now) {
         sprint.recalculate(now);
-        Duration estimation = DateUtil.add(sprint.getWorked(), sprint.getRemaining());
-        String currentEffortDelay = ReportUtil.calculateEffortDelayString(sprint.getStart(), now, sprint.getEnd(),
-                sprint.getWorked(), estimation, sprint.isClosed(), sprint.getReleaseDate());
-        Duration scheduleDelay = ReportUtil.calculateWorkDaysMillisecondsDelay(sprint.getStart(), now, sprint.getEnd(),
-                sprint.getWorked(), sprint.getOriginalEstimation(), estimation, sprint.getRemaining(), sprint.isClosed(), sprint.getReleaseDate());
-        String currentScheduleDelay = DateUtil.createDurationString(scheduleDelay, false, true, false);
+        SprintDelay delay = SprintDelay.of(sprint, now);
+        String currentEffortDelay = DateUtil.createWorkDayDurationString(delay.effort(), false, true, false);
+        String currentScheduleDelay = DateUtil.createDurationString(delay.schedule(), false, true, false);
         appendCsvRow(csv, sprint.getName(), "NA", sprint.getStart(), sprint.getEnd(), "",
                 currentEffortDelay, currentScheduleDelay);
     }

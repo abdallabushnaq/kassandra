@@ -85,6 +85,9 @@ How to read the chart:
   follows the minimum estimates, the upper one adds the delivery buffer.
 - The dashed **forecast** continues the average pace until no work is left. It is
   green if the forecast is not later than the planned end, otherwise red.
+- The line **days behind** starts on the day on which the lower guardrail had the
+  same work left as the sprint has today. It only shows if the sprint is at least
+  one working day behind.
 - The strong part of a task is finished, the pale part is open. Tasks with a
   border are on the critical path. A small letter marks a day on which the person
   is absent.

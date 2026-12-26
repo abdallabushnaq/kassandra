@@ -18,12 +18,11 @@ import de.bushnaq.abdalla.kassandra.rest.dto.gantt.BurndownMetaDto;
 import de.bushnaq.abdalla.kassandra.rest.dto.gantt.GanttBurndownChartDto;
 import de.bushnaq.abdalla.kassandra.rest.dto.gantt.GanttChartDto;
 import de.bushnaq.abdalla.kassandra.rest.dto.theme.ThemeDto;
-import de.bushnaq.abdalla.util.ErrorException;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintDelay;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintPlan;
 import de.bushnaq.abdalla.util.Util;
 import de.bushnaq.abdalla.util.date.DateUtil;
 import lombok.extern.slf4j.Slf4j;
-import net.sf.mpxj.ProjectCalendar;
-import net.sf.mpxj.ProjectCalendarException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -55,7 +54,6 @@ public class GanttBurndownChartService {
     public static final  int               DEFAULT_PRE_RUN                                           = GanttChartService.DEFAULT_PRE_RUN;
     private static final String            ERROR_106_AGNTT_START_DATE_NOT_MACTHING_SPRINT_START_DATE = "Error #106: Gantt start date %s does not match sprint start date %s. Ignoring Gantt chart guide information";
     private static final int               ONE_WEEK                                                  = 7;
-    private static final long              SECONDS_PER_HOUR                                          = 60 * 60;
     /**
      * Seconds in a 7.5-hour working day (8:00–12:00, 13:00–16:30).
      */
@@ -261,6 +259,14 @@ public class GanttBurndownChartService {
         }
 
 
+        // ── Delay line ─────────────────────────────────────────────────────────
+        SprintDelay delay = SprintDelay.of(sprint, now);
+        if (delay.planReached() != null && delay.schedule() != null) {
+            meta.delaySeconds     = delay.schedule().toSeconds();
+            meta.planReached      = delay.planReached();
+            meta.remainingSeconds = sprint.getRemaining().toSeconds();
+        }
+
         // ── Gantt task rows (delegate to GanttChartService) ───────────────────
         GanttChartDto ganttDto = ganttChartService.build(sprint, now, dark, preRun, postRun);
         dto.calendars             = ganttDto.calendars;
@@ -365,11 +371,6 @@ public class GanttBurndownChartService {
         }
     }
 
-    protected LocalDate calculateDayFromIndex(int index) {
-        LocalDate firstMilestoneDay = milestones.firstMilestone;
-        return DateUtil.addDay(firstMilestoneDay, index);
-    }
-
     protected int calculateDayIndex(LocalDate date) {
         LocalDate firstMilestoneDay = milestones.firstMilestone;
         return DateUtil.calculateDays(firstMilestoneDay, date);
@@ -433,127 +434,6 @@ public class GanttBurndownChartService {
             for (int i = 1; i < aw.length; i++)
                 if (aw[i] == null)
                     aw[i] = new DayWork();
-        }
-    }
-
-    private void calculateWorkPerDay(Sprint sprint, Task task, BurnDownGuide guide, boolean print) throws Exception {
-        //TODO must use user calendar for start/end times
-        LocalDateTime start = task.getStart();
-        LocalDateTime stop  = task.getFinish();
-        if (!task.isMilestone()) {
-            if (GanttUtil.isValidTask(task) && !task.isMilestone() && task.getChildTasks().isEmpty()) {
-                if (stop.isBefore(start) || stop.isEqual(start)) {
-                    sprint.exceptions.add(new ErrorException(String.format("Task %s finish time has to be after start time. Ignoring task.", task.getName())));
-                } else {
-                    Number availability = task.getAvailability();
-                    if (/*resource != null &&*/ availability != null) {
-                        int  startDayIndex = calculateDayIndex(start);
-                        int  stopDayIndex  = calculateDayIndex(stop);
-                        long oneDay        = 75 * SECONDS_PER_HOUR / 10;
-                        //                            long oneHour = SECONDS_PER_HOUR;
-                        if (stopDayIndex == startDayIndex) {
-                            // ---We assume that a task is worked on every day from 8:00 - 12:00, 13:00 - 16:30 (7.5h, with lunch time at 12:00)
-                            // start time might not be in the morning at exactly 8:00
-                            // stop time might not be in the afternoon 15:30
-                            LocalDateTime lunchStartTime = DateUtil.calculateLunchStartTime(start);
-                            LocalDateTime lunchStopTime  = DateUtil.calculateLunchStopTime(start);
-                            if (start.isBefore(lunchStartTime) || start.isEqual(lunchStartTime)) {
-                                // if(start <= 12:00)
-                                if (stop.isBefore(lunchStartTime) || stop.isEqual(lunchStartTime)) {
-                                    // if(stop <= 12:00)
-                                    // (stop - start)/7.5
-                                    double   fraction = (double) Duration.between(start, stop).getSeconds() / oneDay;
-                                    Duration work     = Duration.ofSeconds((long) ((fraction * availability.doubleValue() * SECONDS_PER_WORKING_DAY)));
-                                    if (print)
-                                        System.out.printf("[1] %s start & stop <= 12:00 fraction=%f work=%s%n", task.getName(), fraction, work);
-                                    guide.add(startDayIndex, work);
-                                } else if (stop.isAfter(lunchStopTime) || stop.isEqual(lunchStopTime)) {
-                                    // if(stop >= 13:00)
-                                    // ( stop - start -1h )/7.5
-                                    double   fraction = (double) Duration.between(start, stop).minusHours(1).getSeconds() / oneDay;
-                                    Duration work     = Duration.ofSeconds((long) ((fraction * availability.doubleValue() * SECONDS_PER_WORKING_DAY)));
-                                    if (print)
-                                        System.out.printf("[2] %s start <= 12:00 & stop >= 13:00 fraction=%f work=%s%n", task.getName(), fraction, work);
-                                    guide.add(startDayIndex, work);
-                                } else {
-                                    throw new Exception(String.format("Task %s stop within lunch time", task.getName()));
-                                }
-                            } else if (start.isAfter(lunchStopTime) || start.isEqual(lunchStopTime)) {
-                                // if(start >= 13:00 && stop >= 13:00)
-                                // (stop - Start))/7.5
-                                double   fraction = ((double) Duration.between(start, stop).getSeconds()) / oneDay;
-                                Duration work     = Duration.ofSeconds((long) ((fraction * availability.doubleValue() * SECONDS_PER_WORKING_DAY)));
-                                if (print)
-                                    System.out.printf("[3] %s start >= 13:00 & stop >= 13:00 fraction=%f work=%s%n", task.getName(), fraction, work);
-                                guide.add(startDayIndex, work);
-                            } else {
-                                throw new Exception(String.format("Task %s stop before start", task.getName()));
-                            }
-
-                        } else {
-                            // start
-                            {
-                                // ---We assume that a task is worked on every day from 8:00 - 12:00, 13:00 -  16:30 (7.5h, with lunch time at 12:00)
-                                // start time might not be in the morning at exactly 8:00
-                                LocalDateTime lunchStartTime = DateUtil.calculateLunchStartTime(start);
-                                LocalDateTime lunchStopTime  = DateUtil.calculateLunchStopTime(start);
-                                if (start.isBefore(lunchStartTime) || start.isEqual(lunchStartTime)) {
-                                    double   fraction = ((double) Duration.between(start.toLocalTime(), LocalTime.of(16, 30)).minusHours(1).getSeconds()) / oneDay;
-                                    Duration work     = Duration.ofSeconds((long) ((fraction * availability.doubleValue() * SECONDS_PER_WORKING_DAY)));
-                                    if (print)
-                                        System.out.printf("[4] %s start <= 12:00 & stop > today fraction=%f work=%s%n", task.getName(), fraction, work);
-                                    guide.add(startDayIndex, work);
-                                } else if (start.isAfter(lunchStopTime) || start.isEqual(lunchStopTime)) {
-                                    double   fraction = ((double) Duration.between(start.toLocalTime(), LocalTime.of(16, 30)).getSeconds()) / oneDay;
-                                    Duration work     = Duration.ofSeconds((long) ((fraction * availability.doubleValue() * SECONDS_PER_WORKING_DAY)));
-                                    if (print)
-                                        System.out.printf("[5] %s start  >= 13:00 & stop > today fraction=%f work=%s%n", task.getName(), fraction, work);
-                                    guide.add(startDayIndex, work);
-                                } else {
-                                    throw new Exception(String.format("Task %s start within lunch time", task.getName()));
-                                }
-                            }
-                            // end
-                            {
-                                // ---We assume that a task is worked on every day from 8:00 - 12:00, 13:00 - 16:30 (7.5h, with lunch time at 12:00)
-                                // last day, stop time might not be in the afternoon 16:30
-                                LocalDateTime lunchStartTime = DateUtil.calculateLunchStartTime(stop);
-                                LocalDateTime lunchStopTime  = DateUtil.calculateLunchStopTime(stop);
-                                if (stop.isBefore(lunchStartTime) || stop.isEqual(lunchStartTime)) {
-                                    // if(stop <= 12:00)
-                                    // (stop - 8:00)/7.5
-                                    double   fraction = ((double) Duration.between(LocalTime.of(8, 0), stop.toLocalTime()).getSeconds()) / oneDay;
-                                    Duration work     = Duration.ofSeconds((long) ((fraction * availability.doubleValue() * SECONDS_PER_WORKING_DAY)));
-                                    if (print)
-                                        System.out.printf("[6] %s start < today & stop <= 12:00 fraction=%f work=%s%n", task.getName(), fraction, work);
-                                    guide.add(stopDayIndex, work);
-                                } else if (stop.isAfter(lunchStopTime) || stop.isEqual(lunchStopTime)) {
-                                    // if(stop >= 13:00)
-                                    // (stop - 8:00 -1h)/7.5
-                                    double   fraction = ((double) Duration.between(LocalTime.of(8, 0), stop.toLocalTime()).minusHours(1).getSeconds()) / oneDay;
-                                    Duration work     = Duration.ofSeconds((long) ((fraction * availability.doubleValue() * SECONDS_PER_WORKING_DAY)));
-                                    if (print)
-                                        System.out.printf("[7] %s start < today & stop >= 13:00 fraction=%f work=%s%n", task.getName(), fraction, work);
-                                    guide.add(stopDayIndex, work);
-                                } else {
-                                    throw new Exception(String.format("Task %s stop within lunch time", task.getName()));
-                                }
-                            }
-                        }
-                        if (startDayIndex + 1 < stopDayIndex) {
-                            for (int index = startDayIndex + 1; index < stopDayIndex; index++) {
-                                LocalDate today = calculateDayFromIndex(index);
-                                if (isPlannedWorkingDay(sprint, task, today)) {
-                                    Duration work = Duration.ofSeconds((long) (availability.doubleValue() * SECONDS_PER_WORKING_DAY));
-                                    if (print)
-                                        System.out.printf("[8] %s start < today & stop > today fraction=1.0 work=%s%n", task.getName(), work);
-                                    guide.add(index, work);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 
@@ -646,7 +526,7 @@ public class GanttBurndownChartService {
             if (!task.isMilestone() && task.getChildTasks().isEmpty()) {
                 //only include tasks that have an impact on the cost, as otherwise they are also not included in the sprint (e.g. delivery buffers)
                 if (task.isImpactOnCost() || isWithBuffer) {
-                    calculateWorkPerDay(sprint, task, burndownguide, false);
+                    SprintPlan.addWork(sprint, task, milestones.firstMilestone, burndownguide);
                 }
             }
         }
@@ -661,32 +541,6 @@ public class GanttBurndownChartService {
             return end != null && now.isAfter(DateUtil.addDay(end, ONE_WEEK));
         }
         return false;
-    }
-
-    private boolean isPlannedWorkingDay(Sprint sprint, Task task, LocalDate day) {
-        if (task.getEffectiveCalendar().isWorkingDate(day))
-            return true;
-        return isSicknessOnlyWorkingDay(sprint, task.getAssignedUser(), day);
-    }
-
-    public static boolean isSicknessOnlyWorkingDay(Sprint sprint, User user, LocalDate day) {
-        ProjectCalendar sprintCalendar = sprint.getCalendar();
-        // An owned sprint uses its owner's calendar; check its parent so the owner's sickness is not treated as a sprint-wide holiday.
-        if (sprint.getUserId() != null && sprintCalendar.getParent() != null)
-            sprintCalendar = sprintCalendar.getParent();
-        if (user == null || !user.isWorkingDay(day) || !sprintCalendar.isWorkingDate(day))
-            return false;
-        // The optimum follows the sickness-free schedule: count a sick-only exception, but never a vacation or holiday.
-        boolean sick = false;
-        for (ProjectCalendarException exception : user.getCalendar().getCalendarExceptions()) {
-            LocalDate end = exception.getToDate() == null ? exception.getFromDate() : exception.getToDate();
-            if (!day.isBefore(exception.getFromDate()) && !day.isAfter(end)) {
-                if (!OffDayType.SICK.name().equals(exception.getName()))
-                    return false;
-                sick = true;
-            }
-        }
-        return sick;
     }
 
     private static boolean isWorkingDay(LocalDate day) {
