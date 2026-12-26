@@ -104,10 +104,10 @@ public class AboutBoxService {
     /**
      * The application version, resolved from {@code kassandra.version} in
      * {@code application.properties} via Maven resource filtering at build time.
-     * Example: {@code "0.0.1"}.
+     * Example: {@code "0.1.0"}.
      */
     @Getter
-    @Value("${kassandra.version:0.0.1}")
+    @Value("${kassandra.version}")
     private              String                     version;
 
     private void cacheFromDb(AboutImageDAO dao) {
