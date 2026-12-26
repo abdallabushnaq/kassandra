@@ -18,7 +18,7 @@ removes all of them. An entry is visible if it matches all filters. The number
 behind the labels tells how many entries are visible, for example "6 of 12".
 
 **+ Filter** opens the window to add a filter. The text field searches while you
-type, without AI. All words must be found, in any order, in upper or lower case.
+type, without AI. Press **Enter** to close the window. All words must be found, in any order, in upper or lower case.
 The same filter is offered when you press **Ctrl K** and type a text.
 
 Filters are part of the **address of the page**. Copy the address to send

@@ -37,7 +37,7 @@ import java.util.*;
 
 /**
  * Gives every task a key such as KAS-128: the prefix of its product and a number that is unique in this product. A number
- * never changes and is never used again.
+ * is never used again. It only changes when the task moves between the global backlog and a sprint of a product.
  */
 @Service
 @RequiredArgsConstructor

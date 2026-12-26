@@ -272,6 +272,8 @@ public class SprintListViewIT extends AbstractKeycloakUiTestUtil {
 
         seleniumHandler.click(MainLayout.ID_SEARCH_BUTTON);
         seleniumHandler.setTextField(SearchDialog.ID_FIELD, "sprints that are new");
+        // The rows are made again shortly after the last letter. A click before that would hit a row that goes away
+        seleniumHandler.waitUntil(ExpectedConditions.textToBePresentInElementLocated(By.id(SearchDialog.ID_ROW_AI), "sprints that are new"));
         seleniumHandler.click(SearchDialog.ID_ROW_AI);
         seleniumHandler.waitUntil(ExpectedConditions.textToBe(label, "sprints that are new"));
         seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), "1 of 3 sprints"));

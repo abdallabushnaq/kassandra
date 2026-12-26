@@ -95,8 +95,8 @@ Enter a sprint to work with its planned work.
 
 ![Backlog menu entry](images/help/light/MainLayout/main-layout-tab-backlog.png)
 
-**Backlog** shows work for planning and scheduling. Select the intended sprint
-there before changing its work.
+**Backlog** opens the plan of the sprint that you used last. Each sprint also has it
+as its tab **Plan**.
 
 ![Active Sprints menu entry](images/help/light/MainLayout/main-layout-tab-active-sprints.png)
 

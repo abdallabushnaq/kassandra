@@ -111,7 +111,7 @@ public class TaskDAO {
     private LocalDateTime                               start;
     @Column(nullable = false)
     private TaskMode                                    taskMode;
-    /** Unique in the product. Given by the server, never changes and is never used again. */
+    /** Unique in the product. Given by the server and never used again. It only changes when the task moves from or to the backlog. */
     @Column(name = "task_number")
     private Integer                                     taskNumber;
     @Column(nullable = false)

@@ -17,10 +17,11 @@
 
 package de.bushnaq.abdalla.kassandra.service;
 
-import de.bushnaq.abdalla.kassandra.dao.ProductDAO;
-import de.bushnaq.abdalla.kassandra.dao.TaskDAO;
-import de.bushnaq.abdalla.kassandra.repository.ProductRepository;
-import de.bushnaq.abdalla.kassandra.repository.TaskRepository;
+import de.bushnaq.abdalla.kassandra.audit.AuditOperationContextHolder;
+import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
+import de.bushnaq.abdalla.kassandra.dao.*;
+import de.bushnaq.abdalla.kassandra.dto.Status;
+import de.bushnaq.abdalla.kassandra.repository.*;
 import de.bushnaq.abdalla.kassandra.rest.exception.UniqueConstraintViolationException;
 import de.bushnaq.abdalla.kassandra.util.BackendPlanningDataGenerator;
 import de.bushnaq.abdalla.kassandra.util.BackendPlanningDataGenerator.PlanningData;
@@ -51,18 +52,126 @@ import static org.junit.jupiter.api.Assertions.*;
 @WithMockUser(username = "key-user", roles = "ADMIN")
 public class TaskKeyServiceTest extends AbstractTestUtil {
     @Autowired
+    private FeatureRepository     featureRepository;
+    @Autowired
     private JdbcTemplate          jdbcTemplate;
     @Autowired
     private PlanningChangeService planningChangeService;
     @Autowired
     private ProductRepository     productRepository;
     @Autowired
+    private SprintRepository      sprintRepository;
+    @Autowired
     private TaskKeyService        taskKeyService;
     @Autowired
     private TaskRepository        taskRepository;
+    @Autowired
+    private VersionRepository     versionRepository;
 
     private PlanningData createData() {
         return new BackendPlanningDataGenerator(planningChangeService).createPlanningData();
+    }
+
+    /**
+     * Finds or creates the global backlog. It belongs to the product "Default".
+     */
+    private SprintDAO backlog() {
+        SprintDAO backlog = sprintRepository.findByName(DefaultEntitiesInitializer.BACKLOG_SPRINT_NAME);
+        if (backlog != null) {
+            return backlog;
+        }
+        ProductDAO product = new ProductDAO();
+        product.setName(DefaultEntitiesInitializer.DEFAULT_NAME);
+        planningChangeService.persist(product, "Created product");
+        VersionDAO version = new VersionDAO();
+        version.setProductId(product.getId());
+        version.setName(DefaultEntitiesInitializer.DEFAULT_NAME);
+        planningChangeService.persist(version, "Created version");
+        FeatureDAO feature = new FeatureDAO();
+        feature.setVersionId(version.getId());
+        feature.setName(DefaultEntitiesInitializer.DEFAULT_NAME);
+        planningChangeService.persist(feature, "Created feature");
+        SprintDAO sprint = new SprintDAO();
+        sprint.setFeatureId(feature.getId());
+        sprint.setName(DefaultEntitiesInitializer.BACKLOG_SPRINT_NAME);
+        sprint.setStatus(Status.CREATED);
+        return planningChangeService.persist(sprint, "Created sprint");
+    }
+
+    private UUID productOf(SprintDAO sprint) {
+        return versionRepository.findById(featureRepository.findById(sprint.getFeatureId()).orElseThrow().getVersionId())
+                .orElseThrow().getProductId();
+    }
+
+    private void move(UUID taskId, SprintDAO target) {
+        TaskDAO task = taskRepository.findById(taskId).orElseThrow();
+        task.setSprintId(target.getId());
+        planningChangeService.update(task, "Moved task");
+    }
+
+    @Test
+    public void moveFromTheBacklogGivesANewNumberAndCanBeUndone() {
+        PlanningData data             = createData();
+        SprintDAO    backlog          = backlog();
+        UUID         backlogProductId = productOf(backlog);
+        TaskDAO      idea             = newTask(data, "Idea");
+        idea.setSprintId(backlog.getId());
+        planningChangeService.persist(idea, "Created task");
+        String backlogKey = key(idea.getId());
+
+        // The page saves a task of the backlog and the moved task as one step
+        TaskDAO other = newTask(data, "Other idea");
+        other.setSprintId(backlog.getId());
+        planningChangeService.persist(other, "Created task");
+        UUID operationId = UUID.randomUUID();
+        AuditOperationContextHolder.setOperationId(operationId);
+        TaskDAO changed = taskRepository.findById(other.getId()).orElseThrow();
+        changed.setOrderId(3);
+        planningChangeService.update(changed, "Moved task");
+        AuditOperationContextHolder.setOperationId(operationId);
+        move(idea.getId(), data.sprint());
+        assertEquals("PRO-3", key(idea.getId()));
+        assertEquals(operationId, planningChangeService.history(data.product().getId()).getFirst().getId());
+        assertNotEquals(operationId, planningChangeService.history(backlogProductId).getFirst().getId());
+
+        // The backlog cannot take back a task that is in a sprint now
+        planningChangeService.undo(backlogProductId);
+        assertThrows(IllegalStateException.class, () -> planningChangeService.undo(backlogProductId));
+
+        planningChangeService.undo(data.product().getId());
+        assertEquals(backlogKey, key(idea.getId()));
+        assertEquals(backlog.getId(), taskRepository.findById(idea.getId()).orElseThrow().getSprintId());
+        planningChangeService.redo(data.product().getId());
+        assertEquals("PRO-3", key(idea.getId()));
+
+        move(idea.getId(), backlog);
+        assertNotEquals("PRO-3", key(idea.getId()));
+        assertEquals("Moved task", planningChangeService.history(data.product().getId()).getFirst().getSummary());
+        planningChangeService.undo(data.product().getId());
+        assertEquals("PRO-3", key(idea.getId()));
+    }
+
+    @Test
+    public void taskCannotMoveBetweenTwoProducts() {
+        PlanningData data  = createData();
+        ProductDAO   other = new ProductDAO();
+        other.setName("Other");
+        planningChangeService.persist(other, "Created product");
+        VersionDAO version = new VersionDAO();
+        version.setProductId(other.getId());
+        version.setName("1.0");
+        planningChangeService.persist(version, "Created version");
+        FeatureDAO feature = new FeatureDAO();
+        feature.setVersionId(version.getId());
+        feature.setName("Feature");
+        planningChangeService.persist(feature, "Created feature");
+        SprintDAO sprint = new SprintDAO();
+        sprint.setFeatureId(feature.getId());
+        sprint.setName("Other sprint");
+        sprint.setStatus(Status.CREATED);
+        planningChangeService.persist(sprint, "Created sprint");
+        assertThrows(IllegalArgumentException.class, () -> move(data.childTask().getId(), sprint));
+        assertEquals("PRO-2", key(data.childTask().getId()));
     }
 
     private String key(UUID taskId) {

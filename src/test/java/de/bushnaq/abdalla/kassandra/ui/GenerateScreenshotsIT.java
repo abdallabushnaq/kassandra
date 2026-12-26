@@ -101,7 +101,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     private static final String                          ACTIVE_SPRINT_NAME                = "Madrid";//manually picked after data generation
     private static final String                          ACTIVE_SPRINT_USER_NAME           = "mark.moen@kassandra.org";
     private static final String                          ADMINISTRATOR_USER_NAME           = "christopher.paul@kassandra.org";
-    private static final String                          BACKLOG_SPRINT_NAME               = "Rome";//manually picked after data generation
+    private static final String                          BACKLOG_SPRINT_NAME               = "Vienna";//manually picked after data generation
     private static final String                          MAIN_LAYOUT_USER_NAME             = "jennifer.holleman@kassandra.org";
     private static final String                          QUALITY_BOARD_SPRINT_NAME_DELAYED = "London";//manually picked after data generation
     private static final String                          QUALITY_BOARD_SPRINT_NAME_IN_TIME = "Berlin";//manually picked after data generation
@@ -545,21 +545,41 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         takePageHelpScreenshot(AvailabilityListView.class, AvailabilityListView.HELP_BUTTON_ID);
     }
 
+    /**
+     * Prepares a sprint for the pictures of its plan: it is not started yet, one task has no person, and there is work without a sprint.
+     */
+    private void preparePlan() {
+        Sprint sprint = peg.sprintApi.getAll().stream().filter(candidate -> candidate.getName().equals(BACKLOG_SPRINT_NAME)).findFirst().orElseThrow();
+        sprint.setStatus(Status.CREATED);
+        peg.sprintApi.update(sprint);
+        peg.taskApi.getAll(sprint.getId()).stream().filter(task -> task.isTask() && task.getResourceId() != null).findFirst().ifPresent(task -> {
+            task.setResourceId(null);
+            peg.taskApi.update(task);
+        });
+        Sprint backlog = peg.sprintApi.getBacklogSprint();
+        if (peg.taskApi.getAll(backlog.getId()).isEmpty()) {
+            User user  = peg.userApi.getByEmail("christopher.paul@kassandra.org").orElseThrow();
+            Task story = peg.addParentTask("Export", backlog, null, null);
+            peg.addTask("Export as table", "1d", "2d", null, backlog, story, null);
+            peg.addTask("Export as picture", "4h", "1d", user, backlog, story, null);
+        }
+    }
+
     private void takeBacklogElementScreenshots(ETheme theme) throws IOException {
         takeHelpElements(Backlog.class, Backlog.BACKLOG_PAGE_TITLE_ID, theme,
-                Backlog.SEARCH_FIELD_ID, Backlog.USER_SELECTOR_ID, Backlog.SPRINT_SELECTOR_ID,
-                Backlog.CLEAR_FILTER_BUTTON_ID, Backlog.EXPAND_TOGGLE_BUTTON_ID,
-                Backlog.CREATE_MILESTONE_BUTTON_ID, Backlog.CREATE_STORY_BUTTON_ID, Backlog.CREATE_TASK_BUTTON_ID,
-                Backlog.EDIT_BUTTON_ID, Backlog.SPRINT_STATUS_SELECTOR_ID, Backlog.OPEN_GANTT_CHART_BUTTON_ID);
-        seleniumHandler.takeHelpGridScreenshot(Backlog.class, Backlog.TASK_GRID_ID);
-        seleniumHandler.takeHelpRowActionScreenshot(Backlog.class, TaskGrid.TASK_GRID_DELETE_BUTTON_PREFIX);
+                FilterBar.ID_BAR, Backlog.ADD_BUTTON_ID, Backlog.MORE_BUTTON_ID, Backlog.START_BUTTON_ID,
+                Backlog.EDIT_BUTTON_ID, Backlog.SPRINT_STATUS_SELECTOR_ID);
+        for (String id : List.of(Backlog.CHECK_ID, Backlog.HOURS_ID, Backlog.BACKLOG_ID)) {
+            seleniumHandler.takeHelpElementScreenshot(Backlog.class, id);
+        }
+        seleniumHandler.takeHelpElementScreenshot(Backlog.class, Backlog.TASK_GRID_ID);
+        seleniumHandler.takeHelpRowActionScreenshot(Backlog.class, TaskGrid.TASK_GRID_MENU_PREFIX);
         seleniumHandler.takeHelpElementScreenshot(Backlog.class, Backlog.GANTT_CHART_CONTAINER_ID);
         seleniumHandler.click(Backlog.EDIT_BUTTON_ID);
         try {
             seleniumHandler.waitForElementToBeClickable(Backlog.CANCEL_BUTTON_ID);
             takeHelpElements(Backlog.class, Backlog.BACKLOG_PAGE_TITLE_ID, theme,
                     Backlog.SAVE_BUTTON_ID, Backlog.CANCEL_BUTTON_ID);
-            seleniumHandler.takeHelpRowActionScreenshot(Backlog.class, TaskGrid.TASK_GRID_DEPENDENCY_PREFIX);
         } finally {
             seleniumHandler.click(Backlog.CANCEL_BUTTON_ID);
             seleniumHandler.waitForChartRendered(ChartIds.GANTT_CHART);
@@ -1128,8 +1148,9 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         //-----------------
         //Backlog
         //-----------------
-        backlogTester.switchToBacklog();
-        seleniumHandler.setComboBoxValue(Backlog.SPRINT_SELECTOR_ID, BACKLOG_SPRINT_NAME);
+        preparePlan();
+        seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + BACKLOG_SPRINT_NAME);
+        seleniumHandler.waitForElementToBeClickable(Backlog.START_BUTTON_ID);
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_CHART);
         takeBacklogElementScreenshots(eTheme);
         seleniumHandler.takeScreenShot(folder + "/backlog.png");

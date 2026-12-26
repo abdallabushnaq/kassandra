@@ -18,6 +18,7 @@
 package de.bushnaq.abdalla.kassandra.ui.component;
 
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
@@ -158,6 +159,7 @@ public class FilterBar<T> extends Div {
         window.setPosition(PopoverPosition.BOTTOM_START);
         window.setAriaLabel("Add a filter");
         window.setAutofocus(true);
+        textField.addKeyDownListener(Key.ENTER, event -> window.close());
         return window;
     }
 

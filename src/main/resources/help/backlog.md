@@ -13,99 +13,113 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
-**Backlog** is the planning workspace for a selected sprint: its hierarchy,
-estimates, assignments and dependencies. The separate backlog grid supports
-moving work into and out of the sprint.
+The **Plan** shows the schedule and the tasks of a sprint. Use it to collect the work,
+to estimate it, to give it to people and to start the sprint. It is a tab of each sprint.
 
 Open a chapter for the task you need. **Expand all** opens every chapter;
 **Collapse all** returns to the overview.
 
-## Select and find work
+## Prepare and start a sprint
 
-![Sprint selection](images/help/light/Backlog/sprint-selector.png)
+![Things to check before the start](images/help/light/Backlog/plan-check.png)
 
-Choose the sprint whose work you intend to change. Check the heading and
-hierarchy before creating or moving tasks.
+While a sprint is in planning, the page tells which tasks have no person or no
+estimate. **Show only these tasks** hides all others. You can start the sprint anyway.
 
-![Task search](images/help/light/Backlog/search-field.png)
+![Hours per person](images/help/light/Backlog/plan-hours.png)
 
-The text search narrows displayed tasks as you type; it is not the AI-powered
-filter used on entity lists.
+**Hours per person** compares the planned hours with the hours that this person can work
+until the end of the sprint. Holidays and absences are subtracted. Open work in
+other sprints is shown, too, but only for sprints that you may see.
 
-![Assigned users](images/help/light/Backlog/user-selector.png)
+![Start the sprint](images/help/light/Backlog/start-sprint-button.png)
 
-Use the user selector to narrow work by assignee.
+**Start sprint** changes the sprint from planning to running. Now people can see it on
+the board of the active sprints.
 
-![Clear filters](images/help/light/Backlog/clear-filter-button.png)
+![Status of the sprint](images/help/light/Backlog/sprint-status-selector.png)
 
-Clear filters restores the unfiltered view; it does not delete work.
+The **sprint status** can be changed here at any time, for example to close the sprint.
+It is saved at once.
 
-![Expand hierarchy](images/help/light/Backlog/expand-toggle-button.png)
+## Find tasks
 
-Expand or collapse the hierarchy to inspect child tasks. A collapsed or filtered
-task is not deleted.
+![Filters of the plan](images/help/light/Backlog/filter-bar.png)
 
-## Create and arrange work
+{{include:filter-bar}}
 
-![Create a milestone](images/help/light/Backlog/create-milestone-button.png)
+- The **text** finds a task by its key, name, description, story and person.
+- **People** shows only the work of these people.
+- **To check** shows only tasks without a person or an estimate.
 
-Create Milestone adds a dated milestone to the selected sprint.
+A story stays visible when one of its tasks matches. The filters also work for the
+tasks without a sprint.
 
-![Create a story](images/help/light/Backlog/create-story-button.png)
+![More actions](images/help/light/Backlog/more-button.png)
 
-Create Story adds a top-level story.
+The button with the three dots opens or closes **all stories**, and opens the chart in
+its own window. A click on the arrow of a story opens or closes only this story.
 
-![Create a task](images/help/light/Backlog/create-task-button.png)
+## Add and arrange work
 
-Create Task adds work using the current selection/context. Select the intended
-parent and inspect the resulting hierarchy. These creation actions persist work;
-they are not merely unsaved grid edits.
+![Add a task, a story or a milestone](images/help/light/Backlog/add-button.png)
 
-![Sprint task hierarchy](images/help/light/Backlog/backlog-task-grid.png)
+**Add** offers three kinds of work. The new one is added at the end and is saved at once.
 
-Drag and drop moves work within its hierarchy or onto another story. The
-separate backlog grid supports transferring work between backlog and sprint.
-Check the destination before dropping; moving work is not copying it.
+- A **task** has an estimate and a person. It belongs to the story above it.
+- A **story** is a container for tasks. Its estimate is the sum of its tasks.
+- A **milestone** is a date, for example the start of the sprint.
 
-## Edit fields and dependencies
+![Tasks of the sprint](images/help/light/Backlog/backlog-task-grid.png)
 
-![Enter edit mode](images/help/light/Backlog/edit-tasks-button.png)
+**Drag a task** to another place or into another story. The tasks of a story move with it.
 
-**Edit** enables grid editing.
+Click the name of a task or story to select it. **Copy** it with **Ctrl C** and add the
+copy with **Ctrl V**. The arrow of a story opens and closes it.
 
-![Save edited tasks](images/help/light/Backlog/save-tasks-button.png)
+![Menu of a task](images/help/light/Backlog/task-grid-menu-.png)
 
-**Save** applies edited task fields.
+The button with the three dots in a row moves the task to the backlog, or deletes it.
+A deleted story also deletes its tasks. **Undo** brings them back.
 
-![Cancel edits](images/help/light/Backlog/cancel-tasks-button.png)
+## Use the backlog
 
-**Cancel** abandons pending field edits. Do not use it as an undo for independently
-persisted actions such as creation, deletion, transfers or sprint-status changes.
+![Tasks without a sprint](images/help/light/Backlog/plan-backlog.png)
 
-![Dependencies](images/help/light/Backlog/task-grid-dependency-.png)
+The **backlog** contains the tasks without a sprint. It is next to the plan while the
+sprint is in planning. Later it is closed below the plan; click its name to open it.
 
-In edit mode, use a dependency cell to inspect or change task relationships.
-The page also supports **Ctrl + drag and drop** to add or remove dependencies.
-Dependencies affect scheduling; avoid creating circular relationships.
+Drag a task into the plan, or press **plus** to add it at the end. Drag it back to
+take it out of the plan.
 
-![Delete work](images/help/light/Backlog/task-grid-delete-button-prefix-.png)
+A task that moves between the backlog and a sprint can get a **new key**, because each
+product counts its own tasks. **Undo** brings the old key back.
 
-The row delete action removes existing work. Deleting a parent also affects its
-children; check the confirmation and hierarchy before proceeding.
+## Change tasks and what comes before them
 
-## Track sprint status and schedule
+![Edit all tasks](images/help/light/Backlog/edit-tasks-button.png)
 
-![Sprint status](images/help/light/Backlog/sprint-status-selector.png)
+**Edit all** lets you change names, estimates, people and dates directly in the table.
 
-The sprint status selector changes the **sprint**, not an individual task.
-Status changes save immediately and are separate from grid Save/Cancel.
+![Save the changes](images/help/light/Backlog/save-tasks-button.png)
 
-![Gantt chart](images/help/light/Backlog/backlog-gantt-chart-container.png)
+![Cancel the changes](images/help/light/Backlog/cancel-tasks-button.png)
 
-The Gantt chart shows the calculated schedule. Investigate estimates, capacity,
-assignments and dependencies if dates are not what you expected.
-Zoom in to reveal additional task and milestone details and dependency lines;
-zooming out simplifies the task bars.
+**Save** keeps all changes in one step. **Cancel** forgets them.
+
+The column **After** shows what must be finished before a task can start. Click it to
+choose these tasks. You can also hold **Ctrl** and drag a task onto the task that comes
+first. The same again removes the connection.
+
+The column **Start** shows when a task starts. Kassandra calculates it. Only a milestone
+can have a fixed date.
+
+## Read the chart
+
+![Chart of the plan](images/help/light/Backlog/backlog-gantt-chart-container.png)
+
+The chart shows when each task is planned. Kassandra uses the estimates, the order, the
+working hours and the absences of the people. If a date is not what you expect, check these.
 
 To move around in the chart:
 
@@ -120,11 +134,6 @@ Details appear on the right, or below the chart in narrow windows. Selection
 survives panning and zooming. Click the chart background, press **Escape**, or use
 **Close** to clear it. Keyboard users can focus a task and press **Enter** or
 **Space**. Inspection is read-only and also works in a separate chart window.
-
-![Open chart separately](images/help/light/Backlog/open-gantt-chart-button.png)
-
-Open the chart in a separate window for more space. Allow the browser popup
-when prompted; opening the chart does not change the plan.
 
 ## Recover changes
 
@@ -141,7 +150,6 @@ history. History replays recorded planning changes, not unsaved field input.
 
 {{include-admin:main-menu-admin}}
 
-![Backlog help](images/help/light/Backlog/backlog-help-button.png)
+![Help for the plan](images/help/light/Backlog/backlog-help-button.png)
 
-The header's question mark opens this help without leaving your planning
-workspace. Close it to return to the same selection and pending edits.
+The question mark opens this help. Your filters and changes stay as they are.

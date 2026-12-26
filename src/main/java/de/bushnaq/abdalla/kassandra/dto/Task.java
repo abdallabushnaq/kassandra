@@ -431,7 +431,8 @@ public class Task implements Comparable<Task> {
     }
 
     /**
-     * Gets the key of the task. It identifies the task in the whole system and never changes when the task is moved.
+     * Gets the key of the task. It identifies the task in the whole system and only changes when the task moves
+     * between the global backlog and a sprint of a product.
      *
      * @return for example KAS-128, or "New" if the task was never saved
      */

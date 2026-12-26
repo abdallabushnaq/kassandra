@@ -1,26 +1,5 @@
 /* Styles for vaadin-tree-grid component */
 
-.tree-grid-wrapper {
-    padding-left: 2px;
-    padding-right: 2px;
-    box-sizing: border-box;
-    overflow-x: auto;
-}
-
-.tree-grid-panel-wrapper {
-    background-color: var(--lumo-contrast-5pct);
-    margin-top: 2px;
-    margin-bottom: 2px;
-    margin-left: 0px;
-    margin-right: 0px;
-}
-
-.tree-grid-panel {
-    background-color: var(--lumo-contrast-5pct);
-    border-radius: var(--lumo-border-radius-l) var(--lumo-border-radius-l) var(--lumo-border-radius-l) var(--lumo-border-radius-l);
-    padding: 4px;
-}
-
 vaadin-grid {
   background: transparent;
   border: 0;
@@ -39,69 +18,6 @@ vaadin-grid::part(last-header-row) {
   padding-bottom: 2px;
 }
 
-/* Reduce default text size for all cell content */
-.task-grid {
-    font-size: var(--lumo-font-size-xs);
-}
-
-/* Remap Lumo font-size tokens locally so that input fields (which use
-   --lumo-font-size-m by default and --lumo-font-size-s with LUMO_SMALL)
-   also render at xs size inside the task-grid. */
-.task-grid vaadin-text-field,
-.task-grid vaadin-date-time-picker,
-.task-grid vaadin-combo-box {
-    --lumo-font-size-m: var(--lumo-font-size-xs);
-    --lumo-font-size-s: var(--lumo-font-size-xs);
-}
-
-/* Control the date and time sub-picker widths independently.
-   vaadin-date-time-picker renders both as light DOM children, so
-   regular child selectors work. Date needs more room (e.g. "Jan 15 2025")
-   than time (e.g. "10:30 AM"), so we give it a 2:1 flex ratio. */
-.task-grid vaadin-date-time-picker > vaadin-date-picker {
-    flex: 1 1 0;
-    min-width: 0;
-}
-.task-grid vaadin-date-time-picker > vaadin-time-picker {
-    flex: 1 1 0;
-    min-width: 0;
-}
-/* Body cells styling - match Backlog card appearance */
-.task-grid::part(body-cell) {
-  /*background: var(--lumo-base-color);*/
-  padding: 0; /* Remove default padding to control height precisely */
-  --_cell-padding: 4px; /* Set internal cell content padding to 4px */
-  min-height: 32px; /* Ensure minimum height of 32px */
-  max-height: 32px; /* Limit maximum height to 32px */
-  box-sizing: border-box;
-}
-
-.cell ::slotted(vaadin-grid-cell-content first-column-cell) {
-  min-width: 14px !important;
-
-}
-/* First column gets left border and left radius */
-.task-grid::part(body-cell first-column-cell) {
-  background: transparent;
-}
-
-/* Last column gets right border and right radius */
-.task-grid::part(body-cell last-column-cell) {
-  border-start-end-radius: var(--lumo-border-radius-m);
-  border-end-end-radius: var(--lumo-border-radius-m);
-}
-
-/* Header cells styling */
-.task-grid::part(header-cell) {
-  font-weight: 600;
-  min-height: 0px;
-}
-
-/* Selected row styling - highlight selected rows */
-.task-grid::part(selected-row-cell) {
-  background-color: var(--lumo-primary-color-10pct) !important;
-}
-
 /* Focus outlines */
 vaadin-grid::part(row)::before {
   border-radius: 15px;
@@ -109,18 +25,6 @@ vaadin-grid::part(row)::before {
 
 vaadin-grid::part(cell)::before {
   border-radius: inherit;
-}
-
-/* User color indicator column styling - first visible column */
-/* Override the cell padding for the user color column using CSS custom property */
-.task-grid::part(first-column-cell) {
-  --_cell-padding: 0px !important; /* No padding for color bar column */
-  padding: 0px !important; /* Override body-cell padding */
-  overflow: visible;
-  min-height: 32px; /* Match row height */
-  max-height: 32px;
-  min-width: 14px !important;
-  --_lumo-grid-border-width: 0px;
 }
 
 /* Force hierarchy toggle to fill the full column cell width,
