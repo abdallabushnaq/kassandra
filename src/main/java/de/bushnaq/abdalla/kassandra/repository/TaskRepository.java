@@ -22,6 +22,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.ListCrudRepository;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -49,6 +50,24 @@ public interface TaskRepository extends ListCrudRepository<TaskDAO, UUID> {
      */
     @Query("SELECT DISTINCT t FROM TaskDAO t JOIN t.predecessors r WHERE r.predecessorId IN :ids")
     List<TaskDAO> findByPredecessorIdIn(@Param("ids") Collection<UUID> ids);
+
+    /**
+     * Reads only the minimum estimates of the tasks that count for the effort of their sprint.
+     *
+     * @param sprintIds the sprints
+     * @return one entry for each task
+     */
+    @Query("SELECT t.id AS id, t.sprintId AS sprintId, t.minEstimate AS minEstimate FROM TaskDAO t WHERE t.impactOnCost = true AND t.sprintId IN :sprintIds")
+    List<TaskEstimate> findEstimatesBySprintIdIn(@Param("sprintIds") Collection<UUID> sprintIds);
+
+    /** The estimate of one task. */
+    interface TaskEstimate {
+        UUID getId();
+
+        Duration getMinEstimate();
+
+        UUID getSprintId();
+    }
 
     @Query("SELECT COALESCE(MAX(t.orderId), -1) FROM TaskDAO t where sprintId=:sprintId")
     Integer findMaxOrderId(UUID sprintId);

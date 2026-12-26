@@ -441,7 +441,7 @@ public class WorklogDialog extends Dialog {
     }
 
     private void showSuccess(String message) {
-        Notification notification = Notification.show(message, 3000, Notification.Position.BOTTOM_START);
+        Notification notification = Notification.show(message, 3000, Notification.Position.BOTTOM_END);
         notification.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
     }
 

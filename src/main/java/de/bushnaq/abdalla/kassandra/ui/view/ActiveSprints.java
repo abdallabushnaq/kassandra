@@ -63,7 +63,6 @@ import java.util.stream.Collectors;
 
 @Route(value = "active-sprints", layout = MainLayout.class)
 @PageTitle("Active Sprints")
-@Menu(order = 7, icon = "vaadin:tasks", title = "Active Sprints")
 @PermitAll
 @RolesAllowed({"USER", "ADMIN"})
 @Slf4j
@@ -85,7 +84,7 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
     public static final String                      ID_SEARCH_FIELD                     = "search-field";
     public static final String                      ID_SPRINT_SELECTOR                  = "sprint-selector";
     public static final String                      ID_USER_SELECTOR                    = "user-selector";
-    public static final String                      MENU_ITEM_ID                        = "/active-sprints";
+    public static final String                      MENU_ITEM_ID                        = MainLayout.ID_TAB_BASE + "active-sprints";
     /**
      * Identifier of the control that opens the Active Sprints chart in a separate browser window.
      */
@@ -777,7 +776,7 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
     }
 
     /**
-     * Updates the header title, avatar, and background to reflect the current sprint-selector state.
+     * Updates the header title, avatar, and side menu to reflect the current sprint-selector state.
      * <ul>
      *   <li>Exactly one sprint selected → show that sprint's avatar and name.</li>
      *   <li>Zero or multiple sprints selected → hide avatar and show "Active Sprints".</li>
@@ -791,14 +790,10 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
             Sprint single = selectedSprints.iterator().next();
             pageTitle.setText(single.getName());
             boolean isDark = UI.getCurrent().getElement().getThemeList().contains(Lumo.DARK);
-            String lightHeaderUrl = single.getLightHeaderHash() == null || single.getLightHeaderHash().isEmpty()
-                    ? null : single.getHeaderUrl(false);
-            String darkHeaderUrl = single.getDarkHeaderHash() == null || single.getDarkHeaderHash().isEmpty()
-                    ? lightHeaderUrl : single.getHeaderUrl(true);
             MainLayout.findParent(this)
                     .filter(MainLayout.class::isInstance)
                     .map(MainLayout.class::cast)
-                    .ifPresent(mainLayout -> mainLayout.setHeaderBackgroundUrls(lightHeaderUrl, darkHeaderUrl));
+                    .ifPresent(mainLayout -> mainLayout.setCurrentSprint(single.getId()));
             if (single.getLightAvatarHash() != null && !single.getLightAvatarHash().isEmpty()) {
                 headerAvatar.setSrc(single.getAvatarUrl(isDark));
                 headerAvatar.setVisible(true);
@@ -811,7 +806,7 @@ public class ActiveSprints extends Main implements AfterNavigationObserver {
             MainLayout.findParent(this)
                     .filter(MainLayout.class::isInstance)
                     .map(MainLayout.class::cast)
-                    .ifPresent(mainLayout -> mainLayout.setHeaderBackgroundUrls(null, null));
+                    .ifPresent(mainLayout -> mainLayout.setCurrentSprint(null));
         }
     }
 

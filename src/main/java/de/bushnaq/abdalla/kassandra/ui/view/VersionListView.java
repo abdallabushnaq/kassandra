@@ -55,7 +55,6 @@ import java.util.stream.Collectors;
 
 @Route(value = "version-list", layout = MainLayout.class)
 @PageTitle("Version List Page")
-@Menu(order = 2, icon = "vaadin:tag", title = "Versions")
 @PermitAll // When security is enabled, allow all authenticated users
 @Slf4j
 public class VersionListView extends AbstractMainGrid<Version> implements AfterNavigationObserver {
@@ -221,7 +220,7 @@ public class VersionListView extends AbstractMainGrid<Version> implements AfterN
                 () -> {
                     versionApi.deleteById(version.getId());
                     refreshGrid();
-                    Notification.show("Version deleted", 3000, Notification.Position.BOTTOM_START);
+                    Notification.show("Version deleted", 3000, Notification.Position.BOTTOM_END);
                 }
         );
         dialog.open();
@@ -324,13 +323,13 @@ public class VersionListView extends AbstractMainGrid<Version> implements AfterN
                 if (version != null) {
                     // Edit mode
                     versionApi.update(savedVersion);
-                    Notification.show("Version updated", 3000, Notification.Position.BOTTOM_START);
+                    Notification.show("Version updated", 3000, Notification.Position.BOTTOM_END);
                     versionDialog.close();
                 } else {
                     // Create mode
                     savedVersion.setProductId(productId);
                     versionApi.persist(savedVersion);
-                    Notification.show("Version created", 3000, Notification.Position.BOTTOM_START);
+                    Notification.show("Version created", 3000, Notification.Position.BOTTOM_END);
                     versionDialog.close();
                 }
                 refreshGrid();
@@ -437,15 +436,9 @@ public class VersionListView extends AbstractMainGrid<Version> implements AfterN
             } else {
                 headerAvatar.setVisible(false);
             }
-            if (single.getLightHeaderHash() != null && !single.getLightHeaderHash().isEmpty()) {
-                setSmartHeaderBackgroundUrls(single.getHeaderUrl(false), single.getHeaderUrl(true));
-            } else {
-                setSmartHeaderBackgroundUrls(null, null);
-            }
         } else {
             getHeaderPageTitle().setText("Versions");
             headerAvatar.setVisible(false);
-            setSmartHeaderBackgroundUrls(null, null);
         }
     }
 

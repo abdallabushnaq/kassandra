@@ -106,7 +106,7 @@ public class UserGroupListView extends AbstractMainGrid<UserGroup> implements Af
                 () -> {
                     userGroupApi.deleteById(userGroup.getId());
                     refreshGrid();
-                    Notification.show("User group deleted", 3000, Notification.Position.BOTTOM_START);
+                    Notification.show("User group deleted", 3000, Notification.Position.BOTTOM_END);
                 }
         );
         dialog.open();

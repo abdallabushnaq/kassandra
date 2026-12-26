@@ -259,11 +259,11 @@ public class UserGroupDialog extends Dialog {
             if (isEditMode) {
                 // Edit mode
                 userGroupApi.update(userGroupToSave);
-                Notification.show("User group updated", 3000, Notification.Position.BOTTOM_START);
+                Notification.show("User group updated", 3000, Notification.Position.BOTTOM_END);
             } else {
                 // Create mode
                 userGroupApi.persist(userGroupToSave);
-                Notification.show("User group created", 3000, Notification.Position.BOTTOM_START);
+                Notification.show("User group created", 3000, Notification.Position.BOTTOM_END);
             }
             close();
         } catch (Exception e) {

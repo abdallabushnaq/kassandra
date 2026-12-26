@@ -57,7 +57,6 @@ import java.util.stream.Collectors;
 
 @Route(value = "feature-list", layout = MainLayout.class)
 @PageTitle("Feature List Page")
-@Menu(order = 3, icon = "vaadin:puzzle-piece", title = "Features")
 @PermitAll // When security is enabled, allow all authenticated users
 @RolesAllowed({"USER", "ADMIN"}) // Restrict access to users with specific roles
 @Slf4j
@@ -230,7 +229,7 @@ public class FeatureListView extends AbstractMainGrid<Feature> implements AfterN
                 () -> {
                     featureApi.deleteById(feature.getId());
                     refreshGrid();
-                    Notification.show("Feature deleted", 3000, Notification.Position.BOTTOM_START);
+                    Notification.show("Feature deleted", 3000, Notification.Position.BOTTOM_END);
                 }
         );
         dialog.open();
@@ -434,16 +433,8 @@ public class FeatureListView extends AbstractMainGrid<Feature> implements AfterN
         if (selectedVersions.size() == 1) {
             Version selectedVersion = selectedVersions.iterator().next();
             getHeaderPageTitle().setText(selectedVersion.getName());
-            Product selectedProduct = productMap.get(selectedVersion.getProductId());
-            if (selectedProduct != null && selectedProduct.getLightHeaderHash() != null
-                    && !selectedProduct.getLightHeaderHash().isEmpty()) {
-                setSmartHeaderBackgroundUrls(selectedProduct.getHeaderUrl(false), selectedProduct.getHeaderUrl(true));
-            } else {
-                setSmartHeaderBackgroundUrls(null, null);
-            }
         } else {
             getHeaderPageTitle().setText("Features");
-            setSmartHeaderBackgroundUrls(null, null);
         }
     }
 

@@ -131,7 +131,7 @@ product. Check each operation's product and affected work before confirming a re
 ### Understand the Products page header
 
 The **filter** and matching row count help you find products. **Create (+)**
-adds a new product, while **AI** opens the assistant.
+adds a new product, while the **speech bubble** opens the assistant.
 
 ![Products page help button](images/help/light/ProductListView/product-help-button.png)
 
@@ -140,7 +140,7 @@ beside the filter opens search examples.
 
 ## Ask the assistant for help with your work
 
-The **AI** button in the main toolbar opens or closes the shared assistant. You can ask
+The **speech bubble** in the top bar opens or closes the shared assistant. You can ask
 about products or request changes; it operates with your access permissions.
 Be explicit about the product you mean when several have similar names.
 Opening the assistant alone does not change a product.

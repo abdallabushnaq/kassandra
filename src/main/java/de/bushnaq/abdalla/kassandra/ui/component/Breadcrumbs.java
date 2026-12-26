@@ -30,7 +30,6 @@ import java.util.Map;
 
 public class Breadcrumbs extends HorizontalLayout {
 
-    private       String               itemBackgroundColor;
     private final List<BreadcrumbItem> items = new ArrayList<>();
 
 
@@ -68,26 +67,9 @@ public class Breadcrumbs extends HorizontalLayout {
         updateUI();
     }
 
-    private void applyItemBackgroundColor() {
-        if (itemBackgroundColor == null) {
-            return;
-        }
-        getChildren().forEach(child -> child.getElement().getStyle().set("background-color", itemBackgroundColor));
-    }
-
     public void clear() {
         items.clear();
         updateUI();
-    }
-
-    /**
-     * Sets the background color applied to breadcrumb items and separators, including those added later.
-     *
-     * @param backgroundColor CSS background-color value
-     */
-    public void setBackgroundColor(String backgroundColor) {
-        itemBackgroundColor = backgroundColor;
-        applyItemBackgroundColor();
     }
 
     private void updateUI() {
@@ -121,7 +103,6 @@ public class Breadcrumbs extends HorizontalLayout {
                 add(link);
             }
         }
-        applyItemBackgroundColor();
     }
 
     private record BreadcrumbItem(String id, Map<String, String> params, String title,

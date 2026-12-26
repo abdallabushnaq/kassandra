@@ -82,7 +82,6 @@ import java.util.stream.Collectors;
  */
 @Route(value = "sprint-list", layout = MainLayout.class)
 @PageTitle("Sprints")
-@Menu(order = 4, icon = "vaadin:grid-v", title = "Sprints")
 @PermitAll
 @Slf4j
 public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNavigationObserver {
@@ -169,13 +168,7 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
         // Feature names are only unique within one version,
         // and version names within one product — prefix with "Product / Version"
         // to guarantee uniqueness across the entire server.
-        featureSelector.setItemLabelGenerator(f -> {
-            Version v = versionMap.get(f.getVersionId());
-            Product p = v != null ? productMap.get(v.getProductId()) : null;
-            String prefix = (p != null ? p.getName() + " / " : "")
-                    + (v != null ? v.getName() + " / " : "");
-            return prefix + f.getName();
-        });
+        featureSelector.setItemLabelGenerator(this::getFeatureLabel);
         featureSelector.setPlaceholder("All features");
         featureSelector.setClearButtonVisible(true);
         featureSelector.setWidth("380px");
@@ -213,41 +206,13 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
         Location        location        = event.getLocation();
         QueryParameters queryParameters = location.getQueryParameters();
         log.info("=== afterNavigation called {} parameters", queryParameters.getParameters().size());
-        if (queryParameters.getParameters().containsKey("product")) {
-            this.productId = UUID.fromString(queryParameters.getParameters().get("product").getFirst());
-        }
-        if (queryParameters.getParameters().containsKey("version")) {
-            this.versionId = UUID.fromString(queryParameters.getParameters().get("version").getFirst());
-        }
-        if (queryParameters.getParameters().containsKey("feature")) {
-            this.featureId = UUID.fromString(queryParameters.getParameters().get("feature").getFirst());
-        }
-        // Resolve defaults when navigated directly from the menu (no URL params)
-        if (productId == null) {
-            productId = productApi.getAll().stream()
-                    .filter(p -> !DefaultEntitiesInitializer.DEFAULT_NAME.equals(p.getName()))
-                    .map(Product::getId)
-                    .findFirst()
-                    .orElse(null);
-        }
-        if (versionId == null && productId != null) {
-            final UUID pid = productId;
-            versionId = versionApi.getAll().stream()
-                    .filter(v -> pid.equals(v.getProductId()))
-                    .map(Version::getId)
-                    .findFirst()
-                    .orElse(null);
-        }
-        if (featureId == null && versionId != null) {
-            final UUID vid = versionId;
-            featureId = featureApi.getAll().stream()
-                    .filter(f -> vid.equals(f.getVersionId()))
-                    .map(Feature::getId)
-                    .findFirst()
-                    .orElse(null);
-        }
-        if (productId == null || versionId == null || featureId == null) {
-            log.warn("No products/versions/features available; SprintListView will show empty state");
+        // Without a feature in the address, the page shows the sprints of all features.
+        productId = readId(queryParameters, "product");
+        versionId = readId(queryParameters, "version");
+        featureId = readId(queryParameters, "feature");
+        if (featureId == null && !queryParameters.getParameters().containsKey("features")) {
+            selectedFeatures = new HashSet<>();
+            featureSelector.clear();
         }
         // Capture requested features from URL for initial ComboBox preselection.
         requestedFeatureIds = null;
@@ -261,11 +226,11 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
                     if (component instanceof MainLayout mainLayout) {
                         mainLayout.getChatAgentPanel().setOnAiReply(this::refreshGrid);
                         mainLayout.setActiveProductId(productId);
+                        mainLayout.getBreadcrumbs().clear();
                         if (productId == null || versionId == null || featureId == null) {
-                            log.warn("No products/versions/features available; skipping SprintListView breadcrumb setup");
+                            mainLayout.getBreadcrumbs().addItem("Sprints", SprintListView.class);
                             return;
                         }
-                        mainLayout.getBreadcrumbs().clear();
                         Product product = productApi.getById(productId);
                         Version version = versionApi.getById(versionId);
                         Feature feature = featureApi.getById(featureId);
@@ -319,7 +284,7 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
                     sprintApi.deleteById(sprint.getId());
                     refreshGrid();
                     refreshUndoRedoToolbar();
-                    Notification.show("Sprint deleted", 3000, Notification.Position.BOTTOM_START);
+                    Notification.show("Sprint deleted", 3000, Notification.Position.BOTTOM_END);
                 }
         );
         dialog.open();
@@ -528,8 +493,36 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
         super.onDetach(detachEvent);
     }
 
+    private String getFeatureLabel(Feature feature) {
+        Version version = versionMap.get(feature.getVersionId());
+        Product product = version != null ? productMap.get(version.getProductId()) : null;
+        return (product != null ? product.getName() + " / " : "") + (version != null ? version.getName() + " / " : "") + feature.getName();
+    }
+
+    /**
+     * Lists the features that can get a new sprint: the selected feature, or all if none or several are selected.
+     */
+    private List<Feature> getFeaturesForNewSprint() {
+        if (selectedFeatures.size() == 1) {
+            return List.copyOf(selectedFeatures);
+        }
+        return featureMap.values().stream()
+                .filter(feature -> {
+                    Version version = versionMap.get(feature.getVersionId());
+                    Product product = version != null ? productMap.get(version.getProductId()) : null;
+                    return product != null && !DefaultEntitiesInitializer.DEFAULT_NAME.equals(product.getName());
+                })
+                .sorted(Comparator.comparing(this::getFeatureLabel, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
+    private static UUID readId(QueryParameters parameters, String name) {
+        return parameters.getSingleParameter(name).filter(value -> !value.isBlank()).map(UUID::fromString).orElse(null);
+    }
+
     private void openSprintDialog(Sprint sprint) {
-        SprintDialog dialog = new SprintDialog(sprint, avatarService, stableDiffusionService, sprintApi, featureId);
+        SprintDialog dialog = new SprintDialog(sprint, avatarService, stableDiffusionService, sprintApi,
+                getFeaturesForNewSprint(), this::getFeatureLabel);
         dialog.addOpenedChangeListener(event -> {
             if (!event.isOpened()) {
                 // Dialog was closed, refresh the grid
@@ -637,10 +630,6 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
                             selectedFeatures = new HashSet<>(Set.of(f));
                             featureSelector.setValue(selectedFeatures);
                         });
-            } else if (!freshFeatures.isEmpty()) {
-                // No context ID given → select all features
-                selectedFeatures = new HashSet<>(freshFeatures);
-                featureSelector.setValue(selectedFeatures);
             }
             isRestoringFromUrl = false;
         }
@@ -685,15 +674,9 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
             } else {
                 headerAvatar.setVisible(false);
             }
-            if (single.getLightHeaderHash() != null && !single.getLightHeaderHash().isEmpty()) {
-                setSmartHeaderBackgroundUrls(single.getHeaderUrl(false), single.getHeaderUrl(true));
-            } else {
-                setSmartHeaderBackgroundUrls(null, null);
-            }
         } else {
             getHeaderPageTitle().setText("Sprints");
             headerAvatar.setVisible(false);
-            setSmartHeaderBackgroundUrls(null, null);
         }
     }
 

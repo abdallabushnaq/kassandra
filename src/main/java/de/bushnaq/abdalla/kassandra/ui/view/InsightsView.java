@@ -61,7 +61,6 @@ import java.util.regex.Pattern;
 
 @Route(value = "insights", layout = MainLayout.class)
 @PageTitle("Insights Page")
-@Menu(order = 0, icon = "vaadin:lightbulb", title = "Insights")
 @PermitAll // When security is enabled, allow all authenticated users
 @Deprecated(forRemoval = true)
 public class InsightsView extends Main implements AfterNavigationObserver {

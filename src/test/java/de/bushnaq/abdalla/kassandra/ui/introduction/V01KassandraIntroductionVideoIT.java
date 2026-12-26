@@ -25,6 +25,7 @@ import de.bushnaq.abdalla.kassandra.dto.Product;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Version;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
+import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
@@ -274,6 +275,7 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         logHeader("Backlog — Sprint Planning");
         //---------------------------------------------------------------------------------------
         paul.narrateAsync(NORMAL, "Now for the heart of project planning: the Backlog page.");
+        seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "sprints");
         seleniumHandler.click(Backlog.MENU_ITEM_ID);
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_CHART);
 

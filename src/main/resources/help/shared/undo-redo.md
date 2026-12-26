@@ -13,7 +13,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
-Use the **history button in the top navigation** to inspect recorded planning
+Use the **history button in the top bar** to inspect recorded planning
 changes, including creation, editing and deletion. Expand an entry to check
 what changed and which product it belongs to. **Undo** reverses applied changes;
 **Redo** reapplies undone changes.

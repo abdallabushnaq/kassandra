@@ -353,7 +353,7 @@ public class FeatureDialog extends Dialog {
                     featureApi.updateAvatarFull(featureToSave.getId(), images);
                 }
 
-                Notification.show("Feature updated", 3000, Notification.Position.BOTTOM_START);
+                Notification.show("Feature updated", 3000, Notification.Position.BOTTOM_END);
             } else {
                 // Create mode
                 Feature createdFeature = featureApi.persist(featureToSave);
@@ -362,7 +362,7 @@ public class FeatureDialog extends Dialog {
                     featureApi.updateAvatarFull(createdFeature.getId(), images);
                 }
 
-                Notification.show("Feature created", 3000, Notification.Position.BOTTOM_START);
+                Notification.show("Feature created", 3000, Notification.Position.BOTTOM_END);
             }
             close();
         } catch (Exception e) {

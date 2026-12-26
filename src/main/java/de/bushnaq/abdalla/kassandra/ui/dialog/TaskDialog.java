@@ -723,7 +723,7 @@ public class TaskDialog extends Dialog {
     }
 
     private void showSuccess(String message) {
-        Notification n = Notification.show(message, 3000, Notification.Position.BOTTOM_START);
+        Notification n = Notification.show(message, 3000, Notification.Position.BOTTOM_END);
         n.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
     }
 }

@@ -377,6 +377,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
                 Map.entry(MainLayout.ID_USER_MENU_MANAGE_USERS, "Users"),
                 Map.entry(MainLayout.ID_USER_MENU_MANAGE_WORK_WEEKS, "Work Week List"),
                 Map.entry(MainLayout.ID_USER_MENU_MANAGE_SETTINGS, "Server Settings"),
+                Map.entry(MainLayout.ID_USER_MENU_KASSANDRA, "Kassandra"),
                 Map.entry(MainLayout.ID_USER_MENU_AUDIT, "Audit"),
                 Map.entry(MainLayout.ID_USER_MENU_ABOUT, "About Kassandra"));
         seleniumHandler.click(MainLayout.ID_USER_MENU);
@@ -491,7 +492,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
 
         String loginEmail = admin ? "christopher.paul@kassandra.org" : userEmail;
         aboutViewTester.login(loginEmail, "password", null, null, null);
-        assertTrue(seleniumHandler.findElement(By.id(MainLayout.ID_USER_MENU)).getDomProperty("textContent").contains(loginEmail));
+        assertTrue(seleniumHandler.findElement(By.id(MainLayout.ID_USER_MENU)).getAttribute("aria-label").contains(loginEmail));
         for (ETheme theme : List.of(ETheme.light, ETheme.dark)) {
             productListViewTester.switchToProductListView();
             productListViewTester.selectProduct(productName);
@@ -588,7 +589,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         try {
             for (String route : List.of("product-list", "backlog?sprint=" + sprint.getId(),
                     "active-sprints?sprints=" + sprint.getId(), "quality-board?sprint=" + sprint.getId(),
-                    "", "audit", "server-settings", "profile")) {
+                    AboutView.ROUTE, "audit", "server-settings", "profile")) {
                 navigateTo(route);
                 seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".smart-header")));
                 for (ETheme theme : List.of(ETheme.light, ETheme.dark)) {
@@ -615,7 +616,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         String context = "?product=" + version.getProductId() + "&version=" + version.getId()
                 + "&feature=" + feature.getId() + "&sprint=" + sprint.getId();
         seleniumHandler.getDriver().manage().window().setSize(new Dimension(1600, 1000));
-        for (String route : List.of("", "product-list", "version-list", "feature-list", "sprint-list",
+        for (String route : List.of(AboutView.ROUTE, "product-list", "version-list", "feature-list", "sprint-list",
                 "backlog", "active-sprints", "quality-board",
                 "user-list", "user-group-list", "availability", "location",
                 "offday", "work-week-list", "user-work-week", "profile", "server-settings",

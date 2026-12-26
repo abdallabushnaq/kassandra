@@ -143,7 +143,7 @@ public class OidcProviderManagementView extends VerticalLayout {
                 clientId.clear();
                 clientSecret.clear();
                 refreshGrid();
-                Notification.show("Identity provider added");
+                Notification.show("Identity provider added", 5000, Notification.Position.BOTTOM_END);
             } catch (IllegalArgumentException | IllegalStateException | ResponseStatusException e) {
                 Notification.show(e.getMessage(), 5000, Notification.Position.MIDDLE);
             }

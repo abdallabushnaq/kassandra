@@ -49,7 +49,6 @@ import java.util.ArrayList;
 
 @Getter
 public abstract class AbstractMainGrid<T> extends Main {
-    private       String              darkHeaderBackgroundUrl;
     private final ListDataProvider<T> dataProvider;
     private final Grid<T>             grid;
     private final VerticalLayout      gridPanelWrapper;
@@ -60,7 +59,6 @@ public abstract class AbstractMainGrid<T> extends Main {
      * Subclasses may call {@code getHeaderPageTitle()} to update the title text dynamically.
      */
     private       H2                  headerPageTitle;
-    private       String              lightHeaderBackgroundUrl;
     private       Registration        rowCounterRegistration;
     private       SmartHeader         smartHeader;
     /**
@@ -351,21 +349,6 @@ public abstract class AbstractMainGrid<T> extends Main {
             themeChangedRegistration = null;
         }
         super.onDetach(detachEvent);
-    }
-
-    /**
-     * Set the theme-specific background images of the current smart header.
-     *
-     * @param lightUrl Cache-busted light header URL, or null to remove the background
-     * @param darkUrl  Cache-busted dark header URL, or null to remove the background
-     */
-    public void setSmartHeaderBackgroundUrls(String lightUrl, String darkUrl) {
-        lightHeaderBackgroundUrl = lightUrl;
-        darkHeaderBackgroundUrl  = darkUrl;
-        MainLayout.findParent(this)
-                .filter(MainLayout.class::isInstance)
-                .map(MainLayout.class::cast)
-                .ifPresent(mainLayout -> mainLayout.setHeaderBackgroundUrls(lightUrl, darkUrl));
     }
 
     /**

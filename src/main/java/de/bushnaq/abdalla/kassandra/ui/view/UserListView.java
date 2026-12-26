@@ -131,7 +131,7 @@ public class UserListView extends AbstractMainGrid<User> implements AfterNavigat
                 () -> {
                     userApi.deleteById(user.getId());
                     refreshGrid();
-                    Notification.show("User deleted", 3000, Notification.Position.BOTTOM_START);
+                    Notification.show("User deleted", 3000, Notification.Position.BOTTOM_END);
                 }
         );
         dialog.open();

@@ -19,7 +19,7 @@ package de.bushnaq.abdalla.kassandra.ui.view.util;
 
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.AboutView;
+import de.bushnaq.abdalla.kassandra.ui.view.SprintListView;
 import de.bushnaq.abdalla.kassandra.ui.view.LoginView;
 import lombok.extern.slf4j.Slf4j;
 import org.openqa.selenium.By;
@@ -141,7 +141,7 @@ public class AboutViewTester extends AbstractViewTester {
 
                     // Wait for redirect back
 //                    System.out.println("OIDC Login: Waiting for redirect back to application");
-                    seleniumHandler.waitForElementToBeClickable(AboutView.ABOUT_PAGE_TITLE);
+                    seleniumHandler.waitForElementToBeClickable(SprintListView.SPRINT_LIST_PAGE_TITLE);
                     assertEquals("User menu for " + username,
                             seleniumHandler.findElement(By.id(MainLayout.ID_USER_MENU)).getAttribute("aria-label"),
                             "OIDC login must authenticate the requested user");

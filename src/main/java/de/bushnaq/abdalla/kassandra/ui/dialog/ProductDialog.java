@@ -509,7 +509,7 @@ public class ProductDialog extends Dialog {
                 // Update ACL entries if in edit mode
                 updateAclEntries(productToSave.getId());
 
-                Notification.show("Product updated", 3000, Notification.Position.BOTTOM_START);
+                Notification.show("Product updated", 3000, Notification.Position.BOTTOM_END);
             } else {
                 // Create mode
                 Product createdProduct = productApi.persist(productToSave);
@@ -523,7 +523,7 @@ public class ProductDialog extends Dialog {
                     applyInitialAclEntries(createdProduct.getId());
                 }
 
-                Notification.show("Product created", 3000, Notification.Position.BOTTOM_START);
+                Notification.show("Product created", 3000, Notification.Position.BOTTOM_END);
             }
             close();
         } catch (Exception e) {

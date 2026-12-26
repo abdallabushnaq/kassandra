@@ -136,6 +136,19 @@ All values are in `src/main/resources/META-INF/resources/css/theme.css`, for lig
 - The font is Geist. Kassandra delivers it itself, so no page loads anything from another server.
 - The charts still have their own colors until step 5.
 
+## Side menu and page frame
+
+- After signing in, everybody sees "All sprints". The page "About" is in the user menu.
+- The menu has the entries All sprints, Products, People (only for administrators) and Absences. "My work" is added with its
+  page in step 14.
+- Below are the sprints that are not closed. "Needs attention" means that the planned end has passed, or that the forecast is
+  more than 20% late. This is the limit of the red delay on the Quality Board. The times come from the logged work.
+- The pages of today stay until steps 7 to 15 replace them. They are tabs inside their menu entry, and the tabs keep the sprint.
+- History, help and the agent are in the top bar of every page. Only one of history and agent is open.
+- Short messages appear at the lower right, because the user menu is at the lower left.
+- Page headers have no background pictures.
+- The page header arranges itself by the width of the page, not by the width of the window.
+
 ## Steps
 
 Kassandra must work after every step. Each step also updates the tests, help texts and screenshots of the pages that it

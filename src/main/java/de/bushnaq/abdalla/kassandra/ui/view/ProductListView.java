@@ -54,12 +54,11 @@ import java.util.Map;
 
 @Route(value = "product-list", layout = MainLayout.class)
 @PageTitle("Product List Page")
-@Menu(order = 1, icon = "vaadin:factory", title = "Products")
 @PermitAll
 @RolesAllowed({"USER", "ADMIN"})
 public class ProductListView extends AbstractMainGrid<Product> implements AfterNavigationObserver {
     public static final  String                 CREATE_PRODUCT_BUTTON             = "create-product-button";
-    public static final  String                 MENU_ITEM_ID                      = "/product-list";
+    public static final  String                 MENU_ITEM_ID                      = "main-layout-menu-products";
     public static final  String                 PRODUCT_AI_PANEL_BUTTON           = MainLayout.ID_AI_PANEL_BUTTON;
     public static final  String                 PRODUCT_GLOBAL_FILTER             = "product-global-filter";
     /**
@@ -145,7 +144,7 @@ public class ProductListView extends AbstractMainGrid<Product> implements AfterN
                 () -> {
                     productApi.deleteById(product.getId());
                     refreshGrid();
-                    Notification.show("Product deleted", 3000, Notification.Position.BOTTOM_START);
+                    Notification.show("Product deleted", 3000, Notification.Position.BOTTOM_END);
                 }
         );
         dialog.open();

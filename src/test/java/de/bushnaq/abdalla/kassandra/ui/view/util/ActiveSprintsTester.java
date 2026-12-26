@@ -18,6 +18,7 @@
 package de.bushnaq.abdalla.kassandra.ui.view.util;
 
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
+import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.view.ActiveSprints;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -62,6 +63,7 @@ public class ActiveSprintsTester extends AbstractViewTester {
      * by checking for the presence of the page title element.
      */
     public void switchToActiveSprints() {
+        seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "sprints");
         seleniumHandler.click(ActiveSprints.MENU_ITEM_ID);
         seleniumHandler.waitForElementToBeClickable(ActiveSprints.ID_CLEAR_FILTERS_BUTTON);
 //        seleniumHandler.click("/" + ActiveSprints.ROUTE);

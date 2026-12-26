@@ -34,7 +34,7 @@ import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.IntroductionVideoNarration;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractUiTestUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.AboutView;
+import de.bushnaq.abdalla.kassandra.ui.view.SprintListView;
 import de.bushnaq.abdalla.kassandra.ui.view.LoginView;
 import de.bushnaq.abdalla.kassandra.ui.view.RecoveryView;
 import de.bushnaq.abdalla.kassandra.ui.view.SetupView;
@@ -357,7 +357,7 @@ public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
         waitForProviderValidation();
         narrate(narrator, "The provider is ready. The first successful browser sign-in claims the initial Kassandra administrator account.");
         loginWithKeycloak(TEST_USER_EMAIL, false);
-        seleniumHandler.waitForElementToBeClickable(AboutView.ABOUT_PAGE_TITLE);
+        seleniumHandler.waitForElementToBeClickable(SprintListView.SPRINT_LIST_PAGE_TITLE);
 
         assertEquals(SecurityConfigurationDAO.SetupState.READY, securityConfigurationService.getConfiguration().getSetupState());
         narrate(narrator, "Setup is complete and the first administrator can now sign in. To onboard additional people, administrators create their Kassandra user records.");
@@ -374,7 +374,7 @@ public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
             grace.narrateAsync(NORMAL, "Hi, Grace Martin here. My Kassandra administrator has already created my user record, so I can now choose our identity provider and sign in with my own account.");
         }
         loginWithKeycloak(EXAMPLE_USER_EMAIL, true);
-        seleniumHandler.waitForElementToBeClickable(AboutView.ABOUT_PAGE_TITLE);
+        seleniumHandler.waitForElementToBeClickable(SprintListView.SPRINT_LIST_PAGE_TITLE);
         assertEquals(2, oidcIdentityRepository.count());
         UserDAO administrator = userRepository.findByEmail(TEST_USER_EMAIL)
                 .orElseThrow(() -> new AssertionError("The initial administrator's Kassandra user record should exist"));

@@ -69,7 +69,7 @@ User administration is not replayed through planning undo/redo.
 
 ## Work with the AI assistant
 
-**AI** in the main toolbar opens the shared assistant. Use an unambiguous user name or
+The **speech bubble** in the top bar opens the shared assistant. Use an unambiguous user name or
 email in requests and review the resulting changes. The service must be
 configured and available, and actions use your access permissions.
 Opening the pane alone does not edit users.
