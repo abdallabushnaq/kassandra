@@ -19,6 +19,7 @@ package de.bushnaq.abdalla.kassandra.ui.view;
 
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.dto.*;
+import de.bushnaq.abdalla.kassandra.ui.component.SentencePanel;
 import de.bushnaq.abdalla.kassandra.ui.dialog.TaskDialog;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
@@ -149,6 +150,10 @@ public class SprintOverviewIT extends AbstractKeycloakUiTestUtil {
      * Checks the numbers, the open tasks and the part with all other numbers.
      */
     private void checkOverview(Sprint sprint) {
+        // The sentence is about this sprint and names no person
+        String sentence = seleniumHandler.findElement(By.id(SentencePanel.ID_TEXT)).getText();
+        assertTrue(sentence.startsWith(sprint.getName() + " "), sentence);
+        assertTrue(peg.userApi.getAll().stream().noneMatch(user -> sentence.contains(user.getName())), sentence);
         List<String> labels = seleniumHandler.getDriver().findElements(By.cssSelector("#" + SprintOverview.KEY_NUMBERS_ID + " .sprint-overview-label"))
                 .stream().map(WebElement::getText).toList();
         assertEquals(4, labels.size());

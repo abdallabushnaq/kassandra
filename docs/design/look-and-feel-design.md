@@ -217,6 +217,16 @@ Decided when the search and filter bar was built:
 - The Plan is only a tab of one sprint. It is no longer a tab of All sprints.
 - The board shows all running sprints at first, grouped by sprint. In the list, edit and delete are in the menu of a row.
 
+## Daily sentence
+
+- Kassandra calculates the most important fact of a sprint: first that the planned end has passed, then that it is behind
+  its plan, else what is left until the end. This works without AI.
+- The sentence never names a person. Only the reasons do, so they can be hidden when #24 limits who sees what.
+- The reasons open with a click. They are facts about the plan and never blame anybody.
+- The AI is off by default, because opening a page must not start a local model or use a subscription. When it is on, it
+  only gets the calculated sentence. Its own sentence is shown if all numbers and dates are the same and no person is named.
+- The AI is asked in the background, and only when the facts have changed. Until then the calculated sentence is shown.
+
 ## Steps
 
 Kassandra must work after every step. Each step also updates the tests, help texts and screenshots of the pages that it

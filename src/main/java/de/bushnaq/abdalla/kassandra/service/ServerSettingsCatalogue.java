@@ -176,6 +176,11 @@ public class ServerSettingsCatalogue {
                 .minimum(1)
                 .maximum(131072)
                 .build());
+        // Off: opening a page must not start a local model or use a subscription without being asked
+        add(result, bool(Keys.AI_SENTENCE, AI_MODELS, "AI writes the daily sentence",
+                "The AI writes the sentence about a sprint in its own words. Kassandra still calculates and checks all numbers.")
+                .defaultValue(false)
+                .build());
         add(result, integer(Keys.AI_SEED, AI_MODELS, "Random seed", "Optional seed for reproducible AI output.")
                 .defaultValue(42)
                 .minimum(0)
@@ -665,6 +670,10 @@ public class ServerSettingsCatalogue {
          * AI random seed.
          */
         public static final String AI_SEED                                        = "kassandra.ai.seed";
+        /**
+         * Whether the AI writes the sentence about a sprint.
+         */
+        public static final String AI_SENTENCE                                    = "kassandra.ai.sentence";
         /**
          * AI sampling temperature.
          */

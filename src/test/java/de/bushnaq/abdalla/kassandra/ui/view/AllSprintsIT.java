@@ -19,6 +19,7 @@ package de.bushnaq.abdalla.kassandra.ui.view;
 
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.dto.*;
+import de.bushnaq.abdalla.kassandra.ui.component.SentencePanel;
 import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
 import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
@@ -27,6 +28,7 @@ import de.bushnaq.abdalla.kassandra.ui.view.util.AboutViewTester;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.By;
+import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.interactions.Actions;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -78,6 +80,18 @@ class AllSprintsIT extends AbstractKeycloakUiTestUtil {
         return By.cssSelector("#" + AllSprints.OVERVIEW_CONTAINER_ID + " [data-sprint-id='" + sprint.getId() + "']");
     }
 
+    /** The timeline is drawn again when the width of the page changes. Then the bar is a new element. */
+    private void clickBar(Sprint sprint) {
+        seleniumHandler.waitUntil(driver -> {
+            try {
+                new Actions(driver).moveToElement(driver.findElement(bar(sprint))).click().perform();
+                return true;
+            } catch (StaleElementReferenceException e) {
+                return false;
+            }
+        });
+    }
+
     private void waitForCount(String text) {
         seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), text));
     }
@@ -103,6 +117,7 @@ class AllSprintsIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(link));
         assertEquals(1, seleniumHandler.getDriver().findElements(By.cssSelector("[id^='" + AllSprints.ATTENTION_LINK_PREFIX + "']")).size());
         assertTrue(seleniumHandler.findElement(By.id(AllSprints.ATTENTION_TABLE)).getText().contains("Should have ended 3 days ago"));
+        assertEquals("One of 2 running sprints needs attention: Late sprint.", seleniumHandler.findElement(By.id(SentencePanel.ID_TEXT)).getText());
 
         // Another feature: the late sprint is gone, also from the timeline
         String address = seleniumHandler.getCurrentUrl().replaceAll("\\?.*", "");
@@ -116,12 +131,12 @@ class AllSprintsIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(bar(planned)));
 
         // The click opens the plan of a planned sprint and the overview of a running one
-        new Actions(seleniumHandler.getDriver()).moveToElement(seleniumHandler.findElement(bar(planned))).click().perform();
+        clickBar(planned);
         seleniumHandler.waitUntil(ExpectedConditions.urlContains("/ui/" + Backlog.ROUTE + "?sprint=" + planned.getId()));
         seleniumHandler.getAndCheck(address + "?status=STARTED");
         waitForCount("2 of 3 sprints");
         seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(bar(running)));
-        new Actions(seleniumHandler.getDriver()).moveToElement(seleniumHandler.findElement(bar(running))).click().perform();
+        clickBar(running);
         seleniumHandler.waitUntil(ExpectedConditions.urlContains("/ui/sprint-overview?sprint=" + running.getId()));
     }
 

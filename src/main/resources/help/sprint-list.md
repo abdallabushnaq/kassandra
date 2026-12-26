@@ -23,6 +23,11 @@ contains the stories and tasks planned for a feature. The page has three tabs:
 Open a chapter for the task you need. **Expand all** opens every chapter;
 **Collapse all** returns to the overview.
 
+## Read the most important fact
+
+The sentence at the top says how many running sprints need attention, and which
+one is the most urgent. It follows the filters. **Ask about ...** opens the agent.
+
 ## See what needs attention
 
 ![Timeline of the sprints](images/help/light/AllSprints/sprints-overview-chart-container.png)

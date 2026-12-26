@@ -18,6 +18,22 @@ work and the tab **Plan** to change the tasks.
 
 Open a chapter for the task you need. **Expand all** opens every chapter; **Collapse all** returns to the overview.
 
+## Read the most important fact
+
+![The sentence about the sprint](images/help/light/SprintOverview/sentence-panel.png)
+
+The sentence at the top says what matters most today, for example that the sprint
+is behind its plan. Kassandra calculates it from the plan and the logged work.
+
+- **Why?** opens up to three reasons: who has the open work, which task should have
+  ended first, who with open work is away in the next days, and if the delivery
+  buffer is used up.
+- **Ask about ...** opens the agent, so you can ask more.
+
+An administrator can let the AI write the sentence in its own words. It is the
+setting **AI writes the daily sentence**. Kassandra still calculates all numbers
+and checks them. Below the sentence you see who wrote it.
+
 ## See how the sprint is doing
 
 ![The four important numbers](images/help/light/SprintOverview/sprint-overview-key-numbers.png)

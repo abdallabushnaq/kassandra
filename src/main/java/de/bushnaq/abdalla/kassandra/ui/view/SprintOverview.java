@@ -47,14 +47,17 @@ import de.bushnaq.abdalla.kassandra.report.gantt.GanttUtil;
 import de.bushnaq.abdalla.kassandra.report.html.util.HtmlUtil;
 import de.bushnaq.abdalla.kassandra.rest.api.*;
 import de.bushnaq.abdalla.kassandra.rest.dto.gantt.GanttBurndownChartDto;
+import de.bushnaq.abdalla.kassandra.ai.insights.SentenceWriter;
 import de.bushnaq.abdalla.kassandra.service.GanttBurndownChartService;
 import de.bushnaq.abdalla.kassandra.service.GanttBurndownExcelExportService;
 import de.bushnaq.abdalla.kassandra.service.SprintExportService;
 import de.bushnaq.abdalla.kassandra.service.insights.QualityBoardUtil;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintKeyNumbers;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintSentence;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.ChartScript;
 import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
+import de.bushnaq.abdalla.kassandra.ui.component.SentencePanel;
 import de.bushnaq.abdalla.kassandra.ui.component.SmartHeader;
 import de.bushnaq.abdalla.kassandra.ui.component.TaskDialogOpener;
 import de.bushnaq.abdalla.kassandra.ui.component.ThemeChangedEvent;
@@ -135,6 +138,8 @@ public class SprintOverview extends Main implements AfterNavigationObserver {
     @Autowired
     private             GanttBurndownExcelExportService ganttBurndownExcelExportService;
     private final       SmartHeader                     header;
+    @Autowired
+    private             SentenceWriter                  sentenceWriter;
     private final       HtmlUtil                        htmlUtil                            = new HtmlUtil();
     private final       JsonMapper                      jsonMapper;
     private final       LocalDateTime                   now;
@@ -234,6 +239,8 @@ public class SprintOverview extends Main implements AfterNavigationObserver {
             return;
         }
         sprintDates.setText(SprintKeyNumbers.formatDay(sprint.getStart(), now) + " to " + SprintKeyNumbers.formatDay(sprint.getEnd(), now));
+        SprintSentence.of(sprint, now).ifPresent(sentence -> pageContent.add(new SentencePanel(sentence, sprint.getName(),
+                sprint.getUserMap().values().stream().map(User::getName).toList(), sentenceWriter)));
         createKeyNumbers();
         createGanttBurndownChart();
         createOpenTasks();
