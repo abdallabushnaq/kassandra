@@ -100,8 +100,8 @@ there before changing its work.
 
 ![Active Sprints menu entry](images/help/light/MainLayout/main-layout-tab-active-sprints.png)
 
-**Active Sprints** brings ongoing sprint work together for day-to-day tracking.
-Use its sprint selection and grouping controls to choose the work you see.
+**Active Sprints** shows the board with the tasks of all running sprints. Use its
+filters and **Group by** to choose the work you see.
 
 ![Planning breadcrumbs](images/help/light/MainLayout/main-layout-breadcrumbs.png)
 

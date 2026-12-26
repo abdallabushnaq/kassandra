@@ -13,8 +13,9 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
-**Active Sprints** brings sprint work together for day-to-day progress tracking.
-Use Backlog for detailed planning and this board for finding and updating work.
+The **Board** shows the tasks of a sprint in the columns **To do**, **In progress**
+and **Done**. Use it every day to see what is next and to log your work. It is a tab
+of each sprint. **Active Sprints** shows the same board for all running sprints.
 
 Open a chapter for the task you need. **Expand all** opens every chapter;
 **Collapse all** returns to the overview.
@@ -30,86 +31,41 @@ Open a chapter for the task you need. **Expand all** opens every chapter;
 - The **text** finds a task by its name, number, description, person, story and
   feature. A key such as KAS-2 only finds this key, not KAS-20.
 - **Sprints**: at the first visit one sprint is chosen. Without a sprint filter the
-  board shows all active sprints. The chart needs exactly one sprint.
+  board shows all running sprints. A sprint that is in planning or closed is only
+  shown when it is chosen.
 - **People** shows only the work of these people.
 
 ![Grouping](images/help/light/ActiveSprints/grouping-mode-selector.png)
 
-**Group by** changes how cards are arranged, not their ownership or
-assignments. It is part of the address, too.
+**Group by** puts the tasks together by story or by feature. It does not change any
+task. It is part of the address, too. Click the name of a group to close or open it.
 
 ## Work with cards
 
 ![Sprint board](images/help/light/ActiveSprints/active-sprints-board.png)
 
-Inspect status columns and card information to find the next work to do.
-Filtering and grouping may hide or rearrange cards without changing them.
+Each card shows the name of the task, its key, the work that is left and the person.
+**Critical path** marks a task that delays the end of the sprint when it is late. The
+bar shows how much of the task is done, in the color that the person has in the chart.
 
-![Task card title](images/help/light/ActiveSprints/task-card-title-.png)
+**Drag a card** to another column to change its status. Filters and groups only hide or
+arrange cards; they do not change them. The board of a closed sprint cannot be changed.
 
-Open a task through its card to inspect or edit the available task information.
-Use the card's offered worklog controls to record time on the intended task,
-not on a similarly named task in another sprint.
+![Log work](images/help/light/ActiveSprints/task-card-log-work-.png)
 
-Changes made through task and worklog actions affect saved planning data.
-Inspect error notifications before retrying. Use Backlog when you need to
-restructure a story or change dependencies rather than just track progress.
+**Log work** with the clock on the card, or with a click on the card itself. Only the
+person who has the task can do this.
 
-## Compare progress with the schedule
+- The first work moves a task from **To do** to **In progress**.
+- When nothing is left, the window offers to finish the task. It then moves to **Done**.
+- To log more work on a finished task, first move it back to **In progress**.
 
-![Gantt and burndown](images/help/light/ActiveSprints/active-sprints-gantt-burndown-container.png)
+![Name of a task](images/help/light/ActiveSprints/task-card-title-.png)
 
-Use the combined chart to compare planned timing with recorded progress.
-Missing assignments, estimates or worklogs can affect the displayed forecast.
-Zoom in to reveal additional Gantt task and milestone details and dependency
-lines; zooming out simplifies the task bars.
+**Click the name** to open the task with all its details and work logs.
 
-To move around in the chart:
-
-- **Alt + mouse wheel** zooms in and out.
-- **Shift + mouse wheel** makes the days wider or narrower and keeps the text size.
-- Scroll sideways, or drag the chart with the left mouse button, to see other days.
-
-How to read the chart:
-
-- Every color is one person, with the same color in both halves. The upper edge
-  of all colors is the remaining work of the team, in hours.
-- The two **guardrails** show how the remaining work should go down. The lower one
-  follows the minimum estimates, the upper one adds the delivery buffer.
-- The dashed **forecast** continues the average pace until no work is left. It is
-  green if the forecast is not later than the planned end, otherwise red.
-- The line **days behind** starts on the day on which the lower guardrail had the
-  same work left as the sprint has today. It only shows if the sprint is at least
-  one working day behind.
-- The strong part of a task is finished, the pale part is open. Tasks with a
-  border are on the critical path. A small letter marks a day on which the person
-  is absent.
-
-When the weekends are shaded, drag the replay slider below them to show worklogs
-through an earlier day. Gantt task progress, the remaining estimate and release
-forecast are recalculated for that day. The earliest position is the day before
-the first milestone. If no work has been logged yet, the chart shows the guide and
-initial estimate scale without actual-work bars.
-Use the arrow keys, Home or End when the slider is focused.
-
-Hover over a dot on an author's burn-down boundary to see that day's total
-remaining work and the author's share. Overlapping dots list all authors at
-that boundary. Values reflect recorded work through the end of the day (or so
-far today) and use working weeks, days, hours and minutes. Forecasts and future
-days are not inspected.
-
-Click a task, story or milestone to inspect its details and highlight its direct
-visible predecessor relations. These remain visible when zoomed out; indirect
-and hidden resource dependencies are excluded from the inspection. Details dock
-on the right and move below the chart in narrow windows. Panning and zooming retain the
-selection. Click the chart background, press **Escape**, or use **Close** to clear
-it. You can also focus a task and press **Enter** or **Space**. Inspection does not
-change planning data and works in a separate chart window too.
-
-![Open chart separately](images/help/light/ActiveSprints/open-active-sprints-gantt-burndown-chart-button.png)
-
-The chart button opens a separate browser window. Allow popups if the window
-does not appear. Opening or grouping a chart does not update tasks.
+The chart of the sprint and its numbers are on the tab **Overview**. Use the tab
+**Plan** to change stories, estimates or dependencies.
 
 ## Recover changes
 

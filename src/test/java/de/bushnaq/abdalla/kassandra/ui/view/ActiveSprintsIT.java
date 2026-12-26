@@ -19,14 +19,17 @@ package de.bushnaq.abdalla.kassandra.ui.view;
 
 import org.openqa.selenium.Keys;
 import org.openqa.selenium.interactions.Actions;
+import de.bushnaq.abdalla.kassandra.ui.MainLayout;
+import de.bushnaq.abdalla.kassandra.ui.component.MergedScrumBoard;
 import de.bushnaq.abdalla.kassandra.ui.dialog.TaskDialog;
+import de.bushnaq.abdalla.kassandra.ui.dialog.WorklogDialog;
 import de.bushnaq.abdalla.kassandra.ui.component.SearchDialog;
 import de.bushnaq.abdalla.kassandra.ui.component.PageFilter;
 import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
 import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.ui.component.TaskCard;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
-import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
+import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.util.AboutViewTester;
 import de.bushnaq.abdalla.kassandra.ui.view.util.ProductListViewTester;
@@ -48,6 +51,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -112,6 +116,7 @@ public class ActiveSprintsIT extends AbstractKeycloakUiTestUtil {
 
         User christopherPaul = peg.userApi.getByEmail("christopher.paul@kassandra.org").get();
         User graceMartin     = peg.userApi.getByEmail("grace.martin@kassandra.org").get();
+        peg.productAclApi.grantUserAccess(product.getId(), graceMartin.getId());
 
         // Create a start milestone
         {
@@ -177,8 +182,84 @@ public class ActiveSprintsIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.findElement(By.cssSelector("#" + FilterBar.ID_LABEL_PREFIX + key + "-0 vaadin-button")).click();
     }
 
+    private static By cardIn(Task story, TaskStatus status, Task task) {
+        return By.cssSelector("#" + VaadinUtil.generateStoryLaneId(story, status) + " [id='" + TaskCard.TASK_CARD_ID_PREFIX + task.getId() + "']");
+    }
+
+    private void openBoard(Sprint sprint) {
+        seleniumHandler.getAndCheck("http://localhost:" + productListViewTester.getPort() + "/ui/" + ActiveSprints.ROUTE + "?sprints=" + sprint.getId());
+        seleniumHandler.waitForElementToBeClickable(TaskCard.TASK_CARD_TITLE_ID_PREFIX + peg.taskApi.getById(task12.getId()).getKey());
+    }
+
+    private void setStatus(Sprint sprint, Status status) {
+        Sprint saved = peg.sprintApi.getById(sprint.getId());
+        saved.setStatus(status);
+        peg.sprintApi.update(saved);
+    }
+
     private void waitForCount(String text) {
         seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), text));
+    }
+
+    /**
+     * Work can be logged on the card. The first work starts a task, and the dialog can finish it.
+     */
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    public void logsWorkOnTheBoardOfOneSprint() throws Exception {
+        Sprint sprint = generateData();
+        aboutViewTester.login("grace.martin@kassandra.org", "password", null, null, null);
+        openBoard(sprint);
+        assertEquals(sprintName, seleniumHandler.findElement(By.cssSelector("#page-header h2")).getText());
+        seleniumHandler.waitForElementToBeClickable(MainLayout.ID_TAB_BASE + "sprint-overview");
+        assertEquals("To do2", seleniumHandler.findElement(By.id(MergedScrumBoard.COLUMN_ID_PREFIX + "TODO")).getText().replaceAll("\\s+(?=\\d)", ""));
+
+        // The first work starts the task
+        Task   before = peg.taskApi.getById(task12.getId());
+        String clock  = TaskCard.TASK_CARD_LOG_WORK_ID_PREFIX + before.getKey();
+        seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(cardIn(story1, TaskStatus.TODO, task12)));
+        seleniumHandler.click(clock);
+        seleniumHandler.setTextField(WorklogDialog.TIME_SPENT_FIELD, "1h");
+        seleniumHandler.closeDialog(WorklogDialog.SAVE_BUTTON);
+        seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(cardIn(story1, TaskStatus.IN_PROGRESS, task12)));
+        Task started = peg.taskApi.getById(task12.getId());
+        assertEquals(TaskStatus.IN_PROGRESS, started.getTaskStatus());
+        assertEquals(Duration.ofHours(1), started.getRemainingEstimate());
+        assertEquals(before.getStart(), started.getStart(), "logging work must not plan the task again");
+        assertEquals(before.getFinish(), started.getFinish(), "logging work must not plan the task again");
+
+        // Without work left, the dialog offers to finish the task
+        seleniumHandler.click(clock);
+        seleniumHandler.setTextField(WorklogDialog.TIME_SPENT_FIELD, "1h");
+        seleniumHandler.waitUntil(ExpectedConditions.textToBePresentInElementLocated(By.id(WorklogDialog.DONE_FIELD), "Nothing is left"));
+        seleniumHandler.setCheckCheckbox(WorklogDialog.DONE_FIELD, true);
+        seleniumHandler.closeDialog(WorklogDialog.SAVE_BUTTON);
+        seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(cardIn(story1, TaskStatus.DONE, task12)));
+        Task finished = peg.taskApi.getById(task12.getId());
+        assertEquals(TaskStatus.DONE, finished.getTaskStatus());
+        assertEquals(Duration.ZERO, finished.getRemainingEstimate());
+        assertEquals(Duration.ofHours(2), finished.getTimeSpent());
+
+        // Only the own open tasks have the clock
+        String own     = TaskCard.TASK_CARD_LOG_WORK_ID_PREFIX + peg.taskApi.getById(task13.getId()).getKey();
+        String foreign = TaskCard.TASK_CARD_LOG_WORK_ID_PREFIX + peg.taskApi.getById(task23.getId()).getKey();
+        assertTrue(seleniumHandler.getDriver().findElements(By.id(clock)).isEmpty());
+        assertFalse(seleniumHandler.getDriver().findElements(By.id(own)).isEmpty());
+        assertTrue(seleniumHandler.getDriver().findElements(By.id(foreign)).isEmpty());
+
+        seleniumHandler.dragAndDrop(TaskCard.TASK_CARD_ID_PREFIX + task13.getId(), VaadinUtil.generateStoryLaneId(story1, TaskStatus.IN_PROGRESS));
+        seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(cardIn(story1, TaskStatus.IN_PROGRESS, task13)));
+        assertEquals(TaskStatus.IN_PROGRESS, peg.taskApi.getById(task13.getId()).getTaskStatus());
+
+        // A sprint in planning has a board, too. The board of a closed sprint cannot be changed.
+        By movable = By.cssSelector(".task-card-movable");
+        setStatus(sprint, Status.CREATED);
+        openBoard(sprint);
+        assertFalse(seleniumHandler.getDriver().findElements(movable).isEmpty());
+        setStatus(sprint, Status.CLOSED);
+        openBoard(sprint);
+        assertTrue(seleniumHandler.getDriver().findElements(movable).isEmpty());
+        assertTrue(seleniumHandler.getDriver().findElements(By.id(own)).isEmpty());
     }
 
     @Test
@@ -201,8 +282,6 @@ public class ActiveSprintsIT extends AbstractKeycloakUiTestUtil {
         // takeScreenshot("active_sprints_initial");
 
         seleniumHandler.waitForElementToBeClickable(FilterBar.ID_ADD_BUTTON);
-        seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
-        seleniumHandler.waitForChartRendered(ChartIds.BURNDOWN_CHART);
 
         // The number of a task finds the task
         String key      = peg.taskApi.getById(task12.getId()).getKey();

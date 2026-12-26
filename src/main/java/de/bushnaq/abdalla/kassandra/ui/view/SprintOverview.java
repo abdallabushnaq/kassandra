@@ -600,17 +600,7 @@ public class SprintOverview extends Main implements AfterNavigationObserver {
         Product product = version.getProduct();
         mainLayout.setCurrentSprint(sprint.getId());
         mainLayout.setActiveProductId(product.getId());
-        Map<String, String> params = new LinkedHashMap<>();
-        mainLayout.getBreadcrumbs().clear();
-        mainLayout.getBreadcrumbs().addItem("Products (" + product.getName() + ")", ProductListView.class);
-        params.put("product", product.getId().toString());
-        mainLayout.getBreadcrumbs().addItem("Versions (" + version.getName() + ")", VersionListView.class, Map.copyOf(params));
-        params.put("version", version.getId().toString());
-        mainLayout.getBreadcrumbs().addItem("Features (" + feature.getName() + ")", FeatureListView.class, Map.copyOf(params));
-        params.put("feature", feature.getId().toString());
-        mainLayout.getBreadcrumbs().addItem("Sprints (" + sprint.getName() + ")", SprintListView.class, Map.copyOf(params));
-        params.put("sprint", sprint.getId().toString());
-        mainLayout.getBreadcrumbs().addItem("Overview", SprintOverview.class, Map.copyOf(params));
+        mainLayout.showSprintPath(product, version, feature, sprint, "Overview", SprintOverview.class, Map.of("sprint", sprint.getId().toString()));
         mainLayout.setViewContext("The user is viewing the overview of sprint '" + sprint.getName() + "' (sprintId=" + sprint.getId()
                 + ") of feature '" + feature.getName() + "' (featureId=" + feature.getId() + ") of version '" + version.getName()
                 + "' (versionId=" + version.getId() + ") of product '" + product.getName() + "' (productId=" + product.getId() + ").");

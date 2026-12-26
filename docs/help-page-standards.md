@@ -269,8 +269,8 @@ respect fractional border-box edges because integer client dimensions can round
 past the actual clipping edge. A clipped area fails explicitly
 instead of saving a partial image.
 Large panels explicitly captured with `takeHelpVisibleElementScreenshot` are the
-exception: the Active Sprints chart and board use a top-left-aligned visible crop
-when they exceed their scroll container. The cropped CSS dimensions are logged.
+exception: the board uses a top-left-aligned visible crop
+when it exceeds its scroll container. The cropped CSS dimensions are logged.
 This does not relax complete-image checks for ordinary controls, resize the live
 panel, or invoke native element screenshots. These panel images intentionally
 show only the portion that fits on screen.
