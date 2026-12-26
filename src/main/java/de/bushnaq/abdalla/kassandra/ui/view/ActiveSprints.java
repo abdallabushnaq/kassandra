@@ -212,10 +212,10 @@ public class ActiveSprints extends Main implements AfterNavigationObserver, Filt
     private void updateAgentContext() {
         List<Sprint> selectedSprints = getSelectedSprints();
         String sprints = selectedSprints.isEmpty()
-                ? "all active sprints"
+                ? "all running sprints"
                 : selectedSprints.stream().map(sprint -> sprint.getName() + " (sprintId=" + sprint.getId() + ")")
                         .sorted(String.CASE_INSENSITIVE_ORDER).collect(Collectors.joining(", "));
-        String context = "The user is viewing Active Sprints grouped by " + groupingModeSelector.getValue().getDisplayName()
+        String context = "The user is viewing the board of the sprints grouped by " + groupingModeSelector.getValue().getDisplayName()
                 + ". The visible sprints are " + sprints + ".";
         String filters = filterBar.describeForAgent();
         if (filters != null) {
@@ -232,7 +232,7 @@ public class ActiveSprints extends Main implements AfterNavigationObserver, Filt
      * Creates the header with the filters and the grouping
      */
     private SmartHeader createHeader() {
-        SmartHeader header = new SmartHeader("Active Sprints", null, null);
+        SmartHeader header = new SmartHeader(AbstractSprintsPage.TITLE, null, null);
         sprintDates.addClassName("sprint-overview-dates");
         header.setSummary(sprintDates);
         header.setId("page-header");
@@ -244,7 +244,7 @@ public class ActiveSprints extends Main implements AfterNavigationObserver, Filt
         groupingModeSelector.setPrefixComponent(new Span("Group by"));
         groupingModeSelector.setItems(GroupingMode.values());
         groupingModeSelector.setItemLabelGenerator(GroupingMode::getDisplayName);
-        groupingModeSelector.setValue(GroupingMode.FEATURES); // Default to Features mode
+        groupingModeSelector.setValue(GroupingMode.SPRINTS);
         groupingModeSelector.setWidth("210px");
         groupingModeSelector.addValueChangeListener(e -> {
             if (e.isFromClient()) {
@@ -257,7 +257,7 @@ public class ActiveSprints extends Main implements AfterNavigationObserver, Filt
         header.setSearch(filterBar);
         header.addActions(groupingModeSelector);
 
-        HelpDrawer helpDrawer = new HelpDrawer("Active Sprints", "help/active-sprints.md", true);
+        HelpDrawer helpDrawer = new HelpDrawer("Board", "help/active-sprints.md", true);
         header.setHelpButton(helpDrawer.createToggleButton(HELP_BUTTON_ID));
         add(helpDrawer);
         return header;
@@ -419,12 +419,7 @@ public class ActiveSprints extends Main implements AfterNavigationObserver, Filt
         }
         filter.clear();
         filter.readParameters(requestedParameters);
-        if (requestedParameters.isEmpty() && !allSprints.isEmpty()) {
-            // First visit: start with one sprint. An address without sprints shows all of them.
-            filter.setSelected(SPRINTS_PARAMETER, List.of(allSprints.getFirst().getId().toString()));
-        }
-        // One sprint has one feature, so its stories say more
-        GroupingMode usual = getSelectedSprints().size() == 1 ? GroupingMode.STORIES : GroupingMode.FEATURES;
+        GroupingMode usual = getSelectedSprints().size() == 1 ? GroupingMode.STORIES : GroupingMode.SPRINTS;
         List<String> groupBy = requestedParameters.get(GROUP_BY_PARAMETER);
         groupingModeSelector.setValue(Arrays.stream(GroupingMode.values())
                 .filter(mode -> groupBy != null && groupBy.contains(mode.name())).findFirst().orElse(usual));
@@ -450,7 +445,7 @@ public class ActiveSprints extends Main implements AfterNavigationObserver, Filt
         List<Sprint>  selectedSprints = getSelectedSprints();
         Sprint        sprint          = selectedSprints.size() == 1 ? selectedSprints.getFirst() : null;
         LocalDateTime now             = ParameterOptions.getLocalNow();
-        headerLayout.setTitle(sprint == null ? "Active Sprints" : sprint.getName());
+        headerLayout.setTitle(sprint == null ? AbstractSprintsPage.TITLE : sprint.getName());
         sprintDates.setText(sprint == null || sprint.getStart() == null || sprint.getEnd() == null ? ""
                 : SprintKeyNumbers.formatDay(sprint.getStart(), now) + " to " + SprintKeyNumbers.formatDay(sprint.getEnd(), now));
         MainLayout.findParent(this).filter(MainLayout.class::isInstance).map(MainLayout.class::cast).ifPresent(mainLayout -> {
@@ -458,7 +453,8 @@ public class ActiveSprints extends Main implements AfterNavigationObserver, Filt
             Feature feature = sprint == null ? null : featureMap.get(sprint.getFeatureId());
             if (feature == null) {
                 mainLayout.getBreadcrumbs().clear();
-                mainLayout.getBreadcrumbs().addItem("Active Sprints", ActiveSprints.class);
+                mainLayout.getBreadcrumbs().addItem(AbstractSprintsPage.TITLE, AllSprints.class);
+                mainLayout.getBreadcrumbs().addItem("Board", ActiveSprints.class);
             } else {
                 Version version = versionApi.getById(feature.getVersionId());
                 mainLayout.showSprintPath(productApi.getById(version.getProductId()), version, feature, sprint, "Board",

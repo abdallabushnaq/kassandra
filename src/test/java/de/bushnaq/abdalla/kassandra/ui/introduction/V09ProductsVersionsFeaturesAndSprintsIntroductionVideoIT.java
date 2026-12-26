@@ -410,7 +410,7 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
         paul.narrate(INTENSE, "That was easy!").longPause();
 
         paul.narrate(NORMAL, "Now we need to start planning our sprint. We do this in the Tasks page. Not by selecting the sprint, but configuring it with the small crog icon on the right side.");
-        seleniumHandler.click(SprintListView.SPRINT_GRID_CONFIG_BUTTON_PREFIX + sprintName);
+        sprintListViewTester.clickInMenu(SprintListView.SPRINT_GRID_CONFIG_BUTTON_PREFIX, sprintName);
 
         //---------------------------------------------------------------------------------------
         logHeader(" Tasks Page");

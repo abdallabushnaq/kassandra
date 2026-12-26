@@ -13,13 +13,35 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
-A **sprint** contains the stories and tasks planned for a feature. Use this page
-to compare sprint schedules, or to open the overview or the plan of a sprint. Access is inherited from the product.
+**All sprints** shows the sprints of all products that you may see. A **sprint**
+contains the stories and tasks planned for a feature. The page has three tabs:
+
+- **Timeline** shows when the sprints run, and which of them need attention.
+- **List** is a table to compare, edit and delete sprints.
+- **Board** shows the tasks of all running sprints. It has its own help.
 
 Open a chapter for the task you need. **Expand all** opens every chapter;
 **Collapse all** returns to the overview.
 
-## Find and compare sprints
+## See what needs attention
+
+![Timeline of the sprints](images/help/light/AllSprints/sprints-overview-chart-container.png)
+
+Only sprints that need attention have a color: their planned end has passed, or
+their forecast is far behind it. The side menu uses the same groups. The bar at
+the bottom of a sprint shows how much of the work is done.
+
+- **Click a sprint** to open it. A sprint in planning opens with its **Plan**, all
+  others with their **Overview**.
+- Click it with the **right mouse button** to choose the page.
+- Drag the timeline to move it, and zoom with **Alt + mouse wheel**.
+
+![Sprints that need attention](images/help/light/AllSprints/attention-table.png)
+
+The table below the timeline says **why** a sprint needs attention. Without such a
+sprint, there is no table.
+
+## Find sprints
 
 Opened from the menu, the page shows the sprints of all features. Opened from a
 feature, it starts with a filter for this feature.
@@ -30,55 +52,36 @@ feature, it starts with a filter for this feature.
 
 ![Window to add a filter](images/help/light/SprintListView/filter-window.png)
 
-- The **text** finds a sprint by its name, status, feature, version and product.
+- The **text** finds a sprint by its key, name, status, feature, version and product.
+- **Products**, **Versions**, **Features** and **Status** show only the sprints with
+  one of the chosen values.
 - **Let the AI find them** is for a sentence such as "sprints that end in April".
   It takes some seconds and needs the AI service. If the service does not work,
   the filters stay as they were.
-- **Features** are shown as **Product / Version / Feature**. If exactly one is
-  chosen, the page has its name.
 
-The filters change the table. The chart always shows all sprints.
+The filters change the timeline, the table below it and the list.
+
+## Compare sprints in the list
 
 {{include:sorting}}
 
-![Sprint overview chart](images/help/light/SprintListView/sprints-overview-chart-container.png)
+Click a row to open the sprint. **Done** shows how much of the work is done.
 
-Only sprints that need attention have a color: their planned end has passed, or
-their forecast is far behind it. The side menu uses the same groups. The bar at
-the bottom of a sprint shows how much of the work is done. Zoom with **Alt +
-mouse wheel**, and click a sprint with the right mouse button to open its menu.
+![Menu of a sprint](images/help/light/SprintListView/sprint-grid-menu-button-.png)
 
-Compare sprint timing in the overview chart. Check the Product, Version and
-Feature columns to distinguish similarly named sprints.
+The **three dots** at the end of a row open its menu:
 
-## Open quality information or plan work
+- **Open the plan** opens the page to manage stories, tasks and what comes before them.
+- **Edit** changes the name, the picture, the status and the other values of the sprint.
+- **Delete** removes the sprint with its stories, tasks and work logs. The feature
+  stays. Read the question carefully before you confirm it.
 
-Choose a sprint row to open the sprint, not its edit form. A sprint in planning
-opens with its **Plan**, all others with their **Overview**.
-
-![Configure sprint work](images/help/light/SprintListView/sprint-grid-config-button-.png)
-
-The row's **configuration action** opens the **Plan** of that sprint, where
-you manage stories, tasks, dependencies and scheduling.
-
-## Create, edit and delete sprints
+## Create a sprint
 
 ![Create sprint](images/help/light/SprintListView/create-sprint-button.png)
 
-A new sprint belongs to the feature that is chosen as filter. When the
-page shows none or several features, the form asks for the feature.
-Enter the required sprint information and Save; Cancel discards unsaved changes.
-
-![Edit sprint](images/help/light/SprintListView/sprint-grid-edit-button-.png)
-
-Edit changes the sprint in that row, including the options offered in its form.
-Check its parent columns before changing a schedule while comparing features.
-
-![Delete sprint](images/help/light/SprintListView/sprint-grid-delete-button-.png)
-
-Delete removes the sprint and its stories, tasks and worklogs from active
-planning data. It does not remove the feature. Check the confirmation carefully.
-The reserved **Backlog** sprint does not offer this delete action.
+A new sprint belongs to the feature that is chosen as filter. When none or several
+features are chosen, the form asks for the feature. **Cancel** discards your input.
 
 ## Recover changes
 
@@ -104,6 +107,5 @@ normal access permissions are required.
 
 ![Sprints help](images/help/light/SprintListView/sprint-help-button.png)
 
-The page question mark opens this help. The feature selection controls viewing;
-Create uses the selected feature, history follows navigation context. If no sprint appears, choose
-**Clear all** before assuming it was deleted.
+The question mark opens this help. If you miss a sprint, choose **Clear all** first:
+a filter may hide it.

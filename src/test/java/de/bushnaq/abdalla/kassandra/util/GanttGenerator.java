@@ -33,6 +33,7 @@ import de.bushnaq.abdalla.kassandra.report.dao.theme.LightTheme;
 import de.bushnaq.abdalla.kassandra.report.gantt.GanttUtil;
 import de.bushnaq.abdalla.kassandra.repository.SprintRepository;
 import de.bushnaq.abdalla.kassandra.rest.JacksonConfig;
+import de.bushnaq.abdalla.kassandra.service.AclSecurityService;
 import de.bushnaq.abdalla.kassandra.service.GanttBurndownChartService;
 import de.bushnaq.abdalla.kassandra.service.GanttChartService;
 import de.bushnaq.abdalla.kassandra.service.SprintTimeService;
@@ -71,8 +72,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -415,12 +418,12 @@ public class GanttGenerator extends EntityGenerator {
         sprintDao.setEnd(sprint.getEnd());
         sprintDao.setStatus(sprint.getStatus());
         SprintRepository repository = mock(SprintRepository.class);
-        when(repository.findAll()).thenReturn(List.of(sprintDao));
+        when(repository.findAllById(any())).thenReturn(List.of(sprintDao));
         StableDiffusionConfig  config          = new StableDiffusionConfig();
         SprintsOverviewService overviewService = new SprintsOverviewService(
-                repository, mock(SprintTimeService.class), new LightTheme(config), new DarkTheme(config), new KassandraProperties());
+                mock(AclSecurityService.class), repository, mock(SprintTimeService.class), new LightTheme(config), new DarkTheme(config), new KassandraProperties());
         String json = new JacksonConfig().jsonMapper().writeValueAsString(
-                overviewService.getOverview(ParameterOptions.getLocalNow(), null, testTheme == ETheme.dark));
+                overviewService.getOverview(ParameterOptions.getLocalNow(), null, testTheme == ETheme.dark, Set.of(sprint.getId())));
         captureJsChart(Path.of(testFolder), "/js/generated/sprints-overview/sprints-overview-bundle.js", "mountSprintsOverviewChart", json, chartName(testInfo) + "-overview-chart-projectOverviewChart", ChartIds.SPRINTS_OVERVIEW_CHART, visualScale, false);
     }
 

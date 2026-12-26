@@ -17,6 +17,8 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view.util;
 
+import de.bushnaq.abdalla.kassandra.ui.MainLayout;
+import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.SprintDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
@@ -62,7 +64,28 @@ public class SprintListViewTester extends AbstractViewTester {
     }
 
     public void configSprint(String sprintName) {
-        seleniumHandler.click(SprintListView.SPRINT_GRID_CONFIG_BUTTON_PREFIX + sprintName);
+        clickInMenu(SprintListView.SPRINT_GRID_CONFIG_BUTTON_PREFIX, sprintName);
+    }
+
+    /**
+     * Opens the menu at the end of a row and chooses an entry.
+     *
+     * @param entryPrefix identifier of the entry without the name of the sprint
+     * @param sprintName  the sprint
+     */
+    public void clickInMenu(String entryPrefix, String sprintName) {
+        seleniumHandler.click(SprintListView.SPRINT_GRID_MENU_BUTTON_PREFIX + sprintName);
+        seleniumHandler.click(entryPrefix + sprintName);
+    }
+
+    /**
+     * Opens the list with all sprints of the user.
+     */
+    public void switchToList() {
+        seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "sprints");
+        seleniumHandler.click(MainLayout.ID_TAB_BASE + "sprint-list");
+        seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("/ui/sprint-list"));
+        seleniumHandler.waitForElementToBeClickable(SprintListView.SPRINT_LIST_PAGE_TITLE);
     }
 
     /**
@@ -127,7 +150,7 @@ public class SprintListViewTester extends AbstractViewTester {
      * @param name the name of the sprint to attempt to delete
      */
     public void deleteSprintCancel(String name) {
-        seleniumHandler.click(SprintListView.SPRINT_GRID_DELETE_BUTTON_PREFIX + name);
+        clickInMenu(SprintListView.SPRINT_GRID_DELETE_BUTTON_PREFIX, name);
         closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
         seleniumHandler.ensureIsInList(SprintListView.SPRINT_GRID_NAME_PREFIX, name);
     }
@@ -142,7 +165,7 @@ public class SprintListViewTester extends AbstractViewTester {
      * @param name the name of the sprint to delete
      */
     public void deleteSprintConfirm(String name) {
-        seleniumHandler.click(SprintListView.SPRINT_GRID_DELETE_BUTTON_PREFIX + name);
+        clickInMenu(SprintListView.SPRINT_GRID_DELETE_BUTTON_PREFIX, name);
         closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
         seleniumHandler.ensureIsNotInList(SprintListView.SPRINT_GRID_NAME_PREFIX, name);
     }
@@ -158,7 +181,7 @@ public class SprintListViewTester extends AbstractViewTester {
      * @param newName the new name to attempt to assign to the sprint
      */
     public void editSprintCancel(String name, String newName) {
-        seleniumHandler.click(SprintListView.SPRINT_GRID_EDIT_BUTTON_PREFIX + name);
+        clickInMenu(SprintListView.SPRINT_GRID_EDIT_BUTTON_PREFIX, name);
         seleniumHandler.setTextField(SprintDialog.SPRINT_NAME_FIELD, newName);
         closeDialog(SprintDialog.CANCEL_BUTTON);
         seleniumHandler.ensureIsInList(SprintListView.SPRINT_GRID_NAME_PREFIX, name);
@@ -176,7 +199,7 @@ public class SprintListViewTester extends AbstractViewTester {
      * @param newName the new name to assign to the sprint
      */
     public void editSprintConfirm(String name, String newName) {
-        seleniumHandler.click(SprintListView.SPRINT_GRID_EDIT_BUTTON_PREFIX + name);
+        clickInMenu(SprintListView.SPRINT_GRID_EDIT_BUTTON_PREFIX, name);
         seleniumHandler.setTextField(SprintDialog.SPRINT_NAME_FIELD, newName);
         closeDialog(SprintDialog.CONFIRM_BUTTON);
         seleniumHandler.ensureIsInList(SprintListView.SPRINT_GRID_NAME_PREFIX, newName);
@@ -194,7 +217,7 @@ public class SprintListViewTester extends AbstractViewTester {
      * @param duplicateName the duplicate name that already exists
      */
     public void editSprintWithDuplicateName(String originalName, String duplicateName) {
-        seleniumHandler.click(SprintListView.SPRINT_GRID_EDIT_BUTTON_PREFIX + originalName);
+        clickInMenu(SprintListView.SPRINT_GRID_EDIT_BUTTON_PREFIX, originalName);
         seleniumHandler.setTextField(SprintDialog.SPRINT_NAME_FIELD, duplicateName);
         seleniumHandler.click(SprintDialog.CONFIRM_BUTTON);
 

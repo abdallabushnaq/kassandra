@@ -36,6 +36,15 @@ export function hideContextMenu(): void {
 
 import {SprintMenuItem} from './dto/SprintMenuItem.js';
 
+/** Opens the plan of a planned sprint and the overview of all others. A click on a link does not load the page again. */
+export function openSprint(sprint: SprintMenuItem): void {
+    const link = document.createElement('a');
+    link.href = `/ui/${sprint.status === 'CREATED' ? 'backlog' : 'sprint-overview'}?sprint=${sprint.id}`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+}
+
 export function showContextMenuForSprint(clientX: number, clientY: number, sprint: SprintMenuItem): void {
     const menu = getOrCreateContextMenu();
     menu.innerHTML = '';

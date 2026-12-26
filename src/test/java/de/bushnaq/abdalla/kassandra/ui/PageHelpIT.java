@@ -616,7 +616,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         String context = "?product=" + version.getProductId() + "&version=" + version.getId()
                 + "&feature=" + feature.getId() + "&sprint=" + sprint.getId();
         seleniumHandler.getDriver().manage().window().setSize(new Dimension(1600, 1000));
-        for (String route : List.of(AboutView.ROUTE, "product-list", "version-list", "feature-list", "sprint-list",
+        for (String route : List.of(AboutView.ROUTE, "product-list", "version-list", "feature-list", "all-sprints", "sprint-list",
                 "backlog", "active-sprints", "sprint-overview", "quality-board",
                 "user-list", "user-group-list", "availability", "location",
                 "offday", "work-week-list", "user-work-week", "profile", "server-settings",

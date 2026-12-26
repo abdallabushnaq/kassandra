@@ -13,7 +13,7 @@ export class SprintsOverviewChart extends AbstractChart {
 
     constructor(data: SprintOverviewDto, theme: Theme) {
         super(
-            'All sprints',
+            'Timeline',
             data.meta.copyright,
             '',
             '',

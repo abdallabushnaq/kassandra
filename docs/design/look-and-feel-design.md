@@ -174,7 +174,7 @@ Decided when the search and filter bar was built:
   products, first those of the current one.
 - The AI only filters when the user chooses it. A link can contain such a sentence; then the page is shown first and
   filtered when the AI has answered.
-- All sprints and the board for the active sprints use the new bar. The other pages follow with their own steps.
+- All sprints and its board use the new bar. The other pages follow with their own steps.
 
 ## Sprint page
 
@@ -188,7 +188,7 @@ Decided when the search and filter bar was built:
 ## Board
 
 - The tab Board and the board for several sprints are the same page. It has no chart, because the Overview shows it.
-- One row of titles counts the tasks of each column. One sprint is grouped by story at first, several sprints by feature.
+- One row of titles counts the tasks of each column. One sprint is grouped by story at first, several sprints by sprint.
 - A click on the card or on its clock logs work, a click on the name opens the task. The clock is only on the own open tasks.
 - Logging work on a task in "To do" starts it. The dialog has the choice "The task is done" and points to it when nothing
   is left. The entry and the new status are one step for undo.
@@ -205,6 +205,17 @@ Decided when the search and filter bar was built:
 - The column After can be changed with a click, without Ctrl and without the edit mode.
 - "Start sprint" has the strong color while the sprint is in planning, "Add" after that.
 - Everybody who may change a sprint may start it, as before.
+
+## All sprints
+
+- The start page is the timeline. The list and the board for several sprints are its other tabs. The old address of the
+  Sprints page opens the list.
+- The three views use the same rule for "Needs attention" as the side menu. The table below the timeline tells the reason.
+- Timeline and list have the same filters: product, version, feature, status and text. They change the timeline, too.
+- The timeline only gets the sprints that the user may see. Before, it showed the names of all sprints.
+- A click on the timeline opens the sprint. The internal backlog sprint is not shown, so all counts agree with the menu.
+- The Plan is only a tab of one sprint. It is no longer a tab of All sprints.
+- The board shows all running sprints at first, grouped by sprint. In the list, edit and delete are in the menu of a row.
 
 ## Steps
 

@@ -32,6 +32,6 @@ public class StartView extends Div implements BeforeEnterObserver {
 
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
-        event.forwardTo(SprintListView.class);
+        event.forwardTo(AllSprints.class);
     }
 }

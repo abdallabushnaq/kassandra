@@ -30,8 +30,9 @@ package de.bushnaq.abdalla.kassandra.ui.view;
  * @since 2025
  */
 public enum GroupingMode {
-    STORIES("Stories"),
-    FEATURES("Features");
+    SPRINTS("Sprints"),
+    FEATURES("Features"),
+    STORIES("Stories");
 
     private final String displayName;
 

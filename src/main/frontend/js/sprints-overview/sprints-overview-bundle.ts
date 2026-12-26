@@ -8,7 +8,7 @@ import {markChartRendered, markChartRendering} from '../ChartRenderState.js';
 import {DateUtils} from '../DateUtils.js';
 import {ChartHandle, InteractiveTimelineChart} from '../InteractiveTimelineChart.js';
 import {Theme} from '../theme/Theme.js';
-import {hideContextMenu, showContextMenuForSprint} from './context-menu.js';
+import {hideContextMenu, openSprint, showContextMenuForSprint} from './context-menu.js';
 import {HitArea} from './dto/HitArea.js';
 import {SprintOverviewDto} from './dto/SprintOverviewDto.js';
 import {SprintsOverviewChart} from './SprintsOverviewChart.js';
@@ -35,6 +35,12 @@ function createChart(
         maxDayWidth: MAX_DW,
         dayWidthZoomStep: ZOOM_STEP,
         initialVisualScale: options.initialVisualScale ?? 1.0,
+        onActivate: target => {
+            const id = target instanceof Element ? target.closest('[data-sprint-id]')?.getAttribute('data-sprint-id') : null;
+            const sprint = renderer.lanes.flatMap(lane => lane.sprints).find(candidate => String(candidate.id) === id);
+            if (sprint)
+                openSprint(sprint);
+        },
         initialScrollOffset: (dayWidth, containerWidth) => {
             const todayIdx = DateUtils.calculateDayIndex(renderer.currentDate, renderer.chartStart);
             const visibleDays = containerWidth / dayWidth;
@@ -59,7 +65,7 @@ function createChart(
     return interactiveChart;
 }
 
-// ── Public mount API (called by SprintListView via Vaadin executeJs) ────────
+// ── Public mount API (called by AllSprints via Vaadin executeJs) ────────
 
 function mountSprintsOverviewChart(
     containerId: string,

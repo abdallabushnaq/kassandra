@@ -215,7 +215,7 @@ export class SprintsOverviewRenderer extends AbstractRenderer {
                 const clipId = `sp${laneIndex}_${sprint.id}`;
                 g.appendChild(SvgUtils.createClipPath(clipId, sprintX, laneY, sprintW, SPRINT_H));
                 const rect = SvgUtils.createRect(sprintX + 0.5, laneY + 0.5, sprintW - 1, SPRINT_H - 1, {
-                    class: 'sprint-body', fill: ColorUtils.intToHex(colors.background), stroke: ColorUtils.intToHex(colors.border), rx: CORNER_RADIUS,
+                    class: 'sprint-body', style: 'cursor:pointer', 'data-sprint-id': String(sprint.id), fill: ColorUtils.intToHex(colors.background), stroke: ColorUtils.intToHex(colors.border), rx: CORNER_RADIUS,
                 });
                 rect.appendChild(SvgUtils.createTitle(this.buildSprintTooltip(sprint)));
                 g.appendChild(rect);
@@ -228,7 +228,7 @@ export class SprintsOverviewRenderer extends AbstractRenderer {
                 }
 
                 const sprintName = sprint.name || '';
-                const status = sprint.status ? sprint.status.charAt(0) + sprint.status.substring(1).toLowerCase() : '';
+                const status = this.getStatusName(sprint);
                 const statusWidth = this.detailFontMetrics.stringWidth(status);
                 const showStatus = this.showDetail(this.zoomSettings.renderSprintStatusAtDayWidth) && !!status
                     && this.nameFontMetrics.stringWidth(sprintName) + statusWidth + PADDING * 3 <= sprintW;
@@ -261,14 +261,32 @@ export class SprintsOverviewRenderer extends AbstractRenderer {
         const theme = this.theme.sprintOverviewTheme;
         if (sprint.needsAttention)
             return {background: theme.attentionSprintBgColor, border: theme.attentionSprintColor, text: theme.attentionSprintColor, progress: theme.attentionSprintColor};
-        const planned = !!sprint.start && sprint.start > this.currentDate;
-        switch (planned && sprint.status === 'STARTED' ? 'CREATED' : sprint.status) {
+        switch (this.getShownStatus(sprint)) {
             case 'STARTED':
                 return {background: theme.startedSprintBgColor, border: theme.startedSprintBgColor, text: theme.sprintTextColor, progress: theme.sprintProgressColor};
             case 'CLOSED':
                 return {background: theme.closedSprintBgColor, border: theme.closedSprintBgColor, text: theme.sprintDateTextColor, progress: theme.sprintDateTextColor};
             default:
                 return {background: theme.createdSprintBgColor, border: theme.createdSprintBorderColor, text: theme.sprintTextColor, progress: theme.sprintProgressColor};
+        }
+    }
+
+    /** A sprint that starts later is still in planning. */
+    private getShownStatus(sprint: SprintState): SprintState['status'] {
+        const planned = !!sprint.start && sprint.start > this.currentDate;
+        return planned && sprint.status === 'STARTED' ? 'CREATED' : sprint.status;
+    }
+
+    private getStatusName(sprint: SprintState): string {
+        switch (this.getShownStatus(sprint)) {
+            case 'CREATED':
+                return 'In planning';
+            case 'STARTED':
+                return 'Running';
+            case 'CLOSED':
+                return 'Closed';
+            default:
+                return '';
         }
     }
 
@@ -302,7 +320,7 @@ export class SprintsOverviewRenderer extends AbstractRenderer {
     buildSprintTooltip(sprint: SprintDto): string {
         let tooltip = sprint.name || '';
         if (sprint.key) tooltip += `\nKey: ${sprint.key}`;
-        if (sprint.status) tooltip += `\nStatus: ${sprint.status}`;
+        if (sprint.status) tooltip += `\nStatus: ${this.getStatusName(sprint)}`;
         if (sprint.start) tooltip += `\nStart: ${DateUtils.toLocalYMDHMString(sprint.start, this.dateTimeFormat)}`;
         if (sprint.end) tooltip += `\nEnd: ${DateUtils.toLocalYMDHMString(sprint.end, this.dateTimeFormat)}`;
         if (sprint.delay) tooltip += '\n(DELAYED)';

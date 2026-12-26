@@ -26,7 +26,6 @@ import de.bushnaq.abdalla.kassandra.ui.component.PageFilter;
 import de.bushnaq.abdalla.kassandra.ui.component.SearchDialog;
 import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
-import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.util.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -123,7 +122,7 @@ public class SprintListViewIT extends AbstractKeycloakUiTestUtil {
         // Create a project
         featureListViewTester.createFeatureConfirm(projectName);
         featureListViewTester.selectFeature(projectName);
-        seleniumHandler.waitForChartRendered(ChartIds.SPRINTS_OVERVIEW_CHART);
+        seleniumHandler.waitForElementToBeClickable(SprintListView.CREATE_SPRINT_BUTTON);
     }
 
     /**
@@ -266,9 +265,9 @@ public class SprintListViewIT extends AbstractKeycloakUiTestUtil {
 
         seleniumHandler.getAndCheck(address + "?ai=the+new+one");
         seleniumHandler.waitUntil(ExpectedConditions.textToBe(label, "the new one"));
-        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), "1 of 3 sprints"));
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), "1 of 2 sprints"));
         seleniumHandler.click(FilterBar.ID_CLEAR_BUTTON);
-        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), "3 sprints"));
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), "2 sprints"));
 
         seleniumHandler.click(MainLayout.ID_SEARCH_BUTTON);
         seleniumHandler.setTextField(SearchDialog.ID_FIELD, "sprints that are new");
@@ -276,7 +275,7 @@ public class SprintListViewIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.waitUntil(ExpectedConditions.textToBePresentInElementLocated(By.id(SearchDialog.ID_ROW_AI), "sprints that are new"));
         seleniumHandler.click(SearchDialog.ID_ROW_AI);
         seleniumHandler.waitUntil(ExpectedConditions.textToBe(label, "sprints that are new"));
-        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), "1 of 3 sprints"));
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), "1 of 2 sprints"));
         seleniumHandler.waitUntil(ExpectedConditions.urlContains("ai=sprints"));
     }
 
@@ -290,20 +289,20 @@ public class SprintListViewIT extends AbstractKeycloakUiTestUtil {
         SprintListViewTester.createSprintConfirm(newSprintName);
         By first  = By.id(SprintListView.SPRINT_GRID_NAME_PREFIX + sprintName);
         By second = By.id(SprintListView.SPRINT_GRID_NAME_PREFIX + newSprintName);
-        // The backlog belongs to another feature
-        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), "2 of 3 sprints"));
+        // Opened from the feature, the list has a filter for it
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), "2 of 2 sprints"));
 
         seleniumHandler.click(FilterBar.ID_ADD_BUTTON);
         seleniumHandler.setTextField(FilterBar.ID_TEXT, "newsprint");
-        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), "1 of 3 sprints"));
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), "1 of 2 sprints"));
         seleniumHandler.waitUntil(ExpectedConditions.invisibilityOfElementLocated(first));
         seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(second));
 
         seleniumHandler.getAndCheck(seleniumHandler.getCurrentUrl());
-        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), "1 of 3 sprints"));
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), "1 of 2 sprints"));
         seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(second));
         seleniumHandler.click(FilterBar.ID_CLEAR_BUTTON);
-        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), "3 sprints"));
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), "2 sprints"));
         seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(first));
     }
 }

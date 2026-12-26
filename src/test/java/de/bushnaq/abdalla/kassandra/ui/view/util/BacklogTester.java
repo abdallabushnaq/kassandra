@@ -48,13 +48,12 @@ public class BacklogTester extends AbstractViewTester {
     }
 
     /**
-     * Navigates to the UserListView.
-     * <p>
-     * Opens the user list URL directly and waits for the page to load
-     * by checking for the presence of the page title element.
+     * Opens the plan of a sprint from the side menu.
+     *
+     * @param sprintName a sprint that is not closed
      */
-    public void switchToBacklog() {
-        seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "sprints");
+    public void switchToBacklog(String sprintName) {
+        seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + sprintName);
         seleniumHandler.click(Backlog.MENU_ITEM_ID);
         seleniumHandler.waitForElementToBeClickable(Backlog.EDIT_BUTTON_ID);
     }

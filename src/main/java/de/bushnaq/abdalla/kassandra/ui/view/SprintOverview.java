@@ -247,7 +247,7 @@ public class SprintOverview extends Main implements AfterNavigationObserver {
         Div message = new Div();
         message.addClassName("sprint-overview-empty");
         if (sprint == null) {
-            message.add(new Paragraph("There is no sprint to show."), new RouterLink("Go to all sprints", SprintListView.class));
+            message.add(new Paragraph("There is no sprint to show."), new RouterLink("Go to all sprints", AllSprints.class));
         } else {
             RouterLink plan = new RouterLink("Plan the sprint", Backlog.class);
             plan.setQueryParameters(QueryParameters.of("sprint", sprintId.toString()));

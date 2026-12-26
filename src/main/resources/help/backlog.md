@@ -35,7 +35,7 @@ other sprints is shown, too, but only for sprints that you may see.
 ![Start the sprint](images/help/light/Backlog/start-sprint-button.png)
 
 **Start sprint** changes the sprint from planning to running. Now people can see it on
-the board of the active sprints.
+the board of the running sprints.
 
 ![Status of the sprint](images/help/light/Backlog/sprint-status-selector.png)
 

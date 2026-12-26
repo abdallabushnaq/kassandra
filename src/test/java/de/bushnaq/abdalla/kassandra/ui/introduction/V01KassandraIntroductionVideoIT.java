@@ -275,7 +275,7 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         logHeader("Backlog — Sprint Planning");
         //---------------------------------------------------------------------------------------
         paul.narrateAsync(NORMAL, "Now for the heart of project planning: the Backlog page.");
-        seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "sprints");
+        seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + "London");
         seleniumHandler.click(Backlog.MENU_ITEM_ID);
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_CHART);
 

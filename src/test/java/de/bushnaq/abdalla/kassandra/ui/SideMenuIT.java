@@ -154,8 +154,8 @@ class SideMenuIT extends AbstractKeycloakUiTestUtil {
 
         // The area shows its own tabs again, and old links still work
         seleniumHandler.click(sectionId(MenuSection.SPRINTS));
-        waitForRoute("sprint-list");
-        assertTrue(readTabs().containsAll(List.of("Sprints", "Active Sprints", "Backlog")), readTabs().toString());
+        waitForRoute(AllSprints.ROUTE);
+        assertTrue(readTabs().containsAll(List.of("Timeline", "List", "Board")), readTabs().toString());
         seleniumHandler.getAndCheck("http://localhost:" + allocatedPort + "/ui/quality-board?sprint=" + running.getId());
         waitForRoute("sprint-overview", running);
     }
@@ -168,6 +168,8 @@ class SideMenuIT extends AbstractKeycloakUiTestUtil {
         createSprint("First sprint", first, Status.STARTED);
         createSprint("Second sprint", second, Status.STARTED);
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
+        waitForRoute(AllSprints.ROUTE);
+        seleniumHandler.click(MainLayout.ID_TAB_BASE + "sprint-list");
         waitForRoute("sprint-list");
         seleniumHandler.ensureIsInList(SprintListView.SPRINT_GRID_NAME_PREFIX, "First sprint");
         seleniumHandler.ensureIsInList(SprintListView.SPRINT_GRID_NAME_PREFIX, "Second sprint");

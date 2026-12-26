@@ -289,7 +289,7 @@ public class ActiveSprintsIT extends AbstractKeycloakUiTestUtil {
         By     card     = By.id(TaskCard.TASK_CARD_TITLE_ID_PREFIX + key);
         By     other    = By.id(TaskCard.TASK_CARD_TITLE_ID_PREFIX + otherKey);
         seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(other));
-        waitForCount("6 of 6 tasks"); // the first visit starts with the filter for one sprint
+        waitForCount("6 tasks"); // the first visit shows all running sprints
         seleniumHandler.click(FilterBar.ID_ADD_BUTTON);
         seleniumHandler.setTextField(FilterBar.ID_TEXT, key);
         seleniumHandler.waitUntil(ExpectedConditions.invisibilityOfElementLocated(other));
@@ -312,7 +312,7 @@ public class ActiveSprintsIT extends AbstractKeycloakUiTestUtil {
         waitForCount("3 of 6 tasks");
         seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(other));
         removeLabel(ActiveSprints.USERS_PARAMETER);
-        waitForCount("6 of 6 tasks");
+        waitForCount("6 tasks");
 
         // Ctrl K, then the number of a task opens the task
         openSearch(key);

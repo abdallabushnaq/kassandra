@@ -13,6 +13,7 @@ import de.bushnaq.abdalla.kassandra.rest.dto.overview.LaneDto;
 import de.bushnaq.abdalla.kassandra.rest.dto.overview.SprintDto;
 import de.bushnaq.abdalla.kassandra.rest.dto.overview.SprintOverviewDto;
 import de.bushnaq.abdalla.kassandra.rest.dto.theme.ThemeDto;
+import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
 import de.bushnaq.abdalla.kassandra.ui.component.SprintMenuGroup;
 import de.bushnaq.abdalla.util.Util;
 import de.bushnaq.abdalla.util.date.DateUtil;
@@ -34,15 +35,18 @@ public class SprintsOverviewService {
     private final DarkTheme        darkTheme;
     private final KassandraProperties properties;
     private final LightTheme       lightTheme;
+    private final AclSecurityService  aclSecurityService;
     private final SprintRepository sprintRepository;
     private final SprintTimeService sprintTimeService;
 
     @Autowired
-    public SprintsOverviewService(SprintRepository sprintRepository,
+    public SprintsOverviewService(AclSecurityService aclSecurityService,
+                                  SprintRepository sprintRepository,
                                   SprintTimeService sprintTimeService,
                                   LightTheme lightTheme,
                                   DarkTheme darkTheme,
                                   KassandraProperties properties) {
+        this.aclSecurityService = aclSecurityService;
         this.sprintRepository = sprintRepository;
         this.sprintTimeService = sprintTimeService;
         this.lightTheme       = lightTheme;
@@ -76,23 +80,32 @@ public class SprintsOverviewService {
         return -1;
     }
 
+    /**
+     * Creates the timeline of all sprints that the current user may see.
+     */
     public SprintOverviewDto getOverview(LocalDateTime now, Integer limitMonths, boolean dark) {
         List<SprintDAO> sprints = sprintRepository.findAll();
-        // Ensure we operate on a modifiable list: repositories or tests may return immutable lists
-        sprints = new ArrayList<>(sprints);
+        if (!SecurityUtils.isAdmin()) {
+            // Each feature is checked once
+            Map<UUID, Boolean> access = new HashMap<>();
+            sprints = sprints.stream()
+                    .filter(sprint -> access.computeIfAbsent(sprint.getFeatureId(), aclSecurityService::hasFeatureAccess)).toList();
+        }
+        return createOverview(sprints, now, limitMonths, dark);
+    }
 
-        // apply same ACL filtering as SprintController.getAll
-//        if (!SecurityUtils.isAdmin()) {
-//            sprints = sprints.stream().filter(sprint -> {
-//                UUID productId = featureRepository.findById(sprint.getFeatureId())
-//                        .flatMap(feature -> versionRepository.findById(feature.getVersionId()))
-//                        .map(version -> version.getProductId())
-//                        .orElse(null);
-//                return productId != null && productAclService.hasAccess(productId, SecurityUtils.getUserEmail());
-//            }).toList();
-//            // Stream.toList() may return an unmodifiable list. Make sure we have a modifiable list
-//            sprints = new ArrayList<>(sprints);
-//        }
+    /**
+     * Creates the timeline of some sprints.
+     *
+     * @param sprintIds the sprints to show. The caller has checked that the user may see them
+     */
+    public SprintOverviewDto getOverview(LocalDateTime now, Integer limitMonths, boolean dark, Set<UUID> sprintIds) {
+        return createOverview(sprintRepository.findAllById(sprintIds), now, limitMonths, dark);
+    }
+
+    private SprintOverviewDto createOverview(List<SprintDAO> found, LocalDateTime now, Integer limitMonths, boolean dark) {
+        // Ensure we operate on a modifiable list: repositories or tests may return immutable lists
+        List<SprintDAO> sprints = new ArrayList<>(found);
 
         // sort by start date then id to get deterministic order
         sprints.sort(Comparator.comparing(SprintDAO::getStart, Comparator.nullsLast(Comparator.naturalOrder()))
@@ -111,7 +124,7 @@ public class SprintsOverviewService {
         // Start with sensible defaults. Previously maxDate was initialized to 1900-01-01 which
         // produced an inverted range when no sprints existed (chartStart > chartEnd) and
         // caused the client-side time scale to collapse all ticks into a few pixels.
-        LocalDate minDate = LocalDate.now();
+        LocalDate minDate = now.toLocalDate();
         LocalDate maxDate = LocalDate.parse("1900-01-01");
 
         for (SprintDAO s : sprints) {
