@@ -135,6 +135,7 @@ public class TaskListViewIT extends AbstractKeycloakUiTestUtil {
         sprintListViewTester.configSprint(peg.nameGenerator.generateSprintName(0));
 
         var existingIds = peg.taskApi.getAll(sprint.getId()).stream().map(Task::getId).toList();
+        seleniumHandler.click(Backlog.ADD_BUTTON_ID);
         seleniumHandler.click(Backlog.CREATE_TASK_BUTTON_ID);
         seleniumHandler.waitUntil(driver -> peg.taskApi.getAll(sprint.getId()).stream()
                 .anyMatch(task -> !existingIds.contains(task.getId())));

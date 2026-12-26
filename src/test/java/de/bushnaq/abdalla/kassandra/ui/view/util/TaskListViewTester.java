@@ -47,6 +47,7 @@ public class TaskListViewTester extends AbstractViewTester {
     }
 
     public void createTask(String newTaskName) {
+        seleniumHandler.click(Backlog.ADD_BUTTON_ID);
         seleniumHandler.click(Backlog.CREATE_TASK_BUTTON_ID);
     }
 

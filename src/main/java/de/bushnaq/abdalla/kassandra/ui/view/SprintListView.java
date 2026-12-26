@@ -54,6 +54,7 @@ import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.MenuSection;
 import de.bushnaq.abdalla.kassandra.ui.component.AbstractMainGrid;
 import de.bushnaq.abdalla.kassandra.ui.component.AiRowFilter;
+import de.bushnaq.abdalla.kassandra.ui.component.ChartScript;
 import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
 import de.bushnaq.abdalla.kassandra.ui.component.FilterablePage;
 import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
@@ -552,8 +553,7 @@ public class SprintListView extends AbstractMainGrid<Sprint> implements AfterNav
                 String            json = jsonMapper.writeValueAsString(dto);
                 log.info("SprintOverview Chart data size = {}", json.length());
                 ui.getPage().executeJs(
-                        "import('/js/generated/sprints-overview/sprints-overview-bundle.js')" +
-                                ".then(() => window.mountSprintsOverviewChart($0, JSON.parse($1)));",
+                        ChartScript.draw("sprints-overview/sprints-overview-bundle.js", "window.mountSprintsOverviewChart($0, JSON.parse($1))"),
                         OVERVIEW_CONTAINER_ID, json
                 );
 

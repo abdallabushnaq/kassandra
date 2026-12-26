@@ -14,8 +14,7 @@ limitations under the License.
 -->
 
 A **sprint** contains the stories and tasks planned for a feature. Use this page
-to compare sprint schedules, open their quality information, or configure work
-in Backlog. Access is inherited from the product.
+to compare sprint schedules, or to open the overview or the plan of a sprint. Access is inherited from the product.
 
 Open a chapter for the task you need. **Expand all** opens every chapter;
 **Collapse all** returns to the overview.
@@ -59,7 +58,7 @@ opens with its **Plan**, all others with their **Overview**.
 
 ![Configure sprint work](images/help/light/SprintListView/sprint-grid-config-button-.png)
 
-The row's **configuration action** opens **Backlog** for that sprint, where
+The row's **configuration action** opens the **Plan** of that sprint, where
 you manage stories, tasks, dependencies and scheduling.
 
 ## Create, edit and delete sprints

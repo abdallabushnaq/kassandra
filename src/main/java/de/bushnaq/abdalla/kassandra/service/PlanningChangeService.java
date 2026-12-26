@@ -19,6 +19,7 @@ package de.bushnaq.abdalla.kassandra.service;
 
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.audit.AuditOperationContextHolder;
+import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
 import de.bushnaq.abdalla.kassandra.dao.FeatureDAO;
 import de.bushnaq.abdalla.kassandra.dao.ProductDAO;
 import de.bushnaq.abdalla.kassandra.dao.ProductAclEntryDAO;
@@ -423,7 +424,8 @@ public class PlanningChangeService {
     }
 
     /**
-     * Records and persists an update to an existing planning entity.
+     * Records and persists an update to an existing planning entity. A task can also move between the global backlog and
+     * a sprint of a product. It gets a new number then, and the move belongs to the history of the product.
      *
      * @param <T>     entity type
      * @param entity  detached entity containing the replacement state
@@ -439,14 +441,24 @@ public class PlanningChangeService {
             throw new IllegalArgumentException("Planning entity does not exist: " + entityId);
         }
 
-        UUID productId = resolveProductId(existing);
-        if (!productId.equals(resolveProductId(entity))) {
-            throw new IllegalArgumentException("Moving planning data between products is not supported");
+        UUID    oldProductId = resolveProductId(existing);
+        UUID    newProductId = resolveProductId(entity);
+        boolean moved        = !oldProductId.equals(newProductId);
+        UUID    productId    = oldProductId;
+        if (moved) {
+            UUID backlogProductId = backlogProductId();
+            if (!(entity instanceof TaskDAO) || !oldProductId.equals(backlogProductId) && !newProductId.equals(backlogProductId)) {
+                throw new IllegalArgumentException("Moving planning data between products is not supported");
+            }
+            productId = newProductId.equals(backlogProductId) ? oldProductId : newProductId;
         }
         UndoableOperationDAO operation      = createOperation(productId, "UPDATE", summary);
         int                  revisionNumber = enversPlanningStateService.currentRevisionNumber();
         try {
             prepareUpdate(existing, entity);
+            if (moved) {
+                taskKeyService.assignNumber((TaskDAO) entity, newProductId);
+            }
             T                  merged  = entityManager.merge(entity);
             List<PendingEntry> entries = pendingEntries(existing, 0);
             addTaskRelationEntries(entries, entity, 0);
@@ -596,8 +608,37 @@ public class PlanningChangeService {
         }
     }
 
+    /**
+     * The product of the global backlog.
+     *
+     * @return its identifier, or null if there is no backlog
+     */
+    private UUID backlogProductId() {
+        SprintDAO backlog = sprintRepository.findByName(DefaultEntitiesInitializer.BACKLOG_SPRINT_NAME);
+        return backlog == null ? null : resolveProductId(backlog);
+    }
+
+    /**
+     * The history of one product must not change a task that now belongs to another one, for example undo the creation of
+     * a backlog task that is already in a sprint.
+     */
+    private void requireTasksOfProduct(UndoableOperationDAO operation) {
+        UUID productId = operation.getProductId();
+        for (UndoableOperationEntryDAO entry : operation.getEntries()) {
+            TaskDAO task = entry.getEntityType().equals(TaskDAO.class.getName())
+                    ? entityManager.find(TaskDAO.class, entry.getEntityId()) : null;
+            if (task != null) {
+                UUID current = resolveProductId(task);
+                if (!productId.equals(current) && !current.equals(backlogProductId())) {
+                    throw new IllegalStateException("The task '" + task.getName() + "' was moved to another product");
+                }
+            }
+        }
+    }
+
     private void replayRedo(UndoableOperationDAO operation) {
         logOperation("Redoing", operation);
+        requireTasksOfProduct(operation);
         try {
             beginReplay(operation);
             operation.getEntries().stream()
@@ -614,6 +655,7 @@ public class PlanningChangeService {
 
     private void replayUndo(UndoableOperationDAO operation) {
         logOperation("Undoing", operation);
+        requireTasksOfProduct(operation);
         try {
             beginReplay(operation);
             operation.getEntries().stream()
@@ -913,6 +955,17 @@ public class PlanningChangeService {
         if (currentTask == null) {
             throw new IllegalStateException("Planning-history task is unavailable: " + entry.getEntityId());
         }
+        if (!currentTask.getSprintId().equals(historicalTask.getSprintId())) {
+            UUID restoredProductId = resolveProductId(historicalTask);
+            if (!restoredProductId.equals(resolveProductId(currentTask))) {
+                // Back to the product in which the task had this number. A number is never given to another task.
+                if (historicalTask.getTaskNumber() != null) {
+                    currentTask.setTaskNumber(historicalTask.getTaskNumber());
+                } else {
+                    taskKeyService.assignNumber(currentTask, restoredProductId);
+                }
+            }
+        }
         BeanUtils.copyProperties(historicalTask, currentTask, "predecessors", "key", "taskNumber");
         boolean predecessorMembershipChanged = enversPlanningStateService
                 .hasTaskPredecessorChangeAtRevision(entry.getEntityId(), entry.getRevisionNumber());
@@ -968,15 +1021,13 @@ public class PlanningChangeService {
             UndoableOperationDAO existingOperation = undoableOperationRepository.findById(clientOperationId).orElse(null);
             if (existingOperation != null) {
                 if (!productId.equals(existingOperation.getProductId())) {
-                    throw new IllegalArgumentException("A planning operation cannot span products");
+                    joinProducts(existingOperation, productId);
                 }
                 AuditOperationContextHolder.setOperationId(existingOperation.getId());
                 return existingOperation;
             }
         }
-        undoableOperationRepository.findByProductIdOrderBySequenceNumberDesc(productId).stream()
-                .filter(UndoableOperationDAO::isUndone)
-                .forEach(undoableOperationRepository::delete);
+        removeUndoneOperations(productId);
         UndoableOperationDAO operation = new UndoableOperationDAO();
         if (clientOperationId != null) {
             operation.setId(clientOperationId);
@@ -990,6 +1041,30 @@ public class PlanningChangeService {
         entityManager.persist(operation);
         AuditOperationContextHolder.setOperationId(operation.getId());
         return operation;
+    }
+
+    /**
+     * One operation belongs to one product. Only a move from or to the backlog also changes tasks of the backlog, it
+     * belongs to the history of the other product.
+     */
+    private void joinProducts(UndoableOperationDAO operation, UUID productId) {
+        UUID backlogProductId = backlogProductId();
+        if (productId.equals(backlogProductId)) {
+            return;
+        }
+        if (!operation.getProductId().equals(backlogProductId)) {
+            throw new IllegalArgumentException("A planning operation cannot span products");
+        }
+        removeUndoneOperations(productId);
+        long sequenceNumber = undoableOperationRepository.findMaxSequenceNumber(productId) + 1;
+        operation.setProductId(productId);
+        operation.setSequenceNumber(sequenceNumber);
+    }
+
+    private void removeUndoneOperations(UUID productId) {
+        undoableOperationRepository.findByProductIdOrderBySequenceNumberDesc(productId).stream()
+                .filter(UndoableOperationDAO::isUndone)
+                .forEach(undoableOperationRepository::delete);
     }
 
     private void lockProduct(UUID productId) {

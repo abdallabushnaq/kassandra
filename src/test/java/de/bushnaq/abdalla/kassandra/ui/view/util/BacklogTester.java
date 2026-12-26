@@ -56,6 +56,6 @@ public class BacklogTester extends AbstractViewTester {
     public void switchToBacklog() {
         seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "sprints");
         seleniumHandler.click(Backlog.MENU_ITEM_ID);
-        seleniumHandler.waitForElementToBeClickable(Backlog.CLEAR_FILTER_BUTTON_ID);
+        seleniumHandler.waitForElementToBeClickable(Backlog.EDIT_BUTTON_ID);
     }
 }

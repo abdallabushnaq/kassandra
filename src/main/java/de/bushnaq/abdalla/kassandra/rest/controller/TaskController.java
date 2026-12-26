@@ -141,7 +141,7 @@ public class TaskController {
     }
 
     @PutMapping()
-    @PreAuthorize("@aclSecurityService.hasTaskAccess(#task.id) or hasRole('ADMIN')")
+    @PreAuthorize("(@aclSecurityService.hasTaskAccess(#task.id) and @aclSecurityService.hasSprintAccess(#task.sprintId)) or hasRole('ADMIN')")
     @Transactional
     public void update(@RequestBody TaskDAO task) {
         planningChangeService.update(task, "Updated task");

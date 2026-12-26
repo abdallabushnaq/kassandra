@@ -145,7 +145,7 @@ public class V10StoriesAndTasksIntroductionVideoIT extends AbstractIntroductionV
         versionListViewTester.selectVersion(versionName);
         featureListViewTester.selectFeature(featureName);
         seleniumHandler.click(SprintListView.SPRINT_GRID_CONFIG_BUTTON_PREFIX + sprintName);
-        seleniumHandler.waitForElementToBeClickable(Backlog.CLEAR_FILTER_BUTTON_ID);
+        seleniumHandler.waitForElementToBeClickable(Backlog.EDIT_BUTTON_ID);
 
         HumanizedSeleniumHandler.setHumanize(true);
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);
@@ -171,6 +171,7 @@ public class V10StoriesAndTasksIntroductionVideoIT extends AbstractIntroductionV
         paul.narrate(NORMAL, "Lets start by adding a milestone that will fix the starting point of our sprint.").pause();
 
         paul.narrate(NORMAL, "Select the Create Milestone button...");
+        seleniumHandler.click(Backlog.ADD_BUTTON_ID);
         seleniumHandler.click(Backlog.CREATE_MILESTONE_BUTTON_ID);
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, milestone1Name);
 
@@ -179,18 +180,22 @@ public class V10StoriesAndTasksIntroductionVideoIT extends AbstractIntroductionV
         {
             //first story
             paul.narrate(NORMAL, "Lets also create a story. We use stories as containers for the actual work items called tasks.");
+            seleniumHandler.click(Backlog.ADD_BUTTON_ID);
             seleniumHandler.click(Backlog.CREATE_STORY_BUTTON_ID);
             seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, story1Name);
 
             paul.narrate(NORMAL, "You can see that all the new created items are always added to the end of our table.").pause();
 
             paul.narrateAsync(NORMAL, "Lets create 3 additional tasks as work units for our first sprint.");
+            seleniumHandler.click(Backlog.ADD_BUTTON_ID);
             seleniumHandler.click(Backlog.CREATE_TASK_BUTTON_ID);
             seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, task11Name);
 
+            seleniumHandler.click(Backlog.ADD_BUTTON_ID);
             seleniumHandler.click(Backlog.CREATE_TASK_BUTTON_ID);
             seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, task12Name);
 
+            seleniumHandler.click(Backlog.ADD_BUTTON_ID);
             seleniumHandler.click(Backlog.CREATE_TASK_BUTTON_ID);
             seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, task13Name);
 
@@ -266,15 +271,19 @@ public class V10StoriesAndTasksIntroductionVideoIT extends AbstractIntroductionV
         {
             // second story
             paul.narrate(NORMAL, "Lets create another story.");
+            seleniumHandler.click(Backlog.ADD_BUTTON_ID);
             seleniumHandler.click(Backlog.CREATE_STORY_BUTTON_ID);
             seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, story2Name);
 
+            seleniumHandler.click(Backlog.ADD_BUTTON_ID);
             seleniumHandler.click(Backlog.CREATE_TASK_BUTTON_ID);
             seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, task21Name);
 
+            seleniumHandler.click(Backlog.ADD_BUTTON_ID);
             seleniumHandler.click(Backlog.CREATE_TASK_BUTTON_ID);
             seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, task22Name);
 
+            seleniumHandler.click(Backlog.ADD_BUTTON_ID);
             seleniumHandler.click(Backlog.CREATE_TASK_BUTTON_ID);
             seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, task23Name);
             paul.narrate(NORMAL, "Have you noticed that the new tasks have been assigned to Grace automatically?").pause();

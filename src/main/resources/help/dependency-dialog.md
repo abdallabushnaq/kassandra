@@ -43,7 +43,7 @@ Invalid numbers and numbers without an eligible matching task do not select a
 predecessor. Check the resulting checkbox selection before saving rather than
 assuming every typed token was accepted.
 
-## Apply the selection to your Backlog edit
+## Save the selection
 
 ![Save dependencies](images/help/light/DependencyDialog/save-dependency-button.png)
 
@@ -51,8 +51,7 @@ assuming every typed token was accepted.
 
 **Save** replaces this task's visible predecessor relationships with the
 selected eligible tasks. Other internally maintained relationships are not
-edited here. The selection returns to the enclosing Backlog edit session;
-use that page's **Save** to persist the planning changes.
+edited here. The choice is saved at once. Only if you opened this window while
+you edit all tasks of the plan, it is saved together with your other changes.
 
-**Cancel** closes this dialog without applying its selection. Cancelling the
-enclosing Backlog edit discards the staged changes instead of saving them.
+**Cancel** closes this window without any change.

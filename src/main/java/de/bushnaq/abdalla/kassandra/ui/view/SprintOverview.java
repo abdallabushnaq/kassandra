@@ -53,6 +53,7 @@ import de.bushnaq.abdalla.kassandra.service.SprintExportService;
 import de.bushnaq.abdalla.kassandra.service.insights.QualityBoardUtil;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintKeyNumbers;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
+import de.bushnaq.abdalla.kassandra.ui.component.ChartScript;
 import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
 import de.bushnaq.abdalla.kassandra.ui.component.SmartHeader;
 import de.bushnaq.abdalla.kassandra.ui.component.TaskDialogOpener;
@@ -473,8 +474,7 @@ public class SprintOverview extends Main implements AfterNavigationObserver {
                 log.info("BurnDown Chart data size = {}", json.length());
                 ganttBurndownChartContainer.removeAll();
                 ui.getPage().executeJs(
-                        "import('/js/generated/burndown/gantt-burndown-bundle.js')" +
-                                ".then(() => window.mountGanttBurndownChart($0, JSON.parse($1), $2));",
+                        ChartScript.draw("burndown/gantt-burndown-bundle.js", "window.mountGanttBurndownChart($0, JSON.parse($1), $2)"),
                         GANTT_BURNDOWN_CONTAINER_ID, json, sprint.getName() + " - Gantt and burndown chart"
                 );
                 log.debug("Gantt burndown chart DTO pushed to client for sprint '{}'", sprint.getName());

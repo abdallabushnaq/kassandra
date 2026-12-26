@@ -1,0 +1,437 @@
+/*
+ *
+ * Copyright (C) 2025-2025 Abdalla Bushnaq
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *       http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *   Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ */
+
+/* The Plan tab of a sprint. */
+
+.plan-page .smart-header-icon {
+    display: none;
+}
+
+/* The dates of the sprint are next to its name */
+.plan-page .smart-header-summary {
+    order: -1;
+}
+
+.plan-dates {
+    color: var(--k-soft);
+}
+
+.plan-status {
+    width: 230px;
+}
+
+.plan-status > span[slot='prefix'] {
+    color: var(--k-soft);
+    white-space: nowrap;
+}
+
+.plan-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-m);
+    padding: 0 var(--lumo-space-m) var(--lumo-space-m);
+    box-sizing: border-box;
+}
+
+.plan-main {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--lumo-space-m);
+    min-width: 0;
+}
+
+.plan-hint {
+    margin: 0;
+    color: var(--k-soft);
+    font-size: var(--lumo-font-size-s);
+}
+
+.plan-error {
+    color: var(--k-error);
+}
+
+/* Things to check before the start */
+.plan-check {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px var(--lumo-space-m);
+    border-radius: var(--lumo-border-radius-l);
+    background: var(--k-warning-surface);
+}
+
+.plan-check > div {
+    flex: 1 1 auto;
+}
+
+.plan-check > vaadin-icon {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    color: var(--k-warning);
+}
+
+.plan-check > vaadin-button {
+    color: var(--k-text);
+    font-weight: 400;
+    text-decoration: underline;
+}
+
+.plan-check-title {
+    font-weight: 600;
+}
+
+/* Hours of the people */
+.plan-hours-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+    margin-bottom: 10px;
+}
+
+.plan-hours-header h3 {
+    margin: 0;
+    font-size: var(--lumo-font-size-l);
+}
+
+.plan-hours-header span {
+    color: var(--k-soft);
+}
+
+.plan-hours-people {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: var(--lumo-space-m) var(--lumo-space-l);
+}
+
+.person-hours-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.person-hours-header img,
+.plan-person img {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.person-hours-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.person-hours-bar {
+    height: 8px;
+    margin: 6px 0 4px;
+    border-radius: 3px;
+    overflow: hidden;
+    background: var(--k-line);
+}
+
+.person-hours-bar > div {
+    height: 100%;
+    background: var(--k-soft);
+}
+
+.person-hours-note {
+    color: var(--k-soft);
+    font-size: var(--lumo-font-size-s);
+}
+
+.person-hours-late .person-hours-bar > div {
+    background: var(--k-warning);
+}
+
+.person-hours-late .person-hours-note {
+    color: var(--k-warning);
+}
+
+.plan-chart {
+    display: block;
+    width: 100%;
+    min-height: 100px;
+    overflow-x: auto;
+    overflow-y: visible;
+}
+
+/* The table of the tasks */
+.task-grid {
+    --vaadin-grid-cell-padding: 4px 8px;
+    font-size: var(--lumo-font-size-s);
+}
+
+.task-grid::part(header-cell) {
+    color: var(--k-soft);
+    font-weight: 400;
+}
+
+.task-grid::part(body-cell),
+.task-grid::part(header-cell) {
+    min-height: 40px;
+    border-top: 0;
+    border-bottom: 1px solid var(--k-line);
+}
+
+.task-grid::part(selected-row-cell) {
+    background-color: var(--k-selected);
+    background-image: none;
+}
+
+.plan-name {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+/* The name field uses the space that the arrow and the key leave free */
+.task-grid vaadin-grid-tree-toggle {
+    container-type: inline-size;
+}
+
+.plan-name > div {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.plan-name > vaadin-text-field {
+    width: calc(100cqw - 150px);
+    min-width: 100px;
+}
+
+/* Fields are not higher than the row, else the table gets a scroll bar */
+.task-grid :is(vaadin-text-field, vaadin-combo-box, vaadin-date-time-picker, vaadin-date-picker, vaadin-time-picker) {
+    margin: 0;
+    padding: 0;
+}
+
+.plan-name > vaadin-icon {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    color: var(--k-soft);
+}
+
+.plan-key {
+    flex-shrink: 0;
+    color: var(--k-soft);
+    white-space: nowrap;
+}
+
+.plan-story {
+    font-weight: 600;
+}
+
+.plan-after,
+.plan-missing {
+    margin: 0;
+}
+
+.plan-after {
+    max-width: 100%;
+    padding: 0;
+    justify-content: flex-start;
+    color: var(--k-soft);
+    font-weight: 400;
+}
+
+.plan-after:hover {
+    color: var(--k-text);
+    text-decoration: underline;
+}
+
+.plan-after::part(label) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The way to choose what comes before is only visible where it is needed. On a touch screen it is always there. */
+@media (hover: hover) {
+    .task-grid .plan-after-empty:not(:hover, :focus-visible) vaadin-icon {
+        opacity: 0;
+    }
+}
+
+.plan-missing {
+    height: 28px;
+    padding: 0 10px;
+    border: 1px dashed var(--k-warning);
+    border-radius: var(--lumo-border-radius-m);
+    background: var(--k-warning-surface);
+    color: var(--k-warning);
+    font-weight: 500;
+}
+
+.plan-person {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.plan-person > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.plan-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.plan-actions > vaadin-button {
+    margin: 0;
+    color: var(--k-soft);
+}
+
+.plan-start-editor {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.plan-start-editor > vaadin-date-time-picker {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+}
+
+.plan-start-editor vaadin-date-picker,
+.plan-start-editor vaadin-time-picker {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.button-menu {
+    display: flex;
+    flex-direction: column;
+    min-width: 160px;
+}
+
+.button-menu > vaadin-button {
+    justify-content: flex-start;
+    margin: 0;
+    padding: 0 12px;
+    color: var(--k-text);
+    font-weight: 400;
+}
+
+.button-menu > vaadin-button:hover {
+    background: var(--k-selected);
+}
+
+/* The tasks without a sprint */
+.plan-backlog {
+    min-width: 0;
+}
+
+.plan-backlog-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 10px;
+    padding: 8px 0;
+    border-top: 1px solid var(--k-line);
+}
+
+.plan-backlog-header[drag-over] {
+    background: var(--k-selected);
+}
+
+.plan-backlog-title {
+    margin: 0;
+    padding: 0;
+    color: var(--k-text);
+    font-size: var(--lumo-font-size-l);
+    font-weight: 600;
+}
+
+.plan-backlog-hint {
+    color: var(--k-soft);
+}
+
+.plan-backlog-table::part(header-cell) {
+    display: none;
+}
+
+.plan-backlog-table::part(row),
+.plan-backlog-table::part(body-cell) {
+    background-color: transparent;
+}
+
+.plan-backlog-table::part(selected-row-cell) {
+    background-color: var(--k-selected);
+}
+
+.plan-backlog-table .plan-name {
+    flex-wrap: wrap;
+    gap: 0 8px;
+    line-height: 1.25;
+}
+
+.plan-backlog-estimate {
+    color: var(--k-soft);
+    white-space: nowrap;
+}
+
+/* While the sprint is in planning, they are next to the plan */
+@container page (min-width: 1000px) {
+    .plan-content-side {
+        flex-direction: row;
+        align-items: stretch;
+        gap: var(--lumo-space-l);
+        min-height: 100%;
+        padding-inline-end: 0;
+    }
+
+    .plan-content-side > .plan-backlog {
+        flex: 0 0 320px;
+        padding: 0 var(--lumo-space-m) var(--lumo-space-m);
+        box-sizing: border-box;
+        border-inline-start: 1px solid var(--k-line);
+        background: var(--k-side);
+    }
+
+    .plan-content-side .plan-backlog-header {
+        border-top: 0;
+    }
+
+    .plan-content-side .plan-backlog-title {
+        cursor: default;
+    }
+
+    .plan-content-side .plan-backlog-table .plan-name > div {
+        flex: 1 1 50%;
+    }
+
+    .plan-content-side .plan-backlog-estimate {
+        flex-basis: 100%;
+    }
+}

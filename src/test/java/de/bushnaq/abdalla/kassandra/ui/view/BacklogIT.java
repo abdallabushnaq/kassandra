@@ -19,12 +19,16 @@ package de.bushnaq.abdalla.kassandra.ui.view;
 
 import de.bushnaq.abdalla.kassandra.dto.Feature;
 import de.bushnaq.abdalla.kassandra.dto.Product;
+import de.bushnaq.abdalla.kassandra.dto.Relation;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
+import de.bushnaq.abdalla.kassandra.dto.Status;
 import de.bushnaq.abdalla.kassandra.dto.Task;
 import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.dto.Version;
 import de.bushnaq.abdalla.kassandra.rest.api.ProductAclApi;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
+import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
+import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.component.TaskGrid;
 import de.bushnaq.abdalla.kassandra.ui.component.UserSessionState;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
@@ -36,6 +40,7 @@ import de.bushnaq.abdalla.kassandra.ui.view.util.AboutViewTester;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.By;
+import org.openqa.selenium.Keys;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
@@ -139,6 +144,13 @@ class BacklogIT extends AbstractKeycloakUiTestUtil {
         });
     }
 
+    private void setTextFilter(String text) {
+        seleniumHandler.click(FilterBar.ID_ADD_BUTTON);
+        seleniumHandler.setTextField(FilterBar.ID_TEXT, text);
+        seleniumHandler.findElement(By.id(FilterBar.ID_TEXT)).findElement(By.tagName("input")).sendKeys(Keys.ENTER);
+        seleniumHandler.waitUntil(ExpectedConditions.invisibilityOfElementLocated(By.id(FilterBar.ID_TEXT)));
+    }
+
     private boolean isTaskVisible(String name) {
         return Boolean.TRUE.equals(seleniumHandler.executeJavaScript("return !!document.getElementById('"
                 + TaskGrid.TASK_GRID_NAME_PREFIX + name + "')?.checkVisibility();"));
@@ -163,18 +175,20 @@ class BacklogIT extends AbstractKeycloakUiTestUtil {
 
         openSprint(first);
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Find this task");
-        seleniumHandler.setTextField(Backlog.SEARCH_FIELD_ID, "find THIS");
+        setTextFilter("find THIS");
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Find this task");
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Planning story");
         seleniumHandler.ensureIsNotInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Other task");
-        seleniumHandler.click(Backlog.CLEAR_FILTER_BUTTON_ID);
+        seleniumHandler.click(FilterBar.ID_CLEAR_BUTTON);
         waitForVisibleTasks(List.of("Find this task", "Planning story", "Other task"), List.of());
-        seleniumHandler.setTextField(Backlog.SEARCH_FIELD_ID, taskNamed(first, "Find this task").getKey());
+        setTextFilter(taskNamed(first, "Find this task").getKey());
         waitForVisibleTasks(List.of("Find this task", "Planning story"), List.of("Other task"));
-        seleniumHandler.click(Backlog.CLEAR_FILTER_BUTTON_ID);
+        seleniumHandler.click(FilterBar.ID_CLEAR_BUTTON);
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Other task");
 
-        seleniumHandler.setMultiSelectComboBoxValue(Backlog.USER_SELECTOR_ID, new String[]{user.getName()});
+        seleniumHandler.click(FilterBar.ID_ADD_BUTTON);
+        seleniumHandler.setMultiSelectComboBoxValue(FilterBar.ID_CHOICE_PREFIX + Backlog.USERS_PARAMETER, new String[]{user.getName()});
+        seleniumHandler.closePopover(FilterBar.ID_TEXT);
         seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("users=" + user.getId()));
         seleniumHandler.ensureIsNotInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Other task");
         seleniumHandler.ensureIsNotInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Other backlog task");
@@ -188,16 +202,16 @@ class BacklogIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Find this task");
         seleniumHandler.ensureIsNotInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Other task");
         seleniumHandler.ensureIsNotInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Other backlog task");
-        seleniumHandler.click(Backlog.CLEAR_FILTER_BUTTON_ID);
+        seleniumHandler.click(FilterBar.ID_CLEAR_BUTTON);
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Other task");
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Other backlog task");
         seleniumHandler.waitUntil(driver -> Boolean.TRUE.equals(seleniumHandler.executeJavaScript(
-                "const params = new URL(location.href).searchParams; return params.has('users') && params.get('users') === '';")));
+                "const params = new URL(location.href).searchParams; return params.has('sprint') && !params.has('users');")));
         seleniumHandler.getDriver().navigate().refresh();
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_CHART);
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Other task");
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Other backlog task");
-        seleniumHandler.setComboBoxValue(Backlog.SPRINT_SELECTOR_ID, "Second sprint");
+        seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + "Second sprint");
         seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("sprint=" + second.getId()));
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Second sprint story");
         seleniumHandler.getAndCheck("http://localhost:" + allocatedPort + "/ui/" + Backlog.ROUTE);
@@ -209,6 +223,7 @@ class BacklogIT extends AbstractKeycloakUiTestUtil {
 
         String mainWindow = seleniumHandler.getDriver().getWindowHandle();
         long savedBeforePopup = Boolean.getBoolean("frontend.coverage") ? savedCoverageStatements() : 0;
+        seleniumHandler.click(Backlog.MORE_BUTTON_ID);
         seleniumHandler.click(Backlog.OPEN_GANTT_CHART_BUTTON_ID);
         seleniumHandler.waitUntil(ExpectedConditions.numberOfWindowsToBe(2));
         String chartWindow = seleniumHandler.getDriver().getWindowHandles().stream()
@@ -285,10 +300,13 @@ class BacklogIT extends AbstractKeycloakUiTestUtil {
         Sprint sprint = createSprint("Editing sprint");
         openSprint(sprint);
 
+        seleniumHandler.click(Backlog.ADD_BUTTON_ID);
         seleniumHandler.click(Backlog.CREATE_MILESTONE_BUTTON_ID);
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, "New Milestone-0");
+        seleniumHandler.click(Backlog.ADD_BUTTON_ID);
         seleniumHandler.click(Backlog.CREATE_STORY_BUTTON_ID);
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, "New Story-1");
+        seleniumHandler.click(Backlog.ADD_BUTTON_ID);
         seleniumHandler.click(Backlog.CREATE_TASK_BUTTON_ID);
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, "New Task-2");
         Task milestone = taskNamed(sprint, "New Milestone-0");
@@ -312,9 +330,11 @@ class BacklogIT extends AbstractKeycloakUiTestUtil {
         assertEquals("Saved task", peg.taskApi.getById(task.getId()).getName());
         assertEquals(Duration.ofHours(3), peg.taskApi.getById(task.getId()).getMinEstimate());
 
+        seleniumHandler.click(TaskGrid.TASK_GRID_MENU_PREFIX + "Saved task");
         seleniumHandler.click(TaskGrid.TASK_GRID_DELETE_BUTTON_PREFIX + "Saved task");
         seleniumHandler.closeDialog(ConfirmDialog.CANCEL_BUTTON);
         assertEquals("Saved task", peg.taskApi.getById(task.getId()).getName());
+        seleniumHandler.click(TaskGrid.TASK_GRID_MENU_PREFIX + "Saved task");
         seleniumHandler.click(TaskGrid.TASK_GRID_DELETE_BUTTON_PREFIX + "Saved task");
         seleniumHandler.closeDialog(ConfirmDialog.CONFIRM_BUTTON);
         seleniumHandler.ensureIsNotInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Saved task");
@@ -331,9 +351,11 @@ class BacklogIT extends AbstractKeycloakUiTestUtil {
         Task   dependent   = peg.addTask("Dependent", "1h", "2h", user, sprint, story, null);
         openSprint(sprint);
 
-        seleniumHandler.setCheckCheckbox(Backlog.EXPAND_TOGGLE_BUTTON_ID, false);
+        seleniumHandler.click(Backlog.MORE_BUTTON_ID);
+        seleniumHandler.click(Backlog.EXPAND_TOGGLE_BUTTON_ID);
         seleniumHandler.ensureIsNotInList(TaskGrid.TASK_GRID_NAME_PREFIX, dependent.getName());
-        seleniumHandler.setCheckCheckbox(Backlog.EXPAND_TOGGLE_BUTTON_ID, true);
+        seleniumHandler.click(Backlog.MORE_BUTTON_ID);
+        seleniumHandler.click(Backlog.EXPAND_TOGGLE_BUTTON_ID);
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, dependent.getName());
 
         enterEditMode(dependent.getName());
@@ -354,8 +376,15 @@ class BacklogIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.click(Backlog.SAVE_BUTTON_ID);
         seleniumHandler.waitUntil(driver -> peg.taskApi.getById(dependent.getId()).getPredecessors().stream()
                 .anyMatch(relation -> relation.isVisible() && predecessor.getId().equals(relation.getPredecessorId())));
-        List<?> predecessors = peg.taskApi.getById(dependent.getId()).getPredecessors();
-        assertFalse(predecessors.isEmpty());
+
+        // Without the edit mode, the choice is saved at once
+        seleniumHandler.waitForElementToBeClickable(Backlog.EDIT_BUTTON_ID);
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(TaskGrid.TASK_GRID_DEPENDENCY_PREFIX + dependent.getName()),
+                predecessor.getKey()));
+        seleniumHandler.click(TaskGrid.TASK_GRID_DEPENDENCY_PREFIX + dependent.getName());
+        seleniumHandler.setTextField(DependencyDialog.QUICK_EDIT_ID, "");
+        seleniumHandler.closeDialog(DependencyDialog.SAVE_BUTTON);
+        seleniumHandler.waitUntil(driver -> peg.taskApi.getById(dependent.getId()).getPredecessors().stream().noneMatch(Relation::isVisible));
     }
 
     @Test
@@ -372,7 +401,7 @@ class BacklogIT extends AbstractKeycloakUiTestUtil {
     @WithMockUser(username = "admin-user", roles = "ADMIN")
     void movesStoryAndItsTasksBetweenSprintAndBacklog() throws Exception {
         Sprint backlog = peg.sprintApi.getBacklogSprint();
-        Sprint sprint  = createSprint(peg.featureApi.getById(backlog.getFeatureId()), "Transfer sprint");
+        Sprint sprint  = createSprint("Transfer sprint"); // the backlog belongs to another product
         User   user    = peg.userApi.getByEmail("christopher.paul@kassandra.org").orElseThrow();
         Task   story   = peg.addParentTask("Transfer story", sprint, null, null);
         Task   child   = peg.addTask("Transfer child", "1h", "2h", user, sprint, story, null);
@@ -387,6 +416,43 @@ class BacklogIT extends AbstractKeycloakUiTestUtil {
         assertEquals(backlog.getId(), movedChild.getSprintId());
         assertEquals(story.getId(), movedChild.getParentTaskId());
         assertTrue(peg.taskApi.getAll(sprint.getId()).stream().noneMatch(item -> item.getId().equals(story.getId())));
+
+        // The button does the same without the mouse, and the task gets a key of its product again
+        seleniumHandler.click(TaskGrid.TASK_GRID_ADD_PREFIX + story.getName());
+        seleniumHandler.waitUntil(driver -> sprint.getId().equals(peg.taskApi.getById(story.getId()).getSprintId())
+                && sprint.getId().equals(peg.taskApi.getById(child.getId()).getSprintId()));
+        String prefix = story.getKey().substring(0, story.getKey().indexOf('-') + 1);
+        assertTrue(peg.taskApi.getById(story.getId()).getKey().startsWith(prefix));
+        assertFalse(movedChild.getKey().startsWith(prefix));
+    }
+
+    /**
+     * The page tells what is missing before the start, but does not block it.
+     */
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    void startsASprintWithIncompleteTasks() throws Exception {
+        Sprint sprint = createSprint("Planned sprint");
+        User   user   = peg.userApi.getByEmail("christopher.paul@kassandra.org").orElseThrow();
+        Task   story  = peg.addParentTask("Planned story", sprint, null, null);
+        peg.addTask("Complete task", "1h", "2h", user, sprint, story, null);
+        peg.addTask("Nobody works here", "1h", "2h", null, sprint, story, null);
+        openSprint(sprint);
+        assertTrue(seleniumHandler.findElement(By.id(Backlog.CHECK_ID)).getText().contains("1 task has no person."));
+        assertTrue(seleniumHandler.findElement(By.id(Backlog.HOURS_ID)).getText().contains(user.getName()));
+
+        seleniumHandler.click(Backlog.SHOW_INCOMPLETE_ID);
+        waitForVisibleTasks(List.of("Planned story", "Nobody works here"), List.of("Complete task"));
+        assertEquals("1 of 2 tasks", seleniumHandler.findElement(By.id(FilterBar.ID_COUNT)).getText());
+        seleniumHandler.click(FilterBar.ID_CLEAR_BUTTON);
+        waitForVisibleTasks(List.of("Complete task", "Nobody works here"), List.of());
+
+        seleniumHandler.click(Backlog.START_BUTTON_ID);
+        seleniumHandler.waitUntil(ExpectedConditions.invisibilityOfElementLocated(By.id(Backlog.START_BUTTON_ID)));
+        assertEquals(Status.STARTED, peg.sprintApi.getById(sprint.getId()).getStatus());
+        assertFalse(seleniumHandler.findElement(By.id(Backlog.BACKLOG_ID)).findElement(By.id(Backlog.UNPLANNED_GRID_ID)).isDisplayed());
+        seleniumHandler.click(Backlog.BACKLOG_TOGGLE_ID);
+        seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(By.id(Backlog.UNPLANNED_GRID_ID)));
     }
 
     @Test
@@ -412,7 +478,7 @@ class BacklogIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_CHART);
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, "Authorized story");
         assertTrue(seleniumHandler.findElement(By.id(Backlog.EDIT_BUTTON_ID)).isDisplayed());
-        assertTrue(seleniumHandler.findElement(By.id(MainLayout.ID_BREADCRUMBS)).getText().contains("Backlog"));
+        assertTrue(seleniumHandler.findElement(By.id(MainLayout.ID_BREADCRUMBS)).getText().contains("Plan"));
 
         seleniumHandler.get("http://localhost:" + allocatedPort + "/ui/" + Backlog.ROUTE
                 + "?sprint=" + restricted.getId() + "&users=");

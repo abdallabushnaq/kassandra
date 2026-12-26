@@ -126,7 +126,7 @@ public class V11RearrangeStoriesAndTasksIntroductionVideoIT extends AbstractIntr
         versionListViewTester.selectVersion(versionName);
         featureListViewTester.selectFeature(featureName);
         seleniumHandler.click(SprintListView.SPRINT_GRID_CONFIG_BUTTON_PREFIX + sprintName);
-        seleniumHandler.waitForElementToBeClickable(Backlog.CLEAR_FILTER_BUTTON_ID);
+        seleniumHandler.waitForElementToBeClickable(Backlog.EDIT_BUTTON_ID);
 
         HumanizedSeleniumHandler.setHumanize(true);
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);
@@ -181,7 +181,7 @@ public class V11RearrangeStoriesAndTasksIntroductionVideoIT extends AbstractIntr
 
         paul.narrate(NORMAL, "First, I'll select the first story, Config API implementation, by clicking on it.");
         paul.pauseIfDisabled(500);
-        seleniumHandler.selectGridRow(TaskGrid.TASK_GRID_DEPENDENCY_PREFIX, Backlog.class, story1.getName());
+        seleniumHandler.selectGridRow(TaskGrid.TASK_GRID_NAME_PREFIX, Backlog.class, story1.getName());
 
         paul.pause(500);
 

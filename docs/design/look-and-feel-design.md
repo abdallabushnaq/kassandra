@@ -178,8 +178,7 @@ Decided when the search and filter bar was built:
 
 ## Sprint page
 
-- A page that shows one sprint has the tabs Overview, Board and Plan. All sprints keeps its own tabs. Plan is
-  still the Backlog of today, until step 9.
+- A page that shows one sprint has the tabs Overview, Board and Plan. All sprints keeps its own tabs.
 - A sprint in planning opens with its Plan, all others with their Overview. The address of the old Quality Board still works.
 - The Overview starts with four numbers: delay, work left, done and planned end. Then come the chart and the open tasks.
   All other numbers of the Quality Board and the exports are in a part that is closed at first.
@@ -194,6 +193,18 @@ Decided when the search and filter bar was built:
 - Logging work on a task in "To do" starts it. The dialog has the choice "The task is done" and points to it when nothing
   is left. The entry and the new status are one step for undo.
 - A sprint in planning has a board, too. The board of a closed sprint only shows the result.
+
+## Plan
+
+- The tab Plan has replaced the Backlog page. Its address still works. The list to choose another sprint is gone,
+  like on the Overview.
+- The tasks without a sprint are next to the plan while the sprint is in planning, and closed below it later. They can
+  move into a sprint of any product and then get a key of this product. Undo brings the old key back.
+- Hours per person and the things to check are only shown in planning. They never block the start. The hours only count
+  sprints that the user may see.
+- The column After can be changed with a click, without Ctrl and without the edit mode.
+- "Start sprint" has the strong color while the sprint is in planning, "Add" after that.
+- Everybody who may change a sprint may start it, as before.
 
 ## Steps
 

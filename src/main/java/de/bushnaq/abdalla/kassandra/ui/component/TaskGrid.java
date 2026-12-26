@@ -18,6 +18,9 @@
 package de.bushnaq.abdalla.kassandra.ui.component;
 
 import com.vaadin.flow.component.ClientCallable;
+import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.Focusable;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
@@ -30,18 +33,18 @@ import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.grid.dnd.GridDropLocation;
 import com.vaadin.flow.component.grid.dnd.GridDropMode;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.textfield.TextFieldVariant;
 import com.vaadin.flow.component.treegrid.TreeGrid;
 import com.vaadin.flow.data.provider.hierarchy.TreeData;
-import com.vaadin.flow.data.renderer.ComponentRenderer;
+import com.vaadin.flow.theme.lumo.Lumo;
 import de.bushnaq.abdalla.kassandra.dto.*;
+import de.bushnaq.abdalla.kassandra.service.insights.PlanCheck;
 import de.bushnaq.abdalla.kassandra.ui.dialog.DependencyDialog;
-import de.bushnaq.abdalla.util.ColorUtil;
 import de.bushnaq.abdalla.util.date.DateUtil;
 import lombok.Getter;
 import lombok.Setter;
@@ -52,7 +55,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.time.format.FormatStyle;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -60,25 +62,30 @@ import java.util.stream.Collectors;
 public class TaskGrid extends TreeGrid<Task> {
     public static final String                            DRAG_MODE_DEPENDENCY                = "dependency";
     public static final String                            DRAG_MODE_REORDER                   = "reorder";
+    public static final String                            TASK_GRID_ADD_PREFIX                = "task-grid-add-";
     public static final String                            TASK_GRID_ASSIGNED_PREFIX           = "task-grid-assigned-";
     public static final String                            TASK_GRID_DELETE_BUTTON_PREFIX      = "task-grid-delete-button-prefix-";
     public static final String                            TASK_GRID_DEPENDENCY_PREFIX         = "task-grid-dependency-";
-    public static final String                            TASK_GRID_ID_PREFIX                 = "task-grid-id-";
     public static final String                            TASK_GRID_KEY_PREFIX                = "task-grid-key-";
     public static final String                            TASK_GRID_MANUALLY_SCHEDULED_PREFIX = "task-grid-manually-scheduled-";
     public static final String                            TASK_GRID_MAX_EST_PREFIX            = "task-grid-max-est-";
+    public static final String                            TASK_GRID_MENU_PREFIX               = "task-grid-menu-";
     public static final String                            TASK_GRID_MIN_EST_PREFIX            = "task-grid-min-est-";
+    public static final String                            TASK_GRID_MOVE_PREFIX               = "task-grid-move-";
     public static final String                            TASK_GRID_NAME_PREFIX               = "task-grid-name-";
-    public static final String                            TASK_GRID_PARENT_PREFIX             = "task-grid-parent-";
     public static final String                            TASK_GRID_START_PREFIX              = "task-grid-start-";
+    private static final DateTimeFormatter                DAY                                 = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
+    private static final DateTimeFormatter                DAY_AND_TIME                        = DateTimeFormatter.ofPattern("MMMM d, yyyy, HH:mm", Locale.ENGLISH);
+    private             Grid.Column<Task>                 actionColumn;
+    private             Grid.Column<Task>                 afterColumn;
     private final       List<User>                        allUsers                            = new ArrayList<>();
+    private             boolean                           backlog;              // Table of the tasks without a sprint
     private final       TaskClipboardHandler              clipboardHandler;
     private final       Clock                             clock;
     @Setter
     private             CrossGridDragDropCoordinator      dragDropCoordinator; // Coordinator for cross-grid drag & drop
     private             String                            dragMode;
     private             Task                              draggedTask;          // Track the currently dragged task
-    private final       DateTimeFormatter                 dtfymdhm                            = DateTimeFormatter.ofPattern("yyyy.MMM.dd HH:mm");
     /**
      * -- SETTER --
      * Set whether items should be expanded initially when data is loaded.
@@ -92,9 +99,9 @@ public class TaskGrid extends TreeGrid<Task> {
     private             String                            externalDragMode;     // Drag mode from external grid
     private             TaskGrid                          externalDragSource;   // Source grid for cross-grid drags
     private             Task                              externalDraggedTask;  // Task being dragged from another grid
+    private             String                            focusFieldId;         // Field to focus when the edit mode opens
     private             boolean                           isCtrlKeyPressed                    = false; // Track if Ctrl key is pressed during drop
     @Getter
-    @Setter
     private             boolean                           isEditMode                          = false;// Edit mode state management
     private             boolean                           isFirstLoad                         = true; // Track if this is the first data load for current sprint
     private final       JsonMapper                        jsonMapper;
@@ -106,7 +113,17 @@ public class TaskGrid extends TreeGrid<Task> {
     @Setter
     private             java.util.function.Consumer<Task> onDeleteTask;
     @Setter
+    private             Runnable                          onEdit                              = () -> { };
+    /** Moves a task between the plan and the backlog. */
+    @Setter
+    private             java.util.function.Consumer<Task> onMoveTask;
+    @Setter
     private             Runnable                          onSaveAllChangesAndRefresh;
+    private             Grid.Column<Task>                 maximumColumn;
+    private             Grid.Column<Task>                 minimumColumn;
+    private             Grid.Column<Task>                 nameColumn;
+    private             Grid.Column<Task>                 personColumn;
+    private             Grid.Column<Task>                 startColumn;
     @Getter
     private             Sprint                            sprint;
     @Getter
@@ -124,7 +141,7 @@ public class TaskGrid extends TreeGrid<Task> {
 
         setSelectionMode(SelectionMode.SINGLE);
         addClassName("task-grid"); // Add CSS class for styling
-        addThemeVariants(GridVariant.LUMO_COMPACT, GridVariant.LUMO_NO_BORDER, GridVariant.LUMO_NO_ROW_BORDERS);
+        addThemeVariants(GridVariant.LUMO_NO_BORDER);
         createGridColumns();
         setupDragAndDrop();
         setupKeyboardNavigation();
@@ -273,7 +290,7 @@ public class TaskGrid extends TreeGrid<Task> {
                     .append("** will be removed.\n\n");
         }
 
-        md.append("*This action cannot be undone.*");
+        md.append("You can bring it back with Undo.");
 
         com.vaadin.flow.component.markdown.Markdown content =
                 new com.vaadin.flow.component.markdown.Markdown(md.toString());
@@ -288,555 +305,335 @@ public class TaskGrid extends TreeGrid<Task> {
     }
 
     private void createGridColumns() {
-        DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.LONG).withZone(clock.getZone()).withLocale(getLocale());
+        // The key, the name and the arrow of a story
+        nameColumn = addComponentHierarchyColumn(this::createNameCell).setHeader("Task").setFlexGrow(1).setWidth("260px");
+        nameColumn.setId("task-grid-name-column");
 
-        // Hidden Identifier column - contains the actual task ID for JavaScript logic
-        {
-            Grid.Column<Task> identifierColumn = addColumn(task -> task.getId() != null ? task.getId().toString() : "")
-                    .setHeader("Identifier")
-                    .setAutoWidth(true);
-            identifierColumn.setVisible(false);
-            identifierColumn.setKey("identifier");
-            identifierColumn.setId("task-grid-id-column");
+        afterColumn   = addComponentColumn(this::createAfterCell).setHeader("After").setWidth("130px").setFlexGrow(0);
+        startColumn   = addComponentColumn(this::createStartCell).setHeader("Start").setWidth("120px").setFlexGrow(0);
+        minimumColumn = addComponentColumn(task -> createEstimateCell(task, false)).setHeader("Minimum").setWidth("125px").setFlexGrow(0);
+        maximumColumn = addComponentColumn(task -> createEstimateCell(task, true)).setHeader("Maximum").setWidth("125px").setFlexGrow(0);
+        personColumn  = addComponentColumn(this::createPersonCell).setHeader("Person").setWidth("190px").setFlexGrow(0);
+        actionColumn  = addComponentColumn(this::createActionCell).setHeader("").setWidth("56px").setFlexGrow(0);
+    }
+
+    private Component createNameCell(Task task) {
+        Span key = new Span(task.getKey());
+        key.setId(TASK_GRID_KEY_PREFIX + task.getName());
+        key.addClassName("plan-key");
+        Div cell = new Div();
+        cell.addClassName("plan-name");
+        if (task.isMilestone()) {
+            Icon icon = VaadinIcon.FLAG_O.create();
+            icon.setTooltipText("Milestone");
+            cell.add(icon);
         }
-
-        // Order Column with Up/Down arrows - visible only in edit mode
-//        {
-//            addComponentColumn((Task task) -> {
-//                if (isEditMode) {
-//                    // Create drag handle icon (burger menu)
-//                    com.vaadin.flow.component.icon.Icon dragIcon = VaadinIcon.MENU.create();
-//                    dragIcon.getStyle()
-//                            .set("cursor", "grab")
-//                            .set("color", "var(--lumo-secondary-text-color)");
-//
-//                    Div dragHandle = new Div(dragIcon);
-//                    dragHandle.getStyle()
-//                            .set("display", "flex")
-//                            .set("align-items", "center")
-//                            .set("justify-content", "center");
-//                    dragHandle.setTitle("Drag to reorder");
-//
-//                    return dragHandle;
-//                } else {
-//                    return new Div(); // Empty div when not in edit mode
-//                }
-//            }).setHeader("").setAutoWidth(true).setWidth("50px");
-//        }
-
-        // User Color Indicator Column - shows colored bar for assigned user
-        {
-            Grid.Column<Task> colorColumn = addComponentColumn((Task task) -> {
-                HorizontalLayout wrapper = new HorizontalLayout();
-                if (task.isTask()) {
-                    wrapper.getElement().getStyle()
-                            .set("background-color", "transparent")
-                            .set("width", "14px")
-                            .set("height", "32px")
-                            .set("flex-shrink", "0")
-                            .set("row-gap", "0px")
-                            .set("--_lumo-grid-border-width", "0px")
-                            .set("gap", "0px");
-                    Div spacer = new Div();
-                    spacer.getElement().getStyle()
-                            .set("width", "10px")
-                            .set("height", "32px")
-                            .set("background-color", "transparent")
-                            .set("flex-shrink", "0");
-                    wrapper.add(spacer);
-                } else {
-                    wrapper.getElement().getStyle()
-                            .set("background-color", "var(--lumo-base-color)")
-                            .set("width", "14px")
-                            .set("height", "32px")
-                            .set("flex-shrink", "0")
-                            .set("row-gap", "0px")
-                            .set("--_lumo-grid-border-width", "0px")
-                            .set("gap", "0px");
+        cell.add(key);
+        if (isEditMode) {
+            TextField nameField = new TextField();
+            nameField.addThemeVariants(TextFieldVariant.LUMO_SMALL);
+            nameField.setId(TASK_GRID_NAME_PREFIX + task.getName());
+            nameField.setAriaLabel("Name of " + task.getKey());
+            nameField.setValue(task.getName() != null ? task.getName() : "");
+            nameField.addValueChangeListener(e -> {
+                if (e.isFromClient()) {
+                    task.setName(e.getValue());
+                    markTaskAsModified(task);
                 }
+            });
+            cell.add(nameField);
+            return cell;
+        }
+        Div name = new Div(task.getName() != null ? task.getName() : "");
+        name.setId(TASK_GRID_NAME_PREFIX + task.getName());
+        name.setTitle(task.getName());
+        name.addClassName(isGroup(task) ? "plan-story" : "plan-task");
+        cell.add(name);
+        if (!task.getChildTasks().isEmpty()) {
+            // Only the arrow opens and closes a story. A click on the name selects it, for example to copy it
+            cell.getElement().addEventListener("click", event -> select(task)).stopPropagation();
+        }
+        if (backlog && PlanCheck.isWork(task)) {
+            Span estimate = new Span(describeEstimate(task));
+            estimate.addClassName("plan-backlog-estimate");
+            cell.add(estimate);
+        }
+        return cell;
+    }
 
-                // Create a colored vertical bar
-                Div    colorBar  = new Div();
-                String userColor = getUserColor(task);
+    /**
+     * Describes the estimate of a task in the narrow table of the backlog.
+     */
+    private static String describeEstimate(Task task) {
+        String minimum = formatEstimate(task.getMinEstimate());
+        String maximum = formatEstimate(task.getMaxEstimate());
+        if (minimum.isEmpty()) {
+            return "no estimate";
+        }
+        return maximum.isEmpty() ? minimum : minimum + " to " + maximum;
+    }
 
-                colorBar.getStyle()
-                        .set("background", "var(--lumo-base-color)")
-                        .set("border-left", "4px solid " + userColor) // 4px colored left border
-                        .set("border-radius", "4px")
-                        .set("cursor", "grab")
-                        .set("transition", "all 0.2s ease")
-                        .set("min-height", "32px")
-                        .set("flex-shrink", "0")
-                        .set("box-sizing", "border-box");
+    private static String formatEstimate(Duration estimate) {
+        return estimate == null || estimate.isZero() ? "" : DateUtil.createWorkDayDurationString(estimate);
+    }
 
-                // Add tooltip with user name if assigned
-                if (task.getResourceId() != null && sprint != null) {
+    /**
+     * A story, or a task that looks like one because it has no estimate and belongs to no story.
+     */
+    private static boolean isGroup(Task task) {
+        return task.isStory() && !PlanCheck.isWork(task);
+    }
+
+    /**
+     * The tasks that come before this one. A click opens the choice, also outside the edit mode.
+     */
+    private Component createAfterCell(Task task) {
+        String text   = getDependencyText(task);
+        Button button = new Button(text);
+        button.setId(TASK_GRID_DEPENDENCY_PREFIX + task.getName());
+        button.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY);
+        button.addClassName("plan-after");
+        button.setAriaLabel(text.isEmpty() ? "Choose what comes before " + task.getName()
+                : task.getName() + " comes after " + text + ". Change this");
+        button.setTooltipText(text.isEmpty() ? "Choose what comes before this" : "After " + text);
+        if (text.isEmpty()) {
+            button.setIcon(VaadinIcon.PLUS.create());
+            button.addClassName("plan-after-empty");
+        }
+        button.addClickListener(e -> openDependencyEditor(task));
+        return button;
+    }
+
+    /**
+     * Only a milestone has a start that the user can set. The others start when the plan says so.
+     */
+    private Component createStartCell(Task task) {
+        boolean fixed = task.getTaskMode() == TaskMode.MANUALLY_SCHEDULED;
+        if (isEditMode && task.isMilestone()) {
+            // Checkbox controls whether date/time is editable (i.e. MANUALLY_SCHEDULED mode)
+            Checkbox manualCheckbox = new Checkbox();
+            manualCheckbox.setValue(fixed);
+            manualCheckbox.setId(TASK_GRID_MANUALLY_SCHEDULED_PREFIX + task.getName());
+            manualCheckbox.setAriaLabel("Fixed start");
+            manualCheckbox.setTooltipText("Fixed start. Without the check mark, the plan calculates it");
+
+            DateTimePicker startField = new DateTimePicker();
+            startField.addThemeVariants(DateTimePickerVariant.LUMO_SMALL);
+            startField.setValue(task.getStart() != null ? task.getStart() : LocalDateTime.now(clock));
+            startField.setEnabled(fixed);
+            startField.setId(TASK_GRID_START_PREFIX + task.getName());
+
+            manualCheckbox.addValueChangeListener(e -> {
+                if (e.isFromClient()) {
+                    task.setTaskMode(e.getValue() ? TaskMode.MANUALLY_SCHEDULED : TaskMode.AUTO_SCHEDULED);
+                    startField.setEnabled(e.getValue());
+                    markTaskAsModified(task);
+                }
+            });
+            startField.addValueChangeListener(e -> {
+                if (e.isFromClient()) {
+                    task.setStart(e.getValue());
+                    markTaskAsModified(task);
+                }
+            });
+            Div cell = new Div(manualCheckbox, startField);
+            cell.addClassName("plan-start-editor");
+            return cell;
+        }
+        Span start = new Span();
+        start.setId(TASK_GRID_START_PREFIX + task.getName());
+        if (task.getStart() != null && !backlog) {
+            start.setText(DAY.format(task.getStart()) + (task.isMilestone() && fixed ? ", fixed" : ""));
+            start.setTitle(DAY_AND_TIME.format(task.getStart()));
+        }
+        return start;
+    }
+
+    private Component createEstimateCell(Task task, boolean maximum) {
+        String   id       = (maximum ? TASK_GRID_MAX_EST_PREFIX : TASK_GRID_MIN_EST_PREFIX) + task.getName();
+        Duration estimate = maximum ? task.getMaxEstimate() : task.getMinEstimate();
+        if (isEditMode && PlanCheck.isWork(task)) {
+            TextField field = new TextField();
+            field.addThemeVariants(TextFieldVariant.LUMO_SMALL);
+            field.setId(id);
+            field.setAriaLabel((maximum ? "Maximum of " : "Minimum of ") + task.getName());
+            field.setValue(formatEstimate(estimate));
+            field.setWidthFull();
+            field.setPlaceholder("1d 2h 30m");
+            field.addValueChangeListener(e -> {
+                if (e.isFromClient()) {
                     try {
-                        User user = sprint.getUser(task.getResourceId());
-                        if (user != null) {
-                            colorBar.getElement().setProperty("title", "Assigned to: " + user.getName());
+                        Duration duration = DateUtil.parseWorkDayDurationString(e.getValue().strip());
+                        if (maximum) {
+                            task.setMaxEstimate(duration);
+                        } else {
+                            boolean first = task.isStory();
+                            task.setMinEstimate(duration);
+                            if (first) {
+                                task.setRemainingEstimate(duration);
+                            }
                         }
-                    } catch (Exception e) {
-                        // User not found
+                        markTaskAsModified(task);
+                        field.setInvalid(false);
+                    } catch (IllegalArgumentException ex) {
+                        field.setInvalid(true);
+                        field.setErrorMessage("Write a time such as 1d 2h 30m");
                     }
                 }
-                wrapper.add(colorBar);
-                return wrapper;
-            }).setHeader("").setWidth("14px").setFlexGrow(0);
-            colorColumn.setKey("user-color");
-            colorColumn.setId("task-grid-user-color-column");
-            colorColumn.setFrozen(true); // Keep this column fixed on the left
+            });
+            focusIfWanted(id, field);
+            return field;
         }
+        Div cell = new Div();
+        cell.setId(id);
+        if (isGroup(task)) {
+            Duration sum = Duration.ZERO;
+            for (Task child : task.getChildTasks()) {
+                Duration part = maximum ? child.getMaxEstimate() : child.getMinEstimate();
+                sum = part == null || child.isMilestone() ? sum : sum.plus(part);
+            }
+            cell.setText(formatEstimate(sum));
+            cell.addClassName("plan-story");
+        } else if (!isEditMode && (maximum ? PlanCheck.hasNoMaximum(task) : PlanCheck.hasNoMinimum(task))) {
+            cell.add(createMissingButton(maximum ? "Add maximum" : "Add estimate", task, id));
+        } else if (!task.isMilestone()) {
+            cell.setText(formatEstimate(estimate));
+        }
+        return cell;
+    }
 
-        //name - Editable for all task types, with icon on the left and key integrated
-        {
-            Grid.Column<Task> nameColumn = addComponentHierarchyColumn((Task task) -> {
-                // Create container for icon + key + name (TreeGrid handles indentation automatically)
-                HorizontalLayout container = new HorizontalLayout();
-                container.setSpacing(false);
-                container.setPadding(false);
-                container.setAlignItems(com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment.CENTER);
-                container.setWidthFull(); // Ensure full width for proper border display
-                container.setWidth("450px");
-                // Store task ID as element property for JavaScript access
-                container.getElement().setProperty("taskId", task.getId().toString());
+    /**
+     * Shows what is missing. A click opens the edit mode in the right field.
+     */
+    private Button createMissingButton(String text, Task task, String fieldId) {
+        Button button = new Button(text, e -> {
+            focusFieldId = fieldId;
+            onEdit.run();
+        });
+        button.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY);
+        button.addClassName("plan-missing");
+        button.setAriaLabel(text + " for " + task.getName());
+        return button;
+    }
 
+    private void focusIfWanted(String id, Focusable<?> field) {
+        if (id.equals(focusFieldId)) {
+            focusFieldId = null;
+            field.focus();
+        }
+    }
 
-                // Add icon based on task type
-                if (task.isMilestone()) {
-                    // Diamond shape for milestone
-                    Div diamond = new Div();
-                    diamond.getElement().getStyle()
-                            .set("width", "12px")
-                            .set("height", "12px")
-                            .set("background-color", "#1976d2")
-                            .set("transform", "rotate(45deg)")
-                            .set("margin-right", "8px")
-                            .set("flex-shrink", "0");
-                    container.add(diamond);
-                } else if (task.isStory()) {
-                    // Downward triangle for story
-                    Div triangle = new Div();
-                    triangle.getElement().getStyle()
-                            .set("width", "0")
-                            .set("height", "0")
-                            .set("border-left", "6px solid transparent")
-                            .set("border-right", "6px solid transparent")
-                            .set("border-top", "10px solid #43a047")
-                            .set("margin-right", "8px")
-                            .set("flex-shrink", "0");
-                    container.add(triangle);
-                } else if (task.isTask()) {
-                    // Task gets no visible icon, but add spacing to match icon width
-                    // Triangle width is 12px (6px + 6px) + 8px margin = 20px total
-                    Div spacer = new Div();
-                    spacer.getElement().getStyle()
-                            .set("width", "20px")
-                            .set("height", "1px")
-                            .set("flex-shrink", "0");
-                    container.add(spacer);
+    private Component createPersonCell(Task task) {
+        String id     = TASK_GRID_ASSIGNED_PREFIX + task.getName();
+        User   person = findPerson(task);
+        if (isEditMode && PlanCheck.isWork(task)) {
+            ComboBox<User> personField = new ComboBox<>();
+            personField.addThemeVariants(ComboBoxVariant.LUMO_SMALL);
+            personField.setId(id);
+            personField.setAriaLabel("Person for " + task.getName());
+            personField.setClearButtonVisible(true);
+            personField.setWidthFull();
+            personField.setItemLabelGenerator(User::getName);
+            personField.setItems(allUsers); // also people who have no task in this sprint yet
+            if (person != null && allUsers.contains(person)) {
+                personField.setValue(person);
+            }
+            personField.addValueChangeListener(e -> {
+                if (e.isFromClient()) {
+                    task.setResourceId(e.getValue() != null ? e.getValue().getId() : null);
+                    markTaskAsModified(task);
                 }
-
-                // Add task key (bold, small, gray) - similar to Backlog style
-                Span keySpan = new Span(task.getKey());
-                keySpan.setId(TASK_GRID_KEY_PREFIX + task.getName());
-                keySpan.getStyle()
-                        .set("font-weight", "bold")
-                        .set("font-size", "var(--lumo-font-size-xs)")
-                        .set("color", "#9E9E9E") // Match Backlog gray color
-                        .set("white-space", "nowrap")
-                        .set("margin-right", "var(--lumo-space-s)")
-                        .set("flex-shrink", "0");
-                container.add(keySpan);
-
-                // Add name field or text
-                if (isEditMode) {
-                    TextField nameField = new TextField();
-                    nameField.addThemeVariants(TextFieldVariant.LUMO_SMALL);
-                    nameField.setId(TASK_GRID_NAME_PREFIX + task.getName());
-                    nameField.setValue(task.getName() != null ? task.getName() : "");
-                    nameField.setWidthFull();
-
-                    nameField.addValueChangeListener(e -> {
-                        if (e.isFromClient()) {
-                            task.setName(e.getValue());
-                            markTaskAsModified(task);
-                        }
-                    });
-                    container.add(nameField);
-                    container.setFlexGrow(1, nameField);
-                } else {
-                    Div div = new Div();
-                    div.setText(task.getName() != null ? task.getName() : "");
-                    div.setId(TASK_GRID_NAME_PREFIX + task.getName());
-                    div.getStyle()
-                            .set("overflow", "hidden")
-                            .set("text-overflow", "ellipsis")
-                            .set("white-space", "nowrap");
-                    container.add(div);
-                    container.setFlexGrow(1, div);
-                }
-
-                return container;
-            }).setHeader("Name")/*.setAutoWidth(true)*/.setFlexGrow(1);
-            nameColumn.setId("task-grid-name-column");
-            nameColumn.setWidth("400px");
+            });
+            focusIfWanted(id, personField);
+            return personField;
         }
-
-        //ID
-//        {
-//            addColumn(new ComponentRenderer<>((Task task) -> {
-//                Div div = new Div();
-//                div.setText(String.valueOf(task.getOrderId()));
-//                div.setId(TASK_GRID_ID_PREFIX + task.getName());
-//                return div;
-//            })).setHeader("#").setAutoWidth(true).setId("task-grid-#-column");
-//        }
-        //Dependency
-        {
-            addColumn(new ComponentRenderer<>((Task task) -> {
-                if (isEditMode) {
-                    // Editable - show current dependencies as text with an edit button
-                    HorizontalLayout container = new HorizontalLayout();
-                    container.setId(TASK_GRID_DEPENDENCY_PREFIX + task.getName());
-                    container.setSpacing(false);
-                    container.setPadding(false);
-                    container.setAlignItems(com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment.CENTER);
-                    container.setWidthFull();
-
-                    // Style the container to look like an editable field
-                    container.getStyle()
-                            .set("background-color", "var(--lumo-contrast-10pct)")
-                            .set("border", "1px solid var(--lumo-contrast-20pct)")
-                            .set("border-radius", "var(--lumo-border-radius-m)")
-                            .set("padding", "0")
-                            .set("min-height", "var(--lumo-size-m)")
-                            .set("cursor", "pointer");
-
-                    // Display current dependencies as text
-                    String dependencyText = getDependencyText(task);
-                    Div    textDiv        = new Div();
-                    textDiv.setText(dependencyText.isEmpty() ? "Click to edit..." : dependencyText);
-                    textDiv.getStyle()
-                            .set("flex-grow", "1")
-                            .set("padding", "var(--lumo-space-xs)")
-                            .set("min-width", "0")
-                            .set("overflow", "hidden")
-                            .set("text-overflow", "ellipsis")
-                            .set("white-space", "nowrap");
-
-                    // Add placeholder style if empty
-                    if (dependencyText.isEmpty()) {
-                        textDiv.getStyle()
-                                .set("color", "var(--lumo-secondary-text-color)")
-                                .set("font-style", "italic");
-                    }
-
-                    // Edit button
-                    Button editButton = new Button(VaadinIcon.EDIT.create());
-                    editButton.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY_INLINE);
-                    editButton.getStyle()
-                            .set("margin", "0")
-                            .set("min-width", "var(--lumo-size-m)");
-
-                    // Stop event propagation before adding click listener
-                    editButton.getElement().addEventListener("click", e -> {
-                        // This will be executed first and stops propagation
-                    }).addEventData("event.stopPropagation()");
-
-                    editButton.addClickListener(e -> {
-                        openDependencyEditor(task);
-                    });
-
-                    // Make the whole container clickable
-                    container.addClickListener(e -> {
-                        if (e.getButton() == 0) { // Left mouse button
-                            openDependencyEditor(task);
-                        }
-                    });
-
-                    container.add(textDiv, editButton);
-                    return container;
-                } else {
-                    // Read-only - show dependencies as text
-                    Div div = new Div();
-                    div.getStyle()
-                            .set("font-weight", "bold")
-                            .set("font-size", "var(--lumo-font-size-xs)")
-                            .set("color", "#9E9E9E") // Match Backlog gray color
-                            .set("white-space", "nowrap")
-                            .set("margin-right", "var(--lumo-space-s)")
-                            .set("flex-shrink", "0");
-                    div.setId(TASK_GRID_DEPENDENCY_PREFIX + task.getName());
-                    div.setText(getDependencyText(task));
-                    return div;
-                }
-            })).setHeader("Dependency").setAutoWidth(true);
+        Div cell = new Div();
+        cell.setId(id);
+        cell.addClassName("plan-person");
+        if (PlanCheck.isWork(task)) {
+            if (person != null) {
+                Image avatar = new Image(person.getAvatarUrl(UI.getCurrent().getElement().getThemeList().contains(Lumo.DARK)), "");
+                Span  name   = new Span(person.getName());
+                name.setTitle(person.getName());
+                cell.add(avatar, name);
+            } else if (!isEditMode && PlanCheck.hasNoPerson(task)) {
+                cell.add(createMissingButton("Choose person", task, id));
+            }
         }
-        //Parent
-        {
-            addColumn(new ComponentRenderer<>((Task task) -> {
-                Div div = new Div();
-                div.getStyle()
-                        .set("font-weight", "bold")
-                        .set("font-size", "var(--lumo-font-size-xs)")
-                        .set("color", "#9E9E9E") // Match Backlog gray color
-                        .set("white-space", "nowrap")
-                        .set("margin-right", "var(--lumo-space-s)")
-                        .set("flex-shrink", "0");
-                div.setText(task.getParentTask() != null ? task.getParentTask().getKey() : "");
-                div.setId(TASK_GRID_PARENT_PREFIX + task.getName());
-                return div;
-            })).setHeader("Parent").setWidth("90px");
+        return cell;
+    }
+
+    private User findPerson(Task task) {
+        if (task.getResourceId() == null) {
+            return null;
         }
-        //Start - Editable only for Milestone tasks; date/time only active when manually scheduled
-        {
-            Grid.Column<Task> startColumn = addColumn(new ComponentRenderer<>((Task task) -> {
-                if (isEditMode && task.isMilestone()) {
-                    boolean manuallyScheduled = task.getTaskMode() == TaskMode.MANUALLY_SCHEDULED;
+        User person = sprint == null ? null : sprint.getUserMap().get(task.getResourceId());
+        return person != null ? person
+                : allUsers.stream().filter(user -> user.getId().equals(task.getResourceId())).findFirst().orElse(null);
+    }
 
-                    // Checkbox controls whether date/time is editable (i.e. MANUALLY_SCHEDULED mode)
-                    Checkbox manualCheckbox = new Checkbox();
-                    manualCheckbox.setValue(manuallyScheduled);
-                    manualCheckbox.setId(TASK_GRID_MANUALLY_SCHEDULED_PREFIX + task.getName());
-                    manualCheckbox.setTooltipText("Manually scheduled – uncheck to let the scheduler compute the date");
-
-                    DateTimePicker startField = new DateTimePicker();
-                    startField.addThemeVariants(DateTimePickerVariant.LUMO_SMALL);
-                    startField.setValue(task.getStart() != null ? task.getStart() : LocalDateTime.now());
-                    startField.setEnabled(manuallyScheduled);
-                    startField.setWidth("150px");
-                    startField.setId(TASK_GRID_START_PREFIX + task.getName());
-
-                    manualCheckbox.addValueChangeListener(e -> {
-                        if (e.isFromClient()) {
-                            boolean isManual = e.getValue();
-                            task.setTaskMode(isManual ? TaskMode.MANUALLY_SCHEDULED : TaskMode.AUTO_SCHEDULED);
-                            startField.setEnabled(isManual);
-                            markTaskAsModified(task);
-                        }
-                    });
-
-                    startField.addValueChangeListener(e -> {
-                        if (e.isFromClient()) {
-                            try {
-                                LocalDateTime dateTime = e.getValue();
-                                if (dateTime != null) {
-                                    task.setStart(dateTime);
-                                    markTaskAsModified(task);
-                                    startField.setInvalid(false);
-                                } else {
-                                    task.setStart(null);
-                                    markTaskAsModified(task);
-                                    startField.setInvalid(false);
-                                }
-                            } catch (Exception ex) {
-                                startField.setInvalid(true);
-                                startField.setErrorMessage("Invalid date/time format");
-                            }
-                        }
-                    });
-
-                    HorizontalLayout container = new HorizontalLayout(manualCheckbox, startField);
-                    container.setDefaultVerticalComponentAlignment(FlexComponent.Alignment.CENTER);
-                    container.setPadding(false);
-                    container.setFlexGrow(1, startField);
-                    return container;
-                } else {
-                    // Read-only for Story and Task tasks
-                    Div div = new Div();
-                    div.setId(TASK_GRID_START_PREFIX + task.getName());
-                    if (task.isMilestone())
-                        div.setText(task.getStart() != null ? DateUtil.createDateString(task.getStart(), dtfymdhm) : "");
-                    else
-                        div.setText("");
-                    return div;
-                }
-            })).setHeader("Start").setWidth("200px")/*.setAutoWidth(true)*/;
+    /**
+     * The menu of a row. In the backlog, a second button takes the task into the plan.
+     */
+    private Component createActionCell(Task task) {
+        Div cell = new Div();
+        cell.addClassName("plan-actions");
+        if (isEditMode) {
+            return cell;
         }
-
-        //Min Estimate - Editable only for Task tasks
-        {
-            addColumn(new ComponentRenderer<>((Task task) -> {
-                if (isEditMode && task.isTask()) {
-                    // Editable for Task tasks
-                    TextField estimateField = new TextField();
-                    estimateField.addThemeVariants(TextFieldVariant.LUMO_SMALL);
-                    estimateField.setId(TASK_GRID_MIN_EST_PREFIX + task.getName());
-                    estimateField.setValue(!task.getMinEstimate().equals(Duration.ZERO) ?
-                            DateUtil.createWorkDayDurationString(task.getMinEstimate()) : "");
-                    estimateField.setWidthFull();
-                    estimateField.setPlaceholder("e.g., 1d 2h 30m");
-
-                    estimateField.addValueChangeListener(e -> {
-                        if (e.isFromClient()) {
-                            try {
-                                Duration duration = DateUtil.parseWorkDayDurationString(e.getValue().strip());
-                                task.setMinEstimate(duration);
-                                markTaskAsModified(task);
-                                estimateField.setInvalid(false);
-                            } catch (IllegalArgumentException ex) {
-                                estimateField.setInvalid(true);
-                                estimateField.setErrorMessage("Invalid format");
-                            }
-                        }
-                    });
-
-                    return estimateField;
-                } else {
-                    // Read-only for Milestone and Story tasks
-                    Div div = new Div();
-                    div.setId(TASK_GRID_MIN_EST_PREFIX + task.getName());
-                    if (task.isTask())
-                        div.setText(!task.getMinEstimate().equals(Duration.ZERO) ? DateUtil.createWorkDayDurationString(task.getMinEstimate()) : "");
-                    else
-                        div.setText("");
-                    return div;
-                }
-            })).setHeader("Min Estimate").setAutoWidth(true);
+        if (backlog && onMoveTask != null) {
+            Button add = new Button(VaadinIcon.PLUS.create(), e -> onMoveTask.accept(task));
+            add.setId(TASK_GRID_ADD_PREFIX + task.getName());
+            add.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON);
+            add.setAriaLabel("Take " + task.getName() + " into the plan");
+            add.setTooltipText("Take into the plan");
+            cell.add(add);
         }
-        //Max Estimate - Editable only for Task tasks
-        {
-            addColumn(new ComponentRenderer<>((Task task) -> {
-                if (isEditMode && task.isTask()) {
-                    // Editable for Task tasks
-                    TextField estimateField = new TextField();
-                    estimateField.addThemeVariants(TextFieldVariant.LUMO_SMALL);
-                    estimateField.setId(TASK_GRID_MAX_EST_PREFIX + task.getName());
-                    estimateField.setValue(!task.getMaxEstimate().equals(Duration.ZERO) ?
-                            DateUtil.createWorkDayDurationString(task.getMaxEstimate()) : "");
-                    estimateField.setWidthFull();
-                    estimateField.setPlaceholder("e.g., 1d 2h 30m");
+        Button menu = new Button(VaadinIcon.ELLIPSIS_DOTS_H.create());
+        menu.setId(TASK_GRID_MENU_PREFIX + task.getName());
+        menu.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON);
+        menu.setAriaLabel("More for " + task.getName());
+        menu.addClickListener(e -> openRowMenu(menu, task));
+        cell.add(menu);
+        return cell;
+    }
 
-                    estimateField.addValueChangeListener(e -> {
-                        if (e.isFromClient()) {
-                            try {
-                                Duration duration = DateUtil.parseWorkDayDurationString(e.getValue().strip());
-                                task.setMaxEstimate(duration);
-                                markTaskAsModified(task);
-                                estimateField.setInvalid(false);
-                            } catch (IllegalArgumentException ex) {
-                                estimateField.setInvalid(true);
-                                estimateField.setErrorMessage("Invalid format");
-                            }
-                        }
-                    });
-
-                    return estimateField;
-                } else {
-                    // Read-only for Milestone and Story tasks
-                    Div div = new Div();
-                    div.setId(TASK_GRID_MAX_EST_PREFIX + task.getName());
-                    if (task.isTask())
-                        div.setText(!task.getMaxEstimate().equals(Duration.ZERO) ? DateUtil.createWorkDayDurationString(task.getMaxEstimate()) : "");
-                    else
-                        div.setText("");
-                    return div;
-                }
-            })).setHeader("Max Estimate").setAutoWidth(true);
+    private void openRowMenu(Button button, Task task) {
+        ButtonMenu menu = new ButtonMenu(button, "More for " + task.getName());
+        if (!backlog) {
+            menu.addItem("Choose what comes before", null, () -> openDependencyEditor(task));
+            if (onMoveTask != null && !task.isMilestone()) {
+                menu.addItem("Move to the backlog", TASK_GRID_MOVE_PREFIX + task.getName(), () -> onMoveTask.accept(task));
+            }
         }
+        menu.addItem("Delete", TASK_GRID_DELETE_BUTTON_PREFIX + task.getName(), () -> confirmDeleteTask(task));
+        menu.openOnce();
+    }
 
-        //Assigned - Editable only for Task tasks - with avatar image on the left
-        {
-            addColumn(new ComponentRenderer<>((Task task) -> {
-                if (isEditMode && task.isTask()) {
-                    // Editable for Task tasks
-                    ComboBox<User> userComboBox = new ComboBox<>();
-                    userComboBox.addThemeVariants(ComboBoxVariant.LUMO_SMALL);
-                    userComboBox.setId(TASK_GRID_ASSIGNED_PREFIX + task.getName());
-                    userComboBox.setAllowCustomValue(false);
-                    userComboBox.setClearButtonVisible(true);
-                    userComboBox.setWidthFull();
-                    userComboBox.setItemLabelGenerator(User::getName);
+    /**
+     * Shows the tasks without a sprint. The table is narrow, so it only has the name and the estimate.
+     */
+    public void showAsBacklog() {
+        backlog = true;
+        addClassName("plan-backlog-table");
+        List.of(afterColumn, startColumn, minimumColumn, maximumColumn, personColumn).forEach(column -> column.setVisible(false));
+        nameColumn.setWidth("150px");
+        actionColumn.setWidth("84px");
+        getHeaderRows().forEach(row -> row.getCells().forEach(cell -> cell.setText("")));
+    }
 
-                    // Load ALL users from the system (not just sprint users) so we can assign new users
-//                    List<User> allUsers = userApi.getAll();
-                    userComboBox.setItems(allUsers);
-
-                    // Set current value only if task has an assigned user
-                    if (task.getResourceId() != null) {
-                        try {
-                            User currentUser = sprint.getUser(task.getResourceId());
-                            if (currentUser != null && allUsers.contains(currentUser)) {
-                                userComboBox.setValue(currentUser);
-                            }
-                        } catch (Exception ex) {
-                            log.warn("Could not set user for task {}: {}", task.getKey(), ex.getMessage());
-                        }
-                    }
-
-                    userComboBox.addValueChangeListener(e -> {
-                        if (e.isFromClient()) {
-                            User selectedUser = e.getValue();
-                            task.setResourceId(selectedUser != null ? selectedUser.getId() : null);
-                            markTaskAsModified(task);
-                        }
-                    });
-
-                    return userComboBox;
-                } else {
-                    // Read-only for all tasks - show avatar + name
-                    HorizontalLayout container = new HorizontalLayout();
-                    container.setId(TASK_GRID_ASSIGNED_PREFIX + task.getName());
-                    container.setSpacing(true);
-                    container.setPadding(false);
-                    container.setAlignItems(com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment.CENTER);
-
-                    if (task.isTask() && task.getResourceId() != null) {
-                        try {
-                            User user = sprint.getUser(task.getResourceId());
-                            if (user != null) {
-                                // Add avatar image
-                                com.vaadin.flow.component.html.Image avatar = new com.vaadin.flow.component.html.Image();
-                                avatar.setWidth("24px");
-                                avatar.setHeight("24px");
-                                avatar.getStyle()
-                                        .set("border-radius", "4px")
-                                        .set("object-fit", "cover")
-                                        .set("display", "inline-block")
-                                        .set("vertical-align", "middle")
-                                        .set("flex-shrink", "0");
-                                avatar.setSrc(user.getAvatarUrl());
-                                avatar.setAlt(user.getName());
-                                avatar.getElement().setProperty("title", user.getName());
-
-                                // Add user name
-                                Span userName = new Span(user.getName());
-                                userName.getStyle()
-                                        .set("overflow", "hidden")
-                                        .set("text-overflow", "ellipsis")
-                                        .set("white-space", "nowrap");
-
-                                container.add(avatar, userName);
-                            }
-                        } catch (Exception ex) {
-                            log.warn("Could not get user for task {}: {}", task.getKey(), ex.getMessage());
-                        }
-                    }
-
-                    return container;
-                }
-            })).setHeader("Assigned").setAutoWidth(true);
+    /**
+     * Shows fields instead of texts, or texts again. A date needs more space in a field.
+     *
+     * @param editMode true to show fields
+     */
+    public void setEditMode(boolean editMode) {
+        isEditMode = editMode;
+        startColumn.setWidth(editMode ? "270px" : "120px");
+        if (!editMode) {
+            focusFieldId = null;
         }
-
-        // Delete action column — only visible when NOT in edit mode and task is persisted
-        {
-            addComponentColumn((Task task) -> {
-                if (isEditMode || task.getId() == null || onDeleteTask == null) {
-                    return new Div(); // Hidden placeholder
-                }
-                Button deleteButton = new Button(VaadinIcon.TRASH.create());
-                deleteButton.setId(TASK_GRID_DELETE_BUTTON_PREFIX + task.getName());
-                deleteButton.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ERROR);
-                deleteButton.getElement().setAttribute("title", "Delete task");
-                // Stop row-selection propagation so only the button click fires
-                deleteButton.getElement().addEventListener("click", e -> {
-                }).addEventData("event.stopPropagation()");
-                deleteButton.addClickListener(e -> confirmDeleteTask(task));
-                return deleteButton;
-            }).setHeader("").setWidth("52px").setFlexGrow(0).setFrozen(false);
-        }
-
+        getDataProvider().refreshAll();
     }
 
     /**
@@ -929,26 +726,6 @@ public class TaskGrid extends TreeGrid<Task> {
                 })
                 .filter(key -> !key.isEmpty())
                 .collect(Collectors.joining(", "));
-    }
-
-    /**
-     * Get the color for the assigned user of a task
-     * Returns a color for the left border styling
-     */
-    private String getUserColor(Task task) {
-        if (task.getResourceId() != null && sprint != null) {
-            try {
-                User user = sprint.getUser(task.getResourceId());
-                if (user != null) {
-                    // Use the user's configured color
-                    return ColorUtil.colorToHexString(user.getColor());
-                }
-            } catch (Exception e) {
-                // User not found, fall through to default
-            }
-        }
-        // Default gray color for unassigned tasks or milestones/stories
-        return "var(--lumo-contrast-20pct)";
     }
 
     /**
@@ -1099,109 +876,28 @@ public class TaskGrid extends TreeGrid<Task> {
 //        log.debug("Task {} marked as modified. Total modified: {}", task.getKey(), modifiedTasks.size());
     }
 
-    /// /        getDataProvider().refreshAll();
-    /// /        onSaveAllChangesAndRefresh.run();
-//        log.info("Task order updated. {} tasks marked as modified.", modifiedTasks.size());
-//    }
-    private void moveTaskAfter(Task task, Task after) {
-        log.info("Moving task from index {} to after {}", task.getOrderId(), after.getOrderId());
-
-        int oldIndex    = taskOrder.indexOf(task);
-        int targetIndex = taskOrder.indexOf(after);
-        if (oldIndex > targetIndex) {
-            // Remove task from old position
-            taskOrder.remove(task);
-
-            // Insert at new position
-            taskOrder.add(1 + targetIndex++, task);
-            //if task is a story, we need to move its children as well to maintain hierarchy
-            for (Task child : task.getChildTasks()) {
-                taskOrder.remove(child);
-                taskOrder.add(1 + targetIndex++, child);
+    /**
+     * Moves a task next to another one. A story takes its tasks with it.
+     *
+     * @param task   the task to move
+     * @param target the task that keeps its place
+     * @param after  true to place it after the target and its tasks
+     * @return the moved tasks
+     */
+    private List<Task> moveTask(Task task, Task target, boolean after) {
+        List<Task> moved = new ArrayList<>(List.of(task));
+        taskOrder.stream().filter(other -> other.getParentTask() == task).forEach(moved::add);
+        taskOrder.removeAll(moved);
+        int index = taskOrder.indexOf(target);
+        if (after) {
+            for (int i = index + 1; i < taskOrder.size() && taskOrder.get(i).getParentTask() == target; i++) {
+                index = i;
             }
-        } else {
-            // Remove task from old position
-            taskOrder.remove(task);
-
-            // Insert at new position
-            taskOrder.add(targetIndex, task);
-            //if task is a story, we need to move its children as well to maintain hierarchy
-            for (Task child : task.getChildTasks()) {
-                taskOrder.remove(child);
-                taskOrder.add(targetIndex, child);
-            }
+            index++;
         }
-
-
-        // Recalculate orderIds for all tasks based on their new positions
-        //TODO optimize - only update affected tasks
-        for (int i = 0; i < taskOrder.size(); i++) {
-            Task t = taskOrder.get(i);
-            t.setOrderId(i);
-            markTaskAsModified(t);
-        }
-
-        log.info("Task order updated. {} tasks marked as modified.", modifiedTasks.size());
+        taskOrder.addAll(index, moved);
+        return moved;
     }
-
-    private void moveTaskBefore(Task task, Task before) {
-        log.info("Moving task from index {} to before {}", task.getOrderId(), before.getOrderId());
-        int oldIndex    = taskOrder.indexOf(task);
-        int targetIndex = taskOrder.indexOf(before);
-        if (oldIndex > targetIndex) {
-            // Remove task from old position
-            taskOrder.remove(task);
-
-            // Insert at new position
-            taskOrder.add(targetIndex++, task);
-            //if task is a story, we need to move its children as well to maintain hierarchy
-            for (Task child : task.getChildTasks()) {
-                taskOrder.remove(child);
-                taskOrder.add(targetIndex++, child);
-            }
-        } else {
-            // Remove task from old position
-            taskOrder.remove(task);
-
-            // Insert at new position
-            taskOrder.add(targetIndex - 1, task);
-            //if task is a story, we need to move its children as well to maintain hierarchy
-            for (Task child : task.getChildTasks()) {
-                taskOrder.remove(child);
-                taskOrder.add(targetIndex - 1, child);
-            }
-        }
-
-        // Recalculate orderIds for all tasks based on their new positions
-        //TODO optimize - only update affected tasks
-        for (int i = 0; i < taskOrder.size(); i++) {
-            Task t = taskOrder.get(i);
-            t.setOrderId(i);
-            markTaskAsModified(t);
-        }
-
-        log.info("Task order updated. {} tasks marked as modified.", modifiedTasks.size());
-    }
-
-//    private void moveToNewParent(Task task, Task newStory) {
-//        // Remove from current parent if any
-//        if (task.getParentTask() != null) {
-//            task.getParentTask().removeChildTask(task);
-//        }
-//
-//        //what is the orderId of the last child of the new parent?
-//        Task lastChild = newStory.getChildTasks().getLast();
-//        if (lastChild == null)
-//            lastChild = newStory;
-//        // Add to new parent
-//        newStory.addChildTask(task);
-//        markTaskAsModified(task);
-//        markTaskAsModified(newStory);
-//        moveTaskAfter(task, lastChild);//zero based index
-//
-//        // Refresh tree to show updated hierarchy
-//        refreshTreeData();
-//    }
 
     /**
      * Called by the CrossGridDragDropCoordinator when a drag ends in another grid.
@@ -1248,16 +944,24 @@ public class TaskGrid extends TreeGrid<Task> {
         }
     }
 
+    private void markMovedTasks(List<Task> moved) {
+        moved.forEach(this::markTaskAsModified);
+        modifiedTasks.addAll(TaskOrder.update(sprint.getTasks(), taskOrder, moved));
+    }
+
     /**
-     * Open a dialog to edit task dependencies
+     * Opens a dialog to choose what comes before a task. Outside the edit mode, the choice is saved at once.
      */
     private void openDependencyEditor(Task task) {
-        DependencyDialog dialog = new DependencyDialog(task, sprint, taskOrder, (t, selectedTaskIds) -> {
-            // Mark task as modified
+        // All tasks, because the choice must not lose those that a filter hides
+        List<Task> all = sprint.getTasks().stream().sorted(Comparator.comparing(Task::getOrderId)).toList();
+        DependencyDialog dialog = new DependencyDialog(task, sprint, all, (t, selectedTaskIds) -> {
             markTaskAsModified(t);
-
-            // Refresh tree grid
-            refreshTreeData();
+            if (isEditMode) {
+                refreshTreeData();
+            } else {
+                onSaveAllChangesAndRefresh.run();
+            }
         });
         dialog.open();
     }
@@ -1549,36 +1253,16 @@ public class TaskGrid extends TreeGrid<Task> {
                                 markTaskAsModified(oldParent);//TODO not needed?
                             }
                             //move the task
-                            if (dropLocation == GridDropLocation.BELOW) {
-                                log.info("dropped {} after {}", draggedTask.getKey(), dropTargetTask.getKey());
-                                moveTaskAfter(draggedTask, dropTargetTask);
-                            } else {
-                                log.info("dropped {} before {}", draggedTask.getKey(), dropTargetTask.getKey());
-                                moveTaskBefore(draggedTask, dropTargetTask);
-                            }
+                            List<Task> moved = moveTask(draggedTask, dropTargetTask, dropLocation == GridDropLocation.BELOW);
                             // Try to re-parent the task based on its new position
                             if (draggedTask.isTask())
                                 indentTask(draggedTask);
+                            markMovedTasks(moved);
                             onSaveAllChangesAndRefresh.run();
                         } else if (draggedTask.isStory()) {
 
-                            if (dropLocation == GridDropLocation.BELOW) {
-                                // dragging a story below another story will move it after the last child of that story
-                                log.info("dropped {} after {}", draggedTask.getKey(), dropTargetTask.getKey());
-                                moveTaskAfter(draggedTask, dropTargetTask.getChildTasks().getLast());
-                            } else {
-                                log.info("dropped {} before {}", draggedTask.getKey(), dropTargetTask.getKey());
-                                moveTaskBefore(draggedTask, dropTargetTask);
-                            }
-                            //move all children along with the story
-//                            Task lastChild = null;
-//                            for (Task child : new LinkedList<>(draggedTask.getChildTasks())) {
-//                                if (lastChild == null)
-//                                    moveTaskAfter(child, draggedTask);
-//                                else
-//                                    moveTaskAfter(child, lastChild);
-//                                lastChild = child;
-//                            }
+                            // dragging a story below another story will move it after the last child of that story
+                            markMovedTasks(moveTask(draggedTask, dropTargetTask, dropLocation == GridDropLocation.BELOW));
                             onSaveAllChangesAndRefresh.run();
                         }
                     }
