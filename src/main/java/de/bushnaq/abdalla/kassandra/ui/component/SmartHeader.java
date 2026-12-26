@@ -17,6 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.ui.component;
 
+import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Div;
@@ -24,6 +25,7 @@ import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import lombok.Getter;
 
 /**
@@ -37,6 +39,7 @@ public class SmartHeader extends HorizontalLayout {
     private final Div       search    = slot("smart-header-search");
     private final Div       summary   = slot("smart-header-summary");
     private       Component fallbackIcon;
+    private       Button    helpButton;
     /**
      * Page heading, also used by views with selection-dependent titles.
      */
@@ -90,12 +93,28 @@ public class SmartHeader extends HorizontalLayout {
     }
 
     /**
-     * Sets the final page-help control.
+     * Sets the final page-help control. Inside the main layout it is shown in the top bar.
      *
      * @param helpButton help button, or null to clear it
      */
     public void setHelpButton(Button helpButton) {
+        this.helpButton = helpButton;
         replace(help, helpButton);
+        if (isAttached()) {
+            moveHelpToTopBar();
+        }
+    }
+
+    private void moveHelpToTopBar() {
+        if (helpButton != null) {
+            MainLayout.findParent(this).map(MainLayout.class::cast).ifPresent(layout -> layout.setHelpButton(helpButton));
+        }
+    }
+
+    @Override
+    protected void onAttach(AttachEvent attachEvent) {
+        super.onAttach(attachEvent);
+        moveHelpToTopBar();
     }
 
     /**

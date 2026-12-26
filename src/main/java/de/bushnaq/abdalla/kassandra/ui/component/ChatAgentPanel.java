@@ -386,7 +386,7 @@ public class ChatAgentPanel extends VerticalLayout {
     private void handleQuery() {
         String query = queryInput.getValue();
         if (query == null || query.trim().isEmpty()) {
-            Notification.show("Please enter a question", 3000, Notification.Position.BOTTOM_START)
+            Notification.show("Please enter a question", 3000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
             return;
         }

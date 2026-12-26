@@ -20,8 +20,11 @@ package de.bushnaq.abdalla.kassandra.ui.dialog;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.Shortcuts;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.ItemLabelGenerator;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.combobox.ComboBoxVariant;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
@@ -39,6 +42,7 @@ import de.bushnaq.abdalla.kassandra.ai.stablediffusion.AvatarService;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.GeneratedImageResult;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.dto.AvatarUpdateRequest;
+import de.bushnaq.abdalla.kassandra.dto.Feature;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.util.AvatarUtil;
 import de.bushnaq.abdalla.kassandra.dto.util.HeaderPrompt;
@@ -47,7 +51,7 @@ import de.bushnaq.abdalla.kassandra.rest.api.SprintApi;
 import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
 import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
 
-import java.util.UUID;
+import java.util.List;
 
 import static de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil.DIALOG_DEFAULT_WIDTH;
 
@@ -60,6 +64,7 @@ public class SprintDialog extends Dialog {
 
     public static final String                 CANCEL_BUTTON         = "cancel-sprint-button";
     public static final String                 CONFIRM_BUTTON        = "save-sprint-button";
+    public static final String                 FEATURE_FIELD         = "sprint-feature-field";
     public static final String                 GENERATE_IMAGE_BUTTON = "generate-sprint-image-button";
     public static final String                 SPRINT_DIALOG         = "sprint-dialog";
     public static final String                 SPRINT_NAME_FIELD     = "sprint-name-field";
@@ -69,7 +74,7 @@ public class SprintDialog extends Dialog {
     private             AvatarUpdateRequest    generatedImages;
     private final       Binder<Sprint>         binder;
     private final       Span                   errorMessage;
-    private final       UUID                   featureId;
+    private final       ComboBox<Feature>      featureField;
     private final       Image                  headerIcon;
     private final       boolean                isEditMode;
     private final       TextField              nameField;
@@ -85,14 +90,15 @@ public class SprintDialog extends Dialog {
      * @param avatarService          The avatar generation service
      * @param stableDiffusionService The AI image generation service (optional, can be null)
      * @param sprintApi              The sprint API for saving sprint data
-     * @param featureId              The feature ID for new sprints (ignored for edit mode)
+     * @param features               The features a new sprint can belong to; with more than one the user has to choose (ignored for edit mode)
+     * @param featureLabel           Creates the text of a feature in the selection
      */
-    public SprintDialog(Sprint sprint, AvatarService avatarService, StableDiffusionService stableDiffusionService, SprintApi sprintApi, UUID featureId) {
+    public SprintDialog(Sprint sprint, AvatarService avatarService, StableDiffusionService stableDiffusionService, SprintApi sprintApi,
+                        List<Feature> features, ItemLabelGenerator<Feature> featureLabel) {
         this.sprint                 = sprint;
         this.sprintApi              = sprintApi;
         this.avatarService          = avatarService;
         this.stableDiffusionService = stableDiffusionService;
-        this.featureId              = featureId;
         isEditMode                  = sprint != null;
         this.binder                 = new Binder<>(Sprint.class);
 
@@ -170,6 +176,20 @@ public class SprintDialog extends Dialog {
             nameField.setValueChangeMode(ValueChangeMode.EAGER);
         }
 
+        featureField = new ComboBox<>("Feature");
+        if (!isEditMode) {
+            featureField.setId(FEATURE_FIELD);
+            featureField.addThemeVariants(ComboBoxVariant.LUMO_SMALL);
+            featureField.setWidthFull();
+            featureField.setItemLabelGenerator(featureLabel);
+            featureField.setItems(features);
+            binder.forField(featureField)
+                    .asRequired("Choose the feature of the sprint")
+                    .bind(newSprint -> features.size() == 1 ? features.getFirst() : null,
+                            (newSprint, feature) -> newSprint.setFeatureId(feature.getId()));
+            featureField.setVisible(features.size() != 1);
+        }
+
         // AI Image generation button (only show if service is available)
         {
             Button generateImageButton = null;
@@ -216,7 +236,7 @@ public class SprintDialog extends Dialog {
                 nameRow.add(generateImageButton);
             }
             nameRow.expand(nameField);
-            dialogLayout.add(nameRow);
+            dialogLayout.add(nameRow, featureField);
         }
         // Avatar preview (if image exists or will be generated)
         {
@@ -237,6 +257,7 @@ public class SprintDialog extends Dialog {
         add(dialogLayout);
 
         if (isEditMode) {
+            featureField.setVisible(false);
             binder.readBean(sprint);
         } else {
             binder.readBean(new Sprint());
@@ -308,9 +329,13 @@ public class SprintDialog extends Dialog {
             sprintToSave = sprint;
             sprintToSave.setName(nameField.getValue().trim());
         } else {
+            if (featureField.isEmpty()) {
+                binder.validate();
+                return;
+            }
             sprintToSave = new Sprint();
             sprintToSave.setName(nameField.getValue().trim());
-            sprintToSave.setFeatureId(featureId);
+            sprintToSave.setFeatureId(featureField.getValue().getId());
         }
 
         AvatarUpdateRequest images = generatedImages;
@@ -358,7 +383,7 @@ public class SprintDialog extends Dialog {
                     sprintApi.updateAvatarFull(sprintToSave.getId(), images);
                 }
 
-                Notification.show("Sprint updated", 3000, Notification.Position.BOTTOM_START);
+                Notification.show("Sprint updated", 3000, Notification.Position.BOTTOM_END);
             } else {
                 // Create mode
                 Sprint createdSprint = sprintApi.persist(sprintToSave);
@@ -367,7 +392,7 @@ public class SprintDialog extends Dialog {
                     sprintApi.updateAvatarFull(createdSprint.getId(), images);
                 }
 
-                Notification.show("Sprint created", 3000, Notification.Position.BOTTOM_START);
+                Notification.show("Sprint created", 3000, Notification.Position.BOTTOM_END);
             }
             close();
         } catch (Exception e) {

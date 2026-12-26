@@ -313,7 +313,7 @@ public class ServerSettingsView extends VerticalLayout {
             request.setClearSecret(clearSecret);
             request.setValue(value);
             ServerSetting saved = serverSettingsApi.update(setting.getKey(), request);
-            Notification.show(saved.isRestartRequired() ? "Saved. Restart Kassandra to apply this setting." : "Setting saved.");
+            Notification.show(saved.isRestartRequired() ? "Saved. Restart Kassandra to apply this setting." : "Setting saved.", 5000, Notification.Position.BOTTOM_END);
             refresh();
         } catch (IllegalArgumentException | ResponseStatusException e) {
             Notification.show(e.getMessage(), 5000, Notification.Position.MIDDLE);

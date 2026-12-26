@@ -14,7 +14,7 @@ limitations under the License.
 -->
 
 **Kassandra** opens the shared AI assistant for administrators. The same conversation
-is available from every page through the **AI** button in the main toolbar.
+is available from every page through the **speech bubble** in the top bar.
 This page has no selected-product/version creation context, so state the intended work explicitly.
 
 Open a chapter for the task you need. **Expand all** opens every chapter;

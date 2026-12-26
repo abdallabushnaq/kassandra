@@ -166,7 +166,7 @@ public class TaskClipboardHandler {
 
             // Show success notification
             String       taskType     = task.isStory() ? "Story" : (task.isMilestone() ? "Milestone" : "Task");
-            Notification notification = Notification.show(taskType + " '" + task.getName() + "' copied to clipboard", 3000, Notification.Position.BOTTOM_START);
+            Notification notification = Notification.show(taskType + " '" + task.getName() + "' copied to clipboard", 3000, Notification.Position.BOTTOM_END);
             notification.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
 
             log.info("Copied task {} to clipboard", task.getName());
@@ -213,7 +213,7 @@ public class TaskClipboardHandler {
                 if (childCount > 0) {
                     message += " with " + childCount + " child task" + (childCount > 1 ? "s" : "");
                 }
-                Notification notification = Notification.show(message, 3000, Notification.Position.BOTTOM_START);
+                Notification notification = Notification.show(message, 3000, Notification.Position.BOTTOM_END);
                 notification.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
 
                 log.info("Pasted task {} from clipboard", pastedTask.getName());

@@ -24,6 +24,7 @@ Open a chapter for the task you need. **Expand all** opens every chapter;
 
 ![Feature selector](images/help/light/SprintListView/feature-selector.png)
 
+Opened from the menu, the page shows the sprints of all features.
 Select features using their **Product / Version / Feature** labels. Clearing
 the selector shows all accessible sprints. One selected feature supplies the
 heading; otherwise it shows **Sprints**. Selection is kept in the URL.
@@ -62,8 +63,8 @@ you manage stories, tasks, dependencies and scheduling.
 
 ![Create sprint](images/help/light/SprintListView/create-sprint-button.png)
 
-Before Create, enter through the intended **Product > Version > Feature**.
-Creation uses that feature context, not the feature selector used for comparison.
+A new sprint belongs to the feature chosen in the feature selector. When the
+page shows none or several features, the form asks for the feature.
 Enter the required sprint information and Save; Cancel discards unsaved changes.
 
 ![Edit sprint](images/help/light/SprintListView/sprint-grid-edit-button-.png)
@@ -88,7 +89,7 @@ products. Return to Products when you need another product's recorded changes.
 
 ## Work with the AI assistant
 
-**AI** in the main toolbar toggles the shared assistant. It receives your navigation context, not a new
+The **speech bubble** in the top bar toggles the shared assistant. It receives your navigation context, not a new
 creation destination from the feature selector. Name the product, version,
 feature and sprint when requesting changes. Available AI services and your
 normal access permissions are required.
@@ -102,5 +103,5 @@ normal access permissions are required.
 ![Sprints help](images/help/light/SprintListView/sprint-help-button.png)
 
 The page question mark opens this help. The feature selection controls viewing;
-Create and history follow navigation context. If no sprint appears, clear the
+Create uses the selected feature, history follows navigation context. If no sprint appears, clear the
 text search and reselect its feature before assuming it was deleted.

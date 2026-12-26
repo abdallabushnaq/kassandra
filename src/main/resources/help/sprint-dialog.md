@@ -23,9 +23,9 @@ Open a chapter for the task you need. **Expand all** opens every chapter;
 
 ![Sprint name](images/help/light/SprintDialog/sprint-name-field.png)
 
-Enter a required name unique within the parent feature. Creation uses the
-feature context supplied by the page that opened the form. Enter through the
-intended feature rather than relying on a combined list's visible rows.
+Enter a required name unique within the parent feature. A new sprint belongs to
+the feature selected on the page. When the page shows none or several features,
+choose the **Feature** in this form.
 The reserved **Backlog** name cannot be used to create another Backlog sprint.
 
 Editing changes the existing sprint without moving it between features or

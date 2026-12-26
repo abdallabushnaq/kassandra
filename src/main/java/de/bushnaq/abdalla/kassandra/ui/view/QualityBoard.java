@@ -81,7 +81,6 @@ import java.util.stream.Collectors;
 
 @Route(value = "quality-board", layout = MainLayout.class)
 @PageTitle("Quality Board")
-@Menu(order = 8, icon = "vaadin:chart-3d", title = "Quality Board")
 @PermitAll // When security is enabled, allow all authenticated users
 @Slf4j
 public class QualityBoard extends Main implements AfterNavigationObserver {
@@ -102,7 +101,7 @@ public class QualityBoard extends Main implements AfterNavigationObserver {
      * Identifier of the page help button.
      */
     public static final String                          HELP_BUTTON_ID                      = "quality-board-help-button";
-    public static final String                          MENU_ITEM_ID                        = "/quality-board";
+    public static final String                          MENU_ITEM_ID                        = MainLayout.ID_TAB_BASE + "quality-board";
     /**
      * Identifier of the control that opens the Gantt and burndown chart in a separate browser tab.
      */
@@ -818,7 +817,7 @@ public class QualityBoard extends Main implements AfterNavigationObserver {
     }
 
     /**
-     * Updates the page title, avatar, and background to reflect the currently selected sprint.
+     * Updates the page title, avatar, and side menu to reflect the currently selected sprint.
      * <ul>
      *   <li>Sprint loaded → show that sprint's avatar and name.</li>
      *   <li>No sprint loaded → hide avatar and show "Sprint Quality Board".</li>
@@ -828,14 +827,10 @@ public class QualityBoard extends Main implements AfterNavigationObserver {
         if (sprint != null) {
             pageTitle.setText(sprint.getName());
             boolean isDark = UI.getCurrent().getElement().getThemeList().contains(Lumo.DARK);
-            String lightHeaderUrl = sprint.getLightHeaderHash() == null || sprint.getLightHeaderHash().isEmpty()
-                    ? null : sprint.getHeaderUrl(false);
-            String darkHeaderUrl = sprint.getDarkHeaderHash() == null || sprint.getDarkHeaderHash().isEmpty()
-                    ? lightHeaderUrl : sprint.getHeaderUrl(true);
             MainLayout.findParent(this)
                     .filter(MainLayout.class::isInstance)
                     .map(MainLayout.class::cast)
-                    .ifPresent(mainLayout -> mainLayout.setHeaderBackgroundUrls(lightHeaderUrl, darkHeaderUrl));
+                    .ifPresent(mainLayout -> mainLayout.setCurrentSprint(sprint.getId()));
             if (sprint.getLightAvatarHash() != null && !sprint.getLightAvatarHash().isEmpty()) {
                 headerAvatar.setSrc(sprint.getAvatarUrl(isDark));
                 headerAvatar.setVisible(true);
@@ -848,7 +843,7 @@ public class QualityBoard extends Main implements AfterNavigationObserver {
             MainLayout.findParent(this)
                     .filter(MainLayout.class::isInstance)
                     .map(MainLayout.class::cast)
-                    .ifPresent(mainLayout -> mainLayout.setHeaderBackgroundUrls(null, null));
+                    .ifPresent(mainLayout -> mainLayout.setCurrentSprint(null));
         }
         updateAgentContext();
     }

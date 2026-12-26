@@ -42,10 +42,10 @@ import jakarta.annotation.security.PermitAll;
 
 import java.time.Year;
 
-@Route(value = "", layout = MainLayout.class)
+@Route(value = AboutView.ROUTE, layout = MainLayout.class)
 @PageTitle("About Kassandra")
 @PermitAll
-public class AboutView extends Main implements AfterNavigationObserver {
+public class AboutView extends Main {
     /** Identifier of the page help button. */
     public static final String HELP_BUTTON_ID = "about-help-button";
 
@@ -69,7 +69,7 @@ public class AboutView extends Main implements AfterNavigationObserver {
     /**
      * Route path constant.
      */
-    public static final String ROUTE = "";
+    public static final String ROUTE = "about";
 
     private final AboutBoxService aboutBoxService;
     private final Image           bannerImage = new Image();
@@ -183,18 +183,4 @@ public class AboutView extends Main implements AfterNavigationObserver {
         super.onDetach(detachEvent);
     }
 
-    /**
-     * Clears the main navigation tab selection when navigating to this view.
-     *
-     * @param event the navigation event
-     */
-    @Override
-    public void afterNavigation(AfterNavigationEvent event) {
-        MainLayout.findParent(this)
-                .ifPresent(component -> {
-                    if (component instanceof MainLayout layout) {
-                        layout.clearTabSelection();
-                    }
-                });
-    }
 }

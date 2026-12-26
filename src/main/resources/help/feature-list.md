@@ -155,14 +155,14 @@ necessarily the context used for creating work.
 Use the **version selector**, **filter** and matching row count to find work;
 see **Find and compare features**. **Create (+)** adds work to your
 navigation-context version; see **Create, edit and delete features**.
-**AI** toggles the assistant. The page's **question-mark icon** opens this
+The **speech bubble** toggles the assistant. The page's **question-mark icon** opens this
 help; the separate question mark beside the filter opens search examples.
 
 ![Features page help button](images/help/light/FeatureListView/feature-help-button.png)
 
 ## Work with the AI assistant
 
-The **AI** button in the main toolbar opens or closes the shared assistant. It receives
+The **speech bubble** in the top bar opens or closes the shared assistant. It receives
 your navigation-context product and version, not a new creation context from
 the version selector. When comparing versions, name the intended product and
 version explicitly in requests to create or change work.

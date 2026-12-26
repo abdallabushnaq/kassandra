@@ -21,10 +21,29 @@ The **Kassandra logo** identifies the application; use the menu entries to navig
 
 ![Main navigation](images/help/light/MainLayout/{{audience}}/main-layout-navigation.png)
 
-The **main menu across the top** switches between the pages available to you.
+The **menu on the left side** has one entry for each area: **All sprints**,
+**Products** and **Absences**. Administrators also see **People**. After signing
+in you start with **All sprints**.
+
+Below the entries you find the sprints that are not closed:
+
+- **Needs attention**: the planned end has passed, or the forecast is far behind it.
+- **Running**: started and more or less on time. The bar shows how much work is done.
+- **In planning**: not started yet, with the start date.
+
+Choose a sprint to open it: a running sprint opens its Quality Board, a sprint
+in planning opens its Backlog.
+
+The **three lines** at the upper left close and open the menu. On a narrow
+screen the menu is closed until you open it.
+
+### Use the tabs of an area
+
+The **tabs at the top** switch between the pages of the current area. When a
+page shows one sprint, the other tabs open the same sprint.
 Optional prototype pages can also appear when enabled by your administrator.
 
-The **AI** button in the main toolbar opens the assistant on any page. Its
+The **speech bubble** at the upper right opens the assistant on any page. Its
 conversation continues as you navigate; the current page can supply additional context.
 
 ![Products menu entry](images/help/light/MainLayout/main-layout-tab-product-list.png)
@@ -65,7 +84,7 @@ investigate issues rather than assuming that every warning is a missing feature.
 
 ![Planning breadcrumbs](images/help/light/MainLayout/main-layout-breadcrumbs.png)
 
-The **breadcrumb links below the main menu** take you back through the planning
+The **breadcrumb links at the top** take you back through the planning
 hierarchy, for example from Features to its version or product. The final entry
 identifies the current page and is not a link. On pages with context selectors,
 the breadcrumbs describe your navigation context, not every selected item.
@@ -75,14 +94,15 @@ menu to switch to another top-level page.
 
 ### Use the page header
 
-Below the toolbar and breadcrumbs, each page uses the same header layout.
+Below the tabs, each page uses the same header layout.
 
 ![Shared page header](images/help/light/ProductListView/page-layout.png)
 
 The **avatar or page icon and title** appear first. Search comes next, followed
 by any other filters and the matching row count.
 
-**Page actions are on the right**, with the page's **Help (?)** button last.
+**Page actions are on the right**. The page's **Help (?)** button is above them,
+in the top bar beside the history and the assistant.
 The question mark beside a smart search field opens search examples instead.
 On a narrow screen, filters wrap below the title and actions remain
 right-aligned. Buttons that belong to a particular form, setting, or chart stay
@@ -102,7 +122,7 @@ Account and server settings are not recovered through planning history.
 
 ![Theme switcher](images/help/light/MainLayout/main-layout-theme-toggle.png)
 
-The **half-light, half-dark circle** at the upper right switches between
+The **half-light, half-dark circle** at the lower left, beside your name, switches between
 light and dark themes. Its tooltip describes the theme you can switch to.
 The preference is remembered in this browser; help screenshots follow the theme.
 
@@ -110,7 +130,7 @@ The preference is remembered in this browser; help screenshots follow the theme.
 
 ![Account menu button](images/help/light/MainLayout/{{audience}}/main-layout-user-menu.png)
 
-Open the **avatar and email menu at the upper right**. Its entries concern your
+Open the **menu with your picture and name at the lower left**. Its entries concern your
 account or the server, not the table row you last selected.
 The screenshots use demonstration accounts; your name, email and avatar can differ.
 

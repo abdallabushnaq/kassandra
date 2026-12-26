@@ -79,9 +79,9 @@ use **Undo history** to reverse or reapply supported planning changes.
 
 #### Kassandra assistant page
 
-![Kassandra menu entry](images/help/light/MainLayout/main-layout-tab-kassandra.png)
+![Kassandra menu entry](images/help/light/MainLayout/main-layout-user-menu-kassandra.png)
 
-The **Kassandra** entry in the top navigation opens the administrator's standalone
-AI assistant. It requires configured, available AI services. Unlike a planning
-page's **AI** pane, it is not tied to the version you are currently viewing;
+The **Kassandra** entry opens the administrator's standalone AI assistant. It
+requires configured, available AI services. Unlike the assistant beside a
+planning page, it is not tied to the version you are currently viewing;
 state the intended product, version and work explicitly in requests.

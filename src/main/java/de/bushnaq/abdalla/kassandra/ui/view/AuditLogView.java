@@ -216,7 +216,7 @@ public class AuditLogView extends VerticalLayout {
         Button go = new Button("Go", event -> {
             Integer requested = pageNumber.getValue();
             if (requested == null || requested < 1 || requested > pageCount) {
-                Notification.show("Enter a page number between 1 and " + pageCount);
+                Notification.show("Enter a page number between 1 and " + pageCount, 5000, Notification.Position.BOTTOM_END);
                 return;
             }
             page = requested - 1;
@@ -237,7 +237,7 @@ public class AuditLogView extends VerticalLayout {
 
     private void refresh() {
         if (from.getValue() != null && to.getValue() != null && !from.getValue().isBefore(to.getValue())) {
-            Notification.show("The end of the timeframe must be after its start");
+            Notification.show("The end of the timeframe must be after its start", 5000, Notification.Position.BOTTOM_END);
             return;
         }
         ZoneId zone = ZoneId.systemDefault();

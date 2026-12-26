@@ -793,10 +793,16 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
                     MainLayout.ID_ACTION_HISTORY_BUTTON, MainLayout.ID_THEME_TOGGLE)) {
                 seleniumHandler.takeHelpElementScreenshot(MainLayout.class, id);
             }
-            for (String route : List.of("product-list", "version-list", "feature-list", "sprint-list",
-                    "backlog", "active-sprints", "quality-board", "kassandra")) {
+            for (String route : List.of("product-list", "version-list", "feature-list")) {
                 seleniumHandler.takeHelpElementScreenshot(MainLayout.class, MainLayout.ID_TAB_BASE + route);
             }
+            seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "sprints");
+            seleniumHandler.prepareHelpScreenshots(SprintListView.SPRINT_LIST_PAGE_TITLE);
+            for (String route : List.of("sprint-list", "backlog", "active-sprints", "quality-board")) {
+                seleniumHandler.takeHelpElementScreenshot(MainLayout.class, MainLayout.ID_TAB_BASE + route);
+            }
+            seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "products");
+            seleniumHandler.prepareHelpScreenshots(ProductListView.PRODUCT_LIST_PAGE_TITLE);
         }
         seleniumHandler.prepareHelpMenuScreenshot(MainLayout.ID_USER_MENU);
         seleniumHandler.click(MainLayout.ID_USER_MENU);
@@ -804,7 +810,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.takeHelpMenuScreenshot(MainLayout.class, MainLayout.ID_USER_MENU, audience);
         List<String> adminItems = List.of(MainLayout.ID_USER_MENU_IDENTITY_PROVIDERS, MainLayout.ID_USER_MENU_MANAGE_USER_GROUPS,
                 MainLayout.ID_USER_MENU_MANAGE_USERS, MainLayout.ID_USER_MENU_MANAGE_WORK_WEEKS,
-                MainLayout.ID_USER_MENU_MANAGE_SETTINGS, MainLayout.ID_USER_MENU_AUDIT);
+                MainLayout.ID_USER_MENU_MANAGE_SETTINGS, MainLayout.ID_USER_MENU_KASSANDRA, MainLayout.ID_USER_MENU_AUDIT);
         if (admin) {
             for (String id : List.of(MainLayout.ID_USER_MENU_AVAILABILITY, MainLayout.ID_USER_MENU_LOCATION,
                     MainLayout.ID_USER_MENU_OFF_DAYS, MainLayout.ID_USER_MENU_WORK_WEEK,
@@ -817,8 +823,6 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         } else {
             seleniumHandler.pushImplicitWait(Duration.ZERO);
             try {
-                assertTrue(seleniumHandler.getDriver().findElements(By.id(MainLayout.ID_TAB_BASE + "kassandra")).isEmpty(),
-                        "User navigation must not contain the administrator assistant");
                 for (String id : adminItems) {
                     assertTrue(seleniumHandler.getDriver().findElements(By.id(id)).isEmpty(), "User menu must not contain " + id);
                 }
@@ -848,7 +852,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
             boolean admin      = "admin".equals(audience);
             String  loginEmail = admin ? ADMINISTRATOR_USER_NAME : userEmail;
             aboutViewTester.login(loginEmail, "password", null, testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
-            assertTrue(seleniumHandler.findElement(By.id(MainLayout.ID_USER_MENU)).getDomProperty("textContent").contains(loginEmail), "The browser must be signed in as " + loginEmail);
+            assertTrue(seleniumHandler.findElement(By.id(MainLayout.ID_USER_MENU)).getAttribute("aria-label").contains(loginEmail), "The browser must be signed in as " + loginEmail);
             productListViewTester.switchToProductListView();
             for (ETheme theme : List.of(ETheme.light, ETheme.dark)) {
                 takeMainLayoutElementScreenshots(theme, audience);
@@ -1038,6 +1042,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.setHelpScreenshotTheme(eTheme);
         if (false) {
         }
+        navigateTo(AboutView.ROUTE);
         // Allow for checkpoint loading and generation, then wait for browser-side image decoding.
         new WebDriverWait(seleniumHandler.getDriver(), Duration.ofMinutes(10))
                 .withMessage("About View banner did not finish loading before screenshot capture")

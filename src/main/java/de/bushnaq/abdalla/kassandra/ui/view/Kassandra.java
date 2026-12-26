@@ -36,7 +36,6 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Route(value = "kassandra", layout = MainLayout.class)
 @PageTitle("Kassandra")
-@Menu(order = 10, icon = "vaadin:brain", title = "Kassandra")
 @RolesAllowed("ADMIN")
 @Slf4j
 @Deprecated(forRemoval = true)

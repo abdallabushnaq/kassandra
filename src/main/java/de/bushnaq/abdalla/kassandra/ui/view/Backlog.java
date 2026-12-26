@@ -69,7 +69,6 @@ import java.util.concurrent.ExecutionException;
 
 @Route(value = "backlog", layout = MainLayout.class)
 @PageTitle("Backlog")
-@Menu(order = 5, icon = "vaadin:grid-v", title = "Backlog")
 @PermitAll // When security is enabled, allow all authenticated users
 @RolesAllowed({"USER", "ADMIN"}) // Allow access to users with specific roles
 @Slf4j
@@ -87,7 +86,7 @@ public class Backlog extends Main implements AfterNavigationObserver, BeforeEnte
      * Identifier of the page help button.
      */
     public static final String                       HELP_BUTTON_ID             = "backlog-help-button";
-    public static final String                       MENU_ITEM_ID               = "/backlog";
+    public static final String                       MENU_ITEM_ID               = MainLayout.ID_TAB_BASE + "backlog";
     /**
      * Identifier of the control that opens the Gantt chart in a separate browser tab.
      */
@@ -728,7 +727,7 @@ public class Backlog extends Main implements AfterNavigationObserver, BeforeEnte
                     log.error("Failed to update sprint status for sprint {}", sprint.getName(), ex);
                     com.vaadin.flow.component.notification.Notification.show(
                             "Failed to update sprint status: " + ex.getMessage(), 3000,
-                            com.vaadin.flow.component.notification.Notification.Position.BOTTOM_START);
+                            com.vaadin.flow.component.notification.Notification.Position.BOTTOM_END);
                     // Revert to old value
                     sprintStatusComboBox.setValue(e.getOldValue());
                 }
@@ -773,7 +772,7 @@ public class Backlog extends Main implements AfterNavigationObserver, BeforeEnte
             log.error("Failed to delete task {}: {}", task.getKey(), e.getMessage(), e);
             com.vaadin.flow.component.notification.Notification.show(
                     "Failed to delete task: " + e.getMessage(), 3000,
-                    com.vaadin.flow.component.notification.Notification.Position.BOTTOM_START);
+                    com.vaadin.flow.component.notification.Notification.Position.BOTTOM_END);
         }
     }
 
@@ -1575,7 +1574,7 @@ public class Backlog extends Main implements AfterNavigationObserver, BeforeEnte
     }
 
     /**
-     * Updates the header title, avatar, and background to reflect the currently selected sprint.
+     * Updates the header title, avatar, and side menu to reflect the currently selected sprint.
      * <ul>
      *   <li>Sprint loaded → show that sprint's avatar and name.</li>
      *   <li>No sprint loaded → hide avatar and show "Backlog".</li>
@@ -1588,14 +1587,10 @@ public class Backlog extends Main implements AfterNavigationObserver, BeforeEnte
         if (sprint != null) {
             pageTitle.setText(sprint.getName());
             boolean isDark = UI.getCurrent().getElement().getThemeList().contains(Lumo.DARK);
-            String lightHeaderUrl = sprint.getLightHeaderHash() == null || sprint.getLightHeaderHash().isEmpty()
-                    ? null : sprint.getHeaderUrl(false);
-            String darkHeaderUrl = sprint.getDarkHeaderHash() == null || sprint.getDarkHeaderHash().isEmpty()
-                    ? lightHeaderUrl : sprint.getHeaderUrl(true);
             MainLayout.findParent(this)
                     .filter(MainLayout.class::isInstance)
                     .map(MainLayout.class::cast)
-                    .ifPresent(mainLayout -> mainLayout.setHeaderBackgroundUrls(lightHeaderUrl, darkHeaderUrl));
+                    .ifPresent(mainLayout -> mainLayout.setCurrentSprint(sprint.getId()));
             if (sprint.getLightAvatarHash() != null && !sprint.getLightAvatarHash().isEmpty()) {
                 headerAvatar.setSrc(sprint.getAvatarUrl(isDark));
                 headerAvatar.setVisible(true);
@@ -1608,7 +1603,7 @@ public class Backlog extends Main implements AfterNavigationObserver, BeforeEnte
             MainLayout.findParent(this)
                     .filter(MainLayout.class::isInstance)
                     .map(MainLayout.class::cast)
-                    .ifPresent(mainLayout -> mainLayout.setHeaderBackgroundUrls(null, null));
+                    .ifPresent(mainLayout -> mainLayout.setCurrentSprint(null));
         }
     }
 

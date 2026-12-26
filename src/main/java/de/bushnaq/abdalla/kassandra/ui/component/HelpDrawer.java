@@ -67,7 +67,7 @@ public class HelpDrawer extends Dialog {
         setHeaderTitle("Help: " + title);
         setModality(ModalityMode.MODELESS);
         setCloseOnOutsideClick(false);
-        setWidth("min(72rem, 100vw)");
+        setWidth("min(48rem, 100vw)");
         closeButton = new Button(VaadinIcon.CLOSE.create(), event -> close());
         closeButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         closeButton.setAriaLabel("Close help");
@@ -135,7 +135,7 @@ public class HelpDrawer extends Dialog {
                 loaded = true;
             } catch (UncheckedIOException e) {
                 Notification.show("Help could not be loaded. Please contact your administrator.", 5000,
-                        Notification.Position.BOTTOM_START);
+                        Notification.Position.BOTTOM_END);
                 return;
             }
         }
