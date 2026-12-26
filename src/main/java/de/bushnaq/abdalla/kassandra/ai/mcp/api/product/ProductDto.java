@@ -46,6 +46,8 @@ public class ProductDto {
     private String         name;
     @Schema(description = "Unique product identifier; use this ID in subsequent operations")
     private UUID           productId;
+    @Schema(description = "First part of the keys of all tasks of the product, for example KAS for the task KAS-128")
+    private String         taskPrefix;
     @Schema(description = "Timestamp when the product was last updated (ISO 8601)")
     private OffsetDateTime updated;
 
@@ -62,19 +64,22 @@ public class ProductDto {
         if (product == null) {
             return null;
         }
-        return new ProductDto(
+        ProductDto dto = new ProductDto(
                 product.getId(),
                 product.getName(),
                 product.getCreated(),
                 product.getUpdated(),
                 product.getDefaultAvatarPrompt()
         );
+        dto.taskPrefix = product.getTaskPrefix();
+        return dto;
     }
 
     public Product toProduct() {
         Product product = new Product();
         product.setId(this.productId);
         product.setName(this.name);
+        product.setTaskPrefix(this.taskPrefix);
         product.setCreated(this.created);
         product.setUpdated(this.updated);
         return product;

@@ -28,7 +28,8 @@ export const TASK_BODY_MARGIN = 3;
 const OPEN_WORK_OPACITY = 0.42;
 const TASK_CORNER_RADIUS = 2;
 /** Space for the key of a task at the start of its row. */
-const KEY_WIDTH = 36;
+const KEY_CHARACTER_WIDTH = 7;
+const KEY_MIN_WIDTH = 36;
 const TASK_NAME_TO_TASK_GAP = 5 + 8;        // 13
 
 export const DEFAULT_DW = 20;
@@ -223,9 +224,14 @@ export abstract class AbstractGanttRenderer extends AbstractRenderer {
         }
     }
 
+    /** Space that the key of a task needs, for example KAS-128. */
+    private getKeyWidth(task: TaskDto): number {
+        return Math.max(KEY_MIN_WIDTH, (task.key || '').length * KEY_CHARACTER_WIDTH + 8);
+    }
+
     drawId(g: SVGElement, task: TaskDto, y: number): void {
         const x1 = this.firstDayX - this.scrollOffset * this.dayWidth;
-        const x2 = x1 + this.calendarXAxes.dayOfWeek.getWidth();
+        const x2 = x1 + Math.max(this.calendarXAxes.dayOfWeek.getWidth(), this.getKeyWidth(task));
         // const x1 = this.dayIndexToPixelX(0);
         // const x2 = x1 + this.dayWidth;
         const fillColor = ColorUtils.intToHex(this.theme.ganttTheme.idBgColor);
@@ -656,7 +662,7 @@ export abstract class AbstractGanttRenderer extends AbstractRenderer {
                 return;
             const th = this.getTaskHeight();
             const rnX = x1 - textWidth - RESOURCE_NAME_TO_TASK_GAP;
-            const keyEnd = this.firstDayX - this.scrollOffset * this.dayWidth + KEY_WIDTH;
+            const keyEnd = this.firstDayX - this.scrollOffset * this.dayWidth + this.getKeyWidth(task);
             if (rnX > keyEnd || (rnX > -100 && keyEnd < 0)) {
                 const clipId4 = 'rn-' + String(task.id).replace(/-/g, '');
                 const clipW4 = Math.min(120, x1 > 0 ? x1 : 0);

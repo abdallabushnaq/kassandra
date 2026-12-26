@@ -30,12 +30,12 @@ The task itself, its ancestors and its descendants are disabled to prevent
 those invalid relationships. A disabled entry is not evidence that it has
 been removed from the sprint. The tooltip explains the restriction.
 
-## Enter task order numbers safely
+## Enter task numbers safely
 
 ![Quick dependency editor](images/help/light/DependencyDialog/dependency-dialog-quick-edit.png)
 
-**Quick Edit** uses the displayed numeric order IDs, for example **3, 5, 12**,
-not task keys or names. Editing this field replaces the enabled checkbox
+**Quick Edit** takes the numbers of the tasks, for example **3, 5, 12**. The
+complete keys, for example **KAS-3, KAS-5**, work too. Editing this field replaces the enabled checkbox
 selection; it does not append to it. Clearing it clears the enabled choices.
 Checkbox changes update the text in turn.
 

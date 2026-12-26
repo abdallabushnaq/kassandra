@@ -105,7 +105,7 @@ public class CascadingDelaySimulationIT extends AbstractKeycloakUiTestUtil {
         // Unstarted tasks have no observed overrun; match their minimum estimates in the uncontended reference.
         Set<String> unstarted = actual.values().stream().flatMap(sprint -> sprint.getTasks().stream())
                 .filter(task -> task.isTask() && task.isImpactOnCost() && task.getWorklogs().isEmpty())
-                .map(Task::getKey).collect(Collectors.toSet());
+                .map(SimulatorUtil::planKey).collect(Collectors.toSet());
         SimulatorUtil.restoreInitialDatabaseSnapshot(databaseStateManager, entityManager, initial);
         peg.eg.init();
         peg.nameGenerator = new NameGenerator();
@@ -143,7 +143,7 @@ public class CascadingDelaySimulationIT extends AbstractKeycloakUiTestUtil {
                         impact.scheduleDelayDifference(), name + " schedule difference");
             }
             Map<String, Task> expectedTasks = expected.getTasks().stream()
-                    .collect(Collectors.toMap(Task::getKey, Function.identity()));
+                    .collect(Collectors.toMap(SimulatorUtil::planKey, Function.identity()));
             int effortDays       = 0;
             int scheduleDays     = 0;
             int unavailableTasks = 0;
@@ -151,27 +151,27 @@ public class CascadingDelaySimulationIT extends AbstractKeycloakUiTestUtil {
                 if (!task.isTask() || !task.isImpactOnCost()) {
                     continue;
                 }
-                Task expectedTask = expectedTasks.get(task.getKey());
-                assertNotNull(expectedTask, name + " task " + task.getKey());
+                Task expectedTask = expectedTasks.get(SimulatorUtil.planKey(task));
+                assertNotNull(expectedTask, name + " task " + SimulatorUtil.planKey(task));
                 var replay = impact.replayResult().tasksById().get(task.getId());
-                assertEquals(expectedTask.getRemainingEstimate(), replay.remainingEstimate(), task.getKey() + " remaining");
-                assertEquals(expectedTask.getTimeSpent(), replay.timeSpent(), task.getKey() + " worked");
+                assertEquals(expectedTask.getRemainingEstimate(), replay.remainingEstimate(), SimulatorUtil.planKey(task) + " remaining");
+                assertEquals(expectedTask.getTimeSpent(), replay.timeSpent(), SimulatorUtil.planKey(task) + " worked");
                 assertEquals(expectedTask.getWorklogs().stream()
                                 .map(worklog -> worklog.getStart().toLocalDate() + ":" + worklog.getTimeSpent()).toList(),
                         replay.worklogs().stream()
                                 .map(worklog -> worklog.start().toLocalDate() + ":" + worklog.timeSpent()).toList(),
-                        task.getKey() + " worklogs");
+                        SimulatorUtil.planKey(task) + " worklogs");
                 if (task.getRemainingEstimate() == null || !task.getRemainingEstimate().isZero()
                         || !replay.remainingEstimate().isZero() || task.getWorklogs().isEmpty()
                         || replay.lastWorklogDate() == null || task.getEffectiveCalendar() == null) {
                     unavailableTasks++;
-                    assertFalse(impact.taskDelayDays().containsKey(task.getId()), task.getKey() + " unavailable shift");
+                    assertFalse(impact.taskDelayDays().containsKey(task.getId()), SimulatorUtil.planKey(task) + " unavailable shift");
                     continue;
                 }
                 LocalDate expectedFinish = replay.lastWorklogDate();
                 LocalDate actualFinish   = task.getWorklogs().getLast().getStart().toLocalDate();
                 int       shift          = workingDayDifference(task.getEffectiveCalendar(), expectedFinish, actualFinish);
-                assertEquals(shift, impact.taskDelayDays().get(task.getId()), task.getKey() + " task shift");
+                assertEquals(shift, impact.taskDelayDays().get(task.getId()), SimulatorUtil.planKey(task) + " task shift");
                 effortDays += shift;
                 if (task.isCritical()) {
                     scheduleDays += shift;

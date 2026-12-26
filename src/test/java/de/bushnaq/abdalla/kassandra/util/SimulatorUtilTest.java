@@ -88,7 +88,7 @@ class SimulatorUtilTest {
         Sprint  referenceSprint = sprint("Sprint One", referenceUser, referenceTask);
         Sprint  sickLeaveSprint = sprint("Sprint One", user, sickLeaveTask);
         Worklog replayWorklog   = worklog(LocalDateTime.of(2026, 3, 10, 8, 0));
-        String  taskKey         = sickLeaveTask.getKey();
+        String  taskKey         = SimulatorUtil.planKey(sickLeaveTask);
 
         assertTrue(SimulatorUtil.hasSickLeaveDuringSprint(user, sickLeaveSprint));
         assertFalse(SimulatorUtil.hasSickLeaveDuringSprint(referenceUser, referenceSprint));

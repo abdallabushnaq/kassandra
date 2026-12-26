@@ -32,7 +32,7 @@ We drew the sprint London in three looks and take the best part of each.
 Decided after the second round of drawings:
 
 - A board for several sprints is a tab on the page All sprints.
-- The search field always offers three things: go to something, filter this page, ask the agent. A key such as T-28 opens
+- The search field always offers three things: go to something, filter this page, ask the agent. A key such as KAS-28 opens
   the task. A question mark at the end asks the agent.
 - The undo history is a simple panel, not a tab. We do not put more design work into it, because
   [#22](https://github.com/abdallabushnaq/kassandra/issues/22) will change undo and redo.
@@ -168,9 +168,10 @@ Decided when the search and filter bar was built:
 
 - The page itself has no search field. It shows the filters as labels, the button "+ Filter" and the number of visible
   entries. The text can be entered there or in the search window (Ctrl K).
-- All words must be found, in any order. A key such as T-2 only finds this key, not T-20.
-- The number of a task is still only unique within its sprint. If several sprints have a T-28, the search shows all of
-  them, first the one of the current sprint, then those of the running sprints.
+- All words must be found, in any order. A key such as KAS-2 only finds this key, not KAS-20.
+- A task has one key in the whole system, such as KAS-128: the prefix of its product and a number that counts in this
+  product. The key stays the same when the task is moved to another sprint. The number alone lists the tasks of all
+  products, first those of the current one.
 - The AI only filters when the user chooses it. A link can contain such a sentence; then the page is shown first and
   filtered when the AI has answered.
 - All sprints and the board for the active sprints use the new bar. The other pages follow with their own steps.

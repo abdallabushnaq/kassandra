@@ -344,12 +344,12 @@ class BacklogIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.setTextField(TaskGrid.TASK_GRID_MIN_EST_PREFIX + dependent.getName(), "1h");
 
         seleniumHandler.click(TaskGrid.TASK_GRID_DEPENDENCY_PREFIX + dependent.getName());
-        seleniumHandler.setTextField(DependencyDialog.QUICK_EDIT_ID, predecessor.getOrderId().toString());
+        seleniumHandler.setTextField(DependencyDialog.QUICK_EDIT_ID, predecessor.getKey());
         seleniumHandler.closeDialog(DependencyDialog.CANCEL_BUTTON);
         assertTrue(peg.taskApi.getById(dependent.getId()).getPredecessors().stream().noneMatch(
                 relation -> relation.isVisible() && predecessor.getId().equals(relation.getPredecessorId())));
         seleniumHandler.click(TaskGrid.TASK_GRID_DEPENDENCY_PREFIX + dependent.getName());
-        seleniumHandler.setTextField(DependencyDialog.QUICK_EDIT_ID, predecessor.getOrderId().toString());
+        seleniumHandler.setTextField(DependencyDialog.QUICK_EDIT_ID, predecessor.getKey());
         seleniumHandler.closeDialog(DependencyDialog.SAVE_BUTTON);
         seleniumHandler.click(Backlog.SAVE_BUTTON_ID);
         seleniumHandler.waitUntil(driver -> peg.taskApi.getById(dependent.getId()).getPredecessors().stream()

@@ -78,6 +78,9 @@ public class TaskDAO {
     @JsonSerialize(using = DurationSerializer.class)
     @JsonDeserialize(using = DurationDeserializer.class)
     private Duration                                    maxEstimate       = Duration.ZERO;
+    /** For example KAS-128. Not stored, filled before the task is sent to a client. */
+    @Transient
+    private String                                      key;
     @Column(nullable = false)
     private boolean                                     milestone;
     @JsonSerialize(using = DurationSerializer.class)
@@ -108,6 +111,9 @@ public class TaskDAO {
     private LocalDateTime                               start;
     @Column(nullable = false)
     private TaskMode                                    taskMode;
+    /** Unique in the product. Given by the server, never changes and is never used again. */
+    @Column(name = "task_number")
+    private Integer                                     taskNumber;
     @Column(nullable = false)
     private de.bushnaq.abdalla.kassandra.dto.TaskStatus taskStatus        = de.bushnaq.abdalla.kassandra.dto.TaskStatus.TODO;
     @Column(nullable = true)

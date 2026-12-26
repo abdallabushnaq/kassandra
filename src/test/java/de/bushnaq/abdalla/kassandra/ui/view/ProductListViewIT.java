@@ -58,6 +58,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -336,6 +337,32 @@ public class ProductListViewIT extends AbstractKeycloakUiTestUtil {
     }
 
     /**
+     * A new product gets a prefix for its task keys. It can be changed, but not to letters of another product.
+     */
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    public void testEditTaskPrefix() throws Exception {
+        ProductListViewTester.createProductConfirm(name);
+        ProductListViewTester.createProductConfirm(newName);
+        seleniumHandler.click(ProductListView.PRODUCT_GRID_EDIT_BUTTON_PREFIX + newName);
+        String used = seleniumHandler.getTextField(ProductDialog.PRODUCT_PREFIX_FIELD);
+        assertTrue(used.matches("[A-Z]{2,5}"), used);
+        ProductListViewTester.closeDialog(ProductDialog.CANCEL_BUTTON);
+
+        seleniumHandler.click(ProductListView.PRODUCT_GRID_EDIT_BUTTON_PREFIX + name);
+        assertNotEquals(used, seleniumHandler.getTextField(ProductDialog.PRODUCT_PREFIX_FIELD));
+        seleniumHandler.setTextField(ProductDialog.PRODUCT_PREFIX_FIELD, used);
+        seleniumHandler.click(ProductDialog.CONFIRM_BUTTON);
+        assertTrue(seleniumHandler.getFieldErrorMessage(ProductDialog.PRODUCT_PREFIX_FIELD).contains(used));
+        seleniumHandler.setTextField(ProductDialog.PRODUCT_PREFIX_FIELD, "zoo");
+        ProductListViewTester.closeDialog(ProductDialog.CONFIRM_BUTTON);
+
+        seleniumHandler.click(ProductListView.PRODUCT_GRID_EDIT_BUTTON_PREFIX + name);
+        assertEquals("ZOO", seleniumHandler.getTextField(ProductDialog.PRODUCT_PREFIX_FIELD));
+        ProductListViewTester.closeDialog(ProductDialog.CANCEL_BUTTON);
+    }
+
+    /**
      * Tests adding ACL assignments to an existing product.
      * <p>
      * Creates a product, then edits it to add user and group access.
@@ -519,6 +546,9 @@ public class ProductListViewIT extends AbstractKeycloakUiTestUtil {
         assertTrue(driver.findElements(chapters).stream().noneMatch(chapter -> chapter.getDomAttribute("opened") != null));
         driver.findElement(drawer).findElement(By.xpath(".//vaadin-button[normalize-space(.)='Expand all']")).click();
         wait.until(webDriver -> driver.findElements(chapters).stream().allMatch(chapter -> chapter.getDomAttribute("opened") != null));
+        // Text below the visible part only counts after scrolling to it
+        javascript.executeScript("arguments[0].scrollIntoView();", driver.findElement(drawer)
+                .findElement(By.xpath(".//vaadin-details[contains(., 'creator, receive access')]")));
         assertTrue(driver.findElement(drawer).getText().contains("creator, receive access automatically"));
         assertTrue(driver.findElement(drawer).getText().contains("Administrators can access all"));
         wait.until(webDriver -> Boolean.TRUE.equals(javascript.executeScript(

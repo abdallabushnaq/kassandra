@@ -28,7 +28,7 @@ Open a chapter for the task you need. **Expand all** opens every chapter;
 ![Window to add a filter](images/help/light/ActiveSprints/filter-window.png)
 
 - The **text** finds a task by its name, number, description, person, story and
-  feature. A number such as T-2 only finds this number, not T-20.
+  feature. A key such as KAS-2 only finds this key, not KAS-20.
 - **Sprints**: at the first visit one sprint is chosen. Without a sprint filter the
   board shows all active sprints. The chart needs exactly one sprint.
 - **People** shows only the work of these people.

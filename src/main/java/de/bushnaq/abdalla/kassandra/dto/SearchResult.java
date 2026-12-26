@@ -24,7 +24,7 @@ import java.util.UUID;
  *
  * @param type         what it is
  * @param id           identifier of the product, version, feature, sprint or task
- * @param key          key of a task, for example T-28, otherwise null
+ * @param key          key of a task, for example KAS-28, otherwise null
  * @param name         name to show
  * @param place        name of the parent, or null for a product
  * @param productId    the product that contains it

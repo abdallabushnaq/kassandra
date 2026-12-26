@@ -48,7 +48,7 @@ public class AuditLogService {
             Map.entry("User", "users_AUD"), Map.entry("User Group", "user_groups_AUD"),
             Map.entry("Server Setting", "server_settings_AUD"));
     private static final Map<String, Set<String>> SAFE_FIELDS = Map.ofEntries(
-            Map.entry("Product", fields("name darkAvatarHash darkHeaderHash lightAvatarHash lightHeaderHash deleted deletedAt")),
+            Map.entry("Product", fields("name taskPrefix darkAvatarHash darkHeaderHash lightAvatarHash lightHeaderHash deleted deletedAt")),
             Map.entry("Version", fields("name productId deleted deletedAt")),
             Map.entry("Feature", fields("name versionId darkAvatarHash darkHeaderHash lightAvatarHash lightHeaderHash deleted deletedAt")),
             Map.entry("Sprint", fields("name featureId darkAvatarHash darkHeaderHash lightAvatarHash lightHeaderHash endDate originalEstimation releaseDate remaining startDate status userId worked deleted deletedAt")),

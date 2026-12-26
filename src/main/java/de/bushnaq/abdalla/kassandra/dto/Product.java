@@ -46,6 +46,10 @@ public class Product extends AbstractTimeAware implements Comparable<Product>, H
     private String        lightAvatarHash;
     private String        lightHeaderHash;
     private String        name;
+    /**
+     * The first part of the keys of all tasks, for example KAS in KAS-128.
+     */
+    private String        taskPrefix;
     @JsonIgnore
     @ToString.Exclude//help intellij debugger not to go into a loop
     private List<Version> versions = new ArrayList<>();

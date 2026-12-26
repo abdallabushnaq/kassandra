@@ -112,22 +112,22 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
             SickLeaveSimulationImpact simulationImpact = simulationImpacts.get(sprintName);
             LocalDateTime             now              = randomCase.getNow().toLocalDateTime();
             Map<String, Task>         referenceTasks   = new HashMap<>();
-            reference.getTasks().forEach(task -> referenceTasks.put(task.getKey(), task));
+            reference.getTasks().forEach(task -> referenceTasks.put(SimulatorUtil.planKey(task), task));
             for (Task task : original.getTasks()) {
                 if (!task.isTask() || !task.isImpactOnCost()) {
                     continue;
                 }
-                Task expected = referenceTasks.get(task.getKey());
-                assertNotNull(expected, sprintName + " task " + task.getKey());
+                Task expected = referenceTasks.get(SimulatorUtil.planKey(task));
+                assertNotNull(expected, sprintName + " task " + SimulatorUtil.planKey(task));
                 var replay = simulationImpact.replayResult().tasksById().get(task.getId());
-                assertNotNull(replay, sprintName + " replay task " + task.getKey());
-                assertEquals(expected.getTimeSpent(), replay.timeSpent(), task.getKey() + " worked");
-                assertEquals(expected.getRemainingEstimate(), replay.remainingEstimate(), task.getKey() + " remaining");
+                assertNotNull(replay, sprintName + " replay task " + SimulatorUtil.planKey(task));
+                assertEquals(expected.getTimeSpent(), replay.timeSpent(), SimulatorUtil.planKey(task) + " worked");
+                assertEquals(expected.getRemainingEstimate(), replay.remainingEstimate(), SimulatorUtil.planKey(task) + " remaining");
                 assertEquals(expected.getWorklogs().stream()
                                 .map(worklog -> worklog.getStart().toLocalDate() + ":" + worklog.getTimeSpent()).toList(),
                         replay.worklogs().stream()
                                 .map(worklog -> worklog.start().toLocalDate() + ":" + worklog.timeSpent()).toList(),
-                        task.getKey() + " worklogs");
+                        SimulatorUtil.planKey(task) + " worklogs");
                 if (!expected.getWorklogs().isEmpty() && !task.getWorklogs().isEmpty()) {
                     observedShift |= !expected.getWorklogs().getFirst().getStart().toLocalDate()
                             .equals(task.getWorklogs().getFirst().getStart().toLocalDate())

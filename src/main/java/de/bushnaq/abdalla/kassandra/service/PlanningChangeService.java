@@ -91,6 +91,8 @@ public class PlanningChangeService {
     @Autowired
     private SprintRepository            sprintRepository;
     @Autowired
+    private TaskKeyService              taskKeyService;
+    @Autowired
     private TaskRepository              taskRepository;
     @Autowired
     private UndoableOperationRepository undoableOperationRepository;
@@ -342,6 +344,7 @@ public class PlanningChangeService {
         UndoableOperationDAO operation      = createOperation(productId, "CREATE", summary);
         int                  revisionNumber = enversPlanningStateService.currentRevisionNumber();
         try {
+            prepareNew(entity, productId);
             entityManager.persist(entity);
             finishOperation(operation, revisionNumber, pendingEntries(entity, 0));
             return entity;
@@ -374,6 +377,7 @@ public class PlanningChangeService {
         try {
             int restoreOrder = 0;
             for (T entity : entities) {
+                prepareNew(entity, productId);
                 entityManager.persist(entity);
                 entries.addAll(pendingEntries(entity, restoreOrder++));
             }
@@ -442,6 +446,7 @@ public class PlanningChangeService {
         UndoableOperationDAO operation      = createOperation(productId, "UPDATE", summary);
         int                  revisionNumber = enversPlanningStateService.currentRevisionNumber();
         try {
+            prepareUpdate(existing, entity);
             T                  merged  = entityManager.merge(entity);
             List<PendingEntry> entries = pendingEntries(existing, 0);
             addTaskRelationEntries(entries, entity, 0);
@@ -485,6 +490,7 @@ public class PlanningChangeService {
                 }
                 entries.addAll(pendingEntries(existing, restoreOrder));
                 addTaskRelationEntries(entries, entity, restoreOrder++);
+                prepareUpdate(existing, entity);
                 merged.add(entityManager.merge(entity));
             }
             finishOperation(operation, revisionNumber, entries);
@@ -569,6 +575,25 @@ public class PlanningChangeService {
                 .toList();
         int targetIndex = indexOfOperation(operations, operationId);
         return undo ? operations.subList(0, targetIndex + 1) : operations.subList(targetIndex, operations.size());
+    }
+
+    /**
+     * The server gives the parts of the task keys, whatever a client sends.
+     */
+    private void prepareNew(Object entity, UUID productId) {
+        if (entity instanceof TaskDAO task) {
+            taskKeyService.assignNumber(task, productId);
+        } else if (entity instanceof ProductDAO product) {
+            taskKeyService.reservePrefix(product, null);
+        }
+    }
+
+    private void prepareUpdate(Object existing, Object entity) {
+        if (entity instanceof TaskDAO task) {
+            task.setTaskNumber(((TaskDAO) existing).getTaskNumber());
+        } else if (entity instanceof ProductDAO product) {
+            taskKeyService.reservePrefix(product, ((ProductDAO) existing).getTaskPrefix());
+        }
     }
 
     private void replayRedo(UndoableOperationDAO operation) {
@@ -757,7 +782,7 @@ public class PlanningChangeService {
     private Map<String, Object> values(Object entity) throws JacksonException {
         if (entity instanceof TaskDAO task) {
             TaskDAO taskWithoutPredecessors = new TaskDAO();
-            BeanUtils.copyProperties(task, taskWithoutPredecessors, "predecessors");
+            BeanUtils.copyProperties(task, taskWithoutPredecessors, "predecessors", "key", "taskNumber");
             entity = taskWithoutPredecessors;
         }
         return objectMapper.readValue(objectMapper.writeValueAsString(entity), Map.class);
@@ -876,6 +901,10 @@ public class PlanningChangeService {
             restoreTask(entry, task, relationRevisionNumber);
             return;
         }
+        if (restored instanceof ProductDAO product && product.getTaskPrefix() == null) {
+            // Written before products had a prefix
+            product.setTaskPrefix(entityManager.find(ProductDAO.class, entry.getEntityId()).getTaskPrefix());
+        }
         entityManager.merge(restored);
     }
 
@@ -884,7 +913,7 @@ public class PlanningChangeService {
         if (currentTask == null) {
             throw new IllegalStateException("Planning-history task is unavailable: " + entry.getEntityId());
         }
-        BeanUtils.copyProperties(historicalTask, currentTask, "predecessors");
+        BeanUtils.copyProperties(historicalTask, currentTask, "predecessors", "key", "taskNumber");
         boolean predecessorMembershipChanged = enversPlanningStateService
                 .hasTaskPredecessorChangeAtRevision(entry.getEntityId(), entry.getRevisionNumber());
         if (predecessorMembershipChanged) {

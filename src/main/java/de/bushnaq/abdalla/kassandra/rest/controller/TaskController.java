@@ -25,6 +25,7 @@ import de.bushnaq.abdalla.kassandra.repository.VersionRepository;
 import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
 import de.bushnaq.abdalla.kassandra.service.ProductAclService;
 import de.bushnaq.abdalla.kassandra.service.PlanningChangeService;
+import de.bushnaq.abdalla.kassandra.service.TaskKeyService;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,6 +50,8 @@ public class TaskController {
     private PlanningChangeService planningChangeService;
     @Autowired
     private SprintRepository  sprintRepository;
+    @Autowired
+    private TaskKeyService    taskKeyService;
     @Autowired
     private TaskRepository    taskRepository;
     @Autowired
@@ -79,6 +82,7 @@ public class TaskController {
     @PreAuthorize("@aclSecurityService.hasTaskAccess(#id) or hasRole('ADMIN')")
     public Optional<TaskDAO> get(@PathVariable UUID id) {
         Optional<TaskDAO> task = taskRepository.findById(id);
+        task.ifPresent(found -> taskKeyService.fillKeys(List.of(found)));
         return task;
     }
 
@@ -97,7 +101,7 @@ public class TaskController {
 //            }
 //
 //        }
-        return taskRepository.findBySprintIdOrderByOrderIdAsc(sprintId);
+        return taskKeyService.fillKeys(taskRepository.findBySprintIdOrderByOrderIdAsc(sprintId));
     }
 
     @GetMapping
@@ -105,11 +109,11 @@ public class TaskController {
     public List<TaskDAO> getAll() {
         // Admin can see all tasks
         if (SecurityUtils.isAdmin()) {
-            return taskRepository.findAllByOrderByOrderIdAsc();
+            return taskKeyService.fillKeys(taskRepository.findAllByOrderByOrderIdAsc());
         }
 
         // Regular users only see tasks of products they have access to
-        return taskRepository.findAllByOrderByOrderIdAsc().stream()
+        return taskKeyService.fillKeys(taskRepository.findAllByOrderByOrderIdAsc().stream()
                 .filter(task -> {
                     UUID productId = sprintRepository.findById(task.getSprintId())
                             .flatMap(sprint -> featureRepository.findById(sprint.getFeatureId()))
@@ -118,7 +122,7 @@ public class TaskController {
                             .orElse(null);
                     return productId != null && productAclService.hasAccess(productId, SecurityUtils.getUserEmail());
                 })
-                .collect(Collectors.toList());
+                .collect(Collectors.toList()));
     }
 
     @PostMapping
@@ -132,6 +136,7 @@ public class TaskController {
             task.setOrderId(maxOrderId + 1);
         }
         planningChangeService.persist(task, "Created task");
+        taskKeyService.fillKeys(List.of(task));
         return ResponseEntity.ok(task);
     }
 

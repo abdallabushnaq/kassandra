@@ -37,24 +37,24 @@ class TaskSearchTest {
         task.setId(UUID.fromString("abcdef01-0000-4000-8000-000000000000"));
         task.setName("Write the manual");
         task.setNotes("Ask the London team");
-        task.setOrderId(28);
+        task.setKey("KAS-28");
         return task;
     }
 
     @Test
     void nameAndNumberFindTheTask() {
-        assertTrue(task.matchesNameOrKey("t-28"));
-        assertTrue(task.matchesNameOrKey("T-28"));
+        assertTrue(task.matchesNameOrKey("kas-28"));
+        assertTrue(task.matchesNameOrKey("KAS-28"));
         assertTrue(task.matchesNameOrKey("write THE"));
         assertTrue(task.matchesNameOrKey(""));
-        assertFalse(task.matchesNameOrKey("t-29"));
+        assertFalse(task.matchesNameOrKey("kas-29"));
         assertFalse(task.matchesNameOrKey("abcdef01"));
     }
 
     @Test
     void taskWithoutNameIsFoundByNumber() {
         task.setName(null);
-        assertTrue(task.matchesNameOrKey("t-28"));
+        assertTrue(task.matchesNameOrKey("kas-28"));
         assertFalse(task.matchesNameOrKey("manual"));
     }
 }

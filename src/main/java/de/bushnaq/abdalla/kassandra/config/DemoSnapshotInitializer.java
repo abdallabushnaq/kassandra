@@ -24,6 +24,7 @@ import de.bushnaq.abdalla.kassandra.repository.SecurityConfigurationRepository;
 import de.bushnaq.abdalla.kassandra.security.DatabaseClientRegistrationRepository;
 import de.bushnaq.abdalla.kassandra.security.OidcAuthenticationManagerResolver;
 import de.bushnaq.abdalla.kassandra.security.SecuritySecretService;
+import de.bushnaq.abdalla.kassandra.service.TaskKeyService;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,6 +63,8 @@ public class DemoSnapshotInitializer implements ApplicationRunner {
     private SecurityConfigurationRepository      securityConfigurationRepository;
     @Autowired
     private SecuritySecretService                securitySecretService;
+    @Autowired
+    private TaskKeyService                       taskKeyService;
     @Value("${kassandra.demo.snapshot-path:" + DEFAULT_SNAPSHOT_PATH + "}")
     private String                               snapshotPath;
 
@@ -96,6 +99,7 @@ public class DemoSnapshotInitializer implements ApplicationRunner {
         jdbcTemplate.execute("DROP ALL OBJECTS");
         jdbcTemplate.execute("RUNSCRIPT FROM '" + snapshotPath.replace("\\", "/") + "' COMPRESSION ZIP");
         jdbcTemplate.execute("ALTER TABLE oidc_providers ADD COLUMN IF NOT EXISTS discovery_uri VARCHAR(2048)");
+        taskKeyService.addMissingTables();
     }
 
     /**

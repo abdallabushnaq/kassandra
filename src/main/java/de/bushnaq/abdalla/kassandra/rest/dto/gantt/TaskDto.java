@@ -68,7 +68,7 @@ public class TaskDto {
      */
     public UUID              id;
     /**
-     * Short key label shown in the chart (e.g. "T-42").
+     * Short key label shown in the chart (e.g. "KAS-42").
      */
     public String            key;
     /**

@@ -53,6 +53,7 @@ import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -75,6 +76,10 @@ public class ProductDialog extends Dialog {
      */
     public static final String                         PRODUCT_HELP_BUTTON      = "product-dialog-help-button";
     public static final String                         PRODUCT_NAME_FIELD       = "product-name-field";
+    /**
+     * Stable ID of the field for the first part of the task keys.
+     */
+    public static final String                         PRODUCT_PREFIX_FIELD     = "product-prefix-field";
     private final       MultiSelectComboBox<UserGroup> aclGroupsField;
     private final       MultiSelectComboBox<User>      aclUsersField;
     private final       List<UserGroup>                allUserGroups;
@@ -91,6 +96,7 @@ public class ProductDialog extends Dialog {
     private final       boolean                        isEditMode;
     private final       TextField                      nameField;
     private final       Image                          nameFieldImage;
+    private final       TextField                      prefixField;
     private final       Product                        product;
     private final       ProductAclApi                  productAclApi;
     private final       ProductApi                     productApi;
@@ -257,6 +263,24 @@ public class ProductDialog extends Dialog {
             }
             nameRow.expand(nameField);
             dialogLayout.add(nameRow);
+        }
+
+        // First part of the task keys
+        {
+            prefixField = new TextField("Task Prefix");
+            prefixField.addThemeVariants(TextFieldVariant.LUMO_SMALL);
+            prefixField.setWidthFull();
+            prefixField.setId(PRODUCT_PREFIX_FIELD);
+            prefixField.setMaxLength(TaskPrefix.MAX_LENGTH);
+            prefixField.setPlaceholder(isEditMode ? "" : "Automatic");
+            prefixField.setHelperText(isEditMode ? "Tasks are named " + product.getTaskPrefix() + "-1, " + product.getTaskPrefix()
+                    + "-2 and so on. After a change, the old names still find the tasks."
+                    : "2 to 5 letters, for example KAS for tasks such as KAS-128. Leave it empty to get a suggestion.");
+            binder.forField(prefixField)
+                    .withConverter(TaskPrefix::normalize, prefix -> prefix == null ? "" : prefix)
+                    .withValidator(prefix -> prefix == null ? !isEditMode : TaskPrefix.isValid(prefix), "Use 2 to 5 letters from A to Z")
+                    .bind(Product::getTaskPrefix, Product::setTaskPrefix);
+            dialogLayout.add(prefixField);
         }
 
         // Avatar preview (if image exists or will be generated)
@@ -530,7 +554,8 @@ public class ProductDialog extends Dialog {
             // Use VaadinUtil to handle the exception with field-specific and dialog-level error routing
             // Field-specific errors (like CONFLICT) go to the name field
             // Field-independent errors (like FORBIDDEN) go to the dialog-level error message
-            VaadinUtil.handleApiException(e, "name", this::setNameFieldError, msg -> VaadinUtil.showDialogError(errorMessage, msg));
+            VaadinUtil.handleApiException(e, Map.of("name", this::setNameFieldError, "taskPrefix", this::setPrefixFieldError),
+                    msg -> VaadinUtil.showDialogError(errorMessage, msg));
         }
     }
 
@@ -542,6 +567,11 @@ public class ProductDialog extends Dialog {
     public void setNameFieldError(String errorMessage) {
         nameField.setInvalid(errorMessage != null);
         nameField.setErrorMessage(errorMessage);
+    }
+
+    private void setPrefixFieldError(String errorMessage) {
+        prefixField.setInvalid(errorMessage != null);
+        prefixField.setErrorMessage(errorMessage);
     }
 
     /**
