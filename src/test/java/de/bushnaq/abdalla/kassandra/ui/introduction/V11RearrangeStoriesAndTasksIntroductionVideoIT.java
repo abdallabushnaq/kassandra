@@ -125,7 +125,7 @@ public class V11RearrangeStoriesAndTasksIntroductionVideoIT extends AbstractIntr
         productListViewTester.selectProduct(productName);
         versionListViewTester.selectVersion(versionName);
         featureListViewTester.selectFeature(featureName);
-        seleniumHandler.click(SprintListView.SPRINT_GRID_CONFIG_BUTTON_PREFIX + sprintName);
+        sprintListViewTester.clickInMenu(SprintListView.SPRINT_GRID_CONFIG_BUTTON_PREFIX, sprintName);
         seleniumHandler.waitForElementToBeClickable(Backlog.EDIT_BUTTON_ID);
 
         HumanizedSeleniumHandler.setHumanize(true);

@@ -88,20 +88,20 @@ version before creating features for it.
 does not choose your intended creation context; navigate through Products and
 Versions when adding work to a specific version.
 
-![Sprints menu entry](images/help/light/MainLayout/main-layout-tab-sprint-list.png)
+**All sprints** has three tabs:
 
-**Sprints** lets you find the planning periods containing stories and tasks.
-Enter a sprint to work with its planned work.
+![Timeline tab](images/help/light/MainLayout/main-layout-tab-all-sprints.png)
 
-![Backlog menu entry](images/help/light/MainLayout/main-layout-tab-backlog.png)
+**Timeline** shows when the sprints run, and which of them need attention.
 
-**Backlog** opens the plan of the sprint that you used last. Each sprint also has it
-as its tab **Plan**.
+![List tab](images/help/light/MainLayout/main-layout-tab-sprint-list.png)
 
-![Active Sprints menu entry](images/help/light/MainLayout/main-layout-tab-active-sprints.png)
+**List** is a table to compare, edit and delete sprints.
 
-**Active Sprints** shows the board with the tasks of all running sprints. Use its
-filters and **Group by** to choose the work you see.
+![Board tab](images/help/light/MainLayout/main-layout-tab-active-sprints.png)
+
+**Board** shows the tasks of all running sprints. Use its filters and **Group by** to
+choose the work you see.
 
 ![Planning breadcrumbs](images/help/light/MainLayout/main-layout-breadcrumbs.png)
 

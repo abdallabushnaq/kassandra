@@ -1,0 +1,102 @@
+/*
+ *
+ * Copyright (C) 2025-2025 Abdalla Bushnaq
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *       http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *   Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ */
+
+/* The timeline, the list and the table of the sprints that need attention */
+.sprints-page .smart-header-icon {
+    display: none;
+}
+
+.sprints-today {
+    color: var(--k-soft);
+}
+
+.sprints-timeline {
+    flex-shrink: 0; /* the timeline always has its full height */
+    width: 100%;
+    min-height: 100px;
+    overflow-x: auto;
+}
+
+.sprints-attention {
+    width: 100%;
+}
+
+.sprints-attention h3 {
+    margin: var(--lumo-space-l) 0 var(--lumo-space-s);
+    font-size: var(--lumo-font-size-l);
+}
+
+.sprints-page .grid-panel-wrapper,
+.sprints-page .grid-panel-wrapper > *,
+.sprints-page .grid-panel {
+    flex-shrink: 0; /* the page scrolls, not the list */
+    padding: 0;
+    background: none;
+}
+
+.sprints-table {
+    flex-shrink: 0;
+    --vaadin-grid-cell-padding: 4px 8px;
+    font-size: var(--lumo-font-size-s);
+}
+
+.sprints-table::part(header-cell) {
+    color: var(--k-soft);
+    font-weight: 400;
+}
+
+.sprints-table::part(body-cell),
+.sprints-table::part(header-cell) {
+    min-height: 40px;
+    border-top: 0;
+    border-bottom: 1px solid var(--k-line);
+}
+
+.sprints-table::part(body-cell) {
+    max-height: none; /* content that is higher than its cell gives the table a scrollbar of its own */
+    cursor: pointer;
+}
+
+/* A long reason needs several lines on a narrow page */
+.sprints-attention vaadin-grid-cell-content {
+    white-space: normal;
+}
+
+.sprints-table a,
+.sprints-name span {
+    color: inherit;
+    font-weight: 600;
+}
+
+.sprints-name,
+.sprints-done {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sprints-name img {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--lumo-border-radius-m);
+    object-fit: cover;
+}
+
+.sprints-table vaadin-button {
+    margin: 0; /* a margin makes all rows higher */
+}

@@ -3,9 +3,7 @@ package de.bushnaq.abdalla.kassandra.service;
 import de.bushnaq.abdalla.kassandra.config.KassandraProperties;
 import de.bushnaq.abdalla.kassandra.dao.SprintDAO;
 import de.bushnaq.abdalla.kassandra.dto.Status;
-import de.bushnaq.abdalla.kassandra.repository.FeatureRepository;
 import de.bushnaq.abdalla.kassandra.repository.SprintRepository;
-import de.bushnaq.abdalla.kassandra.repository.VersionRepository;
 import de.bushnaq.abdalla.kassandra.rest.dto.overview.SprintOverviewDto;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,9 +29,7 @@ import static org.mockito.Mockito.when;
 public class SprintsOverviewServiceTest {
 
     @Mock
-    FeatureRepository      featureRepository;
-    @Mock
-    ProductAclService      productAclService;
+    AclSecurityService     aclSecurityService;
     @InjectMocks
     SprintsOverviewService service;
     @Mock
@@ -42,8 +38,6 @@ public class SprintsOverviewServiceTest {
     SprintRepository       sprintRepository;
     @Mock
     SprintTimeService      sprintTimeService;
-    @Mock
-    VersionRepository      versionRepository;
 
     @BeforeEach
     void setUp() {
@@ -103,5 +97,34 @@ public class SprintsOverviewServiceTest {
         assertEquals(calendarAxesZoom, dto.meta.calendarAxesZoom);
         assertTrue(dto.lanes.get(0).sprints.get(0).needsAttention, "the planned end of A has passed");
         assertTrue(dto.lanes.get(1).sprints.get(0).needsAttention, "the planned end of B has passed");
+    }
+
+    /**
+     * A user only gets the sprints of the features that the user may see.
+     */
+    @Test
+    void hidesSprintsWithoutAccess() {
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("user", "", List.of(new SimpleGrantedAuthority("ROLE_USER"))));
+        SprintDAO visible = createSprint("Visible");
+        SprintDAO hidden  = createSprint("Hidden");
+        when(sprintRepository.findAll()).thenReturn(List.of(visible, hidden));
+        when(aclSecurityService.hasFeatureAccess(visible.getFeatureId())).thenReturn(true);
+        when(aclSecurityService.hasFeatureAccess(hidden.getFeatureId())).thenReturn(false);
+        when(properties.getSprintOverview()).thenReturn(new KassandraProperties.SprintOverview());
+
+        SprintOverviewDto dto = service.getOverview(LocalDateTime.of(2026, 6, 6, 0, 0), null, false);
+        assertEquals(List.of("Visible"), dto.lanes.stream().flatMap(lane -> lane.sprints.stream()).map(sprint -> sprint.name).toList());
+    }
+
+    private static SprintDAO createSprint(String name) {
+        SprintDAO sprint = new SprintDAO();
+        sprint.setId(UUID.randomUUID());
+        sprint.setFeatureId(UUID.randomUUID());
+        sprint.setName(name);
+        sprint.setStatus(Status.CREATED);
+        sprint.setStart(LocalDateTime.of(2026, 6, 1, 8, 0));
+        sprint.setEnd(LocalDateTime.of(2026, 6, 20, 17, 0));
+        return sprint;
     }
 }

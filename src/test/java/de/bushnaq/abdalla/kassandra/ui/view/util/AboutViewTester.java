@@ -147,7 +147,9 @@ public class AboutViewTester extends AbstractViewTester {
                             "OIDC login must authenticate the requested user");
 //                    System.out.println("OIDC Login: Successfully logged in with OIDC");
                 } catch (Exception e) {
-                    log.error("OIDC Login: Error during Keycloak login: " + e.getMessage());
+                    // The address and the text tell whether the login server or Kassandra did not answer
+                    log.error("OIDC Login: Error during Keycloak login at {}: {} Page: {}", seleniumHandler.getCurrentUrl(), e.getMessage(),
+                            seleniumHandler.findElement(By.tagName("body")).getText());
                     throw e;
                 }
             } else {

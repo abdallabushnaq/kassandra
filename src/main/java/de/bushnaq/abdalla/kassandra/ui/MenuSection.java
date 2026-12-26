@@ -33,9 +33,9 @@ import java.util.Optional;
  */
 public enum MenuSection {
     SPRINTS("All sprints", VaadinIcon.LINES, List.of(
-            new Page("Sprints", SprintListView.class),
-            new Page("Active Sprints", ActiveSprints.class),
-            new Page("Backlog", Backlog.class),
+            new Page("Timeline", AllSprints.class),
+            new Page("List", SprintListView.class),
+            new Page("Board", ActiveSprints.class),
             new Page("Insights", InsightsView.class))),
     PRODUCTS("Products", VaadinIcon.CUBE, List.of(
             new Page("Products", ProductListView.class),

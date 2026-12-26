@@ -219,7 +219,15 @@ public class MergedScrumBoard extends VerticalLayout {
             return;
         }
         contentLayout.add(createColumnTitles(stories.values()));
-        if (groupingMode == GroupingMode.FEATURES) {
+        if (groupingMode == GroupingMode.SPRINTS) {
+            for (Sprint sprint : sprints) {
+                List<Task> tasks = stories.entrySet().stream().filter(entry -> sprint.getId().equals(entry.getKey().getSprintId()))
+                        .flatMap(entry -> entry.getValue().stream()).toList();
+                if (!tasks.isEmpty()) {
+                    addRow(sprint.getId(), new SprintRow(sprint, tasks, userMap, actions));
+                }
+            }
+        } else if (groupingMode == GroupingMode.FEATURES) {
             Map<UUID, UUID>                  featureIds = sprints.stream().filter(sprint -> sprint.getFeatureId() != null)
                     .collect(Collectors.toMap(Sprint::getId, Sprint::getFeatureId));
             Map<UUID, Map<Task, List<Task>>> features   = new LinkedHashMap<>();

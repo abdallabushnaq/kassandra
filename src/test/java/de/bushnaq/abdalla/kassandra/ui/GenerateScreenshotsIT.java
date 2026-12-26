@@ -818,7 +818,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
             }
             seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "sprints");
             seleniumHandler.prepareHelpScreenshots(SprintListView.SPRINT_LIST_PAGE_TITLE);
-            for (String route : List.of("sprint-list", "backlog", "active-sprints")) {
+            for (String route : List.of(AllSprints.ROUTE, "sprint-list", "active-sprints")) {
                 seleniumHandler.takeHelpElementScreenshot(MainLayout.class, MainLayout.ID_TAB_BASE + route);
             }
             seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + QUALITY_BOARD_SPRINT_NAME_DELAYED);
@@ -1105,16 +1105,26 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         featureListViewTester.selectFeature(featureName);
 
         //-----------------
+        //AllSprints
+        //-----------------
+        String listAddress = seleniumHandler.getCurrentUrl();
+        navigateTo(AllSprints.ROUTE);
+        seleniumHandler.waitForChartRendered(ChartIds.SPRINTS_OVERVIEW_CHART);
+        takeHelpElements(AllSprints.class, AllSprints.SPRINT_LIST_PAGE_TITLE, eTheme, AllSprints.OVERVIEW_CONTAINER_ID, AllSprints.ATTENTION_TABLE);
+        seleniumHandler.takeScreenShot(folder + "/all-sprints-view.png");
+        seleniumHandler.getAndCheck(listAddress);
+
+        //-----------------
         //SprintListView
         //-----------------
-        seleniumHandler.waitForChartRendered(ChartIds.SPRINTS_OVERVIEW_CHART);
+        seleniumHandler.waitForElementToBeClickable(SprintListView.SPRINT_LIST_PAGE_TITLE);
         takeSprintElementScreenshots(eTheme);
         seleniumHandler.takeScreenShot(folder + "/sprint-list-view.png");
         takeSprintDialogScreenshots(folder);
         // Remove the filter for one feature before capturing the backlog sprint.
         seleniumHandler.click(FilterBar.ID_CLEAR_BUTTON);
         seleniumHandler.waitUntilGone(By.id(FilterBar.ID_CLEAR_BUTTON)); // the other buttons move
-        seleniumHandler.waitForChartRendered(ChartIds.SPRINTS_OVERVIEW_CHART);
+        seleniumHandler.waitForElementToBeClickable(SprintListView.CREATE_SPRINT_BUTTON);
         sprintListViewTester.selectSprint(QUALITY_BOARD_SPRINT_NAME_DELAYED);
 
 
@@ -1321,7 +1331,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         sprintListViewTester.closeDialog(SprintDialog.CANCEL_BUTTON);
 
         // Edit sprint dialog - open action menu first, then edit
-        seleniumHandler.click(SprintListView.SPRINT_GRID_EDIT_BUTTON_PREFIX + SPRINT_OVERVIEW_NAME);
+        sprintListViewTester.clickInMenu(SprintListView.SPRINT_GRID_EDIT_BUTTON_PREFIX, SPRINT_OVERVIEW_NAME);
         seleniumHandler.waitForElementToBeClickable(SprintDialog.CANCEL_BUTTON); // Wait for dialog
         takeDialogHelpElements(SprintDialog.class, SprintDialog.HELP_BUTTON_ID,
                 SprintDialog.SPRINT_NAME_FIELD, SprintDialog.GENERATE_IMAGE_BUTTON);
@@ -1329,7 +1339,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         sprintListViewTester.closeDialog(SprintDialog.CANCEL_BUTTON);
 
         // Delete sprint dialog - open action menu first, then delete
-        seleniumHandler.click(SprintListView.SPRINT_GRID_DELETE_BUTTON_PREFIX + SPRINT_OVERVIEW_NAME);
+        sprintListViewTester.clickInMenu(SprintListView.SPRINT_GRID_DELETE_BUTTON_PREFIX, SPRINT_OVERVIEW_NAME);
         seleniumHandler.waitForElementToBeClickable(ConfirmDialog.CANCEL_BUTTON); // Wait for dialog
         seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(ConfirmDialog.CONFIRM_DIALOG), ConfirmDialog.CONFIRM_DIALOG, folder + "/sprint-delete-dialog.png");
         sprintListViewTester.closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
@@ -1368,13 +1378,10 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     }
 
     private void takeSprintElementScreenshots(ETheme theme) throws IOException {
-        takeHelpListElements(SprintListView.class, SprintListView.SPRINT_LIST_PAGE_TITLE, theme,
-                SprintListView.SPRINT_GRID, SprintListView.CREATE_SPRINT_BUTTON, FilterBar.ID_BAR,
-                SprintListView.SPRINT_GRID_EDIT_BUTTON_PREFIX,
-                SprintListView.SPRINT_GRID_DELETE_BUTTON_PREFIX,
+        takeHelpElements(SprintListView.class, SprintListView.SPRINT_LIST_PAGE_TITLE, theme,
+                SprintListView.CREATE_SPRINT_BUTTON, FilterBar.ID_BAR,
                 SprintListView.SPRINT_AI_PANEL_BUTTON, MainLayout.ID_ACTION_HISTORY_BUTTON);
-        seleniumHandler.takeHelpRowActionScreenshot(SprintListView.class, SprintListView.SPRINT_GRID_CONFIG_BUTTON_PREFIX);
-        seleniumHandler.takeHelpElementScreenshot(SprintListView.class, SprintListView.OVERVIEW_CONTAINER_ID);
+        seleniumHandler.takeHelpRowActionScreenshot(SprintListView.class, SprintListView.SPRINT_GRID_MENU_BUTTON_PREFIX);
         takeFilterWindowScreenshot(SprintListView.class);
         seleniumHandler.prepareHelpScreenshots(SprintListView.SPRINT_LIST_PAGE_TITLE);
         takePageHelpScreenshot(SprintListView.class, SprintListView.HELP_BUTTON_ID);

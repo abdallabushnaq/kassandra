@@ -15,7 +15,7 @@ limitations under the License.
 
 The **Board** shows the tasks of a sprint in the columns **To do**, **In progress**
 and **Done**. Use it every day to see what is next and to log your work. It is a tab
-of each sprint. **Active Sprints** shows the same board for all running sprints.
+of each sprint. In **All sprints**, the same board shows the tasks of all running sprints.
 
 Open a chapter for the task you need. **Expand all** opens every chapter;
 **Collapse all** returns to the overview.
@@ -30,14 +30,13 @@ Open a chapter for the task you need. **Expand all** opens every chapter;
 
 - The **text** finds a task by its name, number, description, person, story and
   feature. A key such as KAS-2 only finds this key, not KAS-20.
-- **Sprints**: at the first visit one sprint is chosen. Without a sprint filter the
-  board shows all running sprints. A sprint that is in planning or closed is only
+- **Sprints**: without this filter the board shows all running sprints. A sprint that is in planning or closed is only
   shown when it is chosen.
 - **People** shows only the work of these people.
 
 ![Grouping](images/help/light/ActiveSprints/grouping-mode-selector.png)
 
-**Group by** puts the tasks together by story or by feature. It does not change any
+**Group by** puts the tasks together by sprint, by feature or by story. It does not change any
 task. It is part of the address, too. Click the name of a group to close or open it.
 
 ## Work with cards
