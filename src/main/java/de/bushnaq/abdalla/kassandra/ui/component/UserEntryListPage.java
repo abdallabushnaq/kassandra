@@ -132,7 +132,7 @@ public abstract class UserEntryListPage<T> extends EntityListPage<T> implements 
     }
 
     private void confirmDelete(T row, Consumer<T> delete) {
-        new ConfirmDialog("Confirm Delete", "Are you sure you want to delete this entry?", "Delete", () -> {
+        new ConfirmDialog("Confirm delete", "Are you sure you want to delete this entry?", "Delete", () -> {
             try {
                 delete.accept(row);
                 refresh();

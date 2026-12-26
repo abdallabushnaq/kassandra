@@ -17,25 +17,19 @@
 
 package de.bushnaq.abdalla.kassandra.ui.dialog;
 
-import com.vaadin.flow.component.Key;
-import com.vaadin.flow.component.Shortcuts;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.timepicker.TimePicker;
 import de.bushnaq.abdalla.kassandra.dto.WorkDaySchedule;
 import de.bushnaq.abdalla.kassandra.dto.WorkWeek;
 import de.bushnaq.abdalla.kassandra.rest.api.WorkWeekApi;
-import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
 import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -47,7 +41,8 @@ import java.util.Locale;
  * Displays a 7-row schedule table (one row per day of the week) where each row has
  * a working-day toggle and four time pickers (work start/end, lunch start/end).
  */
-public class WorkWeekDialog extends Dialog {
+@Slf4j
+public class WorkWeekDialog extends FormDialog {
     /** Stable ID of the dialog help button. */
     public static final String HELP_BUTTON_ID = "work-week-dialog-help-button";
     /** Prefix for a complete weekday schedule row. */
@@ -68,7 +63,7 @@ public class WorkWeekDialog extends Dialog {
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
 
     private final TextField   nameField        = new TextField("Name");
-    private final TextField   descriptionField = new TextField("Description");
+    private final TextField   descriptionField = new TextField("Description, optional");
     private final boolean     isEditMode;
     private final WorkWeek    workWeek;
     private final WorkWeekApi workWeekApi;
@@ -91,64 +86,44 @@ public class WorkWeekDialog extends Dialog {
      * @param onSaveCallback called after a successful save
      */
     public WorkWeekDialog(WorkWeek workWeek, WorkWeekApi workWeekApi, Runnable onSaveCallback) {
+        super(WORK_WEEK_DIALOG, workWeek != null ? "Edit work week" : "New work week", "help/work-week-dialog.md", HELP_BUTTON_ID);
         this.workWeek       = workWeek != null ? workWeek : new WorkWeek();
         this.workWeekApi    = workWeekApi;
         this.onSaveCallback = onSaveCallback;
         this.isEditMode     = workWeek != null;
 
-        String title = isEditMode ? "Edit Work Week" : "Create Work Week";
-        getHeader().add(VaadinUtil.createDialogHeader(title, VaadinIcon.CALENDAR));
-        HelpDrawer helpDrawer = new HelpDrawer(title, "help/work-week-dialog.md", true);
-        getHeader().add(helpDrawer.createToggleButton(HELP_BUTTON_ID));
-        add(helpDrawer);
-        addOpenedChangeListener(event -> {
-            if (!event.isOpened()) {
-                helpDrawer.close();
-            }
-        });
-
-        setId(WORK_WEEK_DIALOG);
         setWidth("860px");
 
-        add(createContent());
+        createContent();
+        setButtons("Save", CONFIRM_BUTTON, "Cancel", CANCEL_BUTTON, this::save);
         loadValues();
 
-        Shortcuts.addShortcutListener(this, e -> save(), Key.ENTER);
+        setFirstField(nameField);
     }
 
     // -------------------------------------------------------------------------
 
-    private VerticalLayout createContent() {
-        VerticalLayout layout = new VerticalLayout();
-        layout.setPadding(false);
-        layout.setSpacing(true);
-
+    private void createContent() {
         // Name & description
         nameField.setId(NAME_FIELD);
-        nameField.setRequired(true);
         nameField.setWidthFull();
-        nameField.setPrefixComponent(VaadinIcon.TAG.create());
 
         descriptionField.setId(DESCRIPTION_FIELD);
         descriptionField.setWidthFull();
-        descriptionField.setPrefixComponent(VaadinIcon.INFO_CIRCLE.create());
 
-        FormLayout meta = new FormLayout(nameField, descriptionField);
-        meta.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 2));
-        layout.add(meta);
+        addFields(createRow(nameField, descriptionField));
 
         // Header row for the schedule table
-        layout.add(buildScheduleHeader());
+        Div days = new Div(buildScheduleHeader());
+        days.addClassName("form-dialog-table");
 
         // One row per day
         WorkDaySchedule[] schedules = getSchedules();
         for (int i = 0; i < 7; i++) {
-            layout.add(buildDayRow(i, schedules[i]));
+            days.add(buildDayRow(i, schedules[i]));
         }
 
-        // Buttons
-        layout.add(VaadinUtil.createDialogButtonLayout("Save", CONFIRM_BUTTON, "Cancel", CANCEL_BUTTON, this::save, this, null));
-        return layout;
+        addFields(days);
     }
 
     private HorizontalLayout buildScheduleHeader() {
@@ -157,10 +132,10 @@ public class WorkWeekDialog extends Dialog {
         header.setAlignItems(FlexComponent.Alignment.CENTER);
         header.add(styledLabel("Day", "120px"));
         header.add(styledLabel("Working", "80px"));
-        header.add(styledLabel("Work Start", "120px"));
-        header.add(styledLabel("Lunch Start", "120px"));
-        header.add(styledLabel("Lunch End", "120px"));
-        header.add(styledLabel("Work End", "120px"));
+        header.add(styledLabel("Start", "120px"));
+        header.add(styledLabel("Break from", "120px"));
+        header.add(styledLabel("Break until", "120px"));
+        header.add(styledLabel("End", "120px"));
         return header;
     }
 
@@ -247,12 +222,46 @@ public class WorkWeekDialog extends Dialog {
         }
     }
 
+    /** Checks the times of a working day. A break is optional. */
+    private boolean checkTimes(int day) {
+        TimePicker start      = workStartPickers[day];
+        TimePicker end        = workEndPickers[day];
+        TimePicker breakStart = lunchStartPickers[day];
+        TimePicker breakEnd   = lunchEndPickers[day];
+        for (TimePicker field : List.of(start, end, breakStart, breakEnd)) {
+            setFieldError(field, null);
+        }
+        if (start.isEmpty()) {
+            setFieldError(start, "Enter a time");
+        } else if (end.isEmpty()) {
+            setFieldError(end, "Enter a time");
+        } else if (!end.getValue().isAfter(start.getValue())) {
+            setFieldError(end, "Before the start");
+        } else if (breakStart.isEmpty() != breakEnd.isEmpty()) {
+            setFieldError(breakStart.isEmpty() ? breakStart : breakEnd, "Enter a time");
+        } else if (!breakStart.isEmpty() && breakStart.getValue().isBefore(start.getValue())) {
+            setFieldError(breakStart, "Before the start");
+        } else if (!breakStart.isEmpty() && breakEnd.getValue().isBefore(breakStart.getValue())) {
+            setFieldError(breakEnd, "Before the break");
+        } else if (!breakEnd.isEmpty() && breakEnd.getValue().isAfter(end.getValue())) {
+            setFieldError(breakEnd, "After the end");
+        } else {
+            return true;
+        }
+        return false;
+    }
+
     private void save() {
         String name = nameField.getValue();
         if (name == null || name.isBlank()) {
-            nameField.setInvalid(true);
-            nameField.setErrorMessage("Name is required");
+            setFieldError(nameField, "Give the work week a name");
             return;
+        }
+
+        for (int i = 0; i < 7; i++) {
+            if (workingDayChecks[i].getValue() && !checkTimes(i)) {
+                return;
+            }
         }
 
         workWeek.setName(name.strip());
@@ -282,12 +291,8 @@ public class WorkWeekDialog extends Dialog {
             onSaveCallback.run();
             close();
         } catch (Exception ex) {
-            Notification notification = Notification.show(
-                    "Failed to save: " + ex.getMessage(), 4000, Notification.Position.MIDDLE);
-            notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
+            log.error("Cannot save the work week", ex);
+            VaadinUtil.handleApiException(ex, "name", message -> setFieldError(nameField, message), this::showDialogError);
         }
     }
 }
-
-
-

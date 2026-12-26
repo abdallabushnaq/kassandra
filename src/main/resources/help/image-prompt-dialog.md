@@ -37,7 +37,7 @@ description is required; header-enabled forms also need a header description.
 
 Generation needs the image service. If it is unavailable or fails, read the
 warning and check the previews; do not assume every variant was replaced.
-Accept and image-editing controls are disabled while work is in progress.
+**Use picture** and image-editing controls are disabled while work is in progress.
 
 ## Review both themes before accepting
 
@@ -82,7 +82,7 @@ wide dimensions to be retained.
 
 ![Cancel image choices](images/help/light/ImagePromptDialog/cancel-image-button.png)
 
-**Accept** returns the current images and descriptions to the parent form.
+**Use picture** returns the current images and descriptions to the parent form.
 You must then **Save** that form to apply them. **Cancel** here discards
 unaccepted choices; cancelling the parent discards accepted but unsaved ones.
 Downloading an image is independent of either action.

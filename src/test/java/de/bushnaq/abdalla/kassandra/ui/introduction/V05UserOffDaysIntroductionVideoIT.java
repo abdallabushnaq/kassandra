@@ -148,8 +148,8 @@ public class V05UserOffDaysIntroductionVideoIT extends AbstractIntroductionVideo
         seleniumHandler.click(OffDayListView.CREATE_OFFDAY_BUTTON);
 
         paul.narrateAsync(NORMAL, "Choose vacation.");
-        seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, OffDayType.VACATION.name());
-        assertEquals(OffDayType.VACATION.name(), seleniumHandler.getComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD),
+        seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, OffDayListView.describeType(OffDayType.VACATION));
+        assertEquals(OffDayListView.describeType(OffDayType.VACATION), seleniumHandler.getComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD),
                 "The off-day type should be set to vacation");
 
         paul.narrateAsync(NORMAL, "Select the start date.");

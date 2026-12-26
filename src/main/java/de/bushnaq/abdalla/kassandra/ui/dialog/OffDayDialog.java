@@ -17,25 +17,17 @@
 
 package de.bushnaq.abdalla.kassandra.ui.dialog;
 
-import com.vaadin.flow.component.Key;
-import com.vaadin.flow.component.Shortcuts;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.combobox.ComboBoxVariant;
 import com.vaadin.flow.component.datepicker.DatePicker;
-import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.formlayout.FormLayout;
-import com.vaadin.flow.component.icon.Icon;
-import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationException;
 import de.bushnaq.abdalla.kassandra.dto.OffDay;
 import de.bushnaq.abdalla.kassandra.dto.OffDayType;
 import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.rest.api.OffDayApi;
-import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
 import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
+import de.bushnaq.abdalla.kassandra.ui.view.OffDayListView;
+import lombok.extern.slf4j.Slf4j;
 import net.sf.mpxj.ProjectCalendar;
 import net.sf.mpxj.ProjectCalendarException;
 import org.springframework.http.HttpStatus;
@@ -44,10 +36,10 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
-import static de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil.DIALOG_DEFAULT_WIDTH;
-
-public class OffDayDialog extends Dialog {
+@Slf4j
+public class OffDayDialog extends FormDialog {
     /** Stable ID of the dialog help button. */
     public static final String HELP_BUTTON_ID = "offday-dialog-help-button";
     public static final String               CANCEL_BUTTON           = "offday-dialog-cancel";
@@ -57,9 +49,9 @@ public class OffDayDialog extends Dialog {
     public static final String               OFFDAY_START_DATE_FIELD = "offday-start-date-field";
     public static final String               OFFDAY_TYPE_FIELD       = "offday-type-field";
     private final       Binder<OffDay>       binder                  = new Binder<>(OffDay.class);
-    private final       DatePicker           firstDayField           = new DatePicker("First Day");
+    private final       DatePicker           firstDayField           = new DatePicker("First day");
     private final       boolean              isNewOffDay;
-    private final       DatePicker           lastDayField            = new DatePicker("Last Day");
+    private final       DatePicker           lastDayField            = new DatePicker("Last day");
     private final       OffDay               offDay;
     private final       OffDayApi            offDayApi;
     private final       Runnable             onSaveCallback;
@@ -67,33 +59,16 @@ public class OffDayDialog extends Dialog {
     private final       User                 user;
 
     public OffDayDialog(OffDay offDay, User user, OffDayApi offDayApi, Runnable onSaveCallback) {
+        super(OFFDAY_DIALOG, offDay != null ? "Edit absence" : "New absence", "help/off-day-dialog.md", HELP_BUTTON_ID);
         this.offDayApi      = offDayApi;
         this.user           = user;
         this.onSaveCallback = onSaveCallback;
         this.isNewOffDay    = (offDay == null);
         this.offDay         = isNewOffDay ? new OffDay(LocalDate.now(), LocalDate.now(), OffDayType.VACATION) : offDay;
 
-        // Set the dialog title with an icon
-        String title = offDay == null ? "Create Off Day" : "Edit Off Day";
-        getHeader().add(VaadinUtil.createDialogHeader(title, VaadinIcon.CALENDAR));
-        HelpDrawer helpDrawer = new HelpDrawer(title, "help/off-day-dialog.md", true);
-        getHeader().add(helpDrawer.createToggleButton(HELP_BUTTON_ID));
-        add(helpDrawer);
-        addOpenedChangeListener(event -> {
-            if (!event.isOpened()) {
-                helpDrawer.close();
-            }
-        });
-
-        setId(OFFDAY_DIALOG);
-        setWidth(DIALOG_DEFAULT_WIDTH);
-
-        // Setup form and actions
-        add(/*createHeader(),*/ createForm(), VaadinUtil.createDialogButtonLayout("Save", CONFIRM_BUTTON, "Cancel", CANCEL_BUTTON, this::save, this, binder));
+        createForm();
+        setButtons("Save", CONFIRM_BUTTON, "Cancel", CANCEL_BUTTON, this::save);
         configureFormBinder();
-
-        // Allow submitting the form by pressing Enter from any field in the dialog
-        Shortcuts.addShortcutListener(this, e -> save(), Key.ENTER);
     }
 
     private void configureFormBinder() {
@@ -105,39 +80,27 @@ public class OffDayDialog extends Dialog {
 
         // First day binding
         binder.forField(firstDayField)
-                .asRequired("First day is required")
+                .asRequired("Choose the first day")
                 .withValidator(date -> date == null || lastDayField.getValue() == null ||
                                 !date.isAfter(lastDayField.getValue()),
-                        "First day must be before or equal to last day")
+                        "The first day is after the last day")
                 .withValidator(this::validateDateRangeHasWorkingDays,
-                        "The selected date range contains only weekends and holidays")
-                .withValidationStatusHandler(status -> {
-                    firstDayField.setInvalid(status.isError());
-                    status.getMessage().ifPresent(firstDayField::setErrorMessage);
-                })
+                        "There is no working day in this time")
                 .bind(OffDay::getFirstDay, OffDay::setFirstDay);
 
         // Last day binding
         binder.forField(lastDayField)
-                .asRequired("Last day is required")
+                .asRequired("Choose the last day")
                 .withValidator(date -> date == null || firstDayField.getValue() == null ||
                                 !date.isBefore(firstDayField.getValue()),
-                        "Last day must be after or equal to first day")
+                        "The last day is before the first day")
                 .withValidator(this::validateDateRangeHasWorkingDays,
-                        "Please select a range that includes working days")
-                .withValidationStatusHandler(status -> {
-                    lastDayField.setInvalid(status.isError());
-                    status.getMessage().ifPresent(lastDayField::setErrorMessage);
-                })
+                        "There is no working day in this time")
                 .bind(OffDay::getLastDay, OffDay::setLastDay);
 
         // Type binding
         binder.forField(typeField)
-                .asRequired("Type is required")
-                .withValidationStatusHandler(status -> {
-                    typeField.setInvalid(status.isError());
-                    status.getMessage().ifPresent(typeField::setErrorMessage);
-                })
+                .asRequired("Choose a type")
                 .bind(OffDay::getType, OffDay::setType);
 
         // Load data into the form
@@ -146,35 +109,18 @@ public class OffDayDialog extends Dialog {
         } else {
             binder.readBean(new OffDay(LocalDate.now(), LocalDate.now(), OffDayType.VACATION));
         }
-
-        // Trigger validation to show errors for initially empty fields in create mode
-        if (isNewOffDay) {
-            binder.validate();
-        }
     }
 
-    private FormLayout createForm() {
-        FormLayout formLayout = new FormLayout();
-
-        // Configure fields
-        firstDayField.setI18n(new DatePicker.DatePickerI18n().setDateFormat("yyyy-MM-dd"));
-        firstDayField.setWidthFull();
-        firstDayField.setHelperText("The first day of the off period");
+    private void createForm() {
+        firstDayField.setI18n(createDateFormat().setMaxErrorMessage("The first day is after the last day"));
         firstDayField.setId(OFFDAY_START_DATE_FIELD);
-        firstDayField.setPrefixComponent(new Icon(VaadinIcon.CALENDAR));
 
-        lastDayField.setI18n(new DatePicker.DatePickerI18n().setDateFormat("yyyy-MM-dd"));
-        lastDayField.setWidthFull();
-        lastDayField.setHelperText("The last day of the off period");
+        lastDayField.setI18n(createDateFormat().setMinErrorMessage("The last day is before the first day"));
         lastDayField.setId(OFFDAY_END_DATE_FIELD);
-        lastDayField.setPrefixComponent(new Icon(VaadinIcon.CALENDAR));
 
-        typeField.setWidthFull();
-        typeField.addThemeVariants(ComboBoxVariant.LUMO_SMALL);
-        typeField.setHelperText("Type of off day");
         typeField.setItems(OffDayType.values());
+        typeField.setItemLabelGenerator(OffDayListView::describeType);
         typeField.setId(OFFDAY_TYPE_FIELD);
-        typeField.setPrefixComponent(new Icon(VaadinIcon.TAGS));
 
         // Add validation for date range relationship
         firstDayField.addValueChangeListener(e -> {
@@ -188,8 +134,7 @@ public class OffDayDialog extends Dialog {
             binder.validate();
         });
 
-        formLayout.add(typeField, firstDayField, lastDayField);
-        return formLayout;
+        addFields(typeField, createRow(firstDayField, lastDayField));
     }
 
     /**
@@ -213,13 +158,6 @@ public class OffDayDialog extends Dialog {
                 && !name.equals(OffDayType.TRIP.name());
     }
 
-//    private H3 createHeader() {
-//        String title  = isNewOffDay ? "Add New Off Day" : "Edit Off Day";
-//        H3     header = new H3(title);
-//        header.getStyle().set("margin-top", "0");
-//        return header;
-//    }
-
     /**
      * Checks if a given date falls on a structurally non-working day according to the user's
      * effective work-week definition for that date. Ignores holiday and off-day exceptions.
@@ -233,9 +171,8 @@ public class OffDayDialog extends Dialog {
 
     private void save() {
         try {
-            // Validate all fields first - this will trigger validation and show error messages
-            if (!binder.validate().isOk()) {
-                return; // Stop here if validation fails
+            if (!check(binder)) {
+                return;
             }
 
             // Write values to bean
@@ -275,32 +212,24 @@ public class OffDayDialog extends Dialog {
             // Notify success
             String message;
             if (splitOffDays.size() == 1) {
-                message = isNewOffDay ? "New off day record added" : "Off day record updated";
+                message = isNewOffDay ? "Absence added" : "Absence changed";
             } else {
-                message = String.format("%s off day records created (weekends and holidays excluded)", splitOffDays.size());
+                message = splitOffDays.size() + " absences saved, without weekends and holidays";
             }
-            Notification.show(message, 3000, Notification.Position.MIDDLE);
+            showSuccess(message);
 
             // Trigger refresh callback and close dialog
             onSaveCallback.run();
             close();
         } catch (ValidationException e) {
-            System.out.printf("Validation failed: %s%n", e.getMessage());
-            // Validation errors will already be displayed next to the fields
+            // The messages are next to the fields
         } catch (Exception e) {
-            System.out.printf("Error saving off day: %s%n", e.getMessage());
-            if (e instanceof ResponseStatusException && ((ResponseStatusException) e).getStatusCode().equals(HttpStatus.CONFLICT)) {
-                String errorMessage = ((ResponseStatusException) e).getReason();
-                firstDayField.setInvalid(errorMessage != null);
-                firstDayField.setErrorMessage(errorMessage);
-                lastDayField.setInvalid(errorMessage != null);
-                lastDayField.setErrorMessage(errorMessage);
-                // Keep the dialog open so the user can correct the error
+            if (e instanceof ResponseStatusException conflict && HttpStatus.CONFLICT.equals(conflict.getStatusCode())) {
+                setFieldError(lastDayField, conflict.getReason());
+                setFieldError(firstDayField, conflict.getReason());
             } else {
-                // For other errors, show generic message
-                Notification notification = Notification.show("Error saving off day: " + e.getMessage(), 3000, Notification.Position.MIDDLE);
-                notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
-                notification.open();
+                log.error("Cannot save the absence", e);
+                VaadinUtil.handleApiException(e, Map.of(), this::showDialogError);
             }
         }
     }

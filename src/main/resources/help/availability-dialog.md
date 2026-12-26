@@ -23,7 +23,7 @@ Open a chapter for the task you need. **Expand all** opens every chapter;
 
 ![Effective start date](images/help/light/AvailabilityDialog/availability-start-date-field.png)
 
-**Start Date** is required and must not duplicate another availability record
+**From** is required and must not duplicate another availability record
 for this user. Create a new dated record for a new capacity period; edit an
 existing record to correct that period instead.
 

@@ -30,6 +30,8 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 
 /**
  * Test helper class for interacting with the User Work Week UI components.
@@ -90,8 +92,9 @@ public class UserWorkWeekListViewTester extends AbstractViewTester {
         seleniumHandler.click(UserWorkWeekListView.CREATE_BUTTON);
         seleniumHandler.setDatePickerValue(UserWorkWeekDialog.START_DATE_FIELD, existingStartDate);
         seleniumHandler.setComboBoxValue(UserWorkWeekDialog.WORK_WEEK_COMBO_FIELD, workWeekName);
-        seleniumHandler.wait(200);
-        seleniumHandler.waitForElementToBeDisabled(UserWorkWeekDialog.CONFIRM_BUTTON);
+        // The dialog stays open and shows the message next to the field
+        seleniumHandler.click(UserWorkWeekDialog.CONFIRM_BUTTON);
+        assertEquals("There is already a work week from this day", seleniumHandler.getFieldErrorMessage(UserWorkWeekDialog.START_DATE_FIELD));
 
         // Cancel the dialog since we expect it to still be open
         closeDialog(UserWorkWeekDialog.CANCEL_BUTTON);

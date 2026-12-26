@@ -38,7 +38,7 @@ replacing its tasks. Product access still determines who can work with it.
 The magic wand is shown when Stable Diffusion is available and enabled when
 the name is not empty. A custom icon or header is optional.
 
-**Accept** in the image dialog only returns choices to this form. **Save**
+**Use picture** in the image dialog only returns choices to this form. **Save**
 here applies them; cancelling this form discards unsaved image choices too.
 
 ## Save without changing sprint execution

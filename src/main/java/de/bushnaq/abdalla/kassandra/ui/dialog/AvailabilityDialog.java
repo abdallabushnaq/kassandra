@@ -17,16 +17,8 @@
 
 package de.bushnaq.abdalla.kassandra.ui.dialog;
 
-import com.vaadin.flow.component.Key;
-import com.vaadin.flow.component.Shortcuts;
 import com.vaadin.flow.component.datepicker.DatePicker;
-import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.Icon;
-import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationException;
@@ -35,14 +27,14 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import de.bushnaq.abdalla.kassandra.dto.Availability;
 import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.rest.api.AvailabilityApi;
-import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
 import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDate;
+import java.util.Map;
 
-import static de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil.DIALOG_DEFAULT_WIDTH;
-
-public class AvailabilityDialog extends Dialog {
+@Slf4j
+public class AvailabilityDialog extends FormDialog {
     /** Stable ID of the dialog help button. */
     public static final String HELP_BUTTON_ID = "availability-dialog-help-button";
     public static final String               AVAILABILITY_DIALOG           = "availability-dialog";
@@ -52,103 +44,67 @@ public class AvailabilityDialog extends Dialog {
     public static final String               CONFIRM_BUTTON                = "availability-dialog-confirm";
     private final       Availability         availability;
     private final       AvailabilityApi      availabilityApi;
-    private final       IntegerField         availabilityField             = new IntegerField("Availability (%)");
+    private final       IntegerField         availabilityField             = new IntegerField("Availability");
     private final       Binder<Availability> binder                        = new Binder<>(Availability.class);
     private final       boolean              isNewAvailability;
     private final       Runnable             onSaveCallback;
-    private final       DatePicker           startDateField                = new DatePicker("Start Date");
+    private final       DatePicker           startDateField                = new DatePicker("From");
     private final       User                 user;
 
     public AvailabilityDialog(Availability availability, User user, AvailabilityApi availabilityApi, Runnable onSaveCallback) {
+        super(AVAILABILITY_DIALOG, availability != null ? "Edit availability" : "New availability", "help/availability-dialog.md", HELP_BUTTON_ID);
         this.availabilityApi   = availabilityApi;
         this.user              = user;
         this.onSaveCallback    = onSaveCallback;
         this.isNewAvailability = (availability == null);
         this.availability      = isNewAvailability ? new Availability() : availability;
 
-        // Set the dialog title with an icon
-        String title = availability == null ? "Create Availability" : "Edit Availability";
-        getHeader().add(VaadinUtil.createDialogHeader(title, VaadinIcon.CHART));
-        HelpDrawer helpDrawer = new HelpDrawer(title, "help/availability-dialog.md", true);
-        getHeader().add(helpDrawer.createToggleButton(HELP_BUTTON_ID));
-        add(helpDrawer);
-        addOpenedChangeListener(event -> {
-            if (!event.isOpened()) {
-                helpDrawer.close();
-            }
-        });
-
-        setId(AVAILABILITY_DIALOG);
-        setWidth(DIALOG_DEFAULT_WIDTH);
-
-        // Setup form and actions
-        add(createForm(), VaadinUtil.createDialogButtonLayout("Save", CONFIRM_BUTTON, "Cancel", CANCEL_BUTTON, this::save, this, binder));
+        createForm();
+        setButtons("Save", CONFIRM_BUTTON, "Cancel", CANCEL_BUTTON, this::save);
         configureFormBinder();
-
-        // Allow submitting the form by pressing Enter from any field in the dialog
-        Shortcuts.addShortcutListener(this, e -> save(), Key.ENTER);
     }
-
 
     private void configureFormBinder() {
         // Start date binding with custom validator to ensure uniqueness
         binder.forField(startDateField)
-                .asRequired("Start date is required")
-                .withValidator(this::validateStartDateUniqueness, "Another availability record already exists with this date")
-                .withValidationStatusHandler(status -> {
-                    startDateField.setInvalid(status.getMessage().isPresent());
-                    startDateField.setErrorMessage(status.getMessage().orElse(""));
-                })
+                .asRequired("Choose the first day")
+                .withValidator(this::validateStartDateUniqueness, "There is already an availability from this day")
                 .bind(Availability::getStart, Availability::setStart);
 
         // Availability binding (as percentage, converting between 0-150% display and 0-1.5 stored value)
         binder.forField(availabilityField)
-                .asRequired("Availability is required")
+                .asRequired("Enter a share from 0 to 150")
                 .withConverter(
                         value -> value != null ? value.floatValue() / 100 : 0.0f,  // Double to float and convert from percentage
-                        value -> value != null ? (int) (value * 100) : 0  // float to Double and convert to percentage
+                        value -> value != null ? Math.round(value * 100) : 0  // float to Double and convert to percentage
                 )
-                .withValidator(new RangeValidator<>("Availability must be between 0% and 150%", Float::compare, 0.0f, 1.5f))
-                .withValidationStatusHandler(status -> {
-                    availabilityField.setInvalid(status.getMessage().isPresent());
-                    availabilityField.setErrorMessage(status.getMessage().orElse(""));
-                })
+                .withValidator(new RangeValidator<>("Enter a share from 0 to 150", Float::compare, 0.0f, 1.5f))
                 .bind(Availability::getAvailability, Availability::setAvailability);
 
         // Load data into the form
         if (!isNewAvailability) {
             binder.readBean(availability);
             // If editing, convert the stored value (0-1.5) to percentage display (0-150)
-            availabilityField.setValue((int) (availability.getAvailability() * 100));
+            availabilityField.setValue(Math.round(availability.getAvailability() * 100));
         }
     }
 
-    private FormLayout createForm() {
-        FormLayout formLayout = new FormLayout();
-
-        // Configure fields
-        startDateField.setI18n(new DatePicker.DatePickerI18n().setDateFormat("yyyy-MM-dd"));
-        startDateField.setWidthFull();
-        startDateField.setHelperText("The date when this availability level begins");
+    private void createForm() {
+        startDateField.setI18n(createDateFormat());
         startDateField.setId(AVAILABILITY_START_DATE_FIELD);
-        startDateField.setPrefixComponent(new Icon(VaadinIcon.CALENDAR));
 
-        availabilityField.setWidthFull();
-        availabilityField.setHelperText("Value between 0-150% (e.g., 100 = full time)");
+        availabilityField.setHelperText("100 is full time, 50 is half of the working time");
         availabilityField.setSuffixComponent(new Span("%"));
-        availabilityField.setPrefixComponent(new Icon(VaadinIcon.CHART));
         availabilityField.setId(AVAILABILITY_PERCENTAGE_FIELD);
         availabilityField.setValueChangeMode(ValueChangeMode.EAGER);
 
-        formLayout.add(startDateField, availabilityField);
-        return formLayout;
+        addFields(createRow(startDateField, availabilityField));
     }
 
     private void save() {
         try {
-            // Validate all fields first - this will trigger validation and show error messages
-            if (!binder.validate().isOk()) {
-                return; // Stop here if validation fails
+            if (!check(binder)) {
+                return;
             }
 
             // Write values to bean
@@ -165,21 +121,17 @@ public class AvailabilityDialog extends Dialog {
             }
 
             // Notify success
-            String message = isNewAvailability ? "New availability record added" : "Availability record updated";
-            Notification.show(message, 3000, Notification.Position.MIDDLE);
+            String message = isNewAvailability ? "Availability added" : "Availability changed";
+            showSuccess(message);
 
             // Trigger refresh callback and close dialog
             onSaveCallback.run();
             close();
         } catch (ValidationException e) {
-            System.out.printf("Validation failed: %s%n", e.getMessage());
-            // Validation errors will already be displayed next to the fields
-            // No need for additional notification
+            // The messages are next to the fields
         } catch (Exception e) {
-            System.out.printf("Validation failed: %s%n", e.getMessage());
-            // Only show notification for unexpected errors
-            Notification notification = Notification.show("Error saving availability: " + e.getMessage(), 3000, Notification.Position.MIDDLE);
-            notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
+            log.error("Cannot save the availability", e);
+            VaadinUtil.handleApiException(e, Map.of(), this::showDialogError);
         }
     }
 
@@ -194,5 +146,4 @@ public class AvailabilityDialog extends Dialog {
         // Check if any other availability record exists with the same date
         return user.getAvailabilities().stream().noneMatch(a -> date.equals(a.getStart()) && !a.equals(availability));
     }
-
 }

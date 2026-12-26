@@ -20,7 +20,6 @@ package de.bushnaq.abdalla.kassandra.ui.dialog;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Image;
@@ -44,23 +43,22 @@ import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.TiledDiffusionOptions;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.sdxl.prompt.CozyStylePrompt;
 import de.bushnaq.abdalla.kassandra.dto.AvatarUpdateRequest;
-import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
 import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
 import lombok.extern.slf4j.Slf4j;
 
-import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.util.Locale;
 import java.util.function.Consumer;
+import javax.imageio.ImageIO;
 
 /**
  * A reusable dialog for generating AI images using prompts.
  */
 @Slf4j
-public class ImagePromptDialog extends Dialog {
+public class ImagePromptDialog extends FormDialog {
     /** Stable ID of the dialog help button. */
     public static final String HELP_BUTTON_ID = "image-prompt-dialog-help-button";
 
@@ -110,7 +108,6 @@ public class ImagePromptDialog extends Dialog {
     private final       Consumer<AvatarUpdateRequest> acceptCallback;
     private             TextArea                      avatarPromptField;
     private final       AvatarService                 avatarService;
-    private final       Button                        cancelButton;
     private             Div                           darkHeaderPreviewContainer;
     private             Button                        darkHeaderUpdateButton;
     private             Upload                        darkHeaderUploadButton;
@@ -174,6 +171,7 @@ public class ImagePromptDialog extends Dialog {
     public ImagePromptDialog(AvatarService avatarService, StableDiffusionService stableDiffusionService,
                              AvatarUpdateRequest initialValues, String avatarName, String iconName, boolean headersEnabled,
                              Consumer<AvatarUpdateRequest> acceptCallback) {
+        super(IMAGE_PROMPT_DIALOG, "Create picture", "help/image-prompt-dialog.md", HELP_BUTTON_ID);
         this.avatarService  = avatarService;
         this.acceptCallback = acceptCallback;
         this.initialImage   = initialValues.getLightAvatarImageOriginal();
@@ -185,25 +183,7 @@ public class ImagePromptDialog extends Dialog {
         byte[] initialDarkPreview = initialValues.getDarkAvatarImage() != null
                 ? initialValues.getDarkAvatarImage() : initialValues.getDarkAvatarImageOriginal();
 
-        setId("image-prompt-dialog");
         setWidth("1000px");
-        setMaxHeight("95vh");
-        getHeader().add(VaadinUtil.createDialogHeader("Generate AI Image", VaadinIcon.MAGIC));
-        HelpDrawer helpDrawer = new HelpDrawer("Generate AI Image", "help/image-prompt-dialog.md", true);
-        getHeader().add(helpDrawer.createToggleButton(HELP_BUTTON_ID));
-        add(helpDrawer);
-        addOpenedChangeListener(event -> {
-            if (!event.isOpened()) {
-                helpDrawer.close();
-            }
-        });
-
-        VerticalLayout dialogLayout = new VerticalLayout();
-        dialogLayout.setPadding(false);
-        dialogLayout.setSpacing(true);
-        dialogLayout.setMaxHeight("80vh");
-        dialogLayout.getStyle().set("overflow-y", "auto");
-
         styleSelect.setLabel("Header style");
         styleSelect.setId(ID_STYLE_SELECT);
         styleSelect.setItems(CozyStylePrompt.values());
@@ -230,40 +210,19 @@ public class ImagePromptDialog extends Dialog {
 
         // Check if Stable Diffusion is available
         if (!stableDiffusionService.isAvailable()) {
-            Div warningDiv = new Div();
-            warningDiv.getStyle()
-                    .set("background-color", "var(--lumo-error-color-10pct)")
-                    .set("color", "var(--lumo-error-text-color)")
-                    .set("padding", "var(--lumo-space-m)")
-                    .set("border-radius", "var(--lumo-border-radius)")
-                    .set("margin-bottom", "var(--lumo-space-m)");
-            warningDiv.add(new Icon(VaadinIcon.WARNING));
-            warningDiv.add(" Stable Diffusion API is not available. Please ensure it's running at " + avatarService.getConfig().getApiUrl());
-            dialogLayout.add(warningDiv);
+            showDialogError("The picture generator does not answer at " + avatarService.getConfig().getApiUrl() + ". You can upload pictures.");
         }
 
         generateButton = new Button("Generate", new Icon(VaadinIcon.MAGIC));
         generateButton.setId(ID_GENERATE_BUTTON);
-        generateButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SMALL);
-        generateButton.getStyle().set("color", "var(--lumo-primary-contrast-color)");
         generateButton.addClickListener(e -> generateLightAvatar());
 
-        acceptButton = new Button("Accept", new Icon(VaadinIcon.CHECK));
-        acceptButton.setId(ID_ACCEPT_BUTTON);
-        acceptButton.addThemeVariants(ButtonVariant.LUMO_SUCCESS, ButtonVariant.LUMO_SMALL);
-        acceptButton.setEnabled(true);
-        acceptButton.addClickListener(e -> acceptImage());
+        acceptButton = setButtons("Use picture", ID_ACCEPT_BUTTON, "Cancel", ID_CANCEL_BUTTON, this::acceptImage);
 
         if (initialLightPreview != null && initialLightPreview.length > 0) {
-            acceptButton.setEnabled(true);
             generatedLightImage         = initialLightPreview;
             generatedLightImageOriginal = initialImage != null ? initialImage : initialLightPreview;
         }
-
-        cancelButton = new Button("Cancel", new Icon(VaadinIcon.CLOSE));
-        cancelButton.setId(ID_CANCEL_BUTTON);
-        cancelButton.addThemeVariants(ButtonVariant.LUMO_SMALL);
-        cancelButton.addClickListener(e -> close());
 
         if (previewRow == null) {
             previewRow = new HorizontalLayout();
@@ -283,23 +242,14 @@ public class ImagePromptDialog extends Dialog {
         }
         previewRow.add(createDarkColumn());
 
-        dialogLayout.add(avatarPromptField, negativePromptField, previewRow);
+        addFields(avatarPromptField, negativePromptField, previewRow);
         if (headersEnabled) {
             HorizontalLayout headerRow = new HorizontalLayout(createHeaderColumn(false), createHeaderColumn(true));
             headerRow.setWidthFull();
             headerRow.setAlignItems(FlexComponent.Alignment.STRETCH);
-            dialogLayout.add(headerPromptField, styleRow, headerRow);
+            addFields(headerPromptField, styleRow, headerRow);
         }
-        dialogLayout.add(createActionRow(generateButton));
-
-        // Buttons
-        HorizontalLayout buttonLayout = new HorizontalLayout(acceptButton, cancelButton);
-        buttonLayout.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
-        buttonLayout.setWidthFull();
-        buttonLayout.setPadding(true);
-
-        dialogLayout.add(buttonLayout);
-        add(dialogLayout);
+        addFields(createActionRow(generateButton));
     }
 
     private void acceptImage() {
@@ -856,7 +806,6 @@ public class ImagePromptDialog extends Dialog {
                     tiledDeffusionOptions     = options;
                 }
 
-
                 ui.access(() -> {
                     displayHeader(container, result.getResizedImage());
                     updateButton.setEnabled(true);
@@ -1018,5 +967,4 @@ public class ImagePromptDialog extends Dialog {
         headerPromptField.setEnabled(idle);
         acceptButton.setEnabled(idle);
     }
-
 }

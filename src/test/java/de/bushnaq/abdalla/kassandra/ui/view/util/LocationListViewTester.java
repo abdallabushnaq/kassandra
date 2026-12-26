@@ -30,6 +30,8 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 
 /**
  * Test helper class for interacting with the Location UI components.
@@ -84,8 +86,9 @@ public class LocationListViewTester extends AbstractViewTester {
         seleniumHandler.setDatePickerValue(LocationDialog.LOCATION_START_DATE_FIELD, existingStartDate);
         seleniumHandler.setComboBoxValue(LocationDialog.LOCATION_COUNTRY_FIELD, country);
         seleniumHandler.setComboBoxValue(LocationDialog.LOCATION_STATE_FIELD, state);
-        seleniumHandler.wait(200);
-        seleniumHandler.waitForElementToBeDisabled(LocationDialog.CONFIRM_BUTTON);
+        // The dialog stays open and shows the message next to the field
+        seleniumHandler.click(LocationDialog.CONFIRM_BUTTON);
+        assertEquals("There is already a location from this day", seleniumHandler.getFieldErrorMessage(LocationDialog.LOCATION_START_DATE_FIELD));
 
         // Cancel the dialog since we expect it to still be open
         closeDialog(LocationDialog.CANCEL_BUTTON);

@@ -17,36 +17,26 @@
 
 package de.bushnaq.abdalla.kassandra.ui.dialog;
 
-import com.vaadin.flow.component.Key;
-import com.vaadin.flow.component.Shortcuts;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.combobox.ComboBoxVariant;
 import com.vaadin.flow.component.datepicker.DatePicker;
-import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.icon.Icon;
-import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.notification.NotificationVariant;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationException;
 import de.bushnaq.abdalla.kassandra.dto.Location;
 import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.rest.api.LocationApi;
-import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
 import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
 import de.focus_shift.jollyday.core.HolidayManager;
 import de.focus_shift.jollyday.core.ManagerParameters;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDate;
 import java.util.*;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil.DIALOG_DEFAULT_WIDTH;
-
-public class LocationDialog extends Dialog {
+@Slf4j
+public class LocationDialog extends FormDialog {
     /** Stable ID of the dialog help button. */
     public static final String HELP_BUTTON_ID = "location-dialog-help-button";
     public static final String           CANCEL_BUTTON             = "location-dialog-cancel";
@@ -61,69 +51,40 @@ public class LocationDialog extends Dialog {
     private final       Location         location;
     private final       LocationApi      locationApi;
     private final       Runnable         onSaveCallback;
-    private final       DatePicker       startDatePicker           = new DatePicker("Start Date");
-    private final       ComboBox<String> stateComboBox             = new ComboBox<>("State/Region");
+    private final       DatePicker       startDatePicker           = new DatePicker("From");
+    private final       ComboBox<String> stateComboBox             = new ComboBox<>("Region");
     private final       User             user;
 
     public LocationDialog(Location location, User user, LocationApi locationApi, Runnable onSaveCallback) {
+        super(LOCATION_DIALOG, location != null ? "Edit location" : "New location", "help/location-dialog.md", HELP_BUTTON_ID);
         this.location       = location != null ? location : new Location();
         this.user           = user;
         this.locationApi    = locationApi;
         this.onSaveCallback = onSaveCallback;
         this.isEditMode     = location != null;
 
-        // Set the dialog title with an icon
-        String title = isEditMode ? "Edit Location" : "Create Location";
-        getHeader().add(VaadinUtil.createDialogHeader(title, VaadinIcon.MAP_MARKER));
-        HelpDrawer helpDrawer = new HelpDrawer(title, "help/location-dialog.md", true);
-        getHeader().add(helpDrawer.createToggleButton(HELP_BUTTON_ID));
-        add(helpDrawer);
-        addOpenedChangeListener(event -> {
-            if (!event.isOpened()) {
-                helpDrawer.close();
-            }
-        });
-
-        setId(LOCATION_DIALOG);
-        setWidth(DIALOG_DEFAULT_WIDTH);
-
-        VerticalLayout content = createDialogContent();
-        add(content);
+        createDialogContent();
+        setButtons("Save", CONFIRM_BUTTON, "Cancel", CANCEL_BUTTON, this::save);
 
         configureFormBinder();
         initFormValues();
-
-        // Allow submitting the form by pressing Enter from any field in the dialog
-        Shortcuts.addShortcutListener(this, e -> save(), Key.ENTER);
     }
 
     private void configureFormBinder() {
         // Country binding
         binder.forField(countryComboBox)
-                .asRequired("Country is required")
-                .withValidationStatusHandler(status -> {
-                    countryComboBox.setInvalid(status.isError());
-                    status.getMessage().ifPresent(countryComboBox::setErrorMessage);
-                })
+                .asRequired("Choose a country")
                 .bind(Location::getCountry, Location::setCountry);
 
         // State binding
         binder.forField(stateComboBox)
-                .asRequired("State/Region is required")
-                .withValidationStatusHandler(status -> {
-                    stateComboBox.setInvalid(status.isError());
-                    status.getMessage().ifPresent(stateComboBox::setErrorMessage);
-                })
+                .asRequired("Choose a region")
                 .bind(Location::getState, Location::setState);
 
         // Start date binding with custom validator to ensure uniqueness
         binder.forField(startDatePicker)
-                .asRequired("Start date is required")
-                .withValidator(this::validateStartDateUniqueness, "A location with this start date already exists")
-                .withValidationStatusHandler(status -> {
-                    startDatePicker.setInvalid(status.isError());
-                    status.getMessage().ifPresent(startDatePicker::setErrorMessage);
-                })
+                .asRequired("Choose the first day")
+                .withValidator(this::validateStartDateUniqueness, "There is already a location from this day")
                 .bind(Location::getStart, Location::setStart);
 
         // Load data into the form
@@ -137,25 +98,12 @@ public class LocationDialog extends Dialog {
         } else {
             binder.readBean(new Location());
         }
-
-        // Trigger validation to show errors for initially empty fields in create mode
-        if (!isEditMode) {
-            binder.validate();
-        }
     }
 
-    private VerticalLayout createDialogContent() {
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(false);
-        content.setSpacing(true);
-        content.setAlignItems(FlexComponent.Alignment.STRETCH);
-
+    private void createDialogContent() {
         // Configure country combobox with ISO 3166-1 alpha-2 values
         countryComboBox.setId(LOCATION_COUNTRY_FIELD);
-        countryComboBox.addThemeVariants(ComboBoxVariant.LUMO_SMALL);
-        countryComboBox.setRequired(true);
         countryComboBox.setAllowCustomValue(false);
-        countryComboBox.setPrefixComponent(new Icon(VaadinIcon.GLOBE));
         populateCountries();
 
         // Country change listener to update states
@@ -170,21 +118,15 @@ public class LocationDialog extends Dialog {
 
         // Configure state/region combobox
         stateComboBox.setId(LOCATION_STATE_FIELD);
-        stateComboBox.addThemeVariants(ComboBoxVariant.LUMO_SMALL);
-        stateComboBox.setRequired(true);
         stateComboBox.setAllowCustomValue(false);
-        stateComboBox.setPrefixComponent(new Icon(VaadinIcon.MAP_MARKER));
         stateComboBox.setEnabled(false); // Initially disabled until country is selected
 
         // Configure start date picker
-        startDatePicker.setI18n(new DatePicker.DatePickerI18n().setDateFormat("yyyy-MM-dd"));
+        startDatePicker.setI18n(createDateFormat().setMaxErrorMessage("The day is more than 10 years away"));
         startDatePicker.setId(LOCATION_START_DATE_FIELD);
-        startDatePicker.setRequired(true);
         startDatePicker.setMax(LocalDate.now().plusYears(10));
-        startDatePicker.setPrefixComponent(new Icon(VaadinIcon.CALENDAR));
 
-        content.add(countryComboBox, stateComboBox, startDatePicker, VaadinUtil.createDialogButtonLayout("Save", CONFIRM_BUTTON, "Cancel", CANCEL_BUTTON, this::save, this, binder));
-        return content;
+        addFields(countryComboBox, stateComboBox, startDatePicker);
     }
 
     private void initFormValues() {
@@ -285,17 +227,15 @@ public class LocationDialog extends Dialog {
                 return stateCode;
             });
         } catch (Exception e) {
-            Notification notification = Notification.show("Error loading regions for " + countryCode + ": " + e.getMessage(), 3000, Notification.Position.MIDDLE);
-            notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
+            setFieldError(countryComboBox, "The regions of this country cannot be loaded");
             stateComboBox.setEnabled(false);
         }
     }
 
     private void save() {
         try {
-            // Validate all fields first
-            if (!binder.validate().isOk()) {
-                return; // Stop here if validation fails
+            if (!check(binder)) {
+                return;
             }
 
             // Write values to bean
@@ -306,25 +246,20 @@ public class LocationDialog extends Dialog {
 
             if (isEditMode) {
                 locationApi.update(location, user.getId());
-                Notification.show("Location updated", 3000, Notification.Position.MIDDLE);
+                showSuccess("Location changed");
             } else {
                 locationApi.persist(location, user.getId());
-                Notification.show("Location added", 3000, Notification.Position.MIDDLE);
+                showSuccess("Location added");
             }
 
             // Call the callback
             onSaveCallback.run();
             close();
         } catch (ValidationException e) {
-            System.out.printf("Validation failed: %s%n", e.getMessage());
-            // Validation errors will already be displayed next to the fields
+            // The messages are next to the fields
         } catch (Exception e) {
-            System.out.printf("Error saving location: %s%n", e.getMessage());
-            Notification notification = Notification.show(
-                    "Error saving location: " + e.getMessage(),
-                    3000,
-                    Notification.Position.MIDDLE);
-            notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
+            log.error("Cannot save the location", e);
+            VaadinUtil.handleApiException(e, Map.of(), this::showDialogError);
         }
     }
 

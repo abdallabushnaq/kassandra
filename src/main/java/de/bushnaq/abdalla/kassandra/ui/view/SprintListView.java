@@ -66,7 +66,7 @@ public class SprintListView extends AbstractSprintsPage {
     }
 
     private void confirmDelete(Sprint sprint) {
-        new ConfirmDialog("Confirm Delete", "Are you sure you want to delete sprint \"" + sprint.getName() + "\"?", "Delete", () -> {
+        new ConfirmDialog("Confirm delete", "Are you sure you want to delete sprint \"" + sprint.getName() + "\"?", "Delete", () -> {
             sprintApi.deleteById(sprint.getId());
             refresh();
             refreshUndoRedoToolbar();

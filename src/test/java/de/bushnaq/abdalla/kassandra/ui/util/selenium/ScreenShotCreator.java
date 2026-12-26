@@ -143,7 +143,8 @@ public class ScreenShotCreator {
             javascript.executeScript("""
                     const element = arguments[0], visiblePanel = %s;
                     let width = arguments[1], height = arguments[2];
-                    const parentOf = node => node.parentElement || node.getRootNode().host;
+                    // The scroll area of a dialog is around the slot and not around the element itself.
+                    const parentOf = node => node.assignedSlot || node.parentElement || node.getRootNode().host;
                     const offset = (start, end, low, high) =>
                         visiblePanel && end - start > high - low ? Math.floor(start - low)
                             : start < low ? Math.floor(start - low) : Math.max(0, Math.ceil(end - high));

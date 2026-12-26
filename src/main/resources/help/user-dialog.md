@@ -66,7 +66,7 @@ user's Location and Work Week pages to make dated changes.
 
 When the image service is available, a non-empty name enables the magic wand.
 User images have light/dark avatars without the product-style headers.
-**Accept** returns the image choices here; it is not an account save.
+**Use picture** returns the image choices here; it is not an account save.
 
 ![Save user](images/help/light/UserDialog/save-user-button.png)
 

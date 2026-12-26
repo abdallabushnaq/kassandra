@@ -35,13 +35,13 @@ it on that person's Work Week page instead of changing a shared definition.
 
 ![Example weekday schedule](images/help/light/WorkWeekDialog/work-week-dialog-day-monday.png)
 
-Each row contains **Working**, **Work Start**, **Lunch Start**, **Lunch End**
-and **Work End** in that order. Enable Working for each scheduled day and
-enter its work and break times.
+Each row contains **Working**, **Start**, **Break from**, **Break until**
+and **End** in that order. Enable Working for each scheduled day and
+enter its work and break times. A day without a break has no break times.
 
 Disabling a day disables its time editors; saving stores that day as
 non-working without times. Check all seven rows rather than assuming a
-Monday-to-Friday pattern. Lunch separates the two work periods; it is not
+Monday-to-Friday pattern. The break separates the two work periods; it is not
 additional working time.
 
 ## Save the definition, then assign it if needed

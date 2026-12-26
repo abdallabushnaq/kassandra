@@ -25,7 +25,7 @@ Open a chapter for the task you need. **Expand all** opens every chapter;
 
 ![State or region](images/help/light/LocationDialog/location-state-field.png)
 
-Country and State/Region are required. Choose the country first: its selection
+Country and region are required. Choose the country first: its selection
 determines the available regions. After changing country, check the region
 again rather than assuming the previous one still applies.
 

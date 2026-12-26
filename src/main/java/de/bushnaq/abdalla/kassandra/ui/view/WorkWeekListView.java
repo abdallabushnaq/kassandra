@@ -17,16 +17,10 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view;
 
-import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.Icon;
-import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import de.bushnaq.abdalla.kassandra.ai.filter.AiFilterService;
@@ -38,8 +32,8 @@ import de.bushnaq.abdalla.kassandra.ui.component.EntityListPage;
 import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
 import de.bushnaq.abdalla.kassandra.ui.component.PageFilter;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
+import de.bushnaq.abdalla.kassandra.ui.dialog.MessageDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.WorkWeekDialog;
-import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
 import jakarta.annotation.security.RolesAllowed;
 
 import java.time.Clock;
@@ -91,29 +85,11 @@ public class WorkWeekListView extends EntityListPage<WorkWeek> {
         if (workWeek.getUserCount() > 0) {
             // Show an informational dialog explaining why deletion is not possible
             int count = workWeek.getUserCount();
-            String message = "Cannot delete work week \"" + workWeek.getName() + "\": it is used by "
-                    + count + (count == 1 ? " person." : " people.")
-                    + " Give them another work week first.";
-            Dialog infoDialog = new Dialog();
-            infoDialog.setWidth("480px");
-            infoDialog.getHeader().add(VaadinUtil.createDialogHeader("Cannot Delete", VaadinIcon.WARNING));
-            VerticalLayout layout =
-                    new VerticalLayout();
-            layout.setPadding(false);
-            layout.setSpacing(true);
-            layout.add(new Span(message));
-            Button okButton =
-                    new Button("OK",
-                            new Icon(VaadinIcon.CHECK));
-            okButton.setId(GRID_CANNOT_DELETE_BUTTON);
-            okButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-            okButton.addClickListener(e -> infoDialog.close());
-            layout.add(okButton);
-            infoDialog.add(layout);
-            infoDialog.open();
+            new MessageDialog("Work week in use", "\"" + workWeek.getName() + "\" is used by " + count + (count == 1 ? " person." : " people.")
+                    + " Give them another work week first.", GRID_CANNOT_DELETE_BUTTON).open();
             return;
         }
-        ConfirmDialog dialog = new ConfirmDialog("Confirm Delete",
+        ConfirmDialog dialog = new ConfirmDialog("Confirm delete",
                 "Are you sure you want to delete work week \"" + workWeek.getName() + "\"?",
                 "Delete",
                 () -> {

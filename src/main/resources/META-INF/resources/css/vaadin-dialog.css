@@ -1,69 +1,274 @@
-/* Custom styling for dialog overlay */
-[part='backdrop']
-{
-  background: rgba(25, 25, 25, 0.3);
+/*
+ *
+ * Copyright (C) 2025-2025 Abdalla Bushnaq
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *       http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *   Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ */
 
-  backdrop-filter: blur(1px);
-  -webkit-backdrop-filter: blur(1px);
+/* The common look of all dialogs, see FormDialog */
+[part='backdrop'] {
+    background: rgba(25, 25, 25, 0.3);
 }
 
-/* ============================================================
-   Dialog compact density – match grid font size and spacing
-   ============================================================ */
-
-/* Base font size for all dialog body content (labels, helper text, etc.).
-   vaadin-dialog-content is the actual light-DOM wrapper that Vaadin renders
-   for the body slot of every dialog. */
-vaadin-dialog-content{
-    font-size: var(--lumo-font-size-xs);
-    /* Shift larger space tokens down so layout gaps and margins are tighter.
-       Only --lumo-space-xs and --lumo-space-s are used on the right-hand side
-       because they are NOT remapped here, preventing cascading cycles. */
-    --lumo-space-xl: var(--lumo-space-s);
-    --lumo-space-l:  var(--lumo-space-s);
-    --lumo-space-m:  var(--lumo-space-xs);
+.form-dialog::part(header) {
+    align-items: flex-start;
+    padding: 20px 20px 8px 24px;
+    background: var(--k-raised);
 }
 
-/* Remap Lumo font-size tokens so Vaadin input components (which internally
-   use --lumo-font-size-m / -s) also render at xs size – same technique as
-   vaadin-grid.css. */
-vaadin-dialog-content vaadin-text-field,
-vaadin-dialog-content vaadin-text-area,
-vaadin-dialog-content vaadin-email-field,
-vaadin-dialog-content vaadin-date-picker,
-vaadin-dialog-content vaadin-date-time-picker,
-vaadin-dialog-content vaadin-combo-box,
-vaadin-dialog-content vaadin-multi-select-combo-box,
-vaadin-dialog-content vaadin-checkbox-group,
-vaadin-dialog-content vaadin-checkbox,
-vaadin-dialog-content vaadin-upload,
-vaadin-dialog-content vaadin-button {
-    --lumo-font-size-m: var(--lumo-font-size-xs);
-    --lumo-font-size-s: var(--lumo-font-size-xs);
+.form-dialog::part(header-content) {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 4px;
 }
 
-/* Reduce component height tokens so inputs and buttons render at compact
-   "small" height.  --lumo-size-s and --lumo-size-xs are NOT remapped here
-   so right-hand references always resolve to original Lumo values. */
-vaadin-dialog-content vaadin-text-field,
-vaadin-dialog-content vaadin-text-area,
-vaadin-dialog-content vaadin-email-field,
-vaadin-dialog-content vaadin-date-picker,
-vaadin-dialog-content vaadin-date-time-picker,
-vaadin-dialog-content vaadin-combo-box,
-vaadin-dialog-content vaadin-multi-select-combo-box,
-vaadin-dialog-content vaadin-button {
-    --lumo-size-m: var(--lumo-size-s);
+.form-dialog::part(content) {
+    padding: 0;
 }
 
-/* Compact border radii to match the denser look */
-vaadin-dialog-content vaadin-text-field,
-vaadin-dialog-content vaadin-text-area,
-vaadin-dialog-content vaadin-email-field,
-vaadin-dialog-content vaadin-date-picker,
-vaadin-dialog-content vaadin-date-time-picker,
-vaadin-dialog-content vaadin-combo-box,
-vaadin-dialog-content vaadin-multi-select-combo-box,
-vaadin-dialog-content vaadin-button {
-    --lumo-border-radius-m: var(--lumo-border-radius-s);
+.form-dialog::part(footer) {
+    gap: 10px;
+    padding: 14px 24px;
+    border-top: 1px solid var(--k-line);
+    background: var(--k-raised);
+}
+
+.form-dialog-titles {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.form-dialog-titles > h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.form-dialog-context,
+.form-dialog-subtitle {
+    color: var(--k-soft);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.form-dialog-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 8px 24px 24px;
+    font-size: 14px;
+}
+
+.form-dialog-body > * {
+    flex: none;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+}
+
+/* The space between fields comes from the dialog, not from the fields */
+.form-dialog-body :is(vaadin-text-field, vaadin-text-area, vaadin-email-field, vaadin-integer-field, vaadin-date-picker, vaadin-time-picker,
+vaadin-combo-box, vaadin-multi-select-combo-box, vaadin-select, vaadin-checkbox-group) {
+    padding: 0;
+}
+
+.form-dialog-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 16px;
+}
+
+.form-dialog-row > * {
+    flex: 1 1 180px;
+    min-width: 0;
+}
+
+.form-dialog-hint {
+    color: var(--k-soft);
+    font-size: 13px;
+}
+
+.form-dialog-error {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--k-error-surface);
+    color: var(--k-error);
+}
+
+/* Parts that belong to one field */
+.form-dialog-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.form-dialog-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.form-dialog-suggestions > vaadin-button {
+    margin: 0;
+    padding: 0 14px;
+    border: 1px solid var(--k-control);
+    border-radius: 18px;
+    background: transparent;
+    color: var(--k-text);
+}
+
+.form-dialog-suggestions > vaadin-button.selected {
+    border-color: var(--k-text);
+    background: var(--k-selected);
+}
+
+/* A table with one line for each day */
+.form-dialog-table {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-x: auto;
+}
+
+/* Tasks that can be chosen in the dialog for dependencies */
+.dependency-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 340px;
+    padding: 12px;
+    overflow-y: auto;
+    border: 1px solid var(--k-line);
+    border-radius: 8px;
+}
+
+.dependency-choices > vaadin-checkbox {
+    flex: none;
+    box-sizing: border-box;
+}
+
+.dependency-choices > .dependency-group {
+    font-weight: 600;
+}
+
+/* Task dialog: the fields at the left, the calculated values at the right */
+.form-dialog-body:has(> .task-dialog-columns) {
+    gap: 0;
+    padding: 0;
+}
+
+.form-dialog-body:has(> .task-dialog-columns) > .form-dialog-error {
+    width: auto;
+    margin: 0 24px 14px;
+}
+
+.task-dialog-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+}
+
+.task-dialog-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 8px 24px 24px;
+}
+
+.task-dialog-values {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 20px 24px 24px;
+    background: var(--k-side);
+}
+
+.task-dialog-summary {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+}
+
+.task-dialog-left {
+    font-size: 26px;
+    font-weight: 600;
+}
+
+.task-dialog .task-card-progress {
+    margin: 10px 0 18px;
+}
+
+.task-dialog-value {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 36px;
+    border-top: 1px solid var(--k-line);
+}
+
+.task-dialog-value > :first-child {
+    flex: 1;
+    color: var(--k-soft);
+}
+
+.task-dialog-value > span:last-of-type {
+    font-weight: 600;
+    text-align: end;
+}
+
+.task-dialog-value > span.task-dialog-warning {
+    color: var(--k-warning);
+}
+
+.task-dialog-worklog > div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 6px 0;
+    overflow-wrap: anywhere;
+}
+
+.task-dialog-worklog > vaadin-button {
+    margin: 0;
+}
+
+/* Many entries scroll, so the fields stay visible */
+.task-dialog-worklogs {
+    max-height: 340px;
+    overflow-y: auto;
+}
+
+.task-dialog-worklog-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 6px;
+}
+
+.task-dialog-worklog-head > h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+@media (max-width: 760px) {
+    .task-dialog-columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }

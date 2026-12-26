@@ -23,7 +23,7 @@ Open a chapter for the task you need. **Expand all** opens every chapter;
 
 ![Work-week selection](images/help/light/UserWorkWeekDialog/user-work-week-combo-field.png)
 
-Select a required **Work Week** from the existing definitions. Its working
+Select a required **Work week** from the existing definitions. Its working
 days and times determine the user's regular timetable. If no suitable
 definition exists, an administrator must create one in **Manage Work Weeks**.
 

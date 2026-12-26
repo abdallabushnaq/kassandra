@@ -76,9 +76,8 @@ Use a stable, page-specific button ID. The drawer derives its own ID from it
 and uses a native dialog title. Add Javadoc to any new public constants/methods. Do not automatically
 open help or persist its open state across different views.
 
-For a dialog, attach the drawer as a child, put its toggle in the dialog header,
-and close help from the owner's opened-change listener when the owner closes.
-Use a dialog-specific help resource. Do not put dialog field walkthroughs in the
+A dialog extends `FormDialog` and gives it the help resource and the ID of the help button.
+The drawer closes together with the dialog. Use a dialog-specific help resource. Do not put dialog field walkthroughs in the
 list page's help; explain the task there and direct users to the form's Help button.
 
 Keep help under the view's existing authorization. Do not expose private entity

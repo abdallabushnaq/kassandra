@@ -38,7 +38,7 @@ or remove its sprints. Access is inherited from the parent product.
 The magic wand is available only when the Stable Diffusion service is
 available, and needs a non-empty name. Images are optional.
 
-In the image dialog, **Accept** returns the selected icon/header to this form.
+In the image dialog, **Use picture** returns the selected icon/header to this form.
 It does not save the feature. **Cancel** here also discards those unsaved
 image choices.
 

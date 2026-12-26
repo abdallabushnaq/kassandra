@@ -18,8 +18,6 @@
 package de.bushnaq.abdalla.kassandra.ui;
 
 import dasniko.testcontainers.keycloak.KeycloakContainer;
-import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
-import de.bushnaq.abdalla.kassandra.ui.component.SearchDialog;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
 import de.bushnaq.abdalla.kassandra.dao.OidcProviderDAO;
@@ -32,6 +30,8 @@ import de.bushnaq.abdalla.kassandra.rest.api.ServerSettingsApi;
 import de.bushnaq.abdalla.kassandra.rest.api.UndoRedoApi;
 import de.bushnaq.abdalla.kassandra.service.SecurityConfigurationService;
 import de.bushnaq.abdalla.kassandra.ui.component.*;
+import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
+import de.bushnaq.abdalla.kassandra.ui.component.SearchDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.*;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
@@ -39,6 +39,7 @@ import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.ScreenshotComparisonReport;
 import de.bushnaq.abdalla.kassandra.ui.view.*;
+import de.bushnaq.abdalla.kassandra.ui.view.OffDayListView;
 import de.bushnaq.abdalla.kassandra.ui.view.util.*;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
@@ -279,6 +280,15 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.waitForElementToBeClickable(TaskDialog.CANCEL_BUTTON);
     }
 
+    /** The menu of a logged entry. Older entries are only shown after a click. */
+    private void openWorklogMenu(Worklog worklog) {
+        String menuId = TaskDialog.WORKLOG_MENU_BUTTON_PREFIX + worklog.getId();
+        if (seleniumHandler.getDriver().findElements(By.id(menuId)).isEmpty()) {
+            seleniumHandler.click(TaskDialog.SHOW_ALL_WORKLOGS_ID);
+        }
+        seleniumHandler.click(menuId);
+    }
+
     private void selectActiveSprintsGrouping(GroupingMode mode) {
         seleniumHandler.setComboBoxValue(ActiveSprints.ID_GROUPING_MODE_SELECTOR, mode.getDisplayName());
         seleniumHandler.waitUntil(ExpectedConditions.attributeToBe(
@@ -342,7 +352,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.click(taskTitleId);
         seleniumHandler.waitForElementToBeClickable(TaskDialog.NAME_FIELD_ID);
         takeDialogHelpElements(TaskDialog.class, TaskDialog.HELP_BUTTON_ID, TaskDialog.CALCULATIONS_ID,
-                TaskDialog.NAME_FIELD_ID, TaskDialog.NOTES_FIELD_ID, TaskDialog.ESTIMATES_ID,
+                TaskDialog.NAME_FIELD_ID, TaskDialog.PERSON_FIELD_ID, TaskDialog.NOTES_FIELD_ID, TaskDialog.ESTIMATES_ID,
                 TaskDialog.MANUAL_SCHEDULING_ID, TaskDialog.WORKLOGS_ID,
                 TaskDialog.SAVE_TASK_BUTTON, TaskDialog.CANCEL_BUTTON, TaskDialog.LOG_WORK_BUTTON_ID);
         boolean manual = seleniumHandler.getCheckbox(TaskDialog.MANUAL_SCHEDULING_ID);
@@ -358,12 +368,13 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
                 folder + "/task-dialog.png");
 
         Worklog worklog = worklogs.stream().filter(w -> leafTask.getId().equals(w.getTaskId())).findFirst().orElseThrow();
+        openWorklogMenu(worklog);
         seleniumHandler.click(TaskDialog.WORKLOG_EDIT_BUTTON_PREFIX + worklog.getId());
         seleniumHandler.waitForElementToBeClickable(WorklogDialog.CANCEL_BUTTON);
         takeDialogHelpElements(WorklogDialog.class, WorklogDialog.HELP_BUTTON_ID);
         takeDialogScreenshot(WorklogDialog.WORKLOG_DIALOG, folder + "/worklog-edit-dialog.png");
         seleniumHandler.click(WorklogDialog.CANCEL_BUTTON);
-        seleniumHandler.waitForElementToBeClickable(TaskDialog.WORKLOG_DELETE_BUTTON_PREFIX + worklog.getId());
+        openWorklogMenu(worklog);
         seleniumHandler.click(TaskDialog.WORKLOG_DELETE_BUTTON_PREFIX + worklog.getId());
         seleniumHandler.waitForElementToBeClickable(ConfirmDialog.CANCEL_BUTTON);
         takeDialogScreenshot(ConfirmDialog.CONFIRM_DIALOG, folder + "/worklog-delete-dialog.png");
@@ -875,7 +886,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
             seleniumHandler.click(OffDayListView.CREATE_OFFDAY_BUTTON);
             seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_START_DATE_FIELD, firstDay);
             seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_END_DATE_FIELD, lastDay);
-            seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, OffDayType.VACATION.name());
+            seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, OffDayListView.describeType(OffDayType.VACATION));
             seleniumHandler.waitForElementToBeClickable(OffDayDialog.CANCEL_BUTTON); // Wait for dialog
             takeDialogHelpElements(OffDayDialog.class, OffDayDialog.HELP_BUTTON_ID,
                     OffDayDialog.OFFDAY_START_DATE_FIELD, OffDayDialog.OFFDAY_END_DATE_FIELD, OffDayDialog.OFFDAY_TYPE_FIELD,
@@ -1573,7 +1584,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     private void takeWorklogHelpScreenshots() throws IOException {
         takeDialogHelpElements(WorklogDialog.class, WorklogDialog.HELP_BUTTON_ID,
                 WorklogDialog.TIME_SPENT_FIELD, WorklogDialog.TIME_REMAINING_FIELD,
-                WorklogDialog.DATETIME_PICKER, WorklogDialog.COMMENT_FIELD, WorklogDialog.DONE_FIELD,
+                WorklogDialog.DAY_FIELD, WorklogDialog.FULL_DAY_BUTTON, WorklogDialog.COMMENT_FIELD, WorklogDialog.DONE_FIELD,
                 WorklogDialog.SAVE_BUTTON, WorklogDialog.CANCEL_BUTTON);
     }
 

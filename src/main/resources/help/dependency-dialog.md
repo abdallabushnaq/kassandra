@@ -34,14 +34,13 @@ been removed from the sprint. The tooltip explains the restriction.
 
 ![Quick dependency editor](images/help/light/DependencyDialog/dependency-dialog-quick-edit.png)
 
-**Quick Edit** takes the numbers of the tasks, for example **3, 5, 12**. The
+**Or enter the numbers** takes the numbers of the tasks, for example **3, 5, 12**. The
 complete keys, for example **KAS-3, KAS-5**, work too. Editing this field replaces the enabled checkbox
 selection; it does not append to it. Clearing it clears the enabled choices.
 Checkbox changes update the text in turn.
 
-Invalid numbers and numbers without an eligible matching task do not select a
-predecessor. Check the resulting checkbox selection before saving rather than
-assuming every typed token was accepted.
+If a number does not belong to a task that can be chosen, **Save** shows it next to
+the field and the window stays open.
 
 ## Save the selection
 

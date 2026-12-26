@@ -17,19 +17,10 @@
 
 package de.bushnaq.abdalla.kassandra.ui.dialog;
 
-import com.vaadin.flow.component.Key;
-import com.vaadin.flow.component.Shortcuts;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
-import com.vaadin.flow.component.combobox.MultiSelectComboBoxVariant;
-import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.Icon;
-import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.component.textfield.TextFieldVariant;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationException;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
@@ -37,21 +28,18 @@ import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.dto.UserGroup;
 import de.bushnaq.abdalla.kassandra.rest.api.UserApi;
 import de.bushnaq.abdalla.kassandra.rest.api.UserGroupApi;
-import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
 import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
 
 import java.util.HashSet;
 import java.util.List;
-import java.util.UUID;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
-
-import static de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil.DIALOG_DEFAULT_WIDTH;
 
 /**
  * A reusable dialog for creating and editing user groups.
  */
-public class UserGroupDialog extends Dialog {
+public class UserGroupDialog extends FormDialog {
     /** Stable ID of the dialog help button. */
     public static final String HELP_BUTTON_ID = "user-group-dialog-help-button";
 
@@ -64,7 +52,6 @@ public class UserGroupDialog extends Dialog {
     private final       List<User>                allUsers;
     private final       Binder<UserGroup>         binder;
     private final       TextArea                  descriptionField;
-    private final       Span                      errorMessage;
     private final       boolean                   isEditMode;
     private final       MultiSelectComboBox<User> membersField;
     private final       TextField                 nameField;
@@ -79,6 +66,7 @@ public class UserGroupDialog extends Dialog {
      * @param userApi      The user API for loading available users
      */
     public UserGroupDialog(UserGroup userGroup, UserGroupApi userGroupApi, UserApi userApi) {
+        super(GROUP_DIALOG, userGroup != null ? "Edit group" : "New group", "help/user-group-dialog.md", HELP_BUTTON_ID);
         this.userGroup    = userGroup;
         this.userGroupApi = userGroupApi;
         this.isEditMode   = userGroup != null;
@@ -87,76 +75,41 @@ public class UserGroupDialog extends Dialog {
         // Load all users for member selection
         this.allUsers = userApi.getAll();
 
-        // Set the dialog title
-        String title      = isEditMode ? "Edit User Group" : "Create User Group";
-        Icon   headerIcon = new Icon(VaadinIcon.GROUP);
-        getHeader().add(VaadinUtil.createDialogHeader(title, headerIcon));
-        HelpDrawer helpDrawer = new HelpDrawer(title, "help/user-group-dialog.md", true);
-        getHeader().add(helpDrawer.createToggleButton(HELP_BUTTON_ID));
-        add(helpDrawer);
-        addOpenedChangeListener(event -> {
-            if (!event.isOpened()) {
-                helpDrawer.close();
-            }
-        });
-
-        setId(GROUP_DIALOG);
-        setWidth(DIALOG_DEFAULT_WIDTH);
-
-        VerticalLayout dialogLayout = new VerticalLayout();
-        dialogLayout.setPadding(false);
-        dialogLayout.setSpacing(true);
-
-        // Create dialog-level error message component (initially hidden)
-        errorMessage = VaadinUtil.createDialogErrorMessage();
-        dialogLayout.add(errorMessage);
-
         // Name field
         {
-            nameField = new TextField("Group Name");
-            nameField.addThemeVariants(TextFieldVariant.LUMO_SMALL);
+            nameField = new TextField("Name");
             nameField.setId(GROUP_NAME_FIELD);
             nameField.setWidthFull();
-            nameField.setRequired(true);
-            nameField.setHelperText("Group name must be unique");
-            nameField.setPrefixComponent(new Icon(VaadinIcon.GROUP));
 
             binder.forField(nameField)
-                    .asRequired("Group name is required")
-                    .withValidationStatusHandler(status -> {
-                        nameField.setInvalid(status.isError());
-                        status.getMessage().ifPresent(nameField::setErrorMessage);
-                    })
+                    .asRequired("Give the group a name")
+                    .withValidator(name -> !name.isBlank(), "Give the group a name")
                     .bind(UserGroup::getName, UserGroup::setName);
 
-            dialogLayout.add(nameField);
+            addFields(nameField);
         }
 
         // Description field
         {
-            descriptionField = new TextArea("Description");
+            descriptionField = new TextArea("Description, optional");
             descriptionField.setId(GROUP_DESCRIPTION_FIELD);
             descriptionField.setWidthFull();
             descriptionField.setMaxLength(500);
-            descriptionField.setHelperText("Optional description for this group");
-            descriptionField.setPrefixComponent(new Icon(VaadinIcon.INFO_CIRCLE));
             descriptionField.setHeight("100px");
 
             binder.forField(descriptionField)
                     .bind(UserGroup::getDescription, UserGroup::setDescription);
 
-            dialogLayout.add(descriptionField);
+            addFields(descriptionField);
         }
 
         // Members field (multi-select combo box)
         {
             membersField = new MultiSelectComboBox<>("Members");
-            membersField.addThemeVariants(MultiSelectComboBoxVariant.LUMO_SMALL);
             membersField.setId(GROUP_MEMBERS_FIELD);
             membersField.setWidthFull();
             membersField.setItems(allUsers);
             membersField.setItemLabelGenerator(User::getName);
-            membersField.setHelperText("Select users to add to this group");
 
             // Render users with their avatars in the dropdown
             membersField.setRenderer(new ComponentRenderer<>(user -> {
@@ -205,13 +158,11 @@ public class UserGroupDialog extends Dialog {
                             }
                     );
 
-            dialogLayout.add(membersField);
+            addFields(membersField);
         }
 
         // Buttons
-        dialogLayout.add(VaadinUtil.createDialogButtonLayout("Save", CONFIRM_BUTTON, "Cancel", CANCEL_BUTTON, this::save, this, binder));
-
-        add(dialogLayout);
+        setButtons("Save", CONFIRM_BUTTON, "Cancel", CANCEL_BUTTON, this::save);
 
         // Read bean data
         if (isEditMode) {
@@ -222,26 +173,13 @@ public class UserGroupDialog extends Dialog {
             binder.readBean(newGroup);
         }
 
-        // Trigger validation to show errors for initially empty fields in create mode
-        if (!isEditMode) {
-            binder.validate();
-        }
-
-        // Focus the name field automatically when the dialog opens
-        addOpenedChangeListener(event -> {
-            if (event.isOpened()) {
-                nameField.focus();
-            }
-        });
-
-        // Allow submitting the form by pressing Enter from any field in the dialog
-        Shortcuts.addShortcutListener(this, e -> save(), Key.ENTER);
+        setFirstField(nameField);
     }
 
     private void save() {
-        // Clear any previous error messages
-        VaadinUtil.hideDialogError(errorMessage);
-
+        if (!check(binder)) {
+            return;
+        }
         UserGroup userGroupToSave;
         if (isEditMode) {
             userGroupToSave = userGroup;
@@ -259,18 +197,18 @@ public class UserGroupDialog extends Dialog {
             if (isEditMode) {
                 // Edit mode
                 userGroupApi.update(userGroupToSave);
-                Notification.show("User group updated", 3000, Notification.Position.BOTTOM_END);
+                showSuccess("Group updated");
             } else {
                 // Create mode
                 userGroupApi.persist(userGroupToSave);
-                Notification.show("User group created", 3000, Notification.Position.BOTTOM_END);
+                showSuccess("Group created");
             }
             close();
         } catch (Exception e) {
             // Use VaadinUtil to handle the exception with field-specific and dialog-level error routing
             // Field-specific errors (like CONFLICT) go to the name field
             // Field-independent errors (like FORBIDDEN) go to the dialog-level error message
-            VaadinUtil.handleApiException(e, "name", this::setNameFieldError, msg -> VaadinUtil.showDialogError(errorMessage, msg));
+            VaadinUtil.handleApiException(e, "name", this::setNameFieldError, this::showDialogError);
         }
     }
 
@@ -280,7 +218,6 @@ public class UserGroupDialog extends Dialog {
      * @param errorMessage The error message to display, or null to clear the error
      */
     public void setNameFieldError(String errorMessage) {
-        nameField.setInvalid(errorMessage != null);
-        nameField.setErrorMessage(errorMessage);
+        setFieldError(nameField, errorMessage);
     }
 }

@@ -18,12 +18,13 @@
 package de.bushnaq.abdalla.kassandra.ui.view;
 
 import de.bushnaq.abdalla.kassandra.dao.UserDAO;
+import de.bushnaq.abdalla.kassandra.dto.Product;
 import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.dto.UserGroup;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
+import de.bushnaq.abdalla.kassandra.ui.dialog.FeatureDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ProductDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.SprintDialog;
-import de.bushnaq.abdalla.kassandra.ui.dialog.FeatureDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.VersionDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
@@ -59,6 +60,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -478,6 +480,33 @@ public class ProductListViewIT extends AbstractKeycloakUiTestUtil {
         assertTrue(seleniumHandler.getDriver().findElements(By.id(ProductListView.PRODUCT_GRID_NAME_PREFIX + newName)).isEmpty(), "The other product does not match");
         seleniumHandler.click(ProductListView.SPRINT_NAME_PREFIX + "Levels sprint");
         seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("?sprint="));
+    }
+
+    /**
+     * People without administrator rights cannot see the groups. They can still change a product, and its groups keep their access.
+     */
+    @ParameterizedTest
+    @MethodSource("listRandomCases")
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    public void testEditWithoutAdministratorRights(RandomCase randomCase, TestInfo testInfo) throws Exception {
+        init(randomCase, testInfo);
+        UserGroup group   = peg.userGroupApi.create("Testers", "", Set.of(user2.getId()));
+        Product   product = peg.addProduct(name);
+        peg.productAclApi.grantUserAccess(product.getId(), user1.getId());
+        peg.productAclApi.grantGroupAccess(product.getId(), group.getId());
+        aboutViewTester.logout();
+        aboutViewTester.login(user1.getEmail(), "password", null, null, null);
+        ProductListViewTester.switchToProductListView();
+
+        seleniumHandler.click(ProductListView.CREATE_PRODUCT_BUTTON);
+        seleniumHandler.waitForElementToBeClickable(ProductDialog.PRODUCT_NAME_FIELD);
+        seleniumHandler.click(ProductDialog.CONFIRM_BUTTON);
+        assertEquals("Give the product a name", seleniumHandler.getFieldErrorMessage(ProductDialog.PRODUCT_NAME_FIELD));
+        ProductListViewTester.closeDialog(ProductDialog.CANCEL_BUTTON);
+
+        ProductListViewTester.editProductConfirm(name, newName);
+        assertEquals(newName, peg.productApi.getById(product.getId()).getName());
+        assertTrue(peg.productAclApi.getAcl(product.getId()).stream().anyMatch(entry -> group.getId().equals(entry.getGroupId())), "The group keeps its access");
     }
 
     /**
