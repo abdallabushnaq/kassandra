@@ -47,6 +47,11 @@ The filter's own question mark opens search examples.
 
 ![Sprint overview chart](images/help/light/SprintListView/sprints-overview-chart-container.png)
 
+Only sprints that need attention have a color: their planned end has passed, or
+their forecast is far behind it. The side menu uses the same groups. The bar at
+the bottom of a sprint shows how much of the work is done. Zoom with **Alt +
+mouse wheel**, and click a sprint with the right mouse button to open its menu.
+
 Compare sprint timing in the overview chart. Check the Product, Version and
 Feature columns to distinguish similarly named sprints.
 

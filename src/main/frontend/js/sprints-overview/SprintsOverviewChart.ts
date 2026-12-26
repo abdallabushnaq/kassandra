@@ -7,22 +7,19 @@ import {CalendarSize} from '../CalendarSize.js';
 import {Theme} from '../theme/Theme.js';
 import {SprintsOverviewRenderer} from './SprintsOverviewRenderer.js';
 import {SprintOverviewDto} from './dto/SprintOverviewDto.js';
-import {toSprintOverviewZoomThresholds} from '../ZoomThreshold.js';
 
 export class SprintsOverviewChart extends AbstractChart {
     static readonly CHART_ID = 'sprints-overview-chart';
 
     constructor(data: SprintOverviewDto, theme: Theme) {
         super(
-            'Project Overview Chart',
-            AbstractChart.TIMELINE_CONTROLS_HINT + '; Right mouse button: menu',
+            'All sprints',
             data.meta.copyright,
             '',
             '',
             '',
             SprintsOverviewChart.CHART_ID,
             theme,
-            toSprintOverviewZoomThresholds(data.meta.zoomSettings, data.meta.calendarAxesZoom),
         );
         this.addRenderer(new SprintsOverviewRenderer(this, data, 5, 5));
     }
@@ -34,9 +31,9 @@ export class SprintsOverviewChart extends AbstractChart {
     updateViewState(dayWidth: number, scrollOffset: number, containerWidth: number, containerHeight: number): void {
         this.containerWidth = containerWidth;
         this.containerHeight = containerHeight;
-        this.setChartWidth(containerWidth);
-
         const renderer = this.renderers[0] as SprintsOverviewRenderer;
+        this.captionElement.legend = renderer.getLegend();
+        this.setChartWidth(containerWidth);
         renderer.dayWidth = dayWidth;
         renderer.calculateDayWidth();//TODO handle day width on LegacyAbstractRenderer level
         renderer.calendarXAxes.dayOfWeek.width = dayWidth;

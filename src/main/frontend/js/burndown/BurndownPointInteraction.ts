@@ -59,7 +59,7 @@ export class BurndownPointInteraction {
         Object.assign(this.readout.style, {
             position: 'absolute', pointerEvents: 'none', zIndex: '1000', display: 'none',
             padding: '8px 10px', borderRadius: '6px', background: 'rgba(15,23,42,0.94)',
-            color: '#fff', font: '12px/1.4 sans-serif', whiteSpace: 'pre-line',
+            color: '#fff', font: '12px/1.4 Geist, sans-serif', whiteSpace: 'pre-line',
         });
     }
 
@@ -68,14 +68,14 @@ export class BurndownPointInteraction {
         if (!layer)
             return;
         const doc = this.viewport.ownerDocument;
-        const color = ColorUtils.intToHex(this.renderer.theme.burndownTheme.borderColor);
+        const color = ColorUtils.intToHex(this.renderer.theme.burndownTheme.plannedGuideColor);
         for (const point of this.renderer.actualInspectionPoints) {
             const circle = doc.createElementNS('http://www.w3.org/2000/svg', 'circle');
             circle.setAttribute('class', 'burndown-actual-point');
             circle.setAttribute('cx', String(point.x));
             circle.setAttribute('cy', String(point.y));
             circle.setAttribute('r', '2');
-            circle.setAttribute('fill', color);
+            circle.setAttribute('fill', 'transparent');
             circle.dataset.date = this.dateKey(point.date);
             circle.dataset.seconds = String(point.seconds);
             circle.dataset.author = point.authorName;
@@ -90,7 +90,7 @@ export class BurndownPointInteraction {
         this.marker = doc.createElementNS('http://www.w3.org/2000/svg', 'circle');
         this.marker.setAttribute('class', 'burndown-point-marker');
         this.marker.setAttribute('r', '6');
-        this.marker.setAttribute('fill', 'red');
+        this.marker.setAttribute('fill', ColorUtils.intToHex(this.renderer.theme.xAxesTheme.nowEventColor));
         layer.append(this.guide, this.marker);
         this.viewport.appendChild(this.readout);
         this.hide();

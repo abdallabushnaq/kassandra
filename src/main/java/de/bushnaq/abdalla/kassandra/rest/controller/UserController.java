@@ -24,6 +24,7 @@ import de.bushnaq.abdalla.kassandra.dao.UserDAO;
 import de.bushnaq.abdalla.kassandra.dto.AvatarUpdateRequest;
 import de.bushnaq.abdalla.kassandra.dto.AvatarWrapper;
 import de.bushnaq.abdalla.kassandra.dto.util.AvatarUtil;
+import de.bushnaq.abdalla.kassandra.report.dao.theme.Theme;
 import de.bushnaq.abdalla.kassandra.repository.*;
 import de.bushnaq.abdalla.kassandra.rest.debug.DebugUtil;
 import de.bushnaq.abdalla.kassandra.rest.exception.UniqueConstraintViolationException;
@@ -223,6 +224,10 @@ public class UserController {
         // Check email uniqueness
         if (userRepository.findByEmail(user.getEmail()).isPresent()) {
             throw new UniqueConstraintViolationException("User", "email", user.getEmail());
+        }
+
+        if (user.getColor() == null) {
+            user.setColor(Theme.getPaletteColor((int) userRepository.count()));
         }
 
         entityManager.persist(user);

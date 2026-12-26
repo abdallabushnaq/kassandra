@@ -17,14 +17,17 @@ import {HitArea} from './dto/HitArea.js';
 import {AbstractChart} from '../AbstractChart.js';
 import {FontMetrics} from '../FontMetrics.js';
 import {FontSpec} from '../FontSpec.js';
+import {LegendItem} from '../CaptionElement.js';
+import {formatShortDate} from '../CalendarXAxes.js';
+import {RenderLayer} from '../RenderLayer.js';
 
 // ── Layout constants ───────────────────────────────────────────────────────────
-const LINE_HEIGHT = 13;
-const NUMBER_OF_LINES = 3;
-const SPRINT_H = LINE_HEIGHT * NUMBER_OF_LINES;        // 39 px
-const SPRINT_PROGRESS_H = 8;
-const SPRINT_LANE_GAP = 4;
-const LANE_H = SPRINT_H + SPRINT_LANE_GAP;             // 43 px
+const SPRINT_H = 36;
+const SPRINT_PROGRESS_H = 4;
+const SPRINT_LANE_GAP = 6;
+const LANE_H = SPRINT_H + SPRINT_LANE_GAP;
+const CORNER_RADIUS = 5;
+const PADDING = 8;
 
 export const DEFAULT_DW = 8;
 export const MIN_DW = 1;
@@ -41,6 +44,16 @@ function convertSprintDates(sprint: SprintDto): SprintDto {
         start: sprint.start ? new Date(sprint.start as any) : null,
         end: sprint.end ? new Date(sprint.end as any) : null,
     };
+}
+
+/** The same groups as in the side menu: a started sprint with a start in the future is still in planning. */
+type SprintState = Pick<SprintDto, 'status' | 'needsAttention'> & { start?: Date | null };
+
+interface SprintColors {
+    background: number | null;
+    border: number | null;
+    text: number | null;
+    progress: number | null;
 }
 
 export class SprintsOverviewRenderer extends AbstractRenderer {
@@ -62,8 +75,10 @@ export class SprintsOverviewRenderer extends AbstractRenderer {
         hour12: false
     };
     dateTimeFormat: Intl.DateTimeFormat = new Intl.DateTimeFormat('en-DE', this.options24);
-    private readonly nameFontMetrics = new FontMetrics(new FontSpec('Arial,sans-serif', 12, 'bold'));
-    private readonly detailFontMetrics = new FontMetrics(new FontSpec('Arial,sans-serif', 10, 'normal'));
+    private static readonly nameFont = new FontSpec(FontSpec.SANS_SERIF, 12, '500');
+    private static readonly detailFont = new FontSpec(FontSpec.SANS_SERIF, 10, FontSpec.PLAIN);
+    private readonly nameFontMetrics = new FontMetrics(SprintsOverviewRenderer.nameFont);
+    private readonly detailFontMetrics = new FontMetrics(SprintsOverviewRenderer.detailFont);
 
     constructor(chart: AbstractChart, data: SprintOverviewDto, preRun: number, postRun: number) {
         const chartStart = new Date(data.meta.chartStart || Date.now());
@@ -196,118 +211,78 @@ export class SprintsOverviewRenderer extends AbstractRenderer {
 
                 this.sprintHitAreas.push({sprint, x: sprintX, y: laneY, width: sprintW, height: SPRINT_H});
 
-                const fillColor = this.getSprintBackgroundColor(sprint.status);
-                const rect = SvgUtils.createRect(sprintX, laneY, sprintW, SPRINT_H, {fill: fillColor});
+                const colors = this.getSprintColors(sprint);
+                const clipId = `sp${laneIndex}_${sprint.id}`;
+                g.appendChild(SvgUtils.createClipPath(clipId, sprintX, laneY, sprintW, SPRINT_H));
+                const rect = SvgUtils.createRect(sprintX + 0.5, laneY + 0.5, sprintW - 1, SPRINT_H - 1, {
+                    class: 'sprint-body', fill: ColorUtils.intToHex(colors.background), stroke: ColorUtils.intToHex(colors.border), rx: CORNER_RADIUS,
+                });
                 rect.appendChild(SvgUtils.createTitle(this.buildSprintTooltip(sprint)));
                 g.appendChild(rect);
 
-                if (this.showDetail(this.zoomSettings.renderSprintProgressAtDayWidth) && Number.isFinite(sprint.progress)) {
-                    const progress = Math.max(0, Math.min(1, sprint.progress ?? 0));
-                    const progressWidth = Math.max(0, sprintW - 2) * progress;
-                    if (progressWidth > 0) {
-                        const progressY = laneY + (SPRINT_H - SPRINT_PROGRESS_H) / 2;
-                        const progressColor = ColorUtils.intToHex(this.theme.sprintOverviewTheme.sprintProgressColor);
-                        g.appendChild(SvgUtils.createRect(sprintX + 1, progressY, progressWidth, SPRINT_PROGRESS_H, {fill: progressColor}));
-                    }
+                const progress = Math.max(0, Math.min(1, sprint.progress ?? 0));
+                if (progress > 0 && sprint.status !== 'CLOSED' && this.showDetail(this.zoomSettings.renderSprintProgressAtDayWidth)) {
+                    g.appendChild(SvgUtils.createRect(sprintX + 1, laneY + SPRINT_H - SPRINT_PROGRESS_H - 1, (sprintW - 2) * progress, SPRINT_PROGRESS_H, {
+                        class: 'sprint-progress', fill: ColorUtils.intToHex(colors.progress), rx: SPRINT_PROGRESS_H / 2,
+                    }));
                 }
 
                 const sprintName = sprint.name || '';
-                const statusBadgeWidth = sprint.status ? this.detailFontMetrics.stringWidth(sprint.status) + 8 : 0;
-                const showStatus = this.showDetail(this.zoomSettings.renderSprintStatusAtDayWidth)
-                    && !!sprint.status
-                    && this.nameFontMetrics.stringWidth(sprintName) + statusBadgeWidth + 3 <= sprintW;
-                const visibleStatusText = showStatus ? sprint.status! : '';
-                const visibleStatusBadgeWidth = showStatus ? statusBadgeWidth : 0;
-                const clipId = `sp${laneIndex}_${sprint.id}`;
-                g.appendChild(SvgUtils.createClipPath(clipId, sprintX, laneY, sprintW, SPRINT_H));
-
-                const textY = laneY + LINE_HEIGHT - 2;
-                const nameClipWidth = Math.max(0, sprintW - visibleStatusBadgeWidth - (showStatus ? 4 : 2));
-                g.appendChild(SvgUtils.createClipPath(`${clipId}_name`, sprintX + 1, laneY, nameClipWidth, SPRINT_H));
-                g.appendChild(SvgUtils.createText(sprintX + 1, textY, sprintName, {
-                    fill: ColorUtils.intToHex(this.theme.sprintOverviewTheme.sprintTextColor),
-                    'font-size': '12',
-                    'font-family': 'Arial,sans-serif',
-                    'font-weight': 'bold',
-                    'clip-path': `url(#${clipId}_name)`,
-                }));
-
-                if (showStatus) {
-                    const badgeColors = this.getStatusBadgeColors(sprint.status);
-                    g.appendChild(SvgUtils.createRect(sprintX + sprintW - visibleStatusBadgeWidth - 2, laneY + 1, visibleStatusBadgeWidth, 11, {
-                        fill: badgeColors.background,
-                        rx: 5.5,
-                        'clip-path': `url(#${clipId})`,
+                const status = sprint.status ? sprint.status.charAt(0) + sprint.status.substring(1).toLowerCase() : '';
+                const statusWidth = this.detailFontMetrics.stringWidth(status);
+                const showStatus = this.showDetail(this.zoomSettings.renderSprintStatusAtDayWidth) && !!status
+                    && this.nameFontMetrics.stringWidth(sprintName) + statusWidth + PADDING * 3 <= sprintW;
+                const startDate = formatShortDate(sprint.start);
+                const endDate = formatShortDate(sprint.end);
+                const datesFit = this.detailFontMetrics.stringWidth(startDate) + this.detailFontMetrics.stringWidth(endDate) + PADDING * 3 <= sprintW;
+                const showStart = datesFit && this.showDetail(this.zoomSettings.renderSprintStartDateAtDayWidth);
+                const showEnd = datesFit && this.showDetail(this.zoomSettings.renderSprintEndDateAtDayWidth);
+                const text = (x: number, y: number, content: string, color: number | null, font: FontSpec, anchor: string): void => {
+                    g.appendChild(SvgUtils.createText(x, y, content, {
+                        fill: ColorUtils.intToHex(color), ...SvgUtils.createFontSpecAttribute(font), 'text-anchor': anchor,
+                        'clip-path': `url(#${clipId})`, 'pointer-events': 'none',
                     }));
-                    g.appendChild(SvgUtils.createText(sprintX + sprintW - 6, laneY + LINE_HEIGHT - 3, visibleStatusText, {
-                        fill: badgeColors.text,
-                        'font-size': '10',
-                        'font-family': 'Arial,sans-serif',
-                        'text-anchor': 'end',
-                        'clip-path': `url(#${clipId})`,
-                    }));
-                }
-
-                const dateY = laneY + SPRINT_H - 3;
-                const dateWidth = Math.max(0, sprintW / 2 - 3);
-                const startDate = this.formatSprintDate(sprint.start);
-                const endDate = this.formatSprintDate(sprint.end);
-                const datesFit = this.detailFontMetrics.stringWidth(startDate) <= dateWidth
-                    && this.detailFontMetrics.stringWidth(endDate) <= dateWidth;
-                if (datesFit && this.showDetail(this.zoomSettings.renderSprintStartDateAtDayWidth)) {
-                    g.appendChild(SvgUtils.createClipPath(`${clipId}_start`, sprintX + 3, laneY, dateWidth, SPRINT_H));
-                    g.appendChild(SvgUtils.createText(sprintX + 3, dateY, startDate, {
-                        fill: ColorUtils.intToHex(this.theme.sprintOverviewTheme.sprintDateTextColor),
-                        'font-size': '10',
-                        'font-family': 'Arial,sans-serif',
-                        'clip-path': `url(#${clipId}_start)`,
-                    }));
-                }
-                if (datesFit && this.showDetail(this.zoomSettings.renderSprintEndDateAtDayWidth)) {
-                    g.appendChild(SvgUtils.createClipPath(`${clipId}_end`, sprintX + sprintW / 2, laneY, dateWidth, SPRINT_H));
-                    g.appendChild(SvgUtils.createText(sprintX + sprintW - 3, dateY, endDate, {
-                        fill: ColorUtils.intToHex(this.theme.sprintOverviewTheme.sprintDateTextColor),
-                        'font-size': '10',
-                        'font-family': 'Arial,sans-serif',
-                        'text-anchor': 'end',
-                        'clip-path': `url(#${clipId}_end)`,
-                    }));
-                }
+                };
+                text(sprintX + PADDING, laneY + (showStart || showEnd ? 14 : 20), sprintName, colors.text, SprintsOverviewRenderer.nameFont, 'start');
+                const detailColor = this.theme.sprintOverviewTheme.sprintDateTextColor;
+                if (showStatus)
+                    text(sprintX + sprintW - PADDING, laneY + 14, status, detailColor, SprintsOverviewRenderer.detailFont, 'end');
+                if (showStart)
+                    text(sprintX + PADDING, laneY + 27, startDate, detailColor, SprintsOverviewRenderer.detailFont, 'start');
+                if (showEnd)
+                    text(sprintX + sprintW - PADDING, laneY + 27, endDate, detailColor, SprintsOverviewRenderer.detailFont, 'end');
             });
         });
         svg.appendChild(g);
     }
 
-    private getSprintBackgroundColor(status: string | undefined): string {
+    /** Only a sprint that needs attention has a color. */
+    private getSprintColors(sprint: SprintState): SprintColors {
         const theme = this.theme.sprintOverviewTheme;
-        switch (status) {
-            case 'CREATED':
-                return ColorUtils.intToHex(theme.createdSprintBgColor);
+        if (sprint.needsAttention)
+            return {background: theme.attentionSprintBgColor, border: theme.attentionSprintColor, text: theme.attentionSprintColor, progress: theme.attentionSprintColor};
+        const planned = !!sprint.start && sprint.start > this.currentDate;
+        switch (planned && sprint.status === 'STARTED' ? 'CREATED' : sprint.status) {
             case 'STARTED':
-                return ColorUtils.intToHex(theme.startedSprintBgColor);
+                return {background: theme.startedSprintBgColor, border: theme.startedSprintBgColor, text: theme.sprintTextColor, progress: theme.sprintProgressColor};
             case 'CLOSED':
-                return ColorUtils.intToHex(theme.closedSprintBgColor);
+                return {background: theme.closedSprintBgColor, border: theme.closedSprintBgColor, text: theme.sprintDateTextColor, progress: theme.sprintDateTextColor};
             default:
-                return ColorUtils.intToHex(theme.createdSprintBgColor);
+                return {background: theme.createdSprintBgColor, border: theme.createdSprintBorderColor, text: theme.sprintTextColor, progress: theme.sprintProgressColor};
         }
     }
 
-    private getStatusBadgeColors(status: string | undefined): { background: string; text: string } {
-        switch (status) {
-            case 'STARTED':
-                return {background: 'var(--lumo-primary-color)', text: 'var(--lumo-primary-contrast-color, #fff)'};
-            case 'CLOSED':
-                return {background: 'var(--lumo-success-color)', text: 'var(--lumo-success-contrast-color, #fff)'};
-            default:
-                return {background: 'var(--lumo-contrast-60pct)', text: 'var(--lumo-base-color)'};
-        }
-    }
-
-    private formatSprintDate(date: Date): string {
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-        return `${year}-${month}-${day}`;
+    getLegend(): LegendItem[] {
+        const states: [string, SprintState][] = [
+            ['Needs attention', {status: 'STARTED', needsAttention: true}],
+            ['Running', {status: 'STARTED'}],
+            ['In planning', {status: 'CREATED'}],
+            ['Closed', {status: 'CLOSED'}],
+        ];
+        return states.map(([name, sprint]) => {
+            const colors = this.getSprintColors(sprint);
+            return {name, kind: 'sprint', color: colors.background, borderColor: sprint.status === 'STARTED' ? colors.progress : colors.border};
+        });
     }
 
     private showDetail(threshold: number): boolean {
@@ -337,7 +312,13 @@ export class SprintsOverviewRenderer extends AbstractRenderer {
     initPosition(x: number, y: number): void {
         this.firstDayX = x;
         this.calendarXAxes.initPosition(x, y);
-        this.diagram.initPosition(x, this.calendarXAxes.year.getY() + this.calendarXAxes.getHeight());
+        this.diagram.initPosition(x, y + this.calendarXAxes.getHeight());
+    }
+
+    override drawDayBars(g: SVGElement, currentDay: Date, layer: RenderLayer): void {
+        super.drawDayBars(g, currentDay, layer);
+        if (layer === RenderLayer.BORDERS)
+            this.drawDateLine(g, currentDay, this.diagram.y, this.diagram.height);
     }
 
     drawCalendar(svg: SVGElement, drawDays: boolean, viewportWidth: number = this.diagram.width): void {

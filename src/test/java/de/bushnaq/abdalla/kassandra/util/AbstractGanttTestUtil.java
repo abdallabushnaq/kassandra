@@ -20,7 +20,6 @@ package de.bushnaq.abdalla.kassandra.util;
 import de.bushnaq.abdalla.kassandra.Context;
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.dto.*;
-import de.bushnaq.abdalla.kassandra.report.dao.theme.Theme;
 import de.bushnaq.abdalla.kassandra.report.gantt.GanttContext;
 import de.bushnaq.abdalla.kassandra.report.gantt.GanttUtil;
 import de.bushnaq.abdalla.kassandra.security.SecurityConfig;
@@ -296,7 +295,6 @@ public class AbstractGanttTestUtil extends AbstractTestUtil {
         log.trace("----------------------------------------------------------------------------------------------------");
         long startTime = System.currentTimeMillis();
         peg.random.setSeed(randomCase.getSeed());
-        Theme.shufflePalette(randomCase.getSeed());
         PersistingEntityGenerator.setUser(PersistingEntityGenerator.INITIAL_ADMIN, "ROLE_ADMIN");//Christopher creates the persistent work week
         WorkWeek ww = peg.persistWorkWeek("western 5x7.5", "Monday-Friday 8:00 - 12:00, 13:00 - 16:30", LocalTime.of(8, 0), LocalTime.of(12, 0), LocalTime.of(13, 0), LocalTime.of(16, 30), false, false, true, true, true, true, true);
         peg.getUsers().clear();

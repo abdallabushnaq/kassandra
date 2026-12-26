@@ -33,6 +33,8 @@ public class SprintDto {
     public String        jiraUrl;
     public String        key;
     public String        name;
+    /** True if the planned end has passed, or the forecast is far behind it, like in the side menu. */
+    public boolean       needsAttention;
     /** Work progress as a fraction of total estimated effort, or {@code null} when unavailable. */
     public Double        progress;
     public LocalDateTime start;

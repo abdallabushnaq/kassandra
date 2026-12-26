@@ -21,6 +21,7 @@ import de.bushnaq.abdalla.kassandra.dao.OidcIdentityDAO;
 import de.bushnaq.abdalla.kassandra.dao.OidcProviderDAO;
 import de.bushnaq.abdalla.kassandra.dao.SecurityConfigurationDAO;
 import de.bushnaq.abdalla.kassandra.dao.UserDAO;
+import de.bushnaq.abdalla.kassandra.report.dao.theme.Theme;
 import de.bushnaq.abdalla.kassandra.repository.OidcIdentityRepository;
 import de.bushnaq.abdalla.kassandra.repository.OidcProviderRepository;
 import de.bushnaq.abdalla.kassandra.repository.UserRepository;
@@ -28,7 +29,6 @@ import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.awt.Color;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -162,7 +162,7 @@ public class OidcIdentityService {
         UserDAO user = new UserDAO();
         user.setEmail(email);
         user.setName(displayName == null || displayName.isBlank() ? email : displayName);
-        user.setColor(Color.BLUE);
+        user.setColor(Theme.getPaletteColor(0));
         user.setFirstWorkingDay(LocalDate.now());
         user.setRoles("ADMIN,USER");
         return user;

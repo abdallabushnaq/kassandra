@@ -107,6 +107,12 @@ assignments and dependencies if dates are not what you expected.
 Zoom in to reveal additional task and milestone details and dependency lines;
 zooming out simplifies the task bars.
 
+To move around in the chart:
+
+- **Alt + mouse wheel** zooms in and out.
+- **Shift + mouse wheel** makes the days wider or narrower and keeps the text size.
+- Scroll sideways, or drag the chart with the left mouse button, to see other days.
+
 Click a task, story or milestone to inspect its details and highlight its direct
 visible predecessor relations. Those relations stay visible at every zoom level;
 indirect and hidden resource dependencies are excluded from the inspection.

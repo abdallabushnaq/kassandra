@@ -35,14 +35,14 @@ public class LightTheme extends Theme {
         //---------------------------------------------------------------------
         //-- ChartTheme
         //---------------------------------------------------------------------
-        chartTheme.backgroundColor          = baseBgColor;
+        chartTheme.backgroundColor          = new Color(0xffffff);
         chartTheme.chartBorderColor         = new Color(0xaaaaaa);
-        chartTheme.captionTextColor         = new Color(0x2c, 0x7b, 0xf4);
-        chartTheme.footerTextColor          = new Color(0x2c, 0x7b, 0xf4);
+        chartTheme.captionTextColor         = new Color(0x1a1d23);
+        chartTheme.footerTextColor          = new Color(0x6b7280);
         chartTheme.graphTextBackgroundColor = chartTheme.backgroundColor;
         chartTheme.surroundingSquareColor   = new Color(0xaaaaaa);
-        chartTheme.dayOfweekSaturdayBgColor = new Color(0xfafafa);
-        chartTheme.dayOfweekSundayBgColor   = new Color(0xf7f7f7);
+        chartTheme.dayOfweekSaturdayBgColor = new Color(0xf6f7f9);
+        chartTheme.dayOfweekSundayBgColor   = new Color(0xf6f7f9);
         //---------------------------------------------------------------------
 
 
@@ -74,11 +74,11 @@ public class LightTheme extends Theme {
         //-------------------------- Day of Month
         xAxesTheme.dayOfMonthBgColor          = new Color(0xababab);
         xAxesTheme.dayOfMonthBorderColor      = Color.WHITE;
-        xAxesTheme.dayOfMonthTextColor        = Color.WHITE;
+        xAxesTheme.dayOfMonthTextColor        = new Color(0x5b6270);
         xAxesTheme.dayOfMonthWeekendBgColor   = new Color(0xd7d7d7);
-        xAxesTheme.dayOfMonthWeekendTextColor = Color.BLACK;
+        xAxesTheme.dayOfMonthWeekendTextColor = new Color(0x6b7280);
         //------------------------- Day of Week
-        xAxesTheme.dayOfweekBgColor     = Color.WHITE;
+        xAxesTheme.dayOfweekBgColor     = new Color(0xffffff);
         xAxesTheme.dayOfWeekBorderColor = Color.WHITE;
         xAxesTheme.dayOfWeekTextColor   = Color.BLACK;
 //        xAxesTheme.dayOfweekSaturdayBgColor  = new Color(0xd7d7d7);
@@ -86,7 +86,7 @@ public class LightTheme extends Theme {
         xAxesTheme.dayOfWeekWeekendTextColor = Color.BLACK;
         //------------------------- Month
         xAxesTheme.monthBorderColor = Color.WHITE;
-        xAxesTheme.monthTextColor   = Color.WHITE;
+        xAxesTheme.monthTextColor   = new Color(0x5b6270);
         //------------------------- Week
         xAxesTheme.weekBgColor     = new Color(0xababab);
         xAxesTheme.weekBorderColor = Color.WHITE;
@@ -99,37 +99,37 @@ public class LightTheme extends Theme {
         xAxesTheme.futureEventColor   = Color.blue;
         xAxesTheme.milestoneFlagColor = chartTheme.backgroundColor;
         xAxesTheme.milestoneTextColor = basicTextColor;
-        xAxesTheme.nowEventColor      = Color.gray;
+        xAxesTheme.nowEventColor      = new Color(0xcf2560);
         xAxesTheme.pastEventColor     = Color.lightGray;
         //---------------------------------------------------------------------
 
         //---------------------------------------------------------------------
         //-- GanttTheme
         //---------------------------------------------------------------------
-        ganttTheme.relationColor           = new Color(0x34, 0x66, 0xed);
-        ganttTheme.criticalRelationColor   = new Color(0xff, 0, 0);
-        ganttTheme.deliveryBufferBgColor   = new Color(0xb0, 0xb0, 0xb0);
-        ganttTheme.milestoneBgColor        = new Color(0x4f, 0xbb, 0xc2);
-        ganttTheme.milestoneTextColor      = new Color(0x50, 0x50, 0x50);
-        ganttTheme.storyColor              = Color.black;//new Color(64, 64, 64, 0xa0);
-        ganttTheme.storyTextColor          = Color.darkGray;
-        ganttTheme.taskTextColor           = new Color(0x30, 0x30, 0x30);
+        ganttTheme.relationColor           = new Color(0x6b7280);
+        ganttTheme.criticalRelationColor   = new Color(0xb03a09);
+        ganttTheme.deliveryBufferBgColor   = new Color(0x6b7280);
+        ganttTheme.milestoneBgColor        = new Color(0x1a1d23);
+        ganttTheme.milestoneTextColor      = new Color(0x5b6270);
+        ganttTheme.storyColor              = new Color(0x1a1d23);
+        ganttTheme.storyTextColor          = new Color(0x1a1d23);
+        ganttTheme.taskTextColor           = new Color(0x5b6270);
         ganttTheme.taskBorderColor         = new Color(0x34, 0x66, 0xed);
         ganttTheme.progressColor           = Color.blue;
         ganttTheme.taskTransparency        = 0xff;
         ganttTheme.taskWeekEndTransparency = 64;
-        ganttTheme.idBgColor               = new Color(0xff, 0xff, 0xff);
+        ganttTheme.idBgColor               = new Color(0xffffff);
 //        ganttTheme.ganttIdErrorColor            = new Color(0xff, 0x0, 0x0, 0xff);
-        ganttTheme.idTextColor = new Color(0xaa, 0xaa, 0xaa, 0xff);
+        ganttTheme.idTextColor = new Color(0x6b7280);
 //        ganttTheme.ganttIdTextErrorColor        = new Color(0xff, 0xff, 0xff, 0xff);
-        ganttTheme.criticalTaskBorderColor = new Color(0xff, 0x0, 0x0);
-        ganttTheme.gridColor               = new Color(0xe4e8f3, false);
+        ganttTheme.criticalTaskBorderColor = new Color(0xb03a09);
+        ganttTheme.gridColor               = new Color(0xe4e7ec);
         //--DayStripeColors
-        ganttTheme.outOfOfficeColor      = new Color(0xff, 0xff, 0xff);
-        ganttTheme.holidayBgColor        = new Color(0xffefef);
-        ganttTheme.sickBgColor           = new Color(0xffefef);
-        ganttTheme.tripBgColor           = new Color(0xffefef);
-        ganttTheme.vacationBgColor       = new Color(0xffefef);
+        ganttTheme.outOfOfficeColor      = new Color(0x6b7280);
+        ganttTheme.holidayBgColor        = new Color(0xf6f7f9);
+        ganttTheme.sickBgColor           = new Color(0xf6f7f9);
+        ganttTheme.tripBgColor           = new Color(0xf6f7f9);
+        ganttTheme.vacationBgColor       = new Color(0xf6f7f9);
         ganttTheme.taskTickLineColor     = new Color(183, 216, 240);
         ganttTheme.taskTickTextColor     = new Color(0, 0, 0, 127);
         ganttTheme.requestMilestoneColor = Color.RED/*new Color(0xa7, 0x00, 0x00)*/;
@@ -139,7 +139,7 @@ public class LightTheme extends Theme {
         //---------------------------------------------------------------------
         //-- BurndownTheme
         //---------------------------------------------------------------------
-        burndownTheme.delayEventColor = Color.red;
+        burndownTheme.delayEventColor = new Color(0xb03a09);
         int   i     = 0;
         int[] alpha = {0xff/*, 0x30*/};
 
@@ -147,24 +147,27 @@ public class LightTheme extends Theme {
             Color paletteColor = getPaletteColor(i);
             burndownTheme.burnDownColor[i] = new Color(paletteColor.getRed(), paletteColor.getGreen(), paletteColor.getBlue(), alpha[0]);
         }
-        burndownTheme.tickTextColor      = Color.darkGray;
+        burndownTheme.tickTextColor      = new Color(0x5b6270);
         burndownTheme.borderColor        = new Color(0xff, 0xcc, 0x00, 0x77);
-        burndownTheme.optimaleGuideColor = new Color(0xa0a0a0);
-        burndownTheme.plannedGuideColor  = new Color(0x7f7f7f);
-        burndownTheme.ticksColor         = new Color(0xc9c9c9);
-        burndownTheme.inTimeColor        = ColorConstants.COLOR_DARK_GREEN;
+        burndownTheme.optimaleGuideColor = new Color(0x1a1d23);
+        burndownTheme.plannedGuideColor  = new Color(0x1a1d23);
+        burndownTheme.ticksColor         = new Color(0xcfd4dc);
+        burndownTheme.inTimeColor        = new Color(0x1b7345);
         burndownTheme.watermarkColor     = new Color(0x10, 0x10, 0x10, 0x10);
         //---------------------------------------------------------------------
 
         //---------------------------------------------------------------------
         //-- SprintOverviewTheme
         //---------------------------------------------------------------------
-        sprintOverviewTheme.createdSprintBgColor = new Color(0xd9e8ff);
-        sprintOverviewTheme.startedSprintBgColor = new Color(0x9bc9ff);
-        sprintOverviewTheme.closedSprintBgColor  = new Color(0xe5e7eb);
-        sprintOverviewTheme.sprintTextColor      = new Color(0x707070);
-        sprintOverviewTheme.sprintDateTextColor  = new Color(0x808080);
-        sprintOverviewTheme.sprintProgressColor  = new Color(0x1676f3);
+        sprintOverviewTheme.createdSprintBorderColor = new Color(0xcfd4dc);
+        sprintOverviewTheme.attentionSprintBgColor   = new Color(0xfdeee6);
+        sprintOverviewTheme.attentionSprintColor     = new Color(0xb03a09);
+        sprintOverviewTheme.createdSprintBgColor = new Color(0xffffff);
+        sprintOverviewTheme.startedSprintBgColor = new Color(0xe9ebf0);
+        sprintOverviewTheme.closedSprintBgColor  = new Color(0xf6f7f9);
+        sprintOverviewTheme.sprintTextColor      = new Color(0x1a1d23);
+        sprintOverviewTheme.sprintDateTextColor  = new Color(0x5b6270);
+        sprintOverviewTheme.sprintProgressColor  = new Color(0x5b6270);
         //---------------------------------------------------------------------
 
 

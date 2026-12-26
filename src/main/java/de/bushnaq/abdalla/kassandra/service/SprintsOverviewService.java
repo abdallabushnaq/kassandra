@@ -3,6 +3,7 @@ package de.bushnaq.abdalla.kassandra.service;
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.config.KassandraProperties;
 import de.bushnaq.abdalla.kassandra.dao.SprintDAO;
+import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Status;
 import de.bushnaq.abdalla.kassandra.report.dao.theme.DarkTheme;
 import de.bushnaq.abdalla.kassandra.report.dao.theme.LightTheme;
@@ -12,6 +13,7 @@ import de.bushnaq.abdalla.kassandra.rest.dto.overview.LaneDto;
 import de.bushnaq.abdalla.kassandra.rest.dto.overview.SprintDto;
 import de.bushnaq.abdalla.kassandra.rest.dto.overview.SprintOverviewDto;
 import de.bushnaq.abdalla.kassandra.rest.dto.theme.ThemeDto;
+import de.bushnaq.abdalla.kassandra.ui.component.SprintMenuGroup;
 import de.bushnaq.abdalla.util.Util;
 import de.bushnaq.abdalla.util.date.DateUtil;
 import de.bushnaq.abdalla.util.date.ReportUtil;
@@ -33,13 +35,16 @@ public class SprintsOverviewService {
     private final KassandraProperties properties;
     private final LightTheme       lightTheme;
     private final SprintRepository sprintRepository;
+    private final SprintTimeService sprintTimeService;
 
     @Autowired
     public SprintsOverviewService(SprintRepository sprintRepository,
+                                  SprintTimeService sprintTimeService,
                                   LightTheme lightTheme,
                                   DarkTheme darkTheme,
                                   KassandraProperties properties) {
         this.sprintRepository = sprintRepository;
+        this.sprintTimeService = sprintTimeService;
         this.lightTheme       = lightTheme;
         this.darkTheme        = darkTheme;
         this.properties       = properties;
@@ -177,6 +182,8 @@ public class SprintsOverviewService {
 
         dto.meta.laneCount = projectScheduleList.size();
 
+        Map<UUID, Sprint> times = findTimes(sprints);
+
         // fill lanes in DTO
         for (int laneId : projectScheduleList.keySet()) {
             LaneDto lane = new LaneDto();
@@ -197,10 +204,12 @@ public class SprintsOverviewService {
                 sd.hasGantt = s.getStart() != null && s.getEnd() != null; // preserve original hasGantt semantics
                 sd.delay    = Boolean.FALSE; // frontend can compute delay if needed
                 sd.color    = getStatusColorHex(s.getStatus());
-                var estimated = DateUtil.add(s.getWorked(), s.getRemaining());
+                Sprint time = times.get(s.getId());
+                sd.needsAttention = SprintMenuGroup.of(time, now).filter(group -> group == SprintMenuGroup.ATTENTION).isPresent();
+                var estimated = DateUtil.add(time.getWorked(), time.getRemaining());
                 sd.progress = estimated == null || estimated.isZero()
                         ? null
-                        : ReportUtil.calculateProgress(s.getWorked(), estimated);
+                        : ReportUtil.calculateProgress(time.getWorked(), estimated);
                 lane.sprints.add(sd);
             }
             dto.lanes.add(lane);
@@ -215,6 +224,26 @@ public class SprintsOverviewService {
         }
 
         return dto;
+    }
+
+    /**
+     * Copies the sprints and replaces the saved times by the logged times, so that the chart and the side menu agree.
+     */
+    private Map<UUID, Sprint> findTimes(List<SprintDAO> sprints) {
+        Map<UUID, Sprint> times = new HashMap<>();
+        for (SprintDAO dao : sprints) {
+            Sprint sprint = new Sprint();
+            sprint.setId(dao.getId());
+            sprint.setName(dao.getName());
+            sprint.setStatus(dao.getStatus());
+            sprint.setStart(dao.getStart());
+            sprint.setEnd(dao.getEnd());
+            sprint.setWorked(dao.getWorked());
+            sprint.setRemaining(dao.getRemaining());
+            times.put(dao.getId(), sprint);
+        }
+        sprintTimeService.refreshTimes(new ArrayList<>(times.values()));
+        return times;
     }
 
     private String getStatusColorHex(Status status) {

@@ -1,6 +1,5 @@
-// caption-element.ts
-// Renders a single-line chart title at the top of the SVG canvas.
-// Mirrors Java: CaptionElement
+// CaptionElement.ts
+// The title of a chart, with the legend next to it, or below it in a narrow window.
 //
 // Copyright (C) 2025-2026 Abdalla Bushnaq – Apache License 2.0
 
@@ -9,187 +8,134 @@ import {FontMetrics} from './FontMetrics.js';
 import {FontSpec} from './FontSpec.js';
 import {SvgUtils} from './SvgUtils.js';
 import {Theme} from './theme/Theme.js';
-import {TextElement} from './TextElement.js';
-import {ZoomThreshold} from './ZoomThreshold.js';
 
-export class CaptionElement extends TextElement {
-    private static readonly HELP_TEXT_WIDTH = 350;
-    private static readonly ZOOM_METER_WIDTH = 256;
-    private static readonly ZOOM_METER_HEIGHT = 14;
-    private static readonly ZOOM_THRESHOLD_HIT_WIDTH = 6;
+/** One entry of a legend. */
+export interface LegendItem {
+    name: string;
+    /** person: colored dot, sprint: small bar, lines: two lines, line: one dashed line. */
+    kind: 'person' | 'sprint' | 'lines' | 'line';
+    color: number | null;
+    borderColor?: number | null;
+}
 
-    private readonly helpFont = new FontSpec('sans-serif', 10, FontSpec.PLAIN);
-    private readonly captionFontMetrics: FontMetrics;
-    private timelineMetrics: {
-        dayWidth: number;
-        visualScale: number;
-        minEffectiveDayWidth: number;
-        maxEffectiveDayWidth: number;
-    } | null = null;
-    private zoomThresholds: ZoomThreshold[] = [];
+const ROW_HEIGHT = 20;
+const PADDING = 12;
+const MARK_WIDTH = 18;
+const MARK_GAP = 6;
+const ITEM_GAP = 18;
 
-    /**
-     * @param leftText      Caption text at the left corner
-     * @param rightText     Caption text at the right corner
-     * @param _relateCssPath CSS path prefix (not used in SVG output)
-     * @param theme         Theme instance (provides chartTheme.captionTextColor)
-     */
-    constructor(leftText: string | null, rightText: string | null, _relateCssPath: string, theme: Theme) {
-        super(leftText, rightText, theme, new FontSpec('sans-serif', 18, FontSpec.PLAIN), 26, 3, 0);
-        this.captionFontMetrics = new FontMetrics(this.font);
+export class CaptionElement {
+    legend: LegendItem[] = [];
+    readonly x = 3;
+    readonly y = 0;
+    private chartWidth = 0;
+    private rows: { item: LegendItem; x: number }[][] = [];
+    private readonly font = new FontSpec(FontSpec.SANS_SERIF, 16, '600');
+    private readonly legendFont = new FontSpec(FontSpec.SANS_SERIF, 12, FontSpec.PLAIN);
+    private readonly titleWidth: number;
+    private readonly legendMetrics = new FontMetrics(this.legendFont);
+
+    constructor(private readonly title: string | null, private readonly theme: Theme) {
+        this.titleWidth = title ? new FontMetrics(this.font).stringWidth(title) : 0;
     }
 
-    /** Updates the metrics shown with the timeline interaction hints. */
-    public updateTimelineMetrics(
-        dayWidth: number,
-        visualScale: number,
-        minEffectiveDayWidth: number,
-        maxEffectiveDayWidth: number,
-        zoomThresholds: ZoomThreshold[],
-    ): void {
-        this.timelineMetrics = {dayWidth, visualScale, minEffectiveDayWidth, maxEffectiveDayWidth};
-        this.zoomThresholds = zoomThresholds;
+    get width(): number {
+        return this.chartWidth;
     }
 
-    override draw(svg: SVGElement): void {
-        if (this.leftText)
-            this.drawText(svg, this.leftText, this.x, this.getTextY(false, 0), false);
-        this.drawZoomMeter(svg);
-        if (!this.rightText)
-            return;
+    set width(width: number) {
+        this.chartWidth = width;
+        this.layout();
+    }
 
-        const rightTextX = this.width - 4;
-        const leftTextX = Math.max(this.x, rightTextX - CaptionElement.HELP_TEXT_WIDTH);
-        for (const [lineIndex, line] of this.rightText.split('|').entries()) {
-            let [leftText, rightText] = line.split(';', 2).map((part) => part.trim());
-            if (lineIndex === 0 && this.timelineMetrics) {
-                const effectiveDayWidth = this.timelineMetrics.dayWidth * this.timelineMetrics.visualScale;
-                leftText = `${leftText} (${Number(effectiveDayWidth.toFixed(1))}px)`;
-                rightText = `${rightText} (${Math.round(this.timelineMetrics.visualScale * 100)}%)`;
+    get height(): number {
+        if (!this.title && !this.legend.length)
+            return 0;
+        return Math.max(1, this.rows.length + (this.isLegendBelow() ? 1 : 0)) * ROW_HEIGHT + PADDING;
+    }
+
+    draw(svg: SVGElement): void {
+        if (this.title)
+            svg.appendChild(SvgUtils.createText(this.x, this.y + 18, this.title, {
+                class: 'chart-title',
+                fill: ColorUtils.intToHex(this.theme.chartTheme.captionTextColor),
+                ...SvgUtils.createFontSpecAttribute(this.font),
+            }));
+        const group = SvgUtils.createGroup({class: 'chart-legend'});
+        const firstRow = this.isLegendBelow() ? 1 : 0;
+        this.rows.forEach((row, index) => {
+            const y = this.y + (index + firstRow) * ROW_HEIGHT + 13;
+            for (const {item, x} of row) {
+                this.drawMark(group, item, x, y);
+                group.appendChild(SvgUtils.createText(x + MARK_WIDTH + MARK_GAP, y + 4, item.name, {
+                    fill: ColorUtils.intToHex(this.theme.burndownTheme.tickTextColor),
+                    ...SvgUtils.createFontSpecAttribute(this.legendFont),
+                }));
             }
-            const textY = this.getTextY(true, lineIndex);
-            if (leftText)
-                this.drawText(svg, leftText, leftTextX, textY, false, this.helpFont);
-            if (rightText)
-                this.drawText(svg, rightText, rightTextX, textY, true);
-        }
-    }
-
-    protected getTextColor(): string {
-        return ColorUtils.intToHex(this.theme.chartTheme.captionTextColor);
-    }
-
-    protected getFont(rightAligned: boolean): FontSpec {
-        return rightAligned ? this.helpFont : this.font;
-    }
-
-    protected getTextY(rightAligned: boolean, lineIndex: number): number {
-        if (rightAligned)
-            return this.y + 10 + lineIndex * 11;
-        return this.y + Math.floor(this.height / 2) + 7;
-    }
-
-    private drawZoomMeter(svg: SVGElement): void {
-        const metrics = this.timelineMetrics;
-        if (!metrics)
-            return;
-
-        const minEffectiveDayWidth = metrics.minEffectiveDayWidth;
-        const maxEffectiveDayWidth = metrics.maxEffectiveDayWidth;
-        const range = maxEffectiveDayWidth - minEffectiveDayWidth;
-        if (!Number.isFinite(range) || range <= 0)
-            throw new RangeError('The zoom meter requires a finite, positive effective day-width range');
-
-        const leftTextEnd = this.x + (this.leftText ? this.captionFontMetrics.stringWidth(this.leftText) : 0) + 8;
-        const rightTextStart = this.rightText ? this.width - 4 - CaptionElement.HELP_TEXT_WIDTH : this.width - 4;
-        const availableWidth = rightTextStart - leftTextEnd;
-        if (availableWidth < CaptionElement.ZOOM_METER_WIDTH)
-            return;
-
-        const meterX = leftTextEnd + (availableWidth - CaptionElement.ZOOM_METER_WIDTH) / 2;
-        const meterY = this.y + (this.height - CaptionElement.ZOOM_METER_HEIGHT) / 2 - 2;
-        const isDarkTheme = this.theme.themeVariance.toLowerCase() === 'dark';
-        const trackBorderColor = isDarkTheme ? '#64748b' : '#94a3b8';
-        const thresholdColor = isDarkTheme ? '#cbd5e1' : '#475569';
-        const currentZoomColor = isDarkTheme ? '#fb7185' : '#e11d48';
-        const meter = SvgUtils.createGroup({'class': 'zoom-meter'});
-        const track = SvgUtils.createRect(meterX, meterY, CaptionElement.ZOOM_METER_WIDTH, CaptionElement.ZOOM_METER_HEIGHT, {
-            'class': 'zoom-meter-track',
-            fill: ColorUtils.intToHex(this.theme.chartTheme.backgroundColor),
-            stroke: trackBorderColor,
-            'stroke-width': '1',
-            'data-min-effective-day-width': minEffectiveDayWidth,
-            'data-max-effective-day-width': maxEffectiveDayWidth,
         });
-        track.appendChild(SvgUtils.createTitle(
-            `Zoom range: ${this.formatDayWidth(minEffectiveDayWidth)} to ${this.formatDayWidth(maxEffectiveDayWidth)} effective px/day (minimum at left, maximum at right)`,
-        ));
-        meter.appendChild(track);
-
-        const thresholdsByWidth = new Map<number, string[]>();
-        for (const threshold of this.zoomThresholds) {
-            const descriptions = thresholdsByWidth.get(threshold.effectiveDayWidth) || [];
-            descriptions.push(threshold.description);
-            thresholdsByWidth.set(threshold.effectiveDayWidth, descriptions);
-        }
-
-        for (const [effectiveDayWidth, descriptions] of thresholdsByWidth) {
-            const x = this.getZoomMeterX(meterX, effectiveDayWidth, minEffectiveDayWidth, range);
-            const tooltip = descriptions.join('\n');
-            const line = SvgUtils.createLine(x, meterY + 1, x, meterY + CaptionElement.ZOOM_METER_HEIGHT - 1, {
-                'class': 'zoom-meter-threshold',
-                stroke: thresholdColor,
-                'stroke-width': '1.5',
-                'data-effective-day-width': effectiveDayWidth,
-            });
-            line.appendChild(SvgUtils.createTitle(tooltip));
-            meter.appendChild(line);
-
-            const hitArea = SvgUtils.createRect(
-                x - CaptionElement.ZOOM_THRESHOLD_HIT_WIDTH / 2,
-                meterY,
-                CaptionElement.ZOOM_THRESHOLD_HIT_WIDTH,
-                CaptionElement.ZOOM_METER_HEIGHT,
-                {
-                    'class': 'zoom-meter-threshold-hit-area',
-                    fill: 'transparent',
-                    stroke: 'none',
-                    'pointer-events': 'all',
-                    cursor: 'help',
-                    'data-effective-day-width': effectiveDayWidth,
-                },
-            );
-            hitArea.appendChild(SvgUtils.createTitle(tooltip));
-            meter.appendChild(hitArea);
-        }
-
-        const currentEffectiveDayWidth = metrics.dayWidth * metrics.visualScale;
-        const currentX = this.getZoomMeterX(meterX, currentEffectiveDayWidth, minEffectiveDayWidth, range);
-        const currentLine = SvgUtils.createLine(
-            currentX,
-            meterY + 1,
-            currentX,
-            meterY + CaptionElement.ZOOM_METER_HEIGHT - 1,
-            {
-                'class': 'zoom-meter-current',
-                stroke: currentZoomColor,
-                'stroke-width': '2',
-                'data-effective-day-width': currentEffectiveDayWidth,
-            },
-        );
-        currentLine.appendChild(SvgUtils.createTitle(
-            `Current zoom: ${this.formatDayWidth(currentEffectiveDayWidth)} effective px/day`,
-        ));
-        meter.appendChild(currentLine);
-        svg.appendChild(meter);
+        svg.appendChild(group);
     }
 
-    private getZoomMeterX(meterX: number, value: number, minEffectiveDayWidth: number, range: number): number {
-        const position = Math.max(0, Math.min(1, (value - minEffectiveDayWidth) / range));
-        return meterX + position * CaptionElement.ZOOM_METER_WIDTH;
+    private drawMark(group: SVGElement, item: LegendItem, x: number, y: number): void {
+        const color = ColorUtils.intToHex(item.color);
+        switch (item.kind) {
+            case 'person':
+                group.appendChild(SvgUtils.createCircle(x + MARK_WIDTH - 6, y, 6, {fill: color}));
+                break;
+            case 'sprint':
+                group.appendChild(SvgUtils.createRect(x, y - 5, MARK_WIDTH, 10, {
+                    fill: color, stroke: ColorUtils.intToHex(item.borderColor ?? item.color), rx: 3,
+                }));
+                break;
+            case 'lines':
+                for (const lineY of [y - 5, y + 5])
+                    group.appendChild(SvgUtils.createLine(x, lineY, x + MARK_WIDTH, lineY, {stroke: color, 'stroke-width': 2}));
+                break;
+            default:
+                group.appendChild(SvgUtils.createLine(x, y, x + MARK_WIDTH, y, {
+                    stroke: color, 'stroke-width': 2, 'stroke-dasharray': '4 3',
+                }));
+        }
     }
 
-    private formatDayWidth(dayWidth: number): string {
-        return String(Number(dayWidth.toFixed(2)));
+    private getItemWidth(item: LegendItem): number {
+        return MARK_WIDTH + MARK_GAP + this.legendMetrics.stringWidth(item.name);
+    }
+
+    private getLegendWidth(): number {
+        return this.legend.reduce((sum, item) => sum + this.getItemWidth(item) + ITEM_GAP, -ITEM_GAP);
+    }
+
+    private isLegendBelow(): boolean {
+        return this.legend.length > 0 && !!this.title
+            && this.titleWidth + ITEM_GAP * 2 + this.getLegendWidth() > this.chartWidth - this.x - 4;
+    }
+
+    private layout(): void {
+        this.rows = [];
+        if (!this.legend.length)
+            return;
+        if (!this.isLegendBelow()) {
+            let x = this.chartWidth - 4 - this.getLegendWidth();
+            this.rows.push(this.legend.map(item => {
+                const entry = {item, x};
+                x += this.getItemWidth(item) + ITEM_GAP;
+                return entry;
+            }));
+            return;
+        }
+        let x = this.x;
+        let row: { item: LegendItem; x: number }[] = [];
+        for (const item of this.legend) {
+            const width = this.getItemWidth(item);
+            if (row.length && x + width > this.chartWidth - 4) {
+                this.rows.push(row);
+                row = [];
+                x = this.x;
+            }
+            row.push({item, x});
+            x += width + ITEM_GAP;
+        }
+        this.rows.push(row);
     }
 }

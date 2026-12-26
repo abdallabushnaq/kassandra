@@ -150,7 +150,7 @@ public class KassandraProperties {
      */
     @Data
     public static class Gantt {
-        private double renderTaskProgressBarAtDayWidth    = 20;
+        private double renderTaskProgressBarAtDayWidth    = 2;
         private double renderTaskProgressTextAtDayWidth   = 22;
         private double renderTaskKeyAtDayWidth            = 22;
         private double renderTaskNonWorkingDaysAtDayWidth = 20;
@@ -184,7 +184,7 @@ public class KassandraProperties {
     @Data
     public static class SprintOverview {
         private int renderSprintEndDateAtDayWidth   = 8;
-        private int renderSprintProgressAtDayWidth  = 8;
+        private int renderSprintProgressAtDayWidth  = 2;
         private int renderSprintStartDateAtDayWidth = 8;
         private int renderSprintStatusAtDayWidth    = 8;
 
@@ -209,7 +209,7 @@ public class KassandraProperties {
         private double dayOfMonthMinDayWidth = 20;
         private double dayOfWeekMinDayWidth  = 16;
         private double monthMinDayWidth      = 2;
-        private double weekMinDayWidth       = 2;
+        private double weekMinDayWidth       = 8;
 
         private void validate() {
             validateThreshold("day-of-month-min-day-width", dayOfMonthMinDayWidth);

@@ -9,28 +9,6 @@ import {Theme} from './theme/Theme.js';
 export class GraphColorUtil {
 
     /**
-     * Get background color for day-of-month cell.
-     * Mirrors: public static Color getDayOfMonthBgColor(Theme theme, LocalDate startCal)
-     */
-    static getDayOfMonthBgColor(theme: Theme, date: Date): number | null {
-        const dow = date.getDay();
-        return (dow === 6 || dow === 0)
-            ? theme.xAxesTheme.dayOfMonthWeekendBgColor
-            : theme.xAxesTheme.dayOfMonthBgColor;
-    }
-
-    /**
-     * Get text color for day-of-month cell.
-     * Mirrors: public static Color getDayOfMonthTextColor(Theme theme, LocalDate startCal)
-     */
-    static getDayOfMonthTextColor(theme: Theme, date: Date): number | null {
-        const dow = date.getDay();
-        return (dow === 6 || dow === 0)
-            ? theme.xAxesTheme.dayOfMonthWeekendTextColor
-            : theme.xAxesTheme.dayOfMonthTextColor;
-    }
-
-    /**
      * Get background color for day-of-week cell.
      * Mirrors: public static Color getDayOfWeekBgColor(Theme theme, LocalDate startCal)
      */
@@ -70,17 +48,6 @@ export class GraphColorUtil {
             default:
                 return null;
         }
-    }
-
-    /**
-     * Get text color for day-of-week cell.
-     * Mirrors: public static Color getDayOfWeekTextColor(Theme theme, LocalDate startCal)
-     */
-    static getDayOfWeekTextColor(theme: Theme, date: Date): number | null {
-        const dow = date.getDay();
-        return (dow === 6 || dow === 0)
-            ? theme.xAxesTheme.dayOfWeekWeekendTextColor
-            : theme.xAxesTheme.dayOfWeekTextColor;
     }
 
     /**

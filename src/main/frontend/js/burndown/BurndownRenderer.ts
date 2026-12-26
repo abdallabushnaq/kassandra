@@ -18,30 +18,31 @@
 import {AbstractRenderer} from '../AbstractRenderer.js';
 import {ColorUtils} from '../ColorUtils.js';
 import {DateUtils} from '../DateUtils.js';
-import {GraphSquare} from '../GraphSquare.js';
 import {SvgUtils} from '../SvgUtils.js';
 import {CalendarSize} from "../CalendarSize.js";
 import {GanttBurndownChartDto} from './dto/GanttBurndownChartDto.js';
 import {BurndownMetaDto} from './dto/BurndownMetaDto.js';
 import {AbstractChart} from '../AbstractChart.js';
+import {LegendItem} from '../CaptionElement.js';
+import {formatShortDate, MONTHS} from '../CalendarXAxes.js';
+import {FontMetrics} from '../FontMetrics.js';
+import {FontSpec} from '../FontSpec.js';
 
 // ── Constants (mirrors Java LegacyBurnDownRenderer static fields) ─────────────────
 const ONE_WEEK = 7;
-const ONE_WORK_MONTH = 20 * 75 * 60 * 6;
-const ONE_WORK_WEEK = 5 * 75 * 60 * 6;
-const SECONDS_PER_WORKING_DAY = 75 * 6 * 60;
+const SECONDS_PER_HOUR = 60 * 60;
+/** Hours between two lines. The first one that gives at most MAX_TICKS lines is used. */
+const TICK_HOURS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
+const MAX_TICKS = 6;
 /** Mirrors Java: public static final int Y_AXIS_WIDTH = 50; */
 export const Y_AXIS_WIDTH = 50;
-const STANDARD_LINE_STROKE_WIDTH = 3;
+const LINE_WIDTH = 2;
+/** A line gets a border in the color of the page, so that it stands out from the colors of the people. */
+const LINE_BORDER_WIDTH = 5;
+/** Space above the highest value, for the names of the lines. */
+const LABEL_HEIGHT = 24;
+const AREA_OPACITY = 0.85;
 
-/**
- * Fixed plot (diagram) height in pixels. Mirrors Java's {@code dao.chartHeight}, which is
- * computed externally by the caller (e.g. LegacyRenderDao) for the SVG/PNG export path. For the
- * interactive browser chart we pick a constant plot height instead.
- */
-const PLOT_HEIGHT = 240;
-
-let burndownClipSeq = 0;
 let nextReplayClipId = 0;
 
 export interface ActualInspectionPoint {
@@ -97,6 +98,8 @@ export class BurndownRenderer extends AbstractRenderer {
     private readonly replayClipId = `burndown-replay-clip-${nextReplayClipId++}`;
     private readonly sprintClosed: boolean;
     private readonly calendarSize: CalendarSize;
+    private readonly labelFont = new FontSpec(FontSpec.SANS_SERIF, 12, '600');
+    private readonly labelMetrics = new FontMetrics(this.labelFont);
 
     constructor(chart: AbstractChart, data: GanttBurndownChartDto) {
         const meta = data.meta;
@@ -107,6 +110,7 @@ export class BurndownRenderer extends AbstractRenderer {
         super(chart/*, new Milestones([])*/, meta.preRun || 0, meta.postRun || 0, meta.calendarAxesZoom);
 
         this.data = data;
+        this.chartHeight = 360;
         // Java: init(dao) -> initSize(dao.firstDayX, true, dao.calendarSize) — LegacyBurnDownRenderer
         // always draws its own calendar at the BOTTOM of its plot area, so that it sits directly
         // above the Gantt chart's own (top) calendar when the two are stacked in LegacyGanttBurndownChart.
@@ -180,8 +184,9 @@ export class BurndownRenderer extends AbstractRenderer {
 
         this.initPosition(this.firstDayX + x, y);
         this.drawCalendar(svg, true, this.containerWidth);
-        this.drawMilestones(svg);
         this.createBurnDownChart(svg);
+        this.drawMilestones(svg);
+        this.drawLabels(svg);
         this.drawReplaySlider(svg);
     }
 
@@ -190,7 +195,7 @@ export class BurndownRenderer extends AbstractRenderer {
     // ── Java: public void init(LegacyRenderDao dao) ──
     public init(): void {
         this.calculateDayWidth();
-        this.calendarXAxes.additionalBottomHeight = this.calendarXAxes.isDayOfWeekVisible() ? 20 : 0;
+        this.calendarXAxes.additionalBottomHeight = this.calendarXAxes.isDayBarsVisible() ? 20 : 0;
         // Java: initSize(dao.firstDayX, true, dao.calendarSize) — sizing happens per-draw() in this
         // interactive port instead (see draw()), since containerWidth/dayWidth can change on
         // zoom/pan/resize, unlike the static Java export.
@@ -349,7 +354,7 @@ export class BurndownRenderer extends AbstractRenderer {
     }
 
     private drawReplaySlider(svg: SVGElement): void {
-        if (!this.calendarXAxes.isDayOfWeekVisible())
+        if (!this.calendarXAxes.isDayBarsVisible())
             return;
         const endDay = this.getReplayEndDayIndex();
         const startX = this.calendarXAxes.calculateDayX(this.milestones.firstMilestone);
@@ -358,7 +363,7 @@ export class BurndownRenderer extends AbstractRenderer {
             : startX - this.dayWidth;
         const endX = startX + endDay * this.dayWidth;
         const selectedX = this.replayDayIndex < 0 ? minX : startX + this.replayDayIndex * this.dayWidth;
-        const y = this.calendarXAxes.dayOfWeek.getY() + this.calendarXAxes.dayOfWeek.getHeight() + 10;
+        const y = this.calendarXAxes.getAdditionalY();
         const slider = SvgUtils.createGroup({
             'data-replay-slider': '', 'data-start-x': startX, 'data-min-x': minX, 'data-day-width': this.dayWidth,
             'clip-path': `url(#${this.replayClipId})`,
@@ -373,35 +378,19 @@ export class BurndownRenderer extends AbstractRenderer {
             stroke: ColorUtils.intToHex(this.theme.ganttTheme.gridColor), 'stroke-width': 4, 'pointer-events': 'stroke',
         }));
         slider.appendChild(SvgUtils.createCircle(selectedX, y, 6, {
-            fill: ColorUtils.intToHex(this.theme.burndownTheme.borderColor), 'pointer-events': 'all',
+            fill: ColorUtils.intToHex(this.theme.xAxesTheme.nowEventColor), 'pointer-events': 'all',
         }));
-    }
-
-    /**
-     * Converts a Java-semantics dayIndex (relative to milestones.firstMilestone, as used throughout
-     * LegacyBurnDownRenderer.java) into an index into this.data's server-computed per-day arrays, which are
-     * pre-computed relative to chartStart (= firstMilestone - priRun, guaranteed by createMilestones()
-     * above). This is the one explicit adaptation needed because the DTO arrays are built server-side
-     * before the client's Milestones are known.
-     */
-    private toArrayIndex(dayIndex: number): number {
-        return dayIndex + this.calendarXAxes.priRun;
     }
 
     // ── Java: protected int calculateAuthorGraphHeight(Duration authorDelta, Duration authorEstimated, Duration sumEstimated) ──
     private calculateAuthorGraphHeight(authorDeltaSeconds: number, authorEstimatedSeconds: number, sumEstimatedSeconds: number): number {
-        const maxAuthorGraphHeight = (this.diagram.height * authorEstimatedSeconds) / sumEstimatedSeconds;
+        const maxAuthorGraphHeight = ((this.diagram.height - LABEL_HEIGHT) * authorEstimatedSeconds) / sumEstimatedSeconds;
         return ((authorEstimatedSeconds - authorDeltaSeconds) * maxAuthorGraphHeight) / authorEstimatedSeconds;
     }
 
     // ── Java: protected int calculateGraphHeight(Duration height) ──
     private calculateGraphHeight(seconds: number): number {
-        return (seconds * this.diagram.height) / this.maxWorked;
-    }
-
-    // ── Java: private LocalDate calendarFromDayIndex(int dayIndex) ──
-    private calendarFromDayIndex(dayIndex: number): Date {
-        return DateUtils.addDay(this.milestones.firstMilestone!, dayIndex);
+        return (seconds * (this.diagram.height - LABEL_HEIGHT)) / this.maxWorked;
     }
 
     // ── Java: protected boolean isPlannedBurnDownGuideAvailable() ──
@@ -433,8 +422,6 @@ export class BurndownRenderer extends AbstractRenderer {
         const firstDayX = this.diagram.x + this.calendarXAxes.dayOfWeek.getWidth() / 2;
         const startMilestone = this.milestones.get('S')!;
         const startX = firstDayX + (DateUtils.calculateDays(firstDay, startMilestone.time) - this.scrollOffset + this.calendarXAxes.priRun) * this.dayWidth;
-        const chartEndX = this.getChartEndX();
-        const legendX = chartEndX - 130;
 
         if (this.maxWorked && this.maxWorked !== 0) {
             // y axis markings
@@ -445,12 +432,10 @@ export class BurndownRenderer extends AbstractRenderer {
             }
 
             if (this.sprintClosed) {
-                this.drawWatermark(svg, startX - this.dayWidth / 2 + 10,
-                    this.chartHeight - this.calendarXAxes.getHeight() - this.calendarXAxes.year.getHeight() - 10,
+                this.drawWatermark(svg, startX - this.dayWidth / 2 + 10, this.diagram.y + this.diagram.height - 20,
                     'CLOSED', this.theme.burndownTheme.watermarkColor);
             } else if (this.isAbandonedProject()) {
-                this.drawWatermark(svg, startX - this.dayWidth / 2 + 10,
-                    this.chartHeight - this.calendarXAxes.getHeight() - this.calendarXAxes.year.getHeight() - 10,
+                this.drawWatermark(svg, startX - this.dayWidth / 2 + 10, this.diagram.y + this.diagram.height - 20,
                     'ABANDONED', this.theme.burndownTheme.watermarkColor);
             }
             // Optimal burn down rate
@@ -473,19 +458,9 @@ export class BurndownRenderer extends AbstractRenderer {
                 const x1 = startX - this.dayWidth / 2 + 1;
                 const y1 = this.diagram.y + this.diagram.height - this.calculateGraphHeight(this.maxActualWorked);
                 const x = firstDayX + (DateUtils.calculateDays(firstDay, releaseMilestone.time) - this.scrollOffset + this.calendarXAxes.priRun) * this.dayWidth + this.dayWidth / 2;
-                this.drawDottedGuideLine(
-                    svg, x1, y1, x, this.diagram.y + this.diagram.height,
-                    ColorUtils.intToHex(this.extrapolationColor), 'extrapolation-line');
-                // svg.appendChild(SvgUtils.createLine(x1, y1, x, this.diagram.y + this.diagram.height, {
-                //     stroke: ColorUtils.intToHex(this.extrapolationColor),
-                //     'stroke-width': STANDARD_LINE_STROKE_WIDTH,
-                //     'stroke-dasharray': '3'
-                // }));
+                this.drawForecastLine(svg, x1, y1, x, this.diagram.y + this.diagram.height);
             }
         }
-
-        this.drawAuthorLegend(svg, legendX);
-        this.drawLegend(svg, legendX, this.diagram.y, this.extrapolationColor);
 
         this.inspectionLayer = SvgUtils.createGroup({class: 'burndown-inspection-layer', 'pointer-events': 'none'});
         svg.appendChild(this.inspectionLayer);
@@ -493,34 +468,50 @@ export class BurndownRenderer extends AbstractRenderer {
         // ---Maybe this is a test case ticket? (nothing to draw)
     }
 
-    // ── Java: protected void drawAuthorLegend() / drawAuthorLegend(x, y) ──
-    private drawAuthorLegend(svg: SVGElement, legendX: number): void {
-        const authors = this.data.authors;
-        const fontSize = 10;
-        // Estimate the widest author name (mirrors FontMetrics.stringWidth loop in Java).
-        let authorLegendWidth = 20;
-        for (const author of authors) {
-            const w = (author.userName?.length || 0) * (fontSize * 0.6);
-            authorLegendWidth = Math.max(authorLegendWidth, w);
-        }
-        const x = legendX - authorLegendWidth - 5;
-        const lineHeight = 14;
-        let ay = this.diagram.y + lineHeight * authors.length;
-        for (const author of authors) {
-            this.drawAuthor(svg, x, ay, authorLegendWidth, author.color, author.userName || 'Unknown');
-            ay -= lineHeight;
-        }
+    /** Names and colors of everything that is drawn. */
+    getLegend(): LegendItem[] {
+        const items: LegendItem[] = this.data.authors.map(author => ({
+            name: author.userName || 'Unknown', kind: 'person', color: author.color,
+        }));
+        if (this.isPlannedBurnDownGuideAvailable())
+            items.push({name: 'Guardrails', kind: 'lines', color: this.theme.burndownTheme.plannedGuideColor});
+        if (this.milestones.get('R'))
+            items.push({name: 'Forecast', kind: 'line', color: this.extrapolationColor});
+        return items;
     }
 
-    // ── Java: protected void drawAuthor(int x, int y, int with, Color fillColor, String text, ...) ──
-    private drawAuthor(svg: SVGElement, x: number, y: number, width: number, fillColor: number, text: string): void {
-        const textColor = ColorUtils.intToHex(this.theme.burndownTheme.tickTextColor);
-        svg.appendChild(SvgUtils.createRect(x, y - 6, width + 4, 12, {fill: ColorUtils.intToHex(fillColor)}));
-        svg.appendChild(SvgUtils.createText(x + 2, y + 3, text, {
-            fill: textColor, 'font-size': '10px', 'font-family': 'sans-serif', 'font-weight': 'bold',
+    /** Names today, the planned end and the forecast directly in the chart. */
+    private drawLabels(svg: SVGElement): void {
+        const today = this.milestones.get('N');
+        const end = this.milestones.get('E');
+        const release = this.milestones.get('R');
+        if (today)
+            this.drawLabel(svg, this.calculateDayX(today.time) + 6, this.diagram.y + 12,
+                `Today, ${MONTHS[today.time.getMonth()]} ${today.time.getDate()}`, this.theme.xAxesTheme.nowEventColor, 'start');
+        const bottom = this.diagram.y + this.diagram.height;
+        const labels: { x: number; text: string; color: number | null }[] = [];
+        if (end)
+            labels.push({x: this.calculateDayX(end.time) + this.dayWidth / 2, text: `Planned end, ${formatShortDate(end.time)}`, color: this.theme.burndownTheme.tickTextColor});
+        if (release)
+            labels.push({x: this.calculateDayX(release.time) + this.dayWidth / 2, text: `Forecast, ${formatShortDate(release.time)}`, color: this.extrapolationColor});
+        // The later date has the longer line, so that the names never cover each other.
+        labels.sort((a, b) => a.x - b.x);
+        labels.forEach((label, index) => {
+            const top = bottom - 44 - index * 20;
+            svg.appendChild(SvgUtils.createLine(label.x, top, label.x, bottom, {
+                stroke: ColorUtils.intToHex(label.color), 'stroke-width': 1,
+            }));
+            const left = label.x + this.labelMetrics.stringWidth(label.text) / 2 > this.containerWidth / this.visualScale;
+            this.drawLabel(svg, label.x + (left ? 0 : 4), top - 4, label.text, label.color, left ? 'end' : index === 0 ? 'end' : 'middle');
+        });
+    }
+
+    private drawLabel(svg: SVGElement, x: number, y: number, text: string, color: number | null, anchor: string): void {
+        svg.appendChild(SvgUtils.createText(x, y, text, {
+            class: 'chart-label', fill: ColorUtils.intToHex(color), ...SvgUtils.createFontSpecAttribute(this.labelFont), 'text-anchor': anchor,
+            stroke: ColorUtils.intToHex(this.theme.chartTheme.backgroundColor), 'stroke-width': 4, 'paint-order': 'stroke', 'stroke-linejoin': 'round',
         }));
     }
-
 
     // ── Java: private void drawBurnDown(LocalDate firstDay, int firstDayX, Duration estimatedWork) ──
     private drawBurnDown(svg: SVGElement, firstDay: Date, firstDayX: number): void {
@@ -557,6 +548,8 @@ export class BurndownRenderer extends AbstractRenderer {
                 continue;
             }
             renderedAuthors++;
+            const top: string[] = [];
+            const bottom: string[] = [];
 
             let yesterdayX = 0, yesterdayY = 0, yesterdayY2 = 0;
             let lastX = 0, lastY = 0, lastY2 = 0;
@@ -568,7 +561,6 @@ export class BurndownRenderer extends AbstractRenderer {
                 const graphIndex = dayIndex + graphOffset;
                 const seriesIndex = Math.max(0, dayIndex);
                 let currentDayAuthorGraphHeight = 0;
-                let tooltip: string | null = null;
                 let y = 0;
                 if (dayIndex <= maxDayIndex + 2) {
                     // const arrIndex = this.toArrayIndex(dayIndex);
@@ -590,20 +582,19 @@ export class BurndownRenderer extends AbstractRenderer {
                         });
                         authorPoints.set(dayIndex, points);
                     }
-                    if (dayIndex > 0) {
-                        const tIdx = dayIndex - 1;
-                        tooltip = (tIdx >= 0 && tIdx < author.tooltipPerDay.length) ? author.tooltipPerDay[tIdx] : null;
-                    }
                 }
 
                 if (x !== lastX) {
                     // ---a new day started, so we can draw the polygon of last day
                     if (yesterdayX !== 0 && lastX !== 0) {
-                        const DayFromDayIndex = this.calendarFromDayIndex(dayIndex - 1);
-                        this.drawPolygon(group, yesterdayX, yesterdayY, yesterdayY2, lastX - 1, lastY, lastY2,
-                            authorIndex === authors.length - 1, DateUtils.isWorkDay(DayFromDayIndex),
-                            ColorUtils.intToHex(this.theme.burndownTheme.borderColor),
-                            this.generateBurnDownColor(author.color), tooltip, author.userName || '');
+                        if (!top.length) {
+                            top.push(`${yesterdayX - this.dayWidth / 2},${yesterdayY}`);
+                            bottom.push(`${yesterdayX - this.dayWidth / 2},${yesterdayY2}`);
+                        }
+                        if (Number.isFinite(lastY) && Number.isFinite(lastY2)) {
+                            top.push(`${lastX - this.dayWidth / 2},${lastY}`);
+                            bottom.push(`${lastX - this.dayWidth / 2},${lastY2}`);
+                        }
                     }
                     yesterdayX = lastX;
                     yesterdayY = lastY;
@@ -616,6 +607,13 @@ export class BurndownRenderer extends AbstractRenderer {
                     graphHeight[graphIndex] += currentDayAuthorGraphHeight;
                 }
             }
+            if (top.length)
+                group.appendChild(SvgUtils.createPolygon({
+                    points: [...top, ...bottom.reverse()].join(' '),
+                    fill: ColorUtils.intToHex(author.color), 'fill-opacity': AREA_OPACITY,
+                    // A line in the color of the page separates people, also if two of them have the same color.
+                    stroke: ColorUtils.intToHex(this.theme.chartTheme.backgroundColor), 'stroke-width': 1.5,
+                }));
             authorIndex++;
         }
 
@@ -642,65 +640,18 @@ export class BurndownRenderer extends AbstractRenderer {
         }
     }
 
-    private generateBurnDownColor(color: number): string {
-        // color = ColorUtils.lightenColor(color, 0.75);
-        // return ColorUtils.intToHex(ColorUtils.setAlpha(color, 128));
-        return ColorUtils.intToHex(color);
-    }
-
-    /**
-     * x1,y1-----------------x2,y2
-     *   |                      |
-     *   |                      |
-     * x1,y3-----------------x2,y4
-     *
-     * Mirrors Java: private void drawPolygon(int x1, int y1, int y3, int x2, int y2, int y4,
-     * boolean drawBorder, boolean weekday, Color borderColor, Color color, List transactions, String authorName)
-     */
-    private drawPolygon(
-        svg: SVGElement, x1: number, y1: number, y3: number, x2: number, y2: number, y4: number,
-        drawBorder: boolean, _weekday: boolean, borderColor: string, color: string,
-        tooltip: string | null, _authorName: string,
-    ): void {
-        const dw = this.dayWidth;
-        let points = [`${x1 - dw / 2},${y1}`];
-        if (dw > 3) {
-            points.push(...[
-                `${x2 - dw / 2 + 1 - 1},${y2}`,
-                `${x2 - dw / 2 + 1 - 1},${y4}`,
-            ]);
-        } else {
-            points.push(...[
-                `${x2 - dw / 2 + 1},${y2}`,
-                `${x2 - dw / 2 + 1},${y4}`,
-            ]);
-        }
-        points.push(...[`${x1 - dw / 2},${y3}`]);
-        const polygon = SvgUtils.createPolygon({
-            points: points.join(' '),
-            fill: color,
-            stroke: 'none'
-        });
-        svg.appendChild(polygon);
-        if (drawBorder) {
-            svg.appendChild(SvgUtils.createLine(x1 - dw / 2, y1, x2 - 1 - dw / 2, y2, {
-                stroke: borderColor, 'stroke-width': STANDARD_LINE_STROKE_WIDTH,
-            }));
-        }
-    }
-
     // ── Java: protected void drawOptimalBurnDownGuide(int firstDayX, Duration estimatedWork) ──
     private drawOptimalBurnDownGuide(svg: SVGElement, firstDayX: number, estimatedWork: number, className: string): void {
         const firstDay = this.milestones.get('S')!.time;
         const lastDay = this.milestones.get('E')!.time;
         const workingDays = DateUtils.calculateWorkingDaysIncluding(firstDay, lastDay);
         const workPerWorkingDay = estimatedWork / workingDays;
-        const color = ColorUtils.intToHex(this.theme.burndownTheme.optimaleGuideColor);
 
         let workingdays = 0;
-        let lastX = firstDayX + (DateUtils.calculateDays(firstDay, firstDay) - this.scrollOffset + this.calendarXAxes.priRun) * this.calendarXAxes.dayOfWeek.getWidth() - this.calendarXAxes.dayOfWeek.getWidth() / 2 + 1;
-        let lastY = this.diagram.y + this.diagram.height - this.calculateGraphHeight(estimatedWork);
+        const lastX = firstDayX + (DateUtils.calculateDays(firstDay, firstDay) - this.scrollOffset + this.calendarXAxes.priRun) * this.calendarXAxes.dayOfWeek.getWidth() - this.calendarXAxes.dayOfWeek.getWidth() / 2 + 1;
+        const lastY = this.diagram.y + this.diagram.height - this.calculateGraphHeight(estimatedWork);
 
+        const points = [`${lastX},${lastY}`];
         for (let currentDay = new Date(firstDay); currentDay.getTime() <= lastDay.getTime(); currentDay = DateUtils.addDay(currentDay, 1)) {
             const daysX = firstDayX + (DateUtils.calculateDays(firstDay, currentDay) - this.scrollOffset + this.calendarXAxes.priRun) * this.calendarXAxes.dayOfWeek.getWidth() + this.calendarXAxes.dayOfWeek.getWidth() / 2 - 1;
             // const daysX = this.calculateX(currentDay, firstDay, SECONDS_PER_WORKING_DAY)
@@ -708,10 +659,9 @@ export class BurndownRenderer extends AbstractRenderer {
             if (dow !== 6 && dow !== 0) workingdays++;
             const work = estimatedWork - workingdays * workPerWorkingDay;
             const y = this.diagram.y + this.diagram.height - this.calculateGraphHeight(work);
-            this.drawDottedGuideLine(svg, lastX, lastY, daysX, y, color, className);
-            lastX = daysX;
-            lastY = y;
+            points.push(`${daysX},${y}`);
         }
+        this.drawGuide(svg, points, className);
     }
 
     /**
@@ -719,35 +669,29 @@ export class BurndownRenderer extends AbstractRenderer {
      * Mirrors Java: private void drawPlannedBurnDownGuide(int firstDayX, BurnDownGuide guide)
      */
     private drawPlannedBurnDownGuide(svg: SVGElement, firstDayX: number, guide: number[], className: string): void {
-        let lastX = 0;
-        let lastY: number = 0;
-        if (this.isPlannedBurnDownGuideAvailable()) {
-            lastY = this.diagram.y + this.diagram.height - this.calculateGraphHeight(guide[0])
-        } else {
-            lastY = this.diagram.y + this.diagram.height - this.calculateGraphHeight(this.maxWorked);
-        }
-        const color = ColorUtils.intToHex(this.theme.burndownTheme.plannedGuideColor);
-
-        // Java: guide.getSize() — the guide's own (firstMilestone-relative) length.
-        // const guideSize = guide.length - this.legacyCalendarXAxes.priRun;
-        for (let i = 0; i < guide.length; i++) {
-            const r = guide[i];
-            const x = firstDayX + (i - this.scrollOffset + this.calendarXAxes.priRun) * this.calendarXAxes.dayOfWeek.getWidth() - this.calendarXAxes.dayOfWeek.getWidth() / 2 + 1;
-            const y = this.diagram.y + this.diagram.height - this.calculateGraphHeight(r);
-            if (i !== 0) {
-                this.drawDottedGuideLine(svg, lastX, lastY, x, y, color, className);
-            }
-            lastX = x;
-            lastY = y;
-        }
+        const points = guide.map((work, i) => {
+            const x = firstDayX + (i - this.scrollOffset + this.calendarXAxes.priRun - 0.5) * this.dayWidth + 1;
+            return `${x},${this.diagram.y + this.diagram.height - this.calculateGraphHeight(work)}`;
+        });
+        this.drawGuide(svg, points, className);
     }
 
-    private drawDottedGuideLine(svg: SVGElement, x1: number, y1: number, x2: number, y2: number, color: string, className: string): void {
+    private drawGuide(svg: SVGElement, points: string[], className: string): void {
+        const attributes = {points: points.join(' '), fill: 'none', 'stroke-linejoin': 'round'};
+        svg.appendChild(SvgUtils.createPolyline({
+            ...attributes, stroke: ColorUtils.intToHex(this.theme.chartTheme.backgroundColor), 'stroke-width': LINE_BORDER_WIDTH,
+        }));
+        svg.appendChild(SvgUtils.createPolyline({
+            ...attributes, stroke: ColorUtils.intToHex(this.theme.burndownTheme.plannedGuideColor), 'stroke-width': LINE_WIDTH, class: className,
+        }));
+    }
+
+    private drawForecastLine(svg: SVGElement, x1: number, y1: number, x2: number, y2: number): void {
         svg.appendChild(SvgUtils.createLine(x1, y1, x2, y2, {
-            stroke: '#ffffff', 'stroke-width': STANDARD_LINE_STROKE_WIDTH - 1,
+            stroke: ColorUtils.intToHex(this.theme.chartTheme.backgroundColor), 'stroke-width': LINE_BORDER_WIDTH,
         }));
         svg.appendChild(SvgUtils.createLine(x1, y1, x2, y2, {
-            stroke: color, 'stroke-width': STANDARD_LINE_STROKE_WIDTH, 'stroke-dasharray': '3', class: className,
+            stroke: ColorUtils.intToHex(this.extrapolationColor), 'stroke-width': LINE_WIDTH, 'stroke-dasharray': '6 4', class: 'extrapolation-line',
         }));
     }
 
@@ -755,69 +699,27 @@ export class BurndownRenderer extends AbstractRenderer {
     private drawWatermark(svg: SVGElement, x: number, y: number, watermark: string, watermarkColor: number | null): void {
         svg.appendChild(SvgUtils.createText(x, y, watermark, {
             fill: ColorUtils.intToHex(watermarkColor),
-            'font-size': '64px', 'font-family': 'Arial, sans-serif', 'font-weight': 'bold',
+            'font-size': '48px', 'font-family': FontSpec.SANS_SERIF, 'font-weight': '600',
         }));
     }
 
     // ── Java: private void drawYAxes(int startX, Duration estimatedWork) ──
     private drawYAxes(svg: SVGElement, startX: number, estimatedWork: number): void {
-        const yAxis = new GraphSquare(
-            startX - this.dayWidth / 2 - Y_AXIS_WIDTH,
-            this.diagram.y,
-            Y_AXIS_WIDTH,
-            this.diagram.height,
-        );
-        let mark = Math.floor(estimatedWork / 5);
-        let markUnit: string;
-        if (mark > ONE_WORK_MONTH) {
-            mark = ONE_WORK_MONTH;
-            markUnit = 'pm';
-        } else if (mark > ONE_WORK_WEEK) {
-            mark = ONE_WORK_WEEK;
-            markUnit = 'pw';
-        } else {
-            mark = SECONDS_PER_WORKING_DAY;
-            markUnit = 'pd';
-        }
-        const plotBottom = this.diagram.y + this.diagram.height;
-        const tickColor = ColorUtils.intToHex(this.theme.burndownTheme.ticksColor);
-        const gridColor = ColorUtils.intToHex(this.theme.ganttTheme.gridColor);
-        const textColor = ColorUtils.intToHex(this.theme.burndownTheme.tickTextColor);
-        let lastMarkY = 99999;
-        for (let timeMark = 0; timeMark < estimatedWork; timeMark += mark) {
-            const markY = plotBottom - 1 - this.calculateGraphHeight(timeMark);
-            if (lastMarkY - markY > 12) {
-                svg.appendChild(SvgUtils.createLine(
-                    startX - 4 - this.dayWidth / 2,
-                    markY,
-                    startX - 4 - this.dayWidth / 2 + 4,
-                    markY,
-                    {
-                        stroke: tickColor,
-                        'stroke-width': '1',
-                        'vector-effect': 'non-scaling-stroke'
-                    }));
-                svg.appendChild(SvgUtils.createLine(
-                    startX - 1,
-                    markY,
-                    this.getChartEndX(),
-                    markY,
-                    {
-                        stroke: gridColor,
-                        'stroke-width': '1',
-                        'vector-effect': 'non-scaling-stroke'
-                    }));
-                const label = `${Math.round(timeMark / mark)}${markUnit}`;
-                svg.appendChild(SvgUtils.createText(
-                    yAxis.x + yAxis.width - 5,
-                    markY,
-                    label,
-                    {
-                        fill: textColor, 'font-size': '11px', 'font-family': 'sans-serif',
-                        'text-anchor': 'end', 'dominant-baseline': 'middle',
-                    }));
-                lastMarkY = markY;
-            }
+        const axisX = startX - this.dayWidth / 2;
+        const bottom = this.diagram.y + this.diagram.height;
+        const hours = estimatedWork / SECONDS_PER_HOUR;
+        const step = TICK_HOURS.find(value => hours / value <= MAX_TICKS) ?? TICK_HOURS[TICK_HOURS.length - 1];
+        for (let hour = 0; hour <= hours; hour += step) {
+            const y = bottom - this.calculateGraphHeight(hour * SECONDS_PER_HOUR);
+            svg.appendChild(SvgUtils.createLine(axisX, y, this.getChartEndX(), y, {
+                stroke: ColorUtils.intToHex(hour === 0 ? this.theme.burndownTheme.ticksColor : this.theme.ganttTheme.gridColor),
+                'vector-effect': 'non-scaling-stroke',
+            }));
+            if (hour > 0)
+                svg.appendChild(SvgUtils.createText(axisX - 8, y + 4, `${hour}h`, {
+                    fill: ColorUtils.intToHex(this.theme.burndownTheme.tickTextColor),
+                    'font-size': 12, 'font-family': FontSpec.SANS_SERIF, 'text-anchor': 'end',
+                }));
         }
     }
 

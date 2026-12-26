@@ -22,6 +22,12 @@ import java.awt.*;
 public class SprintOverviewTheme {
     /** Background color for sprints that have not started. */
     public Color createdSprintBgColor;
+    /** Border color for sprints that have not started. */
+    public Color createdSprintBorderColor;
+    /** Background color for sprints that need attention. */
+    public Color attentionSprintBgColor;
+    /** Color of the text, border and progress of sprints that need attention. */
+    public Color attentionSprintColor;
     /** Background color for sprints that are in progress. */
     public Color startedSprintBgColor;
     /** Background color for completed sprints. */

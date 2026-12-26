@@ -15,7 +15,7 @@
  *
  */
 export class FontSpec {
-    static readonly SANS_SERIF: string = 'Sans-Serif';
+    static readonly SANS_SERIF: string = 'Geist, sans-serif';
     static readonly BOLD: string = 'bold';
     static readonly PLAIN: string = 'normal';
     public family: string;

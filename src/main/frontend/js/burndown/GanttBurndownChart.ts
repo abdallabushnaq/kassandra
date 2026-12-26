@@ -22,16 +22,14 @@ import {BurndownRenderer} from './BurndownRenderer.js';
 import {CalendarSize} from '../CalendarSize.js';
 import {GanttChartDto} from '../gantt/dto/GanttChartDto.js';
 import {GanttBurndownChartDto} from './dto/GanttBurndownChartDto.js';
-import {toGanttZoomThresholds} from '../ZoomThreshold.js';
 
 export class GanttBurndownChart extends AbstractChart {
     static readonly CHART_ID = 'gantt-burndown-chart';
     static readonly BURNDOWN_CHART_ID = 'burndown-chart';
 
     constructor(data: GanttBurndownChartDto, theme: Theme) {
-        super('Gantt Burndown Chart', AbstractChart.TIMELINE_CONTROLS_HINT + ';Click task: inspect, Esc: clear',
-            data.meta.copyright, data.meta.sprintName || '', '', '', GanttBurndownChart.CHART_ID, theme,
-            toGanttZoomThresholds(data.meta.ganttZoom, data.meta.calendarAxesZoom));
+        super('Work left per day',
+            data.meta.copyright, data.meta.sprintName || '', '', '', GanttBurndownChart.CHART_ID, theme);
         this.addRenderer(new BurndownRenderer(this, data));
         const ganttData: GanttChartDto = {
             calendars: data.calendars || [],
@@ -56,15 +54,16 @@ export class GanttBurndownChart extends AbstractChart {
         };
         const gantt = new GanttRenderer(this, ganttData, data.meta.preRun || 0, data.meta.postRun || 0);
         gantt.showProgressBar = true;
+        gantt.calendarXAxes.additionalBottomHeight = 8;
         this.addRenderer(gantt);
     }
 
     updateViewState(dayWidth: number, scrollOffset: number, containerWidth: number, containerHeight: number): void {
         this.containerWidth = containerWidth;
         this.containerHeight = containerHeight;
-        this.setChartWidth(containerWidth);
-
         const burndown = this.renderers[0] as BurndownRenderer;
+        this.captionElement.legend = burndown.getLegend();
+        this.setChartWidth(containerWidth);
 
         burndown.dayWidth = dayWidth;
         burndown.calculateDayWidth();//TODO handle day width on LegacyAbstractRenderer level

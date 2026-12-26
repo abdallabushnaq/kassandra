@@ -49,11 +49,11 @@ export class GanttTaskInteraction {
         style.textContent = `
             .gantt-inspection-layout {
                 display: grid; grid-template-columns: minmax(0, 1fr); align-items: start;
-                gap: 12px; min-width: 0; width: 100%; color: #172033;
-                --inspector-bg: #f8fafc; --inspector-border: #cbd5e1;
+                gap: 12px; min-width: 0; width: 100%; color: #1a1d23;
+                --inspector-bg: #f6f7f9; --inspector-border: #cfd4dc;
             }
             .gantt-inspection-layout[data-theme="dark"] {
-                color: #f1f5f9; --inspector-bg: #1e293b; --inspector-border: #64748b;
+                color: #eceef2; --inspector-bg: #1e2126; --inspector-border: #48505c;
             }
             .gantt-inspection-layout.has-selection:not(.is-narrow) {
                 grid-template-columns: minmax(0, 1fr) 320px;
@@ -62,7 +62,7 @@ export class GanttTaskInteraction {
             .gantt-task-details {
                 box-sizing: border-box; padding: 14px; border: 1px solid var(--inspector-border);
                 border-radius: 6px; background: var(--inspector-bg); color: inherit;
-                font: 13px/1.5 sans-serif; overflow: auto; overflow-wrap: anywhere;
+                font: 13px/1.5 Geist, sans-serif; overflow: auto; overflow-wrap: anywhere;
                 max-height: min(70vh, 640px); position: sticky; top: 8px;
             }
             .gantt-task-details[hidden] { display: none; }

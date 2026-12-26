@@ -300,19 +300,18 @@ public class UserProfileView extends Main implements BeforeEnterObserver {
         colorPicker.setWidth("100%");
         colorPicker.setLabel("User Color");
         colorPicker.setPresets(List.of(
-                new ColorPicker.ColorPreset("#FF0000", "Red"),
-                new ColorPicker.ColorPreset("#0000FF", "Blue"),
-                new ColorPicker.ColorPreset("#008000", "Green"),
-                new ColorPicker.ColorPreset("#FFFF00", "Yellow"),
-                new ColorPicker.ColorPreset("#FFA500", "Orange"),
-                new ColorPicker.ColorPreset("#800080", "Purple"),
-                new ColorPicker.ColorPreset("#FFC0CB", "Pink"),
-                new ColorPicker.ColorPreset("#00FFFF", "Cyan"),
-                new ColorPicker.ColorPreset("#FF00FF", "Magenta"),
-                new ColorPicker.ColorPreset("#D3D3D3", "Light Gray"),
-                new ColorPicker.ColorPreset("#808080", "Gray"),
-                new ColorPicker.ColorPreset("#A9A9A9", "Dark Gray"),
-                new ColorPicker.ColorPreset("#000000", "Black")
+                new ColorPicker.ColorPreset("#2AA496", "Teal"),
+                new ColorPicker.ColorPreset("#E6715B", "Coral"),
+                new ColorPicker.ColorPreset("#A37EF4", "Violet"),
+                new ColorPicker.ColorPreset("#A44181", "Plum"),
+                new ColorPicker.ColorPreset("#85670B", "Olive"),
+                new ColorPicker.ColorPreset("#1369CB", "Blue"),
+                new ColorPicker.ColorPreset("#6B961E", "Green"),
+                new ColorPicker.ColorPreset("#6685C6", "Steel Blue"),
+                new ColorPicker.ColorPreset("#17754E", "Dark Green"),
+                new ColorPicker.ColorPreset("#725EA1", "Purple"),
+                new ColorPicker.ColorPreset("#AE69AC", "Orchid"),
+                new ColorPicker.ColorPreset("#7575E9", "Periwinkle")
         ));
         if (currentUser.getColor() != null) {
             String colorHex = String.format("#%06X", (0xFFFFFF & currentUser.getColor().getRGB()));

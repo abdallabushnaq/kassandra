@@ -134,7 +134,21 @@ All values are in `src/main/resources/META-INF/resources/css/theme.css`, for lig
   modes.
 - Text has a contrast of at least 4.5 to 1.
 - The font is Geist. Kassandra delivers it itself, so no page loads anything from another server.
-- The charts still have their own colors until step 5.
+
+## Charts
+
+- The colors of the charts are in `LightTheme` and `DarkTheme`. They have the same values as `theme.css`.
+- One quiet row shows the dates. It has weeks, months or years, depending on the zoom, and a row of days when there is room.
+  "Today", the planned end and the forecast are named directly in the chart.
+- The burndown has one area for each person and shows hours. The guardrails and the forecast have a border in the color of the
+  page, so that they stand out from every color.
+- The Gantt chart uses the same dates and the same colors of people. The finished part of a task has the full color, the open
+  part is pale. Only tasks on the critical path have a border.
+- In the sprint overview only sprints that need attention have a color. The rule is the same as in the side menu.
+- `Theme` has 12 colors for people. The first six are easy to tell apart, also for color-blind people, in light and dark mode.
+  New people get the next color, and everybody can change their color in the profile.
+- Help for mouse and keyboard is in the help panel, not in the chart.
+- The line "days behind" needs [#15](https://github.com/abdallabushnaq/kassandra/issues/15) and is added with it.
 
 ## Side menu and page frame
 
