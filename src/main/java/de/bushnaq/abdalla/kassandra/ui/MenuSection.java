@@ -32,6 +32,8 @@ import java.util.Optional;
  * Entries of the side menu. The pages of an entry are shown as tabs at the top of the page.
  */
 public enum MenuSection {
+    MY_WORK("My work", VaadinIcon.HOME_O, List.of(
+            new Page("My work", MyWork.class))),
     SPRINTS("All sprints", VaadinIcon.LINES, List.of(
             new Page("Timeline", AllSprints.class),
             new Page("List", SprintListView.class),

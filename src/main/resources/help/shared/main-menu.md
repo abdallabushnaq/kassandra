@@ -21,9 +21,10 @@ The **Kassandra logo** identifies the application; use the menu entries to navig
 
 ![Main navigation](images/help/light/MainLayout/{{audience}}/main-layout-navigation.png)
 
-The **menu on the left side** has one entry for each area: **All sprints**,
+The **menu on the left side** has one entry for each area: **My work**, **All sprints**,
 **Products** and **Absences**. Administrators also see **People**. After signing
-in you start with **All sprints**.
+in you start with **My work** if you have open tasks in a running sprint, and with
+**All sprints** otherwise.
 
 Below the entries you find the sprints that are not closed:
 
@@ -35,7 +36,8 @@ Choose a sprint to open it: a running sprint opens its Overview, a sprint
 in planning opens its Plan.
 
 The **three lines** at the upper left close and open the menu. On a narrow
-screen the menu is closed until you open it.
+screen the menu is closed until you open it. On a phone, a bar at the bottom also opens
+**My work**, **Sprints**, the search and the agent.
 
 ### Search or ask
 

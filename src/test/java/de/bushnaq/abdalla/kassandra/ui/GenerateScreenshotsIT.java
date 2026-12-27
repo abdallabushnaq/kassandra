@@ -39,6 +39,7 @@ import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.ScreenshotComparisonReport;
 import de.bushnaq.abdalla.kassandra.ui.view.*;
+import de.bushnaq.abdalla.kassandra.ui.view.MyWork;
 import de.bushnaq.abdalla.kassandra.ui.view.OffDayListView;
 import de.bushnaq.abdalla.kassandra.ui.view.util.*;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
@@ -870,6 +871,16 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         }
     }
 
+    private void takeMyWorkScreenshots(String folder, ETheme theme) throws IOException {
+        navigateTo(MyWork.ROUTE);
+        seleniumHandler.waitForElementToBeClickable(MyWork.PAGE_TITLE_ID);
+        seleniumHandler.takeScreenShot(folder + "/my-work.png");
+        // The whole list does not fit into one picture
+        seleniumHandler.executeJavaScript("document.querySelectorAll('#" + MyWork.NEXT_TASKS_ID + " > li:nth-child(n+5)').forEach(row => row.style.display = 'none')");
+        takeHelpElements(MyWork.class, MyWork.PAGE_TITLE_ID, theme, MyWork.FIRST_TASK_ID, MyWork.NEXT_TASKS_ID, MyWork.HOURS_ID, MyWork.DAYS_OFF_ID);
+        takePageHelpScreenshot(MyWork.class, MyWork.HELP_BUTTON_ID);
+    }
+
     private void takeOffDayCalendarElementScreenshots(Class<?> view, String titleId, ETheme theme) throws IOException {
         takeHelpElements(view, titleId, theme, OffDaysCalendarComponent.CALENDAR_PREV_YEAR_BTN,
                 OffDaysCalendarComponent.CALENDAR_NEXT_YEAR_BTN, OffDaysCalendarComponent.LEGEND_ITEM_ID_PREFIX_VACATION,
@@ -1062,6 +1073,11 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         takeHelpElements(AboutView.class, AboutView.ABOUT_PAGE_TITLE, eTheme, AboutView.ABOUT_PAGE_TITLE, AboutView.LICENSE_LINK_ID, AboutView.GITHUB_LINK_ID, MainLayout.ID_THEME_TOGGLE, MainLayout.ID_USER_MENU);
         takePageHelpScreenshot(AboutView.class, AboutView.HELP_BUTTON_ID);
         seleniumHandler.takeScreenShot(folder + "/about-view.png");
+        //-----------------
+        //MyWork
+        //-----------------
+        takeMyWorkScreenshots(folder, eTheme);
+
         //-----------------
         //ProductListView
         //-----------------

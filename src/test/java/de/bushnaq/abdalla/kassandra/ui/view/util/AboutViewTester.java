@@ -21,9 +21,11 @@ import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.SprintListView;
 import de.bushnaq.abdalla.kassandra.ui.view.LoginView;
+import de.bushnaq.abdalla.kassandra.ui.view.MyWork;
 import lombok.extern.slf4j.Slf4j;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -141,7 +143,9 @@ public class AboutViewTester extends AbstractViewTester {
 
                     // Wait for redirect back
 //                    System.out.println("OIDC Login: Waiting for redirect back to application");
-                    seleniumHandler.waitForElementToBeClickable(SprintListView.SPRINT_LIST_PAGE_TITLE);
+                    // People with open tasks start on My work, everybody else on All sprints
+                    seleniumHandler.waitUntil(ExpectedConditions.elementToBeClickable(By.cssSelector(
+                            "#" + SprintListView.SPRINT_LIST_PAGE_TITLE + ", #" + MyWork.PAGE_TITLE_ID)));
                     assertEquals("User menu for " + username,
                             seleniumHandler.findElement(By.id(MainLayout.ID_USER_MENU)).getAttribute("aria-label"),
                             "OIDC login must authenticate the requested user");

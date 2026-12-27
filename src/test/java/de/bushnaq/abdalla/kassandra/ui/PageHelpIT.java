@@ -426,7 +426,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         List<Class<? extends Component>> views = List.of(UserProfileView.class, ServerSettingsView.class,
                 OidcProviderManagementView.class, AboutView.class, AvailabilityListView.class,
                 LocationListView.class, OffDayListView.class, WorkWeekListView.class,
-                UserWorkWeekListView.class, AuditLogView.class);
+                UserWorkWeekListView.class, AuditLogView.class, MyWork.class);
         for (Class<? extends Component> view : views) {
             String route = view.getAnnotation(Route.class).value().split("/:")[0];
             navigateTo(route);

@@ -45,7 +45,9 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -188,6 +190,38 @@ public class WorklogAclApiTest extends AbstractUiTestUtil {
         assertEquals("Changed", peg.worklogApi.getById(second.getId()).getComment());
         peg.worklogApi.deleteById(second.getId());
         assertEquals(2, peg.worklogApi.getAll(sprint2.getId()).size());
+
+        // The own work and the own tasks
+        assertEquals(2, peg.worklogApi.getMine(ParameterOptions.getLocalNow().toLocalDate()).size(), "own work, not that of others");
+        assertTrue(peg.worklogApi.getMine(ParameterOptions.getLocalNow().toLocalDate().plusDays(1)).isEmpty());
+        assertTrue(peg.taskApi.getMine().isEmpty(), "nothing is assigned");
+        for (Task task : List.of(task1, task2)) {
+            Task assigned = peg.taskApi.getById(task.getId());
+            assigned.setResourceId(user1.getId());
+            peg.taskApi.update(assigned);
+        }
+        for (Status status : List.of(Status.CREATED, Status.STARTED)) {
+            for (Sprint sprint : List.of(sprint1, sprint2)) {
+                Sprint changed = peg.sprintApi.getById(sprint.getId());
+                changed.setStatus(status);
+                changed.setStart(ParameterOptions.getLocalNow().minusDays(1));
+                peg.sprintApi.update(changed);
+            }
+            assertEquals(status == Status.STARTED ? 2 : 0, peg.taskApi.getMine().size(), "only running sprints count");
+        }
+        for (boolean started : List.of(false, true)) {
+            Sprint changed = peg.sprintApi.getById(sprint1.getId());
+            changed.setStart(ParameterOptions.getLocalNow().plusDays(started ? -1 : 1));
+            peg.sprintApi.update(changed);
+            assertEquals(started ? 2 : 1, peg.taskApi.getMine().size(), "a sprint that starts later is still planned");
+        }
+        assertEquals(Set.of(task1.getId(), task2.getId()), peg.taskApi.getMine().stream().map(Task::getId).collect(Collectors.toSet()));
+        peg.productAclApi.revokeUserAccess(product2.getId(), user1.getId());
+        assertEquals(List.of(task1.getId()), peg.taskApi.getMine().stream().map(Task::getId).toList(), "without access to the second product");
+        Task finished = peg.taskApi.getById(task1.getId());
+        finished.setTaskStatus(TaskStatus.DONE);
+        peg.taskApi.update(finished);
+        assertTrue(peg.taskApi.getMine().isEmpty(), "finished");
 
         // Administrators see everything
         PersistingEntityGenerator.setUser(admin1.getEmail(), "ROLE_ADMIN");

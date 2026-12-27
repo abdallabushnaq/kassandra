@@ -199,11 +199,11 @@ class SideMenuIT extends AbstractKeycloakUiTestUtil {
         oidcIdentityService.linkIdentity(user.getId(), provider.getRegistrationId(), getKeycloakUserSubject(userEmail));
 
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
-        assertEquals(List.of("sprints", "products", "people", "absences"), readSections());
+        assertEquals(List.of("my_work", "sprints", "products", "people", "absences"), readSections());
         aboutViewTester.logout();
         seleniumHandler.destroy();
         aboutViewTester.login(userEmail, "password", null, null, null);
-        assertEquals(List.of("sprints", "products", "absences"), readSections());
+        assertEquals(List.of("my_work", "sprints", "products", "absences"), readSections());
     }
 
     private List<String> readTabs() {

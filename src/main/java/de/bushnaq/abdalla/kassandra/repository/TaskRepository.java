@@ -18,10 +18,13 @@
 package de.bushnaq.abdalla.kassandra.repository;
 
 import de.bushnaq.abdalla.kassandra.dao.TaskDAO;
+import de.bushnaq.abdalla.kassandra.dto.Status;
+import de.bushnaq.abdalla.kassandra.dto.TaskStatus;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.ListCrudRepository;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
@@ -77,6 +80,18 @@ public interface TaskRepository extends ListCrudRepository<TaskDAO, UUID> {
      */
     @Query("SELECT t.id AS id, t.sprintId AS sprintId, t.name AS name, t.taskNumber AS taskNumber, t.milestone AS milestone, t.minEstimate AS minEstimate FROM TaskDAO t WHERE t.taskNumber = :taskNumber")
     List<TaskName> findNamesByTaskNumber(@Param("taskNumber") Integer taskNumber);
+
+    /**
+     * Finds the unfinished tasks of a person. Milestones have no work and are left out.
+     *
+     * @param userId       the person
+     * @param sprintStatus status of the sprints
+     * @param finished     the status of finished tasks
+     * @param now          sprints that start later are left out, the menu shows them as planned
+     * @return the tasks of all sprints with this status, the caller must check the access
+     */
+    @Query("SELECT t FROM TaskDAO t WHERE t.resourceId = :userId AND t.taskStatus <> :finished AND t.milestone = false AND t.sprintId IN (SELECT s.id FROM SprintDAO s WHERE s.status = :sprintStatus AND s.start <= :now)")
+    List<TaskDAO> findOpenTasks(@Param("userId") UUID userId, @Param("sprintStatus") Status sprintStatus, @Param("finished") TaskStatus finished, @Param("now") LocalDateTime now);
 
     /** The part of a task that the search shows. */
     interface TaskName {

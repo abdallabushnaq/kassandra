@@ -97,6 +97,22 @@ public class TaskApi extends AbstractApi {
         return response.getBody();
     }
 
+    /**
+     * Reads the tasks that the current user has to do: assigned to them, not finished, and in a running sprint.
+     *
+     * @return the tasks, without their work logs
+     */
+    public List<Task> getMine() {
+        ResponseEntity<Task[]> response = executeWithErrorHandling(() -> restTemplate.exchange(
+                getBaseUrl() + "/task/mine",
+                HttpMethod.GET,
+                createHttpEntity(),
+                Task[].class
+        ));
+        Task[] body = response.getBody();
+        return body == null ? new ArrayList<>() : new ArrayList<>(Arrays.asList(body));
+    }
+
     public Task persist(Task task) {
         ResponseEntity<Task> response = executeWithErrorHandling(() -> restTemplate.exchange(
                 getBaseUrl() + "/task",

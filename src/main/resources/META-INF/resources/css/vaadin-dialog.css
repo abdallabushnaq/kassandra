@@ -272,3 +272,21 @@ vaadin-combo-box, vaadin-multi-select-combo-box, vaadin-select, vaadin-checkbox-
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* On a phone, a dialog covers the page and the main button is easy to reach */
+@media (max-width: 600px) {
+    .form-dialog::part(overlay) {
+        position: fixed;
+        inset: 0;
+        width: 100% !important;
+        max-width: none;
+        height: 100% !important;
+        max-height: none;
+        border-radius: 0;
+    }
+
+    .form-dialog [slot='footer'] vaadin-button[theme~='primary'] {
+        flex: 1;
+        height: 48px;
+    }
+}

@@ -26,16 +26,13 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
-import de.bushnaq.abdalla.kassandra.dto.Availability;
 import de.bushnaq.abdalla.kassandra.dto.Task;
 import de.bushnaq.abdalla.kassandra.dto.TaskStatus;
-import de.bushnaq.abdalla.kassandra.dto.User;
-import de.bushnaq.abdalla.kassandra.dto.UserWorkWeek;
-import de.bushnaq.abdalla.kassandra.dto.WorkDaySchedule;
 import de.bushnaq.abdalla.kassandra.dto.Worklog;
 import de.bushnaq.abdalla.kassandra.rest.api.PlanningOperationContext;
 import de.bushnaq.abdalla.kassandra.rest.api.TaskApi;
 import de.bushnaq.abdalla.kassandra.rest.api.WorklogApi;
+import de.bushnaq.abdalla.kassandra.service.insights.WorkedDay;
 import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
 import de.bushnaq.abdalla.util.date.DateUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -43,7 +40,6 @@ import lombok.extern.slf4j.Slf4j;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -209,18 +205,17 @@ public class WorklogDialog extends FormDialog {
      * Calculates how long the assigned person works on a day. Someone who works half of the time has a shorter full day.
      */
     static Duration getFullDay(Task task, LocalDate day) {
-        User         person   = task.getSprint() == null ? null : task.getAssignedUser();
-        UserWorkWeek workWeek = person == null ? null : person.getEffectiveUserWorkWeek(day);
-        double       minutes  = 450;
-        if (workWeek != null && workWeek.getWorkWeek() != null) {
-            WorkDaySchedule schedule = workWeek.getWorkWeek().getScheduleForDay(day.getDayOfWeek());
-            minutes = schedule != null && schedule.isWorkingDay() ? workWeek.getWorkWeek().computeMinutesForSchedule(schedule)
-                    : workWeek.getWorkWeek().computeMinutesPerDay();
-        }
-        double part = person == null ? 1 : person.getAvailabilities().stream().filter(availability -> !availability.getStart().isAfter(day))
-                .max(Comparator.comparing(Availability::getStart)).map(availability -> (double) availability.getAvailability()).orElse(1.0);
-        long total = Math.round(minutes * part);
-        return Duration.ofMinutes(total > 0 ? total : Math.round(minutes));
+        return WorkedDay.getFullDay(task.getSprint() == null ? null : task.getAssignedUser(), day);
+    }
+
+    /**
+     * Enters a time in advance, so that a usual day needs no input. Typing replaces it.
+     *
+     * @param duration the time that was probably worked
+     */
+    public void suggest(Duration duration) {
+        timeSpentField.setAutoselect(true);
+        timeSpentField.setValue(DateUtil.createHoursString(duration));
     }
 
     /** The time of the entry. New work was done just now. */

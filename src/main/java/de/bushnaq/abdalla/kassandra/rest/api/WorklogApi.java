@@ -26,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -86,6 +87,23 @@ public class WorklogApi extends AbstractApi {
                 id
         ));
         return response.getBody();
+    }
+
+    /**
+     * Reads the work that the current user has logged.
+     *
+     * @param from the first day
+     * @return the work logs since this day, also those of closed sprints
+     */
+    public List<Worklog> getMine(LocalDate from) {
+        ResponseEntity<Worklog[]> response = executeWithErrorHandling(() -> restTemplate.exchange(
+                getBaseUrl() + "/worklog/mine?from={from}",
+                HttpMethod.GET,
+                createHttpEntity(),
+                Worklog[].class,
+                from.toString()
+        ));
+        return Arrays.asList(response.getBody());
     }
 
     public Worklog persist(Worklog worklog) {

@@ -17,12 +17,17 @@
 
 package de.bushnaq.abdalla.kassandra.rest.controller;
 
+import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.dao.TaskDAO;
+import de.bushnaq.abdalla.kassandra.dto.Status;
+import de.bushnaq.abdalla.kassandra.dto.TaskStatus;
 import de.bushnaq.abdalla.kassandra.repository.FeatureRepository;
 import de.bushnaq.abdalla.kassandra.repository.SprintRepository;
 import de.bushnaq.abdalla.kassandra.repository.TaskRepository;
+import de.bushnaq.abdalla.kassandra.repository.UserRepository;
 import de.bushnaq.abdalla.kassandra.repository.VersionRepository;
 import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
+import de.bushnaq.abdalla.kassandra.service.AclSecurityService;
 import de.bushnaq.abdalla.kassandra.service.ProductAclService;
 import de.bushnaq.abdalla.kassandra.service.PlanningChangeService;
 import de.bushnaq.abdalla.kassandra.service.TaskKeyService;
@@ -43,6 +48,8 @@ public class TaskController {
     @Autowired
     EntityManager entityManager;
     @Autowired
+    private AclSecurityService aclSecurityService;
+    @Autowired
     private FeatureRepository featureRepository;
     @Autowired
     private ProductAclService productAclService;
@@ -54,6 +61,8 @@ public class TaskController {
     private TaskKeyService    taskKeyService;
     @Autowired
     private TaskRepository    taskRepository;
+    @Autowired
+    private UserRepository    userRepository;
     @Autowired
     private VersionRepository versionRepository;
 
@@ -123,6 +132,24 @@ public class TaskController {
                     return productId != null && productAclService.hasAccess(productId, SecurityUtils.getUserEmail());
                 })
                 .collect(Collectors.toList()));
+    }
+
+    /**
+     * Finds the tasks that the current user has to do: assigned to them, not finished, and in a running sprint.
+     *
+     * @return the tasks in sprints that the user may see
+     */
+    @GetMapping("/mine")
+    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    public List<TaskDAO> getMine() {
+        List<TaskDAO> tasks = userRepository.findByEmail(SecurityUtils.getUserEmail())
+                .map(user -> taskRepository.findOpenTasks(user.getId(), Status.STARTED, TaskStatus.DONE, ParameterOptions.getLocalNow())).orElse(List.of());
+        // Each sprint is checked once
+        Map<UUID, Boolean> access = new HashMap<>();
+        return taskKeyService.fillKeys(tasks.stream()
+                .filter(task -> task.isImpactOnCost() && task.getMinEstimate() != null && !task.getMinEstimate().isZero()) // no buffer, no story
+                .filter(task -> access.computeIfAbsent(task.getSprintId(), aclSecurityService::hasSprintAccess))
+                .toList());
     }
 
     @PostMapping

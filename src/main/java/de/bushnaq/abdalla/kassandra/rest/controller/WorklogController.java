@@ -18,6 +18,7 @@
 package de.bushnaq.abdalla.kassandra.rest.controller;
 
 import de.bushnaq.abdalla.kassandra.dao.WorklogDAO;
+import de.bushnaq.abdalla.kassandra.repository.UserRepository;
 import de.bushnaq.abdalla.kassandra.repository.WorklogRepository;
 import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
 import de.bushnaq.abdalla.kassandra.service.AclSecurityService;
@@ -29,6 +30,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -44,6 +46,8 @@ public class WorklogController {
     EntityManager entityManager;
     @Autowired
     private AclSecurityService aclSecurityService;
+    @Autowired
+    private UserRepository userRepository;
     @Autowired
     private WorklogRepository worklogRepository;
     @Autowired
@@ -74,6 +78,19 @@ public class WorklogController {
         return worklogs.stream()
                 .filter(worklog -> access.computeIfAbsent(worklog.getSprintId(), aclSecurityService::hasSprintAccess))
                 .toList();
+    }
+
+    /**
+     * Finds the work that the current user has logged. It is their own work, so the access to the sprints does not matter.
+     *
+     * @param from the first day
+     * @return the work logs since this day, also those of closed sprints
+     */
+    @GetMapping("/mine")
+    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    public List<WorklogDAO> getMine(@RequestParam LocalDate from) {
+        return userRepository.findByEmail(SecurityUtils.getUserEmail())
+                .map(user -> worklogRepository.findByAuthorIdAndStartGreaterThanEqual(user.getId(), from.atStartOfDay())).orElse(List.of());
     }
 
     @GetMapping("/sprint/{sprintId}")
