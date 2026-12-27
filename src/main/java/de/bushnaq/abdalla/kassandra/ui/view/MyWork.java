@@ -17,7 +17,6 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view;
 
-import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.*;
@@ -50,6 +49,7 @@ import java.util.stream.Collectors;
  * What one person has to do: the open tasks of all running sprints, the logged hours and the next days off.
  */
 @Route(value = MyWork.ROUTE, layout = MainLayout.class)
+@RouteAlias(value = "kassandra", layout = MainLayout.class) // former page of the agent
 @PageTitle("My work")
 @PermitAll
 @Slf4j

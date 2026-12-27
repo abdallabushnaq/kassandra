@@ -18,6 +18,7 @@
 package de.bushnaq.abdalla.kassandra.ui.view.util;
 
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
+import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.view.ActiveSprints;
 import lombok.extern.slf4j.Slf4j;
@@ -64,6 +65,8 @@ public class ActiveSprintsTester extends AbstractViewTester {
      */
     public void switchToActiveSprints() {
         seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "sprints");
+        // A sprint page has a tab with the same identifier; the list is only a tab of all sprints
+        seleniumHandler.waitForElementToBeClickable(MainLayout.ID_TAB_BASE + "sprint-list");
         seleniumHandler.click(ActiveSprints.MENU_ITEM_ID);
         seleniumHandler.waitForElementToBeClickable(ActiveSprints.ID_GROUPING_MODE_SELECTOR);
 //        seleniumHandler.click("/" + ActiveSprints.ROUTE);

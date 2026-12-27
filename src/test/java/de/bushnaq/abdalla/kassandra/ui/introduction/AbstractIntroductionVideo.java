@@ -21,12 +21,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
+import de.bushnaq.abdalla.kassandra.ui.component.ChatAgentPanel;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ImagePromptDialog;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.IntroductionVideoNarration;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.Kassandra;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -104,8 +104,8 @@ public abstract class AbstractIntroductionVideo extends AbstractKeycloakUiTestUt
 
     protected void approveAiPlan() {
         if (isAgentAskingForConfirmation()) {
-            seleniumHandler.setTextArea(Kassandra.AI_QUERY_INPUT, "yes");
-            seleniumHandler.click(Kassandra.AI_SUBMIT_BUTTON);
+            seleniumHandler.setTextArea(ChatAgentPanel.AI_QUERY_INPUT, "yes");
+            seleniumHandler.click(ChatAgentPanel.AI_SUBMIT_BUTTON);
             waitForAi();
         }
     }
@@ -142,7 +142,7 @@ public abstract class AbstractIntroductionVideo extends AbstractKeycloakUiTestUt
      */
     protected String getLastAiResponse() {
         Object result = seleniumHandler.executeJavaScript(
-                "var els = document.querySelectorAll('#" + Kassandra.AI_LAST_RESPONSE + "');" +
+                "var els = document.querySelectorAll('#" + ChatAgentPanel.AI_LAST_RESPONSE + "');" +
                         "var el = els.length > 0 ? els[els.length - 1] : null;" +
                         "return el ? el.innerText : '';");
         return result != null ? result.toString() : "";
@@ -179,12 +179,12 @@ public abstract class AbstractIntroductionVideo extends AbstractKeycloakUiTestUt
     }
 
     protected void processQuery(String query) {
-        seleniumHandler.setTextArea(Kassandra.AI_QUERY_INPUT, query);
+        seleniumHandler.setTextArea(ChatAgentPanel.AI_QUERY_INPUT, query);
         submitQuery();
     }
 
     protected String processQueryAndWaitForAnswer(String query) {
-        seleniumHandler.setTextArea(Kassandra.AI_QUERY_INPUT, query);
+        seleniumHandler.setTextArea(ChatAgentPanel.AI_QUERY_INPUT, query);
         return submitQueryAndWaitForAiAndGetResponse();
     }
 
@@ -220,8 +220,8 @@ public abstract class AbstractIntroductionVideo extends AbstractKeycloakUiTestUt
     }
 
     protected void submitQuery() {
-        seleniumHandler.click(Kassandra.AI_SUBMIT_BUTTON);
-        seleniumHandler.waitForElementToBeDisabled(Kassandra.AI_SUBMIT_BUTTON);
+        seleniumHandler.click(ChatAgentPanel.AI_SUBMIT_BUTTON);
+        seleniumHandler.waitForElementToBeDisabled(ChatAgentPanel.AI_SUBMIT_BUTTON);
     }
 
     /**
@@ -259,7 +259,7 @@ public abstract class AbstractIntroductionVideo extends AbstractKeycloakUiTestUt
     private void scrollToLastAiResponse() {
         seleniumHandler.wait(500);// the answer is rendered in the browser after the submit button is enabled
         seleniumHandler.executeJavaScript(
-                "var els = document.querySelectorAll('#" + Kassandra.AI_LAST_RESPONSE + "');" +
+                "var els = document.querySelectorAll('#" + ChatAgentPanel.AI_LAST_RESPONSE + "');" +
                         "var el = els.length > 0 ? els[els.length - 1] : null;" +
                         "if (el) { el.style.scrollMarginTop = '80px'; el.scrollIntoView({behavior: 'smooth', block: 'start'}); }");
         seleniumHandler.wait(1000);
@@ -271,7 +271,7 @@ public abstract class AbstractIntroductionVideo extends AbstractKeycloakUiTestUt
      */
     protected void waitForAi() {
         seleniumHandler.pushWaitDuration(Duration.ofSeconds(480));
-        seleniumHandler.waitForElementToBeEnabled(Kassandra.AI_SUBMIT_BUTTON);
+        seleniumHandler.waitForElementToBeEnabled(ChatAgentPanel.AI_SUBMIT_BUTTON);
         seleniumHandler.popWaitDuration();
     }
 

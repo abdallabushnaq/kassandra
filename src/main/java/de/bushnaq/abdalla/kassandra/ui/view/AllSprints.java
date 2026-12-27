@@ -28,6 +28,7 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.router.RouteAlias;
 import com.vaadin.flow.router.RouterLink;
 import com.vaadin.flow.shared.Registration;
 import com.vaadin.flow.theme.lumo.Lumo;
@@ -59,6 +60,7 @@ import java.util.stream.Collectors;
  * All sprints on a timeline, and below it the sprints that need attention with the reason.
  */
 @Route(value = AllSprints.ROUTE, layout = MainLayout.class)
+@RouteAlias(value = "insights", layout = MainLayout.class) // former page
 @PageTitle("All sprints")
 @PermitAll
 @Slf4j

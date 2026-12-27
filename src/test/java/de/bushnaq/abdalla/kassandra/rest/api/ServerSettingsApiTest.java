@@ -172,13 +172,13 @@ public class ServerSettingsApiTest extends AbstractUiTestUtil {
     }
 
     /**
-     * Exposes Insights reasoning effort as a free-form model-specific value.
+     * Exposes the reasoning effort for filters as a free-form model-specific value.
      */
     @Test
     @WithMockUser(username = "admin-user", roles = "ADMIN")
-    public void administratorCanConfigureInsightsReasoningEffort() {
+    public void administratorCanConfigureFilterReasoningEffort() {
         ServerSetting setting = serverSettingsApi.getAll().stream()
-                .filter(item -> Keys.AI_INSIGHTS_REASONING_EFFORT.equals(item.getKey()))
+                .filter(item -> Keys.AI_FILTER_REASONING_EFFORT.equals(item.getKey()))
                 .findFirst().orElseThrow();
         assertEquals("", setting.getValue());
         assertTrue(setting.getOptions().isEmpty());
@@ -222,7 +222,6 @@ public class ServerSettingsApiTest extends AbstractUiTestUtil {
     @WithMockUser(username = "admin-user", roles = "ADMIN")
     public void administratorConfiguresModelReasoningEfforts() {
         List<String> reasoningEffortKeys = List.of(
-                Keys.AI_INSIGHTS_REASONING_EFFORT,
                 Keys.AI_FILTER_REASONING_EFFORT,
                 Keys.AI_MCP_REASONING_EFFORT);
 

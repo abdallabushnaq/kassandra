@@ -187,8 +187,8 @@ export class BurndownRenderer extends AbstractRenderer {
         this.drawCalendar(svg, true, this.containerWidth);
         this.createBurnDownChart(svg);
         this.drawMilestones(svg);
-        this.drawDelay(svg);
-        this.drawLabels(svg);
+        const delay = this.drawDelay(svg);
+        this.drawLabels(svg, delay);
         this.drawReplaySlider(svg);
     }
 
@@ -482,14 +482,18 @@ export class BurndownRenderer extends AbstractRenderer {
         return items;
     }
 
-    /** Shows how many working days ago the plan had the same work left as the sprint has today. */
-    private drawDelay(svg: SVGElement): void {
+    /**
+     * Shows how many working days ago the plan had the same work left as the sprint has today.
+     *
+     * @returns the place of the text, so that other names can avoid it
+     */
+    private drawDelay(svg: SVGElement): { left: number; right: number; y: number } | null {
         const {delaySeconds, planReached, remainingSeconds} = this.data.meta;
         const today = this.milestones.get('N');
         const days = Math.round((delaySeconds ?? 0) / SECONDS_PER_WORKING_DAY);
         // The delay is only known for today, not for the earlier days of the slider.
         if (!today || !planReached || remainingSeconds == null || days < 1 || this.replayDayIndex !== this.getReplayEndDayIndex())
-            return;
+            return null;
         const reached = new Date(planReached);
         const part = (reached.getHours() * 60 + reached.getMinutes()) / (24 * 60);
         const x1 = this.calculateDayX(DateUtils.getDayMidnight(reached)) + (part - 0.5) * this.dayWidth;
@@ -505,11 +509,13 @@ export class BurndownRenderer extends AbstractRenderer {
         }));
         group.appendChild(SvgUtils.createLine(x1, y, x2, y, {stroke: ColorUtils.intToHex(color), 'stroke-width': LINE_WIDTH}));
         svg.appendChild(group);
-        this.drawLabel(svg, x2 - 8, y - 7, `${days} ${days === 1 ? 'day' : 'days'} behind`, color, 'end');
+        const text = `${days} ${days === 1 ? 'day' : 'days'} behind`;
+        this.drawLabel(svg, x2 - 8, y - 7, text, color, 'end');
+        return {left: x2 - 8 - this.labelMetrics.stringWidth(text), right: x2 - 8, y: y - 7};
     }
 
     /** Names today, the planned end and the forecast directly in the chart. */
-    private drawLabels(svg: SVGElement): void {
+    private drawLabels(svg: SVGElement, delay: { left: number; right: number; y: number } | null): void {
         const today = this.milestones.get('N');
         const end = this.milestones.get('E');
         const release = this.milestones.get('R');
@@ -524,13 +530,25 @@ export class BurndownRenderer extends AbstractRenderer {
             labels.push({x: this.calculateDayX(release.time) + this.dayWidth / 2, text: `Forecast, ${formatShortDate(release.time)}`, color: this.extrapolationColor});
         // The later date has the longer line, so that the names never cover each other.
         labels.sort((a, b) => a.x - b.x);
-        labels.forEach((label, index) => {
-            const top = bottom - 44 - index * 20;
+        const placed = labels.map((label, index) => {
+            const width = this.labelMetrics.stringWidth(label.text);
+            const left = label.x + width / 2 > this.containerWidth / this.visualScale;
+            const anchor = left || index === 0 ? 'end' : 'middle';
+            const x = label.x + (left ? 0 : 4);
+            return {...label, textX: x, anchor, from: anchor === 'end' ? x - width : x - width / 2, to: anchor === 'end' ? x : x + width / 2};
+        });
+        // Both names move up when they would cover the text of the delay.
+        const step = 20;
+        let height = 44;
+        while (delay && height < this.diagram.height - 60 && placed.some((label, index) =>
+            label.from < delay.right + 6 && label.to > delay.left - 6 && Math.abs(bottom - height - index * step - 4 - delay.y) < 16))
+            height += 4;
+        placed.forEach((label, index) => {
+            const top = bottom - height - index * step;
             svg.appendChild(SvgUtils.createLine(label.x, top, label.x, bottom, {
                 stroke: ColorUtils.intToHex(label.color), 'stroke-width': 1,
             }));
-            const left = label.x + this.labelMetrics.stringWidth(label.text) / 2 > this.containerWidth / this.visualScale;
-            this.drawLabel(svg, label.x + (left ? 0 : 4), top - 4, label.text, label.color, left ? 'end' : index === 0 ? 'end' : 'middle');
+            this.drawLabel(svg, label.textX, top - 4, label.text, label.color, label.anchor);
         });
     }
 

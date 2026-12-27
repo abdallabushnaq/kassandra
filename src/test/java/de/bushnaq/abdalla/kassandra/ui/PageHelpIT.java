@@ -387,7 +387,6 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
                 Map.entry(MainLayout.ID_USER_MENU_MANAGE_USERS, "Users"),
                 Map.entry(MainLayout.ID_USER_MENU_MANAGE_WORK_WEEKS, "Work weeks"),
                 Map.entry(MainLayout.ID_USER_MENU_MANAGE_SETTINGS, "Server Settings"),
-                Map.entry(MainLayout.ID_USER_MENU_KASSANDRA, "Kassandra"),
                 Map.entry(MainLayout.ID_USER_MENU_AUDIT, "Audit"),
                 Map.entry(MainLayout.ID_USER_MENU_ABOUT, "About Kassandra"));
         seleniumHandler.click(MainLayout.ID_USER_MENU);
