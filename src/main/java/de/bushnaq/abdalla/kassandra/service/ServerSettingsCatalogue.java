@@ -103,6 +103,12 @@ public class ServerSettingsCatalogue {
     private Map<String, Definition> definitions() {
         Map<String, Definition> result = new LinkedHashMap<>();
         // General application behaviour.
+        add(result, integer(Keys.ATTENTION_DELAY_PERCENT, GENERAL, "Delay that needs attention", "A sprint needs attention when it is behind its plan, or its forecast is late, by more than this percentage of its length.")
+                .defaultValue(20)
+                .minimum(1)
+                .maximum(100)
+                .onUpdate(value -> KassandraProperties.setAttentionDelayPercent(Integer.parseInt(value)))
+                .build());
         add(result, integer(Keys.HOLIDAY_LOOK_AHEAD_MONTHS, GENERAL, "Holiday look-ahead months", "Number of months used when calculating holidays for user locations.")
                 .defaultValue(24)
                 .minimum(1)
@@ -664,6 +670,10 @@ public class ServerSettingsCatalogue {
          * Claude Code request timeout.
          */
         public static final String CLAUDE_CODE_TIMEOUT_SECONDS                    = "kassandra.claude-code.timeout-seconds";
+        /**
+         * Delay from which a sprint needs attention.
+         */
+        public static final String ATTENTION_DELAY_PERCENT                        = "kassandra.attention.delay-percent";
         /**
          * Holiday calculation horizon.
          */

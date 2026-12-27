@@ -63,7 +63,7 @@ public class InstructionVideo {
     /**
      * YouTube playlist ID to which the video should be added after upload.
      */
-    private String       playlistId    = "PL1FdjPuGzg7LDRGZeP6uQAPet1_fZePGs";
+    private String       playlistId    = "PLBhbSBW2T9NI";
     /**
      * YouTube privacy status: {@code "public"}, {@code "unlisted"}, or {@code "private"}.
      */

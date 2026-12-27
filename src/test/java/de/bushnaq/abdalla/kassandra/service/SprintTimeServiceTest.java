@@ -17,14 +17,18 @@
 
 package de.bushnaq.abdalla.kassandra.service;
 
+import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Status;
 import de.bushnaq.abdalla.kassandra.repository.TaskRepository;
 import de.bushnaq.abdalla.kassandra.repository.WorklogRepository;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintDataLoader;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintDelay;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -37,9 +41,10 @@ import static org.mockito.Mockito.*;
  */
 @Tag("UnitTest")
 class SprintTimeServiceTest {
+    private final SprintDataLoader  sprintDataLoader  = mock(SprintDataLoader.class);
     private final TaskRepository    taskRepository    = mock(TaskRepository.class);
     private final WorklogRepository worklogRepository = mock(WorklogRepository.class);
-    private final SprintTimeService service           = new SprintTimeService(taskRepository, worklogRepository);
+    private final SprintTimeService service           = new SprintTimeService(sprintDataLoader, taskRepository, worklogRepository);
 
     private static Sprint createSprint(Status status) {
         Sprint sprint = new Sprint();
@@ -77,6 +82,35 @@ class SprintTimeServiceTest {
         service.refreshTimes(List.of(sprint));
         assertEquals(Duration.ofHours(7), sprint.getWorked());
         assertEquals(Duration.ofHours(6), sprint.getRemaining());
+    }
+
+    @Test
+    void delayIsOnlyCalculatedAgainAfterAChange() {
+        LocalDateTime now    = ParameterOptions.getLocalNow();
+        Sprint        sprint = createSprint(Status.STARTED);
+        sprint.setStart(now.minusDays(14));
+        sprint.setEnd(now.plusDays(14));
+        UUID id       = UUID.randomUUID();
+        var  tasks    = List.of(createTask(id, sprint, 10));
+        var  firstLog = List.of(createLog(id, 1, 9));
+        var  moreLogs = List.of(createLog(id, 1, 9), createLog(id, 1, 8));
+        when(taskRepository.findEstimatesBySprintIdIn(any())).thenReturn(tasks);
+        when(worklogRepository.findTimesBySprintIdIn(any())).thenReturn(firstLog);
+        Sprint loaded = createSprint(Status.STARTED);
+        loaded.setStart(sprint.getStart());
+        loaded.setEnd(sprint.getEnd());
+        loaded.setWorked(Duration.ofHours(1));
+        loaded.setRemaining(Duration.ofHours(9));
+        when(sprintDataLoader.load(any(), any())).thenReturn(loaded);
+
+        service.refreshTimes(List.of(sprint));
+        service.refreshTimes(List.of(sprint));
+        verify(sprintDataLoader, times(1)).load(any(), any());
+        assertEquals(SprintDelay.of(loaded, now).scheduleFraction(), sprint.getPlanDelayFraction(), 0.01);
+
+        when(worklogRepository.findTimesBySprintIdIn(any())).thenReturn(moreLogs);
+        service.refreshTimes(List.of(sprint));
+        verify(sprintDataLoader, times(2)).load(any(), any());
     }
 
     @Test

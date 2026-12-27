@@ -66,6 +66,15 @@ public class KassandraProperties {
     @Getter
     private static long     holidayLookAheadMonths = 24;
     /**
+     * A sprint needs attention when its delay is more than this part of its length, in percent.
+     */
+    @Getter
+    private static int      attentionDelayPercent  = 20;
+    /**
+     * Bound from {@code kassandra.attention.*}.
+     */
+    private        Attention attention             = new Attention();
+    /**
      * Bound from {@code kassandra.holidays.*}.
      */
     private        Holidays holidays               = new Holidays();
@@ -87,6 +96,7 @@ public class KassandraProperties {
         sprintOverview.validate();
         calendarAxes.validate();
         holidayLookAheadMonths = holidays.getLookAheadMonths();
+        attentionDelayPercent  = attention.getDelayPercent();
     }
 
     /**
@@ -96,6 +106,23 @@ public class KassandraProperties {
      */
     public static void setHolidayLookAheadMonths(long lookAheadMonths) {
         holidayLookAheadMonths = lookAheadMonths;
+    }
+
+    /**
+     * Updates the static limit used by code outside Spring injection.
+     *
+     * @param delayPercent delay in percent of the length of a sprint
+     */
+    public static void setAttentionDelayPercent(int delayPercent) {
+        attentionDelayPercent = delayPercent;
+    }
+
+    @Data
+    public static class Attention {
+        /**
+         * Bound from {@code kassandra.attention.delay-percent}.
+         */
+        private int delayPercent = 20;
     }
 
     @Data

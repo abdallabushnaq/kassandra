@@ -42,6 +42,16 @@ public class SprintAttentionTest {
     }
 
     @Test
+    void tellsHowFarASprintIsBehindItsPlan() {
+        Sprint rome = sprint("Rome", Status.STARTED, NOW.minusDays(26), NOW.plusDays(3), 86, 14);
+        assertEquals(List.of(), SprintAttention.of(List.of(rome), NOW));
+        rome.setPlanDelay(Duration.ofMinutes(10 * 450));
+        rome.setPlanDelayFraction(10 / 22.0);
+        assertEquals(List.of("10 days behind its plan, 14% of the work is open"),
+                SprintAttention.of(List.of(rome), NOW).stream().map(SprintAttention::reason).toList());
+    }
+
+    @Test
     void tellsWhyASprintNeedsAttention() {
         LocalDateTime start = NOW.minusDays(27);
         List<SprintAttention> found = SprintAttention.of(List.of(

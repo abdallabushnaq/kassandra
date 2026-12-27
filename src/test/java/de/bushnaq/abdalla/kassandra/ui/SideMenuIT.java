@@ -113,7 +113,9 @@ class SideMenuIT extends AbstractKeycloakUiTestUtil {
                 if (section.getPages().size() == 1) {
                     seleniumHandler.waitUntil(ExpectedConditions.invisibilityOfElementLocated(By.id(tabId))); // no choice, no tabs
                 } else {
-                    seleniumHandler.click(tabId);
+                    if (page != section.getPages().getFirst()) {
+                        seleniumHandler.click(tabId); // the first tab is open already, and the next click can get lost while it loads again
+                    }
                     waitForRoute(page.route());
                     seleniumHandler.waitUntil(ExpectedConditions.attributeToBe(By.xpath("//*[@id='" + tabId + "']/ancestor::vaadin-tab"),
                             "aria-selected", "true"));

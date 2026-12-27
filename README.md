@@ -189,7 +189,8 @@ tbd
 
 # Kassandra Introduction Videos
 
-https://www.youtube.com/playlist?list=PL1FdjPuGzg7LDRGZeP6uQAPet1_fZePGs
+- [Kassandra 0.0.1](https://www.youtube.com/playlist?list=PL1FdjPuGzg7LDRGZeP6uQAPet1_fZePGs): all videos, with the pages of version 0.0.1
+- [Kassandra 0.1.0](https://www.youtube.com/playlist?list=PLBhbSBW2T9NI): the videos with the new pages. They are recorded step by step
 
 1. ✅ 01 Welcome to Kassandra Introduction Video
 2. ✅ 02 Managing Users in Kassandra Introduction Video
@@ -208,21 +209,27 @@ https://www.youtube.com/playlist?list=PL1FdjPuGzg7LDRGZeP6uQAPet1_fZePGs
 
 # Screenshots
 
-![QualityBoard](https://raw.githubusercontent.com/wiki/kunterbunt2/project-hub/light-screenshots/quality-board.png)
+The [wiki](https://github.com/abdallabushnaq/kassandra/wiki) shows all pages and dialogs in light and dark.
 
-![User Off-Days](https://raw.githubusercontent.com/wiki/kunterbunt2/project-hub/light-screenshots/offday-list-view.png)
+![My work: what to do first, and why](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/my-work.png)
 
-![Active Spints](https://raw.githubusercontent.com/wiki/kunterbunt2/project-hub/light-screenshots/active-sprints.png)
+![Overview of a sprint](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/quality-board-delayed.png)
 
-![Generate AI Image](https://raw.githubusercontent.com/wiki/kunterbunt2/project-hub/light-screenshots/user-image-prompt-dialog.png)
+![Plan of a sprint](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/backlog.png)
 
-![Dependency Dialog](https://raw.githubusercontent.com/wiki/kunterbunt2/project-hub/light-screenshots/dependency-dialog.png)
+![Board](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/active-sprints.png)
 
-![Task Dialog](https://raw.githubusercontent.com/wiki/kunterbunt2/project-hub/light-screenshots/task-dialog.png)
+![All sprints](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/all-sprints-view.png)
 
-![Log Work Dialog](https://raw.githubusercontent.com/wiki/kunterbunt2/project-hub/light-screenshots/worklog-create-dialog.png)
+![Products, versions, features and sprints](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/product-list-view.png)
 
-![Edit Work Week Dialog](https://raw.githubusercontent.com/wiki/kunterbunt2/project-hub/light-screenshots/work-week-edit-dialog.png)
+![Absences of the team](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/absences.png)
+
+![Personal page](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/user-profile-view.png)
+
+![Task](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/task-dialog.png)
+
+![Log work](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/worklog-create-dialog.png)
 
 # Design Philosophy
 
@@ -247,7 +254,7 @@ https://www.youtube.com/playlist?list=PL1FdjPuGzg7LDRGZeP6uQAPet1_fZePGs
 5. All [introduction videos](https://www.youtube.com/playlist?list=PL1FdjPuGzg7LDRGZeP6uQAPet1_fZePGs) are generated
    using selenium, chatterbox and ffmpeg. Audio output is captured and fed to the frame grabber.
 6. Holidays are automatically generated based on the location of the user and the national holidays of that location.
-   Example: [offday-list-view](https://github.com/abdallabushnaq/kassandra/wiki/offday%E2%80%90list%E2%80%90view).
+   Example: [personal page](https://github.com/abdallabushnaq/kassandra/wiki/personal-page).
 7. By simplifying some aspects of project management
    (see [Limitations](https://github.com/kunterbunt2/project-hub/wiki/Limitations)), we can automate many aspects.
 

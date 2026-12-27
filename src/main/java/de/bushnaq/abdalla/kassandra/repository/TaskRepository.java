@@ -55,12 +55,12 @@ public interface TaskRepository extends ListCrudRepository<TaskDAO, UUID> {
     List<TaskDAO> findByPredecessorIdIn(@Param("ids") Collection<UUID> ids);
 
     /**
-     * Reads only the minimum estimates of the tasks that count for the effort of their sprint.
+     * Reads only the estimates and the plan of the tasks that count for the effort of their sprint.
      *
      * @param sprintIds the sprints
      * @return one entry for each task
      */
-    @Query("SELECT t.id AS id, t.sprintId AS sprintId, t.minEstimate AS minEstimate FROM TaskDAO t WHERE t.impactOnCost = true AND t.sprintId IN :sprintIds")
+    @Query("SELECT t.id AS id, t.sprintId AS sprintId, t.minEstimate AS minEstimate, t.start AS start, t.finish AS finish, t.resourceId AS resourceId FROM TaskDAO t WHERE t.impactOnCost = true AND t.sprintId IN :sprintIds")
     List<TaskEstimate> findEstimatesBySprintIdIn(@Param("sprintIds") Collection<UUID> sprintIds);
 
     /**
@@ -110,11 +110,17 @@ public interface TaskRepository extends ListCrudRepository<TaskDAO, UUID> {
 
     /** The estimate of one task. */
     interface TaskEstimate {
+        LocalDateTime getFinish();
+
         UUID getId();
 
         Duration getMinEstimate();
 
+        UUID getResourceId();
+
         UUID getSprintId();
+
+        LocalDateTime getStart();
     }
 
     @Query("SELECT COALESCE(MAX(t.orderId), -1) FROM TaskDAO t where sprintId=:sprintId")
