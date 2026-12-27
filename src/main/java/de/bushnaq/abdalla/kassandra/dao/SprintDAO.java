@@ -55,6 +55,12 @@ import java.time.OffsetDateTime;
 @Hidden
 @Schema(hidden = true)
 public class SprintDAO extends AbstractTimeAwareDAO {
+    /** Set when the sprint is closed, null if it was never closed or is open again. */
+    @Column(name = "closed_at")
+    private LocalDateTime closedAt;
+    /** One sentence about the result, written when the sprint is closed. */
+    @Column(name = "closing_result", length = 1000)
+    private String        closingResult;
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean deleted;
     @Column(name = "deleted_at")

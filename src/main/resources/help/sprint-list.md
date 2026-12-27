@@ -77,7 +77,9 @@ Click a row to open the sprint. **Done** shows how much of the work is done.
 The **three dots** at the end of a row open its menu:
 
 - **Open the plan** opens the page to manage stories, tasks and what comes before them.
-- **Edit** changes the name, the picture, the status and the other values of the sprint.
+- **Edit** changes the name and the picture of the sprint.
+- **Close sprint** asks where the open tasks go, and closes a running sprint.
+- **Open again** makes a closed sprint a running one.
 - **Delete** removes the sprint with its stories, tasks and work logs. The feature
   stays. Read the question carefully before you confirm it.
 

@@ -388,23 +388,25 @@ A lead plans the sprint, three developers work on it, and not everything goes we
 | An urgent task arrives | Yes. It is added to the running sprint and counted as "added after the start" |
 | The lead returns after a week and asks what has changed | No. There is no such view yet |
 | The end date passes and nobody closes the sprint | Yes. It stays under "Needs attention" |
-| The sprint is closed with a task that is half done | Partly. The dialog is clear, but the data is not: see the open questions |
+| The sprint is closed with a task that is half done | Yes. The worked hours stay in the closed sprint, the rest continues in the next one |
 
 ### Rules that follow from it
 
 1. The side menu has a group "In planning". A sprint opens on the tab Plan until it starts.
 2. Logging work on a task in "To do" moves it to "In progress". Logging with nothing left offers to finish the task. This
    works since step 8.
-3. "Close sprint" shows all open tasks, also those hidden by a filter, and asks where they go. Today it is a status field
-   without a question.
+3. "Close sprint" shows all open tasks, also those hidden by a filter, and asks where they go.
 4. A closed sprint can be opened again. Its result is written once, when it is closed.
-5. No role "manager" is needed: people with open tasks start on My work, everybody else on All sprints.
+5. A closed sprint is a record. A half-finished task stays in it with its plan and its logged work, so its burndown chart
+   does not change. The next sprint gets a new task with the same key that only has the work that is left, so its chart
+   starts with the work that it really has. In the backlog, the task gets a new key.
+6. When a closed sprint is opened again, the moved tasks stay where they are. Undo takes back the whole step.
+7. Everybody who may work on a sprint may start and close it. [#24](https://github.com/abdallabushnaq/kassandra/issues/24)
+   can change this later.
+8. No role "manager" is needed: people with open tasks start on My work, everybody else on All sprints.
 
 ## Open questions
 
-- A half-finished task moves to the next sprint. The hours that were worked stay in the closed sprint. How do both sprints
-  keep a correct burndown chart?
 - How do we show what has changed since the last visit? The daily sentence could answer it.
 - Does a sprint need a goal, one sentence written by the lead? Jira and OpenProject have it. The daily sentence could then
   say whether the goal is at risk.
-- Who may start and close a sprint?

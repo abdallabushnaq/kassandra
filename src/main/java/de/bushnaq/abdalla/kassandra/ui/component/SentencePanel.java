@@ -42,6 +42,24 @@ public class SentencePanel extends Div {
     public static final String ID_SOURCE  = "sentence-source";
 
     /**
+     * Creates a panel with a sentence that was written earlier and does not change.
+     *
+     * @param text   the sentence
+     * @param source when it was written
+     */
+    public SentencePanel(String text, String source) {
+        setId(ID_PANEL);
+        addClassName("sentence-panel");
+        Paragraph sentence = new Paragraph(text);
+        sentence.setId(ID_TEXT);
+        sentence.addClassName("sentence-text");
+        Div written = new Div(source);
+        written.setId(ID_SOURCE);
+        written.addClassName("sentence-soft");
+        add(sentence, written);
+    }
+
+    /**
      * Creates the panel.
      *
      * @param sentence calculated sentence with its reasons

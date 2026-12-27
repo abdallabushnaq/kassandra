@@ -401,6 +401,7 @@ public class TaskGrid extends TreeGrid<Task> {
             button.addClassName("plan-after-empty");
         }
         button.addClickListener(e -> openDependencyEditor(task));
+        button.setEnabled(!isReadOnly());
         return button;
     }
 
@@ -494,7 +495,7 @@ public class TaskGrid extends TreeGrid<Task> {
             }
             cell.setText(formatEstimate(sum));
             cell.addClassName("plan-story");
-        } else if (!isEditMode && (maximum ? PlanCheck.hasNoMaximum(task) : PlanCheck.hasNoMinimum(task))) {
+        } else if (!isEditMode && !isReadOnly() && (maximum ? PlanCheck.hasNoMaximum(task) : PlanCheck.hasNoMinimum(task))) {
             cell.add(createMissingButton(maximum ? "Add maximum" : "Add estimate", task, id));
         } else if (!task.isMilestone()) {
             cell.setText(formatEstimate(estimate));
@@ -556,7 +557,7 @@ public class TaskGrid extends TreeGrid<Task> {
                 Span  name   = new Span(person.getName());
                 name.setTitle(person.getName());
                 cell.add(avatar, name);
-            } else if (!isEditMode && PlanCheck.hasNoPerson(task)) {
+            } else if (!isEditMode && !isReadOnly() && PlanCheck.hasNoPerson(task)) {
                 cell.add(createMissingButton("Choose person", task, id));
             }
         }
@@ -578,7 +579,7 @@ public class TaskGrid extends TreeGrid<Task> {
     private Component createActionCell(Task task) {
         Div cell = new Div();
         cell.addClassName("plan-actions");
-        if (isEditMode) {
+        if (isEditMode || isReadOnly()) {
             return cell;
         }
         if (backlog && onMoveTask != null) {
@@ -596,6 +597,11 @@ public class TaskGrid extends TreeGrid<Task> {
         menu.addClickListener(e -> openRowMenu(menu, task));
         cell.add(menu);
         return cell;
+    }
+
+    /** The tasks of a closed sprint stay as they are. */
+    private boolean isReadOnly() {
+        return sprint != null && sprint.isClosed();
     }
 
     private void openRowMenu(Button button, Task task) {
@@ -924,7 +930,7 @@ public class TaskGrid extends TreeGrid<Task> {
      * @param mode       The drag mode ("reorder" or "dependency")
      */
     public void onExternalDragStart(Task task, TaskGrid sourceGrid, String mode) {
-        if (isEditMode) {
+        if (isEditMode || isReadOnly()) {
             return; // Don't accept external drags in edit mode
         }
         this.externalDragSource  = sourceGrid;
@@ -1136,7 +1142,7 @@ public class TaskGrid extends TreeGrid<Task> {
         setDragFilter(dragSourceTask ->
                 {
 //                    log.trace("DragFilter {}", isEditMode);
-                    if (isEditMode) return false;
+                    if (isEditMode || isReadOnly()) return false;
 
                     if (isCtrlKeyPressed) {
                         // dependency drag mode
@@ -1364,7 +1370,7 @@ public class TaskGrid extends TreeGrid<Task> {
                             .filter(t -> t.getId().equals(taskId))
                             .findFirst()
                             .orElse(null);
-                    if (task != null) {
+                    if (task != null && !isReadOnly()) {
                         indentTask(task);
                     }
                 } catch (NumberFormatException ex) {
@@ -1382,7 +1388,7 @@ public class TaskGrid extends TreeGrid<Task> {
                             .filter(t -> t.getId().equals(taskId))
                             .findFirst()
                             .orElse(null);
-                    if (task != null) {
+                    if (task != null && !isReadOnly()) {
                         outdentTask(task);
                     }
                 } catch (NumberFormatException ex) {
@@ -1415,7 +1421,7 @@ public class TaskGrid extends TreeGrid<Task> {
         // Register server-side event listener for paste (Ctrl+V)
         getElement().addEventListener("paste-task", event -> {
             String clipboardData = event.getEventData().get("event.detail.clipboardData").asText();
-            if (clipboardData != null && !clipboardData.isEmpty() && !isEditMode) {
+            if (clipboardData != null && !clipboardData.isEmpty() && !isEditMode && !isReadOnly()) {
                 clipboardHandler.handlePaste(clipboardData);
             }
         }).addEventData("event.detail.clipboardData");

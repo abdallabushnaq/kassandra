@@ -98,7 +98,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ErrorResponse> handleResponseStatusException(ResponseStatusException e) {
         log.error("ResponseStatusException", e);
-        ErrorResponse error = new ErrorResponse(e.getStatusCode(), e.getMessage(), e);
+        // The dialogs show the reason, without the number of the status
+        ErrorResponse error = new ErrorResponse(e.getStatusCode(), e.getReason() != null ? e.getReason() : e.getMessage(), e);
         return ResponseEntity.status(e.getStatusCode()).contentType(MediaType.APPLICATION_JSON).body(error);
     }
 

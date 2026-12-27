@@ -22,6 +22,7 @@ import de.bushnaq.abdalla.kassandra.dao.SprintAvatarDAO;
 import de.bushnaq.abdalla.kassandra.dao.SprintAvatarGenerationDataDAO;
 import de.bushnaq.abdalla.kassandra.dao.SprintDAO;
 import de.bushnaq.abdalla.kassandra.dto.AvatarUpdateRequest;
+import de.bushnaq.abdalla.kassandra.dto.CloseSprintRequest;
 import de.bushnaq.abdalla.kassandra.dto.AvatarWrapper;
 import de.bushnaq.abdalla.kassandra.dto.util.AvatarUtil;
 import de.bushnaq.abdalla.kassandra.repository.*;
@@ -29,6 +30,7 @@ import de.bushnaq.abdalla.kassandra.rest.exception.UniqueConstraintViolationExce
 import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
 import de.bushnaq.abdalla.kassandra.service.ProductAclService;
 import de.bushnaq.abdalla.kassandra.service.PlanningChangeService;
+import de.bushnaq.abdalla.kassandra.service.SprintCloseService;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
@@ -69,6 +71,8 @@ public class SprintController {
     private SprintAvatarGenerationDataRepository sprintAvatarGenerationDataRepository;
     @Autowired
     private SprintAvatarRepository               sprintAvatarRepository;
+    @Autowired
+    private SprintCloseService                   sprintCloseService;
     @Autowired
     private SprintRepository                     sprintRepository;
     @Autowired
@@ -282,6 +286,31 @@ public class SprintController {
         }
         planningChangeService.persist(sprintDAO, "Created sprint");
         return ResponseEntity.ok(sprintDAO);
+    }
+
+    /**
+     * Closes a running sprint. Its open tasks go to another sprint of the same product or to the backlog.
+     *
+     * @param id      the sprint ID
+     * @param request where the open tasks go, and the result
+     * @return the closed sprint
+     */
+    @PutMapping("/{id}/close")
+    @PreAuthorize("@aclSecurityService.hasSprintAccess(#id) or hasRole('ADMIN')")
+    public SprintDAO close(@PathVariable UUID id, @RequestBody CloseSprintRequest request) {
+        return sprintCloseService.close(id, request);
+    }
+
+    /**
+     * Opens a closed sprint again. The tasks that were moved stay where they are.
+     *
+     * @param id the sprint ID
+     * @return the running sprint
+     */
+    @PutMapping("/{id}/reopen")
+    @PreAuthorize("@aclSecurityService.hasSprintAccess(#id) or hasRole('ADMIN')")
+    public SprintDAO reopen(@PathVariable UUID id) {
+        return sprintCloseService.reopen(id);
     }
 
     @PutMapping()

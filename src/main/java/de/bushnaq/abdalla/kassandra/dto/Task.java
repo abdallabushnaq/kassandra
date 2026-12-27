@@ -71,6 +71,10 @@ public class Task implements Comparable<Task> {
      */
     public static final String         NEW_KEY           = "New";
     /**
+     * The task was added after its sprint had started. Set by the server.
+     */
+    private             boolean        addedAfterStart;
+    /**
      * List of child tasks in the task hierarchy. ONly used for Stories
      */
     @JsonIgnore
@@ -118,6 +122,10 @@ public class Task implements Comparable<Task> {
     @JsonSerialize(using = DurationSerializer.class)
     @JsonDeserialize(using = DurationDeserializer.class)
     private             Duration       minEstimate       = Duration.ZERO;
+    /**
+     * The task that has the rest of the work, if this one was open when its sprint was closed. Set by the server.
+     */
+    private             UUID           movedTo;
     /**
      * The name of the task.
      */

@@ -29,13 +29,16 @@ import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.dto.Feature;
 import de.bushnaq.abdalla.kassandra.dto.Product;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
+import de.bushnaq.abdalla.kassandra.dto.Status;
 import de.bushnaq.abdalla.kassandra.dto.Version;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintKeyNumbers;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
+import de.bushnaq.abdalla.kassandra.ui.component.CloseSprintDialogOpener;
 import de.bushnaq.abdalla.kassandra.ui.component.SprintMenuGroup;
 import de.bushnaq.abdalla.kassandra.ui.component.EntityListPage;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
 import jakarta.annotation.security.PermitAll;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -49,6 +52,10 @@ import java.util.List;
 @PageTitle("All sprints")
 @PermitAll
 public class SprintListView extends AbstractSprintsPage {
+    /** Prefix of the menu entry that closes a running sprint. */
+    public static final String SPRINT_GRID_CLOSE_BUTTON_PREFIX  = "sprint-grid-close-button-";
+    /** Prefix of the menu entry that opens a closed sprint again. */
+    public static final String SPRINT_GRID_REOPEN_BUTTON_PREFIX = "sprint-grid-reopen-button-";
     public static final String SPRINT_GRID                      = "sprint-grid";
     /** Prefix of the menu entry that opens the plan. */
     public static final String SPRINT_GRID_CONFIG_BUTTON_PREFIX = "sprint-grid-config-button-";
@@ -59,6 +66,9 @@ public class SprintListView extends AbstractSprintsPage {
     /** Prefix of the button that opens the menu of a sprint. */
     public static final String SPRINT_GRID_MENU_BUTTON_PREFIX   = "sprint-grid-menu-button-";
     public static final String SPRINT_GRID_NAME_PREFIX          = "sprint-grid-name-";
+
+    @Autowired
+    private CloseSprintDialogOpener closeSprintDialogOpener;
 
     public SprintListView(Clock clock) {
         super(clock, "the list of all sprints");
@@ -107,8 +117,19 @@ public class SprintListView extends AbstractSprintsPage {
             menu.addItem("Open the plan", SPRINT_GRID_CONFIG_BUTTON_PREFIX + sprint.getName(),
                     () -> UI.getCurrent().navigate(Backlog.class, QueryParameters.of("sprint", sprint.getId().toString())));
             menu.addItem("Edit", SPRINT_GRID_EDIT_BUTTON_PREFIX + sprint.getName(), () -> openSprintDialog(sprint));
+            if (sprint.getStatus() == Status.STARTED) {
+                menu.addItem("Close sprint", SPRINT_GRID_CLOSE_BUTTON_PREFIX + sprint.getName(),
+                        () -> closeSprintDialogOpener.open(sprint.getId(), () -> openSprintOverview(sprint)));
+            } else if (sprint.isClosed()) {
+                menu.addItem("Open again", SPRINT_GRID_REOPEN_BUTTON_PREFIX + sprint.getName(),
+                        () -> closeSprintDialogOpener.confirmReopen(sprint, () -> openSprintOverview(sprint)));
+            }
             menu.addItem("Delete", SPRINT_GRID_DELETE_BUTTON_PREFIX + sprint.getName(), () -> confirmDelete(sprint));
         });
+    }
+
+    private static void openSprintOverview(Sprint sprint) {
+        UI.getCurrent().navigate(SprintOverview.class, QueryParameters.of("sprint", sprint.getId().toString()));
     }
 
     @Override

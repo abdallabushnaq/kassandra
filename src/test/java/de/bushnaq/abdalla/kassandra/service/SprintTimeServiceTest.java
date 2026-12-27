@@ -85,6 +85,21 @@ class SprintTimeServiceTest {
     }
 
     @Test
+    void theRestOfAMovedTaskIsNotLeft() {
+        Sprint sprint = createSprint(Status.STARTED);
+        UUID   moved  = UUID.randomUUID();
+        var    task   = createTask(moved, sprint, 10);
+        when(task.getMovedTo()).thenReturn(UUID.randomUUID());
+        var    tasks  = List.of(task, createTask(UUID.randomUUID(), sprint, 5));
+        var    logs   = List.of(createLog(moved, 4, 6));
+        when(taskRepository.findEstimatesBySprintIdIn(any())).thenReturn(tasks);
+        when(worklogRepository.findTimesBySprintIdIn(any())).thenReturn(logs);
+        service.refreshTimes(List.of(sprint));
+        assertEquals(Duration.ofHours(4), sprint.getWorked());
+        assertEquals(Duration.ofHours(5), sprint.getRemaining());
+    }
+
+    @Test
     void delayIsOnlyCalculatedAgainAfterAChange() {
         LocalDateTime now    = ParameterOptions.getLocalNow();
         Sprint        sprint = createSprint(Status.STARTED);

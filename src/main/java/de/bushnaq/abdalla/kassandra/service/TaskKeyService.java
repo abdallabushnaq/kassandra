@@ -50,7 +50,7 @@ public class TaskKeyService {
     private final       TaskPrefixRepository taskPrefixRepository;
 
     /**
-     * Adds the tables and columns of the task keys. Only needed after an old database snapshot was restored, normally
+     * Adds the tables and columns of the task keys, and the columns for closed sprints. Only needed after an old database snapshot was restored, normally
      * they are created at the start.
      */
     public void addMissingTables() {
@@ -58,6 +58,12 @@ public class TaskKeyService {
         jdbcTemplate.execute("ALTER TABLE products_aud ADD COLUMN IF NOT EXISTS task_prefix VARCHAR(5)");
         jdbcTemplate.execute("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS task_number INTEGER");
         jdbcTemplate.execute("ALTER TABLE tasks_aud ADD COLUMN IF NOT EXISTS task_number INTEGER");
+        for (String suffix : List.of("", "_aud")) {
+            jdbcTemplate.execute("ALTER TABLE tasks" + suffix + " ADD COLUMN IF NOT EXISTS moved_to UUID");
+            jdbcTemplate.execute("ALTER TABLE tasks" + suffix + " ADD COLUMN IF NOT EXISTS added_after_start BOOLEAN DEFAULT FALSE");
+            jdbcTemplate.execute("ALTER TABLE sprints" + suffix + " ADD COLUMN IF NOT EXISTS closed_at TIMESTAMP(6)");
+            jdbcTemplate.execute("ALTER TABLE sprints" + suffix + " ADD COLUMN IF NOT EXISTS closing_result VARCHAR(1000)");
+        }
         jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS task_prefixes (prefix VARCHAR(5) NOT NULL PRIMARY KEY, product_id UUID NOT NULL)");
         jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS task_counters (product_id UUID NOT NULL PRIMARY KEY, last_number INTEGER NOT NULL)");
     }
