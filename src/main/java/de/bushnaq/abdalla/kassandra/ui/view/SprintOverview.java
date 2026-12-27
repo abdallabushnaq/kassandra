@@ -234,6 +234,9 @@ public class SprintOverview extends Main implements AfterNavigationObserver {
     }
 
     private void createContent() {
+        // The menu opens another sprint in the same page
+        pageContent.getChildren().filter(component -> component != header).toList().forEach(pageContent::remove);
+        sprintDates.setText("");
         if (sprint == null || sprint.getStart() == null || sprint.getEnd() == null) {
             createEmptyContent();
             return;

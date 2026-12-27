@@ -20,6 +20,7 @@ package de.bushnaq.abdalla.kassandra.ui.view;
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.ui.component.SentencePanel;
+import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.dialog.TaskDialog;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
@@ -76,6 +77,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 public class SprintOverviewIT extends AbstractKeycloakUiTestUtil {
+    private static final String OTHER_SPRINT_NAME = "Other sprint";
     @Autowired
     AboutViewTester aboutViewTester;
     @Autowired
@@ -112,6 +114,7 @@ public class SprintOverviewIT extends AbstractKeycloakUiTestUtil {
             Version version = peg.addVersion(product, peg.nameGenerator.generateVersionName(0));
             Feature feature = peg.addFeature(version, peg.nameGenerator.generateFeatureName(0));
             peg.addSprint(feature, peg.nameGenerator.generateSprintName(0));
+            peg.addSprint(feature, OTHER_SPRINT_NAME);
         }
         Sprint sprint = peg.getSprints().getFirst();
 
@@ -124,6 +127,21 @@ public class SprintOverviewIT extends AbstractKeycloakUiTestUtil {
                 String duration = String.format("%dd", generateRandomValue(randomCase.taskDurationDays().min(), randomCase.taskDurationDays().max()));
                 String workName = NameGenerator.generateWorkName(featureName, t);
                 peg.addTask(workName, duration, null, user, sprint, feature, null);
+            }
+        }
+    }
+
+    /**
+     * The menu opens another sprint in the same page. Nothing of the sprint before may stay.
+     */
+    private void checkSwitchToOtherSprint(Sprint sprint) {
+        for (String name : List.of(OTHER_SPRINT_NAME, sprint.getName(), sprint.getName())) { // the last click opens the same sprint again
+            seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + name);
+            seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.cssSelector(".smart-header-title"), name));
+            seleniumHandler.waitUntil(driver -> driver.findElement(By.id(SentencePanel.ID_TEXT)).getText().startsWith(name + " "));
+            seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
+            for (String id : List.of(SentencePanel.ID_TEXT, SprintOverview.KEY_NUMBERS_ID, SprintOverview.GANTT_BURNDOWN_CONTAINER_ID)) {
+                assertEquals(1, seleniumHandler.getDriver().findElements(By.id(id)).size(), id + " of " + name);
             }
         }
     }
@@ -197,6 +215,20 @@ public class SprintOverviewIT extends AbstractKeycloakUiTestUtil {
 
         levelResourcesAndPersist(testInfo, sprint, null);
         BurnDownUtil.generateWorklogs(peg, sprint, 0f, ParameterOptions.getLocalNow());
+        // Only running sprints open this page from the menu
+        Sprint other = peg.getSprints().stream().filter(candidate -> OTHER_SPRINT_NAME.equals(candidate.getName())).findFirst().orElseThrow();
+        Task   start = peg.addTask(other, null, "Start", LocalDateTime.parse("2025-04-28T08:00:00"), Duration.ZERO, null, null, null, TaskMode.MANUALLY_SCHEDULED, true);
+        Task   story = peg.addParentTask("Story", other, null, start);
+        peg.addTask("Task", "10d", null, peg.getUsers().stream().toList().getFirst(), other, story, null);
+        other.initialize();
+        other.initUserMap(peg.userApi.getAll(other.getId()));
+        other.initTaskMap(peg.taskApi.getAll(other.getId()), peg.worklogApi.getAll(other.getId()));
+        levelResourcesAndPersist(testInfo, other, null);
+        for (Sprint running : List.of(sprint, other)) {
+            Sprint stored = peg.sprintApi.getById(running.getId());
+            stored.setStatus(Status.STARTED);
+            peg.sprintApi.update(stored);
+        }
 //        seleniumHandler.startRecording(testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
         aboutViewTester.login(
                 "christopher.paul@kassandra.org",
@@ -215,6 +247,7 @@ public class SprintOverviewIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.waitForChartRendered(ChartIds.BURNDOWN_CHART);
 
         checkOverview(sprint);
+        checkSwitchToOtherSprint(sprint);
 
         WebDriver          driver     = seleniumHandler.getDriver();
         WebDriverWait      wait       = new WebDriverWait(driver, Duration.ofSeconds(30));

@@ -102,14 +102,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     /** The help shows these settings as examples; pictures of the others are not used. */
     private static final Set<String> SETTINGS_IN_HELP = Set.of("kassandra.undo-redo.history-limit", "kassandra.lm-studio.api-url", "kassandra.openai.api-key");
-    private static final String                          ACTIVE_SPRINT_NAME                = "Madrid";//manually picked after data generation
-    private static final String                          ACTIVE_SPRINT_USER_NAME           = "mark.moen@kassandra.org";
+    /** Users that can sign in to the test Keycloak and are not administrators. */
+    private static final List<String>                    BOARD_USERS                       = List.of("mark.moen@kassandra.org", "kristen.hubbell@kassandra.org",
+            "bessie.richardson@kassandra.org", "claudine.fick@kassandra.org", "grace.martin@kassandra.org", "randy.asmus@kassandra.org");
     private static final String                          ADMINISTRATOR_USER_NAME           = "christopher.paul@kassandra.org";
     private static final String                          BACKLOG_SPRINT_NAME               = "Vienna";//manually picked after data generation
     private static final String                          MAIN_LAYOUT_USER_NAME             = "jennifer.holleman@kassandra.org";
-    private static final String                          QUALITY_BOARD_SPRINT_NAME_DELAYED = "London";//manually picked after data generation
-    private static final String                          QUALITY_BOARD_SPRINT_NAME_IN_TIME = "Berlin";//manually picked after data generation
-    private static final String                          SPRINT_OVERVIEW_NAME              = "Berlin";//manually picked after data generation
+    private static final String                          QUALITY_BOARD_SPRINT_NAME_DELAYED = "Rome";//manually picked after data generation
+    private static final String                          QUALITY_BOARD_SPRINT_NAME_IN_TIME = "London";//manually picked after data generation
+    private static final String                          SPRINT_OVERVIEW_NAME              = "London";//manually picked after data generation
     @Autowired
     private              StableDiffusionService          StableDiffusionService;
     @Autowired
@@ -124,6 +125,8 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     private              BacklogTester                   backlogTester;
     @Autowired
     private              FeatureListViewTester           featureListViewTester;
+    private              String                          activeSprintName;
+    private              String                          activeSprintUserName;
     private              String                          featureName;
     private final        LocalDate                       firstDay                          = LocalDate.of(2025, 6, 1);
     private final        LocalDate                       firstDayRecord1                   = LocalDate.of(2026, 8, 4);
@@ -236,6 +239,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         productName = peg.nameGenerator.generateProductName(0);
         versionName = peg.nameGenerator.generateVersionName(0);
         featureName = peg.nameGenerator.generateFeatureName(0);
+        pickActiveSprint();
 //        sprintName  = peg.nameGenerator.generateSprintName(1);
     }
 
@@ -300,6 +304,27 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.waitUntil(ExpectedConditions.attributeToBe(By.id(ActiveSprints.BOARD_ID), "data-grouping-mode", mode.name()));
     }
 
+    /**
+     * Looks for a running sprint with a person who can sign in and has a started task with logged work.
+     */
+    private void pickActiveSprint() {
+        for (Sprint sprint : peg.sprintApi.getAll().stream().filter(candidate -> candidate.getStatus() == Status.STARTED).toList()) {
+            List<Task>    tasks    = peg.taskApi.getAll(sprint.getId());
+            List<Worklog> worklogs = peg.worklogApi.getAll(sprint.getId());
+            for (String email : BOARD_USERS) {
+                User user = peg.userApi.getByEmail(email).orElse(null);
+                if (user != null && tasks.stream().anyMatch(task -> !task.isMilestone() && task.getParentTaskId() != null
+                        && task.getTaskStatus() == TaskStatus.IN_PROGRESS && user.getId().equals(task.getResourceId())
+                        && worklogs.stream().anyMatch(worklog -> task.getId().equals(worklog.getTaskId())))) {
+                    activeSprintName     = sprint.getName();
+                    activeSprintUserName = email;
+                    return;
+                }
+            }
+        }
+        throw new IllegalStateException("No running sprint has a started task with logged work of a user who can sign in");
+    }
+
     private void takeActiveSprintsBoardScreenshot(String folder, GroupingMode mode) {
         selectActiveSprintsGrouping(mode);
         //        scrollIntoView(ActiveSprints.BOARD_ID);/7no need to see the whole board
@@ -318,12 +343,12 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     private void takeActiveSprintsDialogScreenshots(String folder, ETheme theme) throws IOException {
         List<Sprint> allSprints = peg.sprintApi.getAll();
         Sprint sprint = allSprints.stream()
-                .filter(s -> ACTIVE_SPRINT_NAME.equals(s.getName()) && s.getStatus() == Status.STARTED)
+                .filter(s -> activeSprintName.equals(s.getName()) && s.getStatus() == Status.STARTED)
                 .findFirst()
-                .orElseThrow(() -> new IllegalStateException("No started " + ACTIVE_SPRINT_NAME + " sprint found"));
+                .orElseThrow(() -> new IllegalStateException("No started " + activeSprintName + " sprint found"));
         List<Task>    tasks       = peg.taskApi.getAll(sprint.getId());
         List<Worklog> worklogs    = peg.worklogApi.getAll(sprint.getId());
-        User          currentUser = peg.userApi.getByEmail(ACTIVE_SPRINT_USER_NAME).orElseThrow();
+        User          currentUser = peg.userApi.getByEmail(activeSprintUserName).orElseThrow();
         Task leafTask = tasks.stream()
                 .filter(t -> !t.isMilestone() && t.getParentTaskId() != null && t.getTaskStatus().equals(TaskStatus.IN_PROGRESS))
                 .filter(t -> currentUser.getId().equals(t.getResourceId()))
@@ -1081,11 +1106,11 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.waitForElementToBeClickable(SprintListView.SPRINT_LIST_PAGE_TITLE);
         takeSprintElementScreenshots(eTheme);
         seleniumHandler.takeScreenShot(folder + "/sprint-list-view.png");
-        takeSprintDialogScreenshots(folder);
-        // Remove the filter for one feature before capturing the backlog sprint.
+        // Remove the filter for one feature, so that all sprints are in the list
         seleniumHandler.click(FilterBar.ID_CLEAR_BUTTON);
         seleniumHandler.waitUntilGone(By.id(FilterBar.ID_CLEAR_BUTTON)); // the other buttons move
         seleniumHandler.waitForElementToBeClickable(SprintListView.CREATE_SPRINT_BUTTON);
+        takeSprintDialogScreenshots(folder);
         sprintListViewTester.selectSprint(QUALITY_BOARD_SPRINT_NAME_DELAYED);
 
 
@@ -1130,15 +1155,17 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         //ActiveSprints
         //-----------------
         activeSprintsTester.switchToActiveSprints();
-        seleniumHandler.click(FilterBar.ID_CLEAR_BUTTON);
-        seleniumHandler.waitUntilGone(By.id(FilterBar.ID_CLEAR_BUTTON)); // the other buttons move
+        if (!seleniumHandler.getDriver().findElements(By.id(FilterBar.ID_CLEAR_BUTTON)).isEmpty()) {
+            seleniumHandler.click(FilterBar.ID_CLEAR_BUTTON);
+            seleniumHandler.waitUntilGone(By.id(FilterBar.ID_CLEAR_BUTTON)); // the other buttons move
+        }
         seleniumHandler.waitForPageLoaded(200);
         seleniumHandler.click(FilterBar.ID_ADD_BUTTON);
-        seleniumHandler.setMultiSelectComboBoxValue(FilterBar.ID_CHOICE_PREFIX + ActiveSprints.SPRINTS_PARAMETER, new String[]{ACTIVE_SPRINT_NAME});
+        seleniumHandler.setMultiSelectComboBoxValue(FilterBar.ID_CHOICE_PREFIX + ActiveSprints.SPRINTS_PARAMETER, new String[]{activeSprintName});
         seleniumHandler.closePopover(FilterBar.ID_TEXT);
         seleniumHandler.waitForPageLoaded(200);
         takeActiveSprintsElementScreenshots(eTheme);
-        aboutViewTester.login(ACTIVE_SPRINT_USER_NAME, "password", null, testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
+        aboutViewTester.login(activeSprintUserName, "password", null, testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
         navigateTo(ActiveSprints.ROUTE);
         seleniumHandler.setHelpScreenshotTheme(eTheme);
         seleniumHandler.takeScreenShot(folder + "/active-sprints.png");
@@ -1241,8 +1268,15 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     }
 
     private void takeScrollableScreenshots(String id, String filePrefix) {
-        WebElement scroller = seleniumHandler.findElement(By.id(id));
-        seleniumHandler.executeJavaScript("arguments[0].scrollTop = 0;", scroller);
+        // The element itself or one around it scrolls
+        WebElement scroller = (WebElement) seleniumHandler.executeJavaScript("""
+                let e = arguments[0];
+                while (e.parentElement && !(e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY))) {
+                    e = e.parentElement;
+                }
+                e.scrollTop = 0;
+                return e;
+                """, seleniumHandler.findElement(By.id(id)));
         int part = 1;
         while (true) {
             seleniumHandler.takeScreenShot(filePrefix + (part == 1 ? "" : "-" + part) + ".png");
