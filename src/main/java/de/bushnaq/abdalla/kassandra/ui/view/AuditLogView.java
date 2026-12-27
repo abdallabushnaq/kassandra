@@ -16,18 +16,18 @@
  */
 package de.bushnaq.abdalla.kassandra.ui.view;
 
-import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.grid.GridVariant;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Main;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.select.Select;
-import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
+import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import de.bushnaq.abdalla.kassandra.dto.AuditEvent;
@@ -36,11 +36,14 @@ import de.bushnaq.abdalla.kassandra.rest.api.AuditLogApi;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.SmartHeader;
 import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
+import de.bushnaq.abdalla.kassandra.ui.component.PageNavigation;
 import jakarta.annotation.security.RolesAllowed;
 
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Locale;
 
 /**
  * Read-only administrator audit history with database-backed filtering and pagination.
@@ -48,7 +51,7 @@ import java.time.format.DateTimeFormatter;
 @Route(value = AuditLogView.ROUTE, layout = MainLayout.class)
 @PageTitle("Audit")
 @RolesAllowed("ADMIN")
-public class AuditLogView extends VerticalLayout {
+public class AuditLogView extends Main {
     /** Identifier of the page help button. */
     public static final String HELP_BUTTON_ID = "audit-help-button";
     /**
@@ -71,22 +74,8 @@ public class AuditLogView extends VerticalLayout {
      * Identifier of the audit grid.
      */
     public static final  String GRID_ID            = "audit-grid";
-    /**
-     * Identifier of the page-number field.
-     */
-    public static final  String PAGE_NUMBER_ID     = "audit-page-number";
-    /**
-     * Identifier of the previous-page button.
-     */
-    public static final  String PREVIOUS_BUTTON_ID = "audit-previous-button";
-    /**
-     * Identifier of the next-page button.
-     */
-    public static final  String NEXT_BUTTON_ID     = "audit-next-button";
-    /**
-     * Identifier of the go-to-page button.
-     */
-    public static final  String GO_BUTTON_ID       = "audit-go-button";
+    /** Identifier of the page numbers below the list. */
+    public static final  String NAVIGATION_ID      = "audit-navigation";
     /**
      * Identifier of the audit search field.
      */
@@ -95,10 +84,6 @@ public class AuditLogView extends VerticalLayout {
      * Identifier of the action filter.
      */
     public static final  String ACTION_FILTER_ID   = "audit-action-filter";
-    /**
-     * Identifier of the apply-filters button.
-     */
-    public static final  String APPLY_BUTTON_ID    = "audit-apply-button";
     /**
      * Prefix for an event label, followed by its revision and entity ID.
      */
@@ -113,26 +98,20 @@ public class AuditLogView extends VerticalLayout {
     public static final  String ROUTE              = "audit";
     private static final int    PAGE_SIZE          = 50;
 
+    private static final String ALL                = "All actions";
+
     private final Select<String>   action     = new Select<>();
     private final AuditLogApi      auditLogApi;
-    private final DateTimePicker   from       = new DateTimePicker("From");
+    private final Span             count      = new Span();
+    private final DateTimePicker   from       = new DateTimePicker();
     private final Grid<AuditEvent> grid       = new Grid<>(AuditEvent.class, false);
+    private final PageNavigation   navigation = new PageNavigation("Pages of the audit log", this::openPage);
     private       AuditEvent       openDetails;
-    private final Span             pageLabel  = new Span();
-    private final IntegerField     pageNumber = new IntegerField("Page number");
-    private       long             pageCount  = 1;
     private       int              page;
-    private final Button           next       = new Button("Next", event -> {
-        page++;
-        refresh();
-    });
-    private final Button           previous   = new Button("Previous", event -> {
-        page--;
-        refresh();
-    });
-    private final TextField        search     = new TextField("Search");
-    private final DateTimePicker   to         = new DateTimePicker("To (exclusive)");
-    private final TextField        user       = new TextField("User name or email");
+    private       long             pageCount  = 1;
+    private final TextField        search     = new TextField();
+    private final DateTimePicker   to         = new DateTimePicker();
+    private final TextField        user       = new TextField();
 
     /**
      * Creates the admin audit page.
@@ -141,97 +120,98 @@ public class AuditLogView extends VerticalLayout {
      */
     public AuditLogView(AuditLogApi auditLogApi) {
         this.auditLogApi = auditLogApi;
-        setSizeFull();
-        action.setId(ACTION_FILTER_ID);
+        addClassNames("list-page", "audit-page");
+        HelpDrawer  helpDrawer = new HelpDrawer("Audit", "help/audit-log.md", true);
+        SmartHeader header     = new SmartHeader("Audit", PAGE_TITLE_ID, null);
+        header.setId("page-header");
+        count.addClassName("personal-soft");
+        header.setSummary(count);
+        header.setHelpButton(helpDrawer.createToggleButton(HELP_BUTTON_ID));
+
         search.setId(SEARCH_FIELD_ID);
+        search.setPlaceholder("Name, action or date");
+        search.setAriaLabel("Search");
+        search.setPrefixComponent(VaadinIcon.SEARCH.create());
         user.setId(USER_FILTER_ID);
+        user.setPlaceholder("Who");
+        user.setAriaLabel("User name or email");
+        for (TextField field : List.of(search, user)) {
+            field.setClearButtonVisible(true);
+            field.setValueChangeMode(ValueChangeMode.LAZY);
+            field.addValueChangeListener(event -> openPage(0));
+        }
+        action.setId(ACTION_FILTER_ID);
+        action.setAriaLabel("Action");
+        action.setItems(ALL, "CREATE", "UPDATE", "DELETE");
+        action.setValue(ALL);
+        action.addValueChangeListener(event -> openPage(0));
         from.setId(FROM_FILTER_ID);
+        from.setDatePlaceholder("From");
+        from.setAriaLabel("From");
         to.setId(TO_FILTER_ID);
-        grid.setId(GRID_ID);
-        pageNumber.setId(PAGE_NUMBER_ID);
-        previous.setId(PREVIOUS_BUTTON_ID);
-        next.setId(NEXT_BUTTON_ID);
-        action.setLabel("Action");
-        action.setItems("All", "CREATE", "UPDATE", "DELETE");
-        action.setValue("All");
-        search.setPlaceholder("Name, email, action, or YYYY-MM-DD");
-        Button apply = new Button("Apply", event -> {
-            page = 0;
-            refresh();
-        });
-        apply.setId(APPLY_BUTTON_ID);
+        to.setDatePlaceholder("Before");
+        to.setAriaLabel("Before");
+        from.addValueChangeListener(event -> openPage(0));
+        to.addValueChangeListener(event -> openPage(0));
+        Div filters = new Div(search, user, action, from, to);
+        filters.addClassName("audit-filters");
+
+        navigation.setId(NAVIGATION_ID);
+        initGrid();
+        add(header, filters, grid, navigation, helpDrawer);
+        refresh();
+    }
+
+    private void initGrid() {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneOffset.UTC);
-        grid.addColumn(event -> formatter.format(event.timestamp())).setHeader("When (UTC)").setAutoWidth(true);
-        grid.addColumn(AuditEvent::actor).setHeader("Who").setAutoWidth(true);
-        grid.addColumn(AuditEvent::action).setHeader("Action").setAutoWidth(true);
-        grid.addColumn(AuditEvent::entityType).setHeader("Type").setAutoWidth(true);
+        grid.setId(GRID_ID);
+        grid.addClassNames("audit-log-grid", "list-table");
+        grid.addThemeVariants(GridVariant.LUMO_NO_BORDER, GridVariant.LUMO_NO_ROW_BORDERS);
+        grid.setAllRowsVisible(true);
+        grid.addColumn(event -> formatter.format(event.timestamp())).setHeader("When (UTC)").setWidth("170px").setFlexGrow(0);
+        grid.addColumn(AuditEvent::actor).setHeader("Who").setWidth("180px").setTooltipGenerator(AuditEvent::actor).setPartNameGenerator(event -> "soft");
+        grid.addColumn(AuditEvent::action).setHeader("Action").setWidth("100px").setFlexGrow(0);
+        grid.addColumn(AuditEvent::entityType).setHeader("Type").setWidth("140px").setFlexGrow(0);
         grid.addComponentColumn(event -> {
-            Span label = new Span(event.label() == null ? event.entityId() : event.label());
+            Span label = new Span(getLabel(event));
             label.setId(EVENT_ID_PREFIX + event.revision() + "-" + event.entityId());
             return label;
-        }).setHeader("What").setFlexGrow(1);
-        grid.addColumn(event -> event.replay() ? "Undo/redo" : "Change").setHeader("Origin").setAutoWidth(true);
-        grid.setItemDetailsRenderer(new ComponentRenderer<>(event -> {
-            VerticalLayout details = new VerticalLayout();
-            details.setId(DETAILS_ID_PREFIX + event.revision() + "-" + event.entityId());
-            details.setWidthFull();
-            details.getStyle().set("box-sizing", "border-box")
-                    .set("background", "var(--lumo-contrast-5pct)")
-                    .set("font-size", "var(--lumo-font-size-m)");
-            Span heading = new Span(formatter.format(event.timestamp()) + " UTC | " + event.actor() + " | "
-                    + event.action() + " " + event.entityType() + ": "
-                    + (event.label() == null ? event.entityId() : event.label()));
-            heading.getStyle().set("font-weight", "600").set("overflow-wrap", "anywhere");
-            details.add(heading);
-            if (event.fieldChanges().isEmpty()) {
-                details.add(new Span("No changed fields available."));
-            } else {
-                event.fieldChanges().forEach(change -> {
-                    Span field = new Span(change);
-                    field.getStyle().set("overflow-wrap", "anywhere").set("white-space", "pre-wrap");
-                    details.add(field);
-                });
-            }
-            return details;
-        }));
+        }).setHeader("What").setWidth("200px").setFlexGrow(2).setTooltipGenerator(AuditLogView::getLabel);
+        grid.addColumn(event -> event.replay() ? "Undo/redo" : "Change").setHeader("Origin").setWidth("110px").setFlexGrow(0);
+        grid.setItemDetailsRenderer(new ComponentRenderer<>(AuditLogView::createDetails));
         grid.setDetailsVisibleOnClick(false);
         grid.addItemClickListener(event -> {
             AuditEvent selected = event.getItem();
+            if (selected == null) {
+                return; // the list was refreshed between the click and its arrival
+            }
             if (openDetails != null) {
                 grid.setDetailsVisible(openDetails, false);
             }
             boolean expand = "UPDATE".equals(selected.action()) && !selected.equals(openDetails);
             grid.setDetailsVisible(selected, expand);
             openDetails = expand ? selected : null;
-            if (expand) {
-                grid.scrollToItem(selected);
-            }
             updateAgentContext();
         });
-        grid.addClassName("audit-log-grid");
-        grid.setSizeFull();
-        pageNumber.setMin(1);
-        pageNumber.setStepButtonsVisible(false);
-        pageNumber.setWidth("8em");
-        Button go = new Button("Go", event -> {
-            Integer requested = pageNumber.getValue();
-            if (requested == null || requested < 1 || requested > pageCount) {
-                Notification.show("Enter a page number between 1 and " + pageCount, 5000, Notification.Position.BOTTOM_END);
-                return;
-            }
-            page = requested - 1;
-            refresh();
-        });
-        go.setId(GO_BUTTON_ID);
-        HorizontalLayout paging = new HorizontalLayout(previous, pageLabel, next, pageNumber, go);
-        paging.setAlignItems(Alignment.CENTER);
-        HelpDrawer helpDrawer = new HelpDrawer("Audit", "help/audit-log.md", true);
-        SmartHeader header = new SmartHeader("Audit", PAGE_TITLE_ID, VaadinIcon.CLIPBOARD_TEXT.create());
-        header.setSearch(search);
-        header.addFilters(user, action, from, to);
-        header.addActions(apply);
-        header.setHelpButton(helpDrawer.createToggleButton(HELP_BUTTON_ID));
-        add(header, grid, paging, helpDrawer);
+    }
+
+    private static Div createDetails(AuditEvent event) {
+        Div details = new Div();
+        details.setId(DETAILS_ID_PREFIX + event.revision() + "-" + event.entityId());
+        details.addClassName("audit-details");
+        if (event.fieldChanges().isEmpty()) {
+            details.add(new Div("No changed fields available."));
+        }
+        event.fieldChanges().forEach(change -> details.add(new Div(change)));
+        return details;
+    }
+
+    private static String getLabel(AuditEvent event) {
+        return event.label() == null ? event.entityId() : event.label();
+    }
+
+    private void openPage(int newPage) {
+        page = newPage;
         refresh();
     }
 
@@ -241,7 +221,7 @@ public class AuditLogView extends VerticalLayout {
             return;
         }
         ZoneId zone = ZoneId.systemDefault();
-        AuditPage result = auditLogApi.getPage(user.getValue(), "All".equals(action.getValue()) ? null : action.getValue(),
+        AuditPage result = auditLogApi.getPage(user.getValue(), ALL.equals(action.getValue()) ? null : action.getValue(),
                 search.getValue(), from.getValue() == null ? null : from.getValue().atZone(zone).toInstant(),
                 to.getValue() == null ? null : to.getValue().atZone(zone).toInstant(), page, PAGE_SIZE);
         if (openDetails != null) {
@@ -249,12 +229,9 @@ public class AuditLogView extends VerticalLayout {
         }
         openDetails = null;
         grid.setItems(result.items());
-        previous.setEnabled(page > 0);
-        next.setEnabled((long) (page + 1) * PAGE_SIZE < result.total());
         pageCount = Math.max(1, (result.total() + PAGE_SIZE - 1) / PAGE_SIZE);
-        pageNumber.setValue(page + 1);
-        pageLabel.setText("Page " + (page + 1) + " of " + pageCount
-                + " (" + result.total() + " changes)");
+        navigation.show(page, Math.toIntExact(pageCount));
+        count.setText(result.total() == 1 ? "One change" : String.format(Locale.US, "%,d changes", result.total()));
         updateAgentContext();
     }
 
@@ -263,7 +240,7 @@ public class AuditLogView extends VerticalLayout {
         if (user.getValue() != null && !user.getValue().isBlank()) {
             context.append(" filtered by user '").append(user.getValue()).append('\'');
         }
-        if (action.getValue() != null && !"All".equals(action.getValue())) {
+        if (action.getValue() != null && !ALL.equals(action.getValue())) {
             context.append(" and action '").append(action.getValue()).append('\'');
         }
         if (search.getValue() != null && !search.getValue().isBlank()) {

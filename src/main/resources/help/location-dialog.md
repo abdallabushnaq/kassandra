@@ -30,7 +30,7 @@ determines the available regions. After changing country, check the region
 again rather than assuming the previous one still applies.
 
 The location determines regional public holidays in the user's calendar.
-Use **Off Days** for personal absences; changing location does not record a
+Use **I am away** for personal absences; changing location does not record a
 vacation.
 
 ## Date the change instead of rewriting history

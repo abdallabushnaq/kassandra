@@ -17,6 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.ui.introduction;
 
+import de.bushnaq.abdalla.kassandra.ui.view.PersonalPage;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
@@ -27,7 +28,6 @@ import de.bushnaq.abdalla.kassandra.ui.component.OffDaysCalendarComponent;
 import de.bushnaq.abdalla.kassandra.ui.dialog.OffDayDialog;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.OffDayListView;
 import de.bushnaq.abdalla.kassandra.ui.view.util.*;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
@@ -128,13 +128,13 @@ public class V05UserOffDaysIntroductionVideoIT extends AbstractIntroductionVideo
 
         seleniumHandler.setHighlightEnabled(true);//highlight elements starting now
         paul.narrate(NORMAL, "We are going to learn about User Off-Days management in Kassandra. By User Off-Days we mean vacations, sick leaves, or business trips. Basically any day where you are not available to work on your project tasks.");
-        paul.narrateAsync(NORMAL, "Lets open the user menu and switch to the User Off-Days page.");
+        paul.narrateAsync(NORMAL, "Lets open the user menu and switch to the personal page.");
         seleniumHandler.click(MainLayout.ID_USER_MENU);
-        seleniumHandler.click(MainLayout.ID_USER_MENU_OFF_DAYS);
+        seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
 
 
-        seleniumHandler.highlight(OffDayListView.OFFDAY_LIST_PAGE_TITLE);
-        paul.narrate(NORMAL, "The User Off-Days shows a calendar with every day of the current year.");
+        seleniumHandler.highlight(PersonalPage.PAGE_TITLE_ID);
+        paul.narrate(NORMAL, "The personal page shows a calendar with every day of the current year.");
         seleniumHandler.highlight(OffDaysCalendarComponent.LEGEND_ITEM_ID_PREFIX_BUSINESS_TRIP, OffDaysCalendarComponent.LEGEND_ITEM_ID_PREFIX_SICK_LEAVE, OffDaysCalendarComponent.LEGEND_ITEM_ID_PREFIX_VACATION, OffDaysCalendarComponent.LEGEND_ITEM_ID_PREFIX_HOLIDAY);
         paul.narrate(NORMAL, "The legend on the bottom explains the different types of User Off-Days and their colors.");
         paul.narrateAsync(NORMAL, "Lets take a look at previous year. There is a lot more going on");
@@ -144,12 +144,12 @@ public class V05UserOffDaysIntroductionVideoIT extends AbstractIntroductionVideo
         seleniumHandler.click(OffDaysCalendarComponent.CALENDAR_NEXT_YEAR_BTN);
         paul.narrate(NORMAL, "I am located in Germany North Rhine Westphalia and so you can see the holidays of that region in Germany.");
         paul.narrate(NORMAL, "Ok, i just noticed, that I have not taken any vacation days this year. So let me plan my autumn vacation.");
-        paul.narrateAsync(NORMAL, "Select the create button.");
-        seleniumHandler.click(OffDayListView.CREATE_OFFDAY_BUTTON);
+        paul.narrateAsync(NORMAL, "Select I am away.");
+        seleniumHandler.click(PersonalPage.CREATE_OFFDAY_BUTTON);
 
         paul.narrateAsync(NORMAL, "Choose vacation.");
-        seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, OffDayListView.describeType(OffDayType.VACATION));
-        assertEquals(OffDayListView.describeType(OffDayType.VACATION), seleniumHandler.getComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD),
+        seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, PersonalPage.describeType(OffDayType.VACATION));
+        assertEquals(PersonalPage.describeType(OffDayType.VACATION), seleniumHandler.getComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD),
                 "The off-day type should be set to vacation");
 
         paul.narrateAsync(NORMAL, "Select the start date.");

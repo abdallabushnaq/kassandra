@@ -17,7 +17,6 @@
 
 package de.bushnaq.abdalla.kassandra.service.insights;
 
-import de.bushnaq.abdalla.kassandra.dto.OffDay;
 import de.bushnaq.abdalla.kassandra.dto.OffDayType;
 import de.bushnaq.abdalla.kassandra.dto.User;
 import net.sf.mpxj.ProjectCalendarException;
@@ -47,15 +46,8 @@ public record NextDayOff(LocalDate firstDay, LocalDate lastDay, OffDayType type,
      * @return the next days off, the earliest first
      */
     public static List<NextDayOff> of(User person, LocalDate today, int limit) {
-        List<NextDayOff> absences = new ArrayList<>();
-        person.getOffDays().stream().filter(offDay -> offDay.getType() != OffDayType.HOLIDAY).sorted(Comparator.comparing(OffDay::getFirstDay)).forEach(offDay -> {
-            NextDayOff previous = absences.isEmpty() ? null : absences.getLast();
-            if (previous != null && previous.type() == offDay.getType() && isFreeBetween(person, previous.lastDay(), offDay.getFirstDay())) {
-                absences.set(absences.size() - 1, new NextDayOff(previous.firstDay(), offDay.getLastDay(), previous.type(), null));
-            } else {
-                absences.add(new NextDayOff(offDay.getFirstDay(), offDay.getLastDay(), offDay.getType(), null));
-            }
-        });
+        List<NextDayOff> absences = Absence.of(person).stream().filter(absence -> absence.type() != OffDayType.HOLIDAY)
+                .map(absence -> new NextDayOff(absence.firstDay(), absence.lastDay(), absence.type(), null)).toList();
         List<NextDayOff> result = new ArrayList<>(absences);
         List<String>     types  = Arrays.stream(OffDayType.values()).map(OffDayType::name).toList();
         for (ProjectCalendarException exception : person.getCalendar().getCalendarExceptions()) {
@@ -68,9 +60,5 @@ public record NextDayOff(LocalDate firstDay, LocalDate lastDay, OffDayType type,
         }
         return result.stream().filter(dayOff -> !dayOff.lastDay().isBefore(today)).distinct()
                 .sorted(Comparator.comparing(NextDayOff::firstDay)).limit(limit).toList();
-    }
-
-    private static boolean isFreeBetween(User person, LocalDate last, LocalDate next) {
-        return last.plusDays(1).datesUntil(next.isAfter(last) ? next : last.plusDays(1)).noneMatch(day -> person.getCalendar().isWorkingDate(day));
     }
 }

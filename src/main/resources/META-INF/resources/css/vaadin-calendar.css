@@ -4,93 +4,143 @@
 
 /* Colors of the days. The other colors come from theme.css */
 body {
-    --calendar-vacation-color: #d4edda;
-    --calendar-vacation-text-color: #155724;
-    --calendar-sick-color: #f8d7da;
-    --calendar-sick-text-color: #721c24;
-    --calendar-holiday-color: #d1ecf1;
-    --calendar-holiday-text-color: #0c5460;
-    --calendar-trip-color: #6c757d;
-    --calendar-trip-text-color: #ffffff;
-    --calendar-weekend-color: var(--k-faint);
-    --calendar-month-name-color: var(--k-text);
-    --calendar-normal-day-color: var(--k-base);
-    --calendar-normal-day-text-color: var(--k-text);
-    --calendar-filling-day-color: var(--k-base);
-    --calendar-filling-day-text-color: var(--lumo-disabled-text-color);
+    --calendar-vacation-color: #7567c9;
+    --calendar-sick-color: #b84a2e;
+    --calendar-trip-color: #3f73b8;
+    --calendar-holiday-color: #5b6270;
+    --calendar-day-text-color: #ffffff;
 }
 
 [theme~="dark"] {
-    --calendar-vacation-color: #1f4a30;
-    --calendar-vacation-text-color: #b4ecc6;
-    --calendar-sick-color: #5a2429;
-    --calendar-sick-text-color: #ffc9cd;
-    --calendar-holiday-color: #17475a;
-    --calendar-holiday-text-color: #b5e3f6;
-    --calendar-trip-color: #5e666d;
-    --calendar-trip-text-color: #ffffff;
-    --calendar-weekend-color: var(--k-faint);
-    --calendar-month-name-color: var(--k-text);
-    --calendar-normal-day-color: var(--k-base);
-    --calendar-normal-day-text-color: var(--k-text);
-    --calendar-filling-day-color: var(--k-base);
-    --calendar-filling-day-text-color: var(--lumo-disabled-text-color);
+    --calendar-vacation-color: #a99be8;
+    --calendar-sick-color: #ee8f72;
+    --calendar-trip-color: #8db4ea;
+    --calendar-holiday-color: #a5acb8;
+    --calendar-day-text-color: #1b1c1e;
 }
 
-
-/* Calendar component styles */
-.calendar-normal-day {
-    color: var(--calendar-normal-day-text-color);
+.year-calendar h3,
+.year-calendar h4 {
+    margin: 0;
 }
 
-.calendar-filling-day {
-    color: var(--calendar-filling-day-text-color);
+.calendar-title {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: var(--lumo-space-s);
+}
+
+.calendar-title > h3 {
+    flex: 1;
+    font-size: var(--lumo-font-size-l);
+}
+
+.calendar-months {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(196px, 1fr));
+    gap: 22px 28px;
+}
+
+.calendar-months h4 {
+    margin-bottom: 6px;
+    font-size: var(--lumo-font-size-s);
+}
+
+.calendar-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+}
+
+.calendar-weekday {
+    color: var(--k-soft);
+    font-size: 11px;
+    text-align: center;
+}
+
+.calendar-day {
+    position: relative;
+    height: 24px;
+    border-radius: 6px;
+    font-size: 12px;
+    line-height: 24px;
+    text-align: center;
 }
 
 .calendar-weekend-day {
-    color: var(--calendar-weekend-color);
+    color: var(--k-faint);
+}
+
+.calendar-vacation-day,
+.calendar-sick-day,
+.calendar-trip-day,
+.calendar-holiday-day {
+    color: var(--calendar-day-text-color);
+    font-weight: 600;
 }
 
 .calendar-vacation-day {
-    background-color: var(--calendar-vacation-color);
-    color: var(--calendar-vacation-text-color);
+    background: var(--calendar-vacation-color);
 }
 
 .calendar-sick-day {
-    background-color: var(--calendar-sick-color);
-    color: var(--calendar-sick-text-color);
-}
-
-.calendar-holiday-day {
-    background-color: var(--calendar-holiday-color);
-    color: var(--calendar-holiday-text-color);
+    background: var(--calendar-sick-color);
 }
 
 .calendar-trip-day {
-    background-color: var(--calendar-trip-color);
-    color: var(--calendar-trip-text-color);
+    background: var(--calendar-trip-color);
+}
+
+.calendar-holiday-day {
+    background: var(--calendar-holiday-color);
+}
+
+.calendar-absence {
+    cursor: pointer;
 }
 
 .calendar-today {
-    position: relative;
-    font-weight: bold;
+    outline: 2px solid var(--k-brand);
+    outline-offset: 1px;
+    font-weight: 600;
 }
 
-.calendar-today::after {
-    content: '';
+/* The availability, the work week or the location changes on this day */
+.calendar-change::after {
     position: absolute;
-    top: 0;
+    bottom: -3px;
+    left: calc(50% - 7px);
+    width: 14px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--k-text);
+    content: '';
+}
+
+.calendar-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin-top: 20px;
+    color: var(--k-soft);
+    font-size: 13px;
+}
+
+.calendar-legend > div {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.calendar-legend-box {
+    position: relative;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+}
+
+.calendar-legend-box.calendar-change::after {
+    bottom: 5px;
     left: 0;
-    right: 0;
-    bottom: 0;
-    border: 2px solid var(--k-brand);
-    border-radius: 50%;
-    z-index: 1;
-    box-sizing: border-box;
 }
-
-.calendar-month-name {
-    color: var(--calendar-month-name-color);
-}
-
-

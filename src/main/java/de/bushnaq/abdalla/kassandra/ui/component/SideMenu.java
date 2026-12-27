@@ -22,7 +22,6 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Nav;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.router.QueryParameters;
-import com.vaadin.flow.router.RouteParameters;
 import com.vaadin.flow.router.RouterLink;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.ui.MenuSection;
@@ -53,17 +52,14 @@ public class SideMenu extends Nav {
     /**
      * Creates the menu without sprints.
      *
-     * @param sections  the sections this user may open
-     * @param userEmail the user whose absences are opened
+     * @param sections the sections this user may open
      */
-    public SideMenu(List<MenuSection> sections, String userEmail) {
+    public SideMenu(List<MenuSection> sections) {
         addClassName("side-menu");
         setAriaLabel("Main menu");
         for (MenuSection section : sections) {
             Class<? extends Component> view = section.getPages().getFirst().view();
-            RouterLink link = section == MenuSection.ABSENCES
-                    ? new RouterLink("", view, new RouteParameters("user-email", userEmail))
-                    : new RouterLink("", view);
+            RouterLink link = new RouterLink("", view);
             link.setId(ID_SECTION_PREFIX + section.name().toLowerCase(Locale.ROOT));
             link.addClassName("side-menu-link");
             Span counter = new Span();

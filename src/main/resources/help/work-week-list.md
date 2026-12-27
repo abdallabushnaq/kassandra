@@ -66,5 +66,5 @@ Work-week administration is not covered by planning undo/redo.
 ![Work Weeks help](images/help/light/WorkWeekListView/work-week-help-button.png)
 
 The page question mark opens this help. **Manage Work Weeks** is this
-administrator page; **Manage Work Week** in the personal account menu manages
+administrator page; the section **Work week** on your personal page has
 your dated assignments.

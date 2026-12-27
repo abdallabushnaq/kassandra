@@ -75,6 +75,8 @@ public class AuditLogService {
     @Autowired
     private       EntityManager             entityManager;
     private final Map<String, List<String>> columns = new ConcurrentHashMap<>();
+    @Autowired
+    private       ServerSettingsCatalogue   serverSettingsCatalogue;
 
     private static Set<String> fields(String names) {
         return Set.copyOf(Arrays.asList(names.toLowerCase(Locale.ROOT).split(" ")));
@@ -161,8 +163,15 @@ public class AuditLogService {
     private AuditEvent enrich(AuditEvent event) {
         String       label   = "Relation".equals(event.entityType()) ? relationLabel(event) : event.label();
         List<String> changes = event.action().equals("UPDATE") ? changes(event) : List.of();
+        if (event.action().equals("UPDATE") && "Server Setting".equals(event.entityType()) && isSecret(event.entityId())) {
+            changes = List.of("Secret changed"); // its values are never stored in the history
+        }
         return new AuditEvent(event.revision(), event.timestamp(), event.actor(), event.action(), event.entityType(),
                 event.entityId(), label, event.replay(), changes);
+    }
+
+    private boolean isSecret(String settingKey) {
+        return serverSettingsCatalogue.list().stream().anyMatch(definition -> definition.secret() && definition.key().equals(settingKey));
     }
 
     private String relationLabel(AuditEvent event) {

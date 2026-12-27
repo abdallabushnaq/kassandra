@@ -19,66 +19,43 @@ changed what and when; it does not reverse those changes.
 Open a chapter for the task you need. **Expand all** opens every chapter;
 **Collapse all** returns to the overview.
 
-## Find recorded changes
+## Find changes
 
-![Audit search](images/help/light/AuditLogView/audit-search-field.png)
+![Search](images/help/light/AuditLogView/audit-search-field.png)
 
-Search using a name, email, action or date such as **YYYY-MM-DD**. This is
-server-side audit search, not the AI-powered entity-list filter.
+Search for a name, an email address, an action or a date such as **2026-12-27**.
 
-![Actor filter](images/help/light/AuditLogView/audit-user-filter.png)
+![Who](images/help/light/AuditLogView/audit-user-filter.png)
 
-Use **User name or email** to narrow the actor.
+![Action](images/help/light/AuditLogView/audit-action-filter.png)
 
-![Action filter](images/help/light/AuditLogView/audit-action-filter.png)
+![From](images/help/light/AuditLogView/audit-from-filter.png)
 
-Choose All, CREATE, UPDATE or DELETE.
+![Before](images/help/light/AuditLogView/audit-to-filter.png)
 
-![Inclusive start](images/help/light/AuditLogView/audit-from-filter.png)
+You can also choose who made the change, the kind of change and the time. The list
+changes at once. The times in the list are in **UTC**, those of the filters are in the
+time zone of the server.
 
-![Exclusive end](images/help/light/AuditLogView/audit-to-filter.png)
+## See what was changed
 
-**From** is inclusive and **To** is exclusive. The end must be after the start.
-The filters use the server's time zone; the table explicitly displays timestamps
-in **UTC**, so take that difference into account when investigating a time.
+![List of changes](images/help/light/AuditLogView/audit-grid.png)
 
-![Apply filters](images/help/light/AuditLogView/audit-apply-button.png)
+Choose a row with **UPDATE** to see the old and the new values. Choose it again to close it.
 
-Press **Apply** to fetch matching results and return to the first page. Editing
-the filter fields alone does not apply them.
+![Details of a change](images/help/light/AuditLogView/audit-details-.png)
 
-## Inspect an update
+For a password or a key, the log only says **Secret changed**. The values are never
+stored in the history.
 
-![Audit grid](images/help/light/AuditLogView/audit-grid.png)
+The audit log cannot undo a change. For products, sprints and tasks, use **Undo history**.
 
-The table identifies When (UTC), Who, Action, Type and What. Several rows can
-describe related changes; do not assume one row represents an entire workflow.
+## Move through the pages
 
-![Expanded update](images/help/light/AuditLogView/audit-details-.png)
+![Page numbers](images/help/light/AuditLogView/audit-navigation.png)
 
-Click an **UPDATE** row to inspect its field changes. Click again to close it,
-or choose another update. Only one detail section is open at a time; CREATE
-and DELETE rows do not open update-field details.
-
-Use **Undo history** on supported planning pages when you need to replay a
-recorded operation. Audit pagination and expanding a row do not change data.
-
-## Browse older results
-
-![Previous page](images/help/light/AuditLogView/audit-previous-button.png)
-
-![Next page](images/help/light/AuditLogView/audit-next-button.png)
-
-Previous and Next move through matching results, **50 records per page**.
-Disabled buttons mark the boundaries of the current result set.
-
-![Page number](images/help/light/AuditLogView/audit-page-number.png)
-
-![Go to page](images/help/light/AuditLogView/audit-go-button.png)
-
-Enter a page number from 1 through the displayed last page and press **Go**.
-Refine the filters if there are too many results; an empty result is not proof
-that an operation never occurred under another actor, label or time range.
+Each page has 50 changes, the newest are on the first page. If there are more than ten
+pages, enter a number in the field **Page** to go there directly.
 
 ## Use the main menu and header
 

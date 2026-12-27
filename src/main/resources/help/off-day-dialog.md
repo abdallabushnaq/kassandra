@@ -32,29 +32,28 @@ The range must include a working day. Working days depend on this user's
 effective work week, not necessarily Monday to Friday. Regional public
 holidays also depend on the user's location.
 
-## Understand which days will be stored
+## Choose the type
 
 ![Absence type](images/help/light/OffDayDialog/offday-type-field.png)
 
 Choose the appropriate absence type, such as vacation, sick leave or business
 trip. The type identifies the absence in the calendar.
 
-Saving excludes non-working weekdays and public holidays and splits the
-remaining dates into separate continuous records. A range crossing a weekend
-may therefore create more than one row. When editing, the first resulting
-range keeps the original record's identity and additional ranges are created
-as new records.
+Only you and administrators see the type. All others see that you are away and
+whether this was planned.
 
-## Save and check the resulting records
+Weekends and holidays in the range do not count. The personal page still shows the
+range as one absence.
+
+## Save the absence
 
 ![Save absence](images/help/light/OffDayDialog/offday-dialog-confirm.png)
 
 ![Cancel absence changes](images/help/light/OffDayDialog/offday-dialog-cancel.png)
 
-**Save** applies the resulting ranges for the user whose page opened the
-dialog. Correct invalid dates or a reported conflict. After a save error,
-inspect the list before retrying because split ranges are saved separately.
+**Save** adds or changes the absence. If it overlaps with another one, the dialog says
+so next to the field and nothing is saved.
 
 **Cancel** discards unsaved input. Saved off-day changes are not covered by
-planning undo/redo. To undo an unintended absence, correct or remove its
-resulting records on the Off Days page.
+planning undo/redo. To undo an unintended absence, change or delete
+it on the personal page.

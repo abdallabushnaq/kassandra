@@ -17,21 +17,20 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view;
 
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.Main;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasEnabled;
-import com.vaadin.flow.component.HasSize;
 import com.vaadin.flow.component.HasValue;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
-import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextField;
@@ -58,12 +57,12 @@ import java.util.Map;
 @Route(value = ServerSettingsView.ROUTE, layout = MainLayout.class)
 @PageTitle("Server Settings")
 @RolesAllowed("ADMIN")
-public class ServerSettingsView extends VerticalLayout {
+public class ServerSettingsView extends Main {
     /** Identifier of the page help button. */
     public static final String HELP_BUTTON_ID = "server-settings-help-button";
     private final HelpDrawer helpDrawer = new HelpDrawer("Server Settings", "help/server-settings.md", true);
     private final Button helpButton = helpDrawer.createToggleButton(HELP_BUTTON_ID);
-    private final SmartHeader header = new SmartHeader("Server Settings", PAGE_TITLE_ID, VaadinIcon.COG.create());
+    private final SmartHeader header = new SmartHeader("Server Settings", PAGE_TITLE_ID, null);
     /**
      * Identifier of the server-settings page title.
      */
@@ -107,7 +106,7 @@ public class ServerSettingsView extends VerticalLayout {
      */
     public static final String ROUTE = "server-settings";
 
-    private       VerticalLayout      detail;
+    private       Div                 detail;
     private       String              selectedCategory;
     private final ServerSettingsApi   serverSettingsApi;
     private       List<ServerSetting> settings = List.of();
@@ -119,9 +118,7 @@ public class ServerSettingsView extends VerticalLayout {
      */
     public ServerSettingsView(ServerSettingsApi serverSettingsApi) {
         this.serverSettingsApi = serverSettingsApi;
-        setSizeFull();
-        setPadding(true);
-        getStyle().set("overflow", "hidden");
+        addClassNames("list-page", "settings-page");
         refresh();
     }
 
@@ -133,13 +130,12 @@ public class ServerSettingsView extends VerticalLayout {
         });
         categoryButton.setId(CATEGORY_BUTTON_PREFIX + category);
         categoryButton.setIcon(VaadinIcon.valueOf(categoryDefinition.getCategoryIcon()).create());
-        categoryButton.setWidthFull();
+        categoryButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        categoryButton.addClassName("settings-category");
         if (category.equals(selectedCategory)) {
-            categoryButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        } else {
-            categoryButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+            categoryButton.addClassName("settings-category-current");
+            categoryButton.getElement().setAttribute("aria-current", "true");
         }
-        categoryButton.getStyle().set("justify-content", "flex-start");
         return categoryButton;
     }
 
@@ -171,25 +167,12 @@ public class ServerSettingsView extends VerticalLayout {
     }
 
     private Component createSetting(ServerSetting setting, boolean categoryEnabled) {
-        VerticalLayout row = new VerticalLayout();
-        row.setPadding(false);
-        row.setSpacing(false);
-        H3        label       = new H3(setting.getLabel());
-        Paragraph description = new Paragraph(setting.getDescription());
+        Paragraph description = new Paragraph(setting.getDescription() + (setting.isRestartRequired() ? " Needs a restart." : ""));
+        Div       row         = new Div(new H3(setting.getLabel()), description, createEditor(setting, categoryEnabled));
+        row.addClassName("settings-row");
         if (!categoryEnabled) {
-            label.getStyle().set("color", "var(--lumo-disabled-text-color)");
-            description.getStyle().set("color", "var(--lumo-disabled-text-color)");
+            row.addClassName("settings-disabled");
         }
-        row.add(label, description);
-        if (setting.isRestartRequired()) {
-            Paragraph restartRequired = new Paragraph("A restart is required for this change to take effect.");
-            restartRequired.getStyle().set("color",
-                    categoryEnabled ? "var(--lumo-secondary-text-color)" : "var(--lumo-disabled-text-color)");
-            row.add(restartRequired);
-        }
-        row.add(createEditor(setting, categoryEnabled));
-        row.getStyle().set("border-bottom", "1px solid var(--lumo-contrast-10pct)");
-        row.getStyle().set("padding-bottom", "var(--lumo-space-m)");
         return row;
     }
 
@@ -209,33 +192,15 @@ public class ServerSettingsView extends VerticalLayout {
     private void render() {
         removeAll();
         header.setHelpButton(helpButton);
-        add(header, helpDrawer, new Paragraph(
-                "Changes apply immediately unless a setting is marked as requiring a restart."));
-        VerticalLayout categories = new VerticalLayout();
-        categories.setPadding(false);
-        categories.setSpacing(false);
-        categories.setWidth("220px");
-        categories.setFlexShrink(0);
+        Div categories = new Div();
+        categories.addClassName("settings-categories");
         groupedSettings().forEach((category, categorySettings) -> categories.add(createCategoryRow(category, categorySettings)));
-        detail = new VerticalLayout();
+        detail = new Div();
         detail.setId(DETAILS_ID);
-        detail.setPadding(false);
-        detail.setSpacing(true);
-        detail.setHeightFull();
-        detail.setMinHeight("0");
-        detail.setWidth("600px");
-        detail.setMaxWidth("600px");
-        detail.setFlexShrink(0);
-        detail.getStyle()
-                .set("overflow-y", "auto")
-                .set("padding-left", "var(--lumo-space-l)")
-                .set("padding-right", "var(--lumo-space-l)");
-        HorizontalLayout content = new HorizontalLayout(categories, detail);
-        content.setWidthFull();
-        content.setMinHeight("0");
-        content.setPadding(true);
-        content.setSpacing(true);
-        addAndExpand(content);
+        detail.addClassName("settings-details");
+        Div content = new Div(categories, detail);
+        content.addClassName("settings-content");
+        add(header, content, helpDrawer);
         if (selectedCategory == null) {
             selectedCategory = "general";
         }
@@ -248,11 +213,10 @@ public class ServerSettingsView extends VerticalLayout {
                 .filter(setting -> selectedCategory.equals(setting.getCategoryKey()))
                 .findFirst()
                 .ifPresent(setting -> {
-                    H1 title = new H1(setting.getCategoryLabel());
+                    H2 title = new H2(setting.getCategoryLabel());
                     title.setId(CATEGORY_TITLE_PREFIX + selectedCategory);
-                    HorizontalLayout heading = new HorizontalLayout(title);
-                    heading.setWidthFull();
-                    heading.setAlignItems(Alignment.CENTER);
+                    Div heading = new Div(title);
+                    heading.addClassName("settings-heading");
                     if (setting.isCategoryAllowDisable()) {
                         Checkbox enabled = new Checkbox("Enabled", setting.isCategoryEnabled());
                         enabled.setId(CATEGORY_ENABLED_PREFIX + selectedCategory);
@@ -282,14 +246,14 @@ public class ServerSettingsView extends VerticalLayout {
 
     private Component saveRow(ServerSetting setting, Component field, java.util.function.Supplier<String> value, boolean categoryEnabled) {
         field.setId(SETTING_FIELD_PREFIX + setting.getKey());
-        ((HasSize) field).setWidthFull();
         Button save = new Button("Save", event -> save(setting, value.get(), false));
         save.setId(SAVE_BUTTON_PREFIX + setting.getKey());
         if (field instanceof HasEnabled enabledField) {
             enabledField.setEnabled(categoryEnabled);
         }
         save.setEnabled(categoryEnabled);
-        HorizontalLayout result = new HorizontalLayout(field, save);
+        Div result = new Div(field, save);
+        result.addClassName("settings-editor");
         if (setting.isTestable()) {
             Button test = new Button("Test connection", event -> test(setting, value.get()));
             test.setId(TEST_BUTTON_PREFIX + setting.getKey());
@@ -302,8 +266,6 @@ public class ServerSettingsView extends VerticalLayout {
             clear.setEnabled(categoryEnabled);
             result.add(clear);
         }
-        result.setWidthFull();
-        result.setAlignItems(Alignment.END);
         return result;
     }
 

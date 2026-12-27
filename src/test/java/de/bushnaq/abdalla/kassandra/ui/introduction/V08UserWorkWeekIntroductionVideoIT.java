@@ -17,6 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.ui.introduction;
 
+import de.bushnaq.abdalla.kassandra.ui.view.PersonalPage;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
@@ -27,7 +28,6 @@ import de.bushnaq.abdalla.kassandra.ui.dialog.UserWorkWeekDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.WorkWeekDialog;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.UserWorkWeekListView;
 import de.bushnaq.abdalla.kassandra.ui.view.WorkWeekListView;
 import de.bushnaq.abdalla.kassandra.ui.view.util.AboutViewTester;
 import de.bushnaq.abdalla.kassandra.ui.view.util.ProductListViewTester;
@@ -227,28 +227,28 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
         // Navigate to User Work Week page
         //---------------------------------------------------------------------------------------
 
-        paul.narrateAsync(NORMAL, "Now let me navigate to my personal work week page via the user menu.");
+        paul.narrateAsync(NORMAL, "Now let me open my personal page via the user menu.");
         seleniumHandler.click(MainLayout.ID_USER_MENU);
-        seleniumHandler.click(MainLayout.ID_USER_MENU_WORK_WEEK);
+        seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
 
         //---------------------------------------------------------------------------------------
         // Explain the User Work Week page
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(UserWorkWeekListView.PAGE_TITLE);
-        paul.narrate(NORMAL, "This is the User Work Week page. Unlike the admin catalog we just visited, this page is personal — it shows my own work week history.");
+        seleniumHandler.highlight(PersonalPage.PAGE_TITLE_ID);
+        paul.narrate(NORMAL, "This is my personal page. Unlike the admin catalog we just visited, it shows my own work week history.");
         paul.narrate(NORMAL, "The key concept here is history: if my schedule changes over time, Kassandra tracks every transition. That way it always knows which schedule was in effect on any given date, for any capacity or availability calculation.");
 
-        seleniumHandler.highlight(UserWorkWeekListView.GRID);
+        seleniumHandler.highlight(PersonalPage.WORK_WEEK_LIST);
         paul.narrate(NORMAL, "Right now I have a single entry: the Western 5x8, the standard Monday-to-Friday schedule, assigned from the very beginning of my employment.");
-        paul.narrate(NORMAL, "The Start Date column tells Kassandra when each schedule begins. The previous schedule is automatically considered active until the next start date.");
+        paul.narrate(NORMAL, "The start date tells Kassandra when each schedule begins. The previous schedule is automatically considered active until the next start date.");
 
         //---------------------------------------------------------------------------------------
         // Explain the calendar (before assignment)
         //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "On the right side you can see a full year calendar. This is the same calendar you'll find on other personal pages — it visualises your working and non-working days across the whole year.");
-        paul.narrate(NORMAL, "With my current Western 5x8 schedule, Saturdays and Sundays are the only non-working days, shown in a darker colour. Monday through Friday are all standard working days.");
+        paul.narrate(NORMAL, "On the right side you can see a full year calendar. It visualises your working and non-working days across the whole year.");
+        paul.narrate(NORMAL, "With my current Western 5x8 schedule, Saturdays and Sundays are the only non-working days, shown in gray. Monday through Friday are all standard working days.");
         paul.narrateAsync(NORMAL, "Notice how the weekend pattern is completely uniform — every single week looks the same right now.");
 
         //---------------------------------------------------------------------------------------
@@ -262,7 +262,7 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
         paul.narrate(NORMAL, "Now let me add the new assignment. Starting June 1st, I will switch to the Monday to Thursday 4 (8 hour) days per week schedule.");
 
         paul.narrateAsync(NORMAL, "Click the Create button to add a new work week assignment.");
-        seleniumHandler.click(UserWorkWeekListView.CREATE_BUTTON);
+        seleniumHandler.click(PersonalPage.CREATE_WORK_WEEK_BUTTON);
 
         paul.narrate(NORMAL, "First, the start date, June 1st, twenty twenty five. This is the day my new schedule takes effect.");
         seleniumHandler.setDatePickerValue(UserWorkWeekDialog.START_DATE_FIELD, FOUR_DAY_START_DATE);
@@ -288,7 +288,7 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
         // Explain the updated grid
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(UserWorkWeekListView.GRID);
+        seleniumHandler.highlight(PersonalPage.WORK_WEEK_LIST);
         paul.narrate(NORMAL, "I now have two records in my history. The original Western 5x8 entry is still there — it defines my schedule from the beginning up to May 31st.");
         paul.narrate(NORMAL, "The new 4 (8 hour) days per week entry starts June 1st and is my current active schedule going forward.");
         paul.narrate(NORMAL, "This is the power of the history approach: I never lose the record of what my schedule was before. Sprint capacity calculations for sprints before June 1st will still correctly use 5 working days per week.");
@@ -304,10 +304,10 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
 
         paul.narrateAsync(NORMAL, "Let me scroll to next year to confirm the Monday to Thursday schedule continues throughout.");
         seleniumHandler.click(OffDaysCalendarComponent.CALENDAR_NEXT_YEAR_BTN);
-        seleniumHandler.waitForElementToBeClickable(UserWorkWeekListView.PAGE_TITLE);
+        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
         paul.narrate(NORMAL, "In the following year the Monday to Thursday schedule is active for the entire year. Every Friday is a non-working day, every week has only four working days.");
         seleniumHandler.click(OffDaysCalendarComponent.CALENDAR_PREV_YEAR_BTN);
-        seleniumHandler.waitForElementToBeClickable(UserWorkWeekListView.PAGE_TITLE);
+        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
 
         //---------------------------------------------------------------------------------------
         // Closing

@@ -17,11 +17,11 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view.util;
 
+import de.bushnaq.abdalla.kassandra.ui.view.PersonalPage;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.dialog.AvailabilityDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.AvailabilityListView;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
@@ -64,12 +64,12 @@ public class AvailabilityListViewTester extends AbstractViewTester {
     }
 
     public void closeConfirmDialog(String button) {
-        closeConfirmDialog(button, AvailabilityListView.AVAILABILITY_LIST_PAGE_TITLE);
+        closeConfirmDialog(button, PersonalPage.PAGE_TITLE_ID);
     }
 
     public void closeDialog(String button) {
         seleniumHandler.closeDialog(button);
-        seleniumHandler.waitForElementToBeClickable(AvailabilityListView.AVAILABILITY_LIST_PAGE_TITLE);
+        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
     }
 
     /**
@@ -83,14 +83,14 @@ public class AvailabilityListViewTester extends AbstractViewTester {
      * @param availabilityPercentage the availability percentage (as a value between 0 and 150)
      */
     public void createAvailabilityCancel(LocalDate startDate, int availabilityPercentage) {
-        seleniumHandler.click(AvailabilityListView.CREATE_AVAILABILITY_BUTTON);
+        seleniumHandler.click(PersonalPage.CREATE_AVAILABILITY_BUTTON);
         seleniumHandler.setDatePickerValue(AvailabilityDialog.AVAILABILITY_START_DATE_FIELD, startDate);
         seleniumHandler.setTextField(AvailabilityDialog.AVAILABILITY_PERCENTAGE_FIELD, String.valueOf(availabilityPercentage));
         closeDialog(AvailabilityDialog.CANCEL_BUTTON);
 
         // Verify the record doesn't appear in the list
         String startDateStr = startDate.format(dateFormatter);
-        seleniumHandler.ensureIsNotInList(AvailabilityListView.AVAILABILITY_GRID_START_DATE_PREFIX, startDateStr);
+        seleniumHandler.ensureIsNotInList(PersonalPage.AVAILABILITY_START_PREFIX, startDateStr);
     }
 
     /**
@@ -104,14 +104,14 @@ public class AvailabilityListViewTester extends AbstractViewTester {
      * @param availabilityPercentage the availability percentage (as a value between 0 and 150)
      */
     public void createAvailabilityConfirm(LocalDate startDate, int availabilityPercentage) {
-        seleniumHandler.click(AvailabilityListView.CREATE_AVAILABILITY_BUTTON);
+        seleniumHandler.click(PersonalPage.CREATE_AVAILABILITY_BUTTON);
         seleniumHandler.setDatePickerValue(AvailabilityDialog.AVAILABILITY_START_DATE_FIELD, startDate);
         seleniumHandler.setTextField(AvailabilityDialog.AVAILABILITY_PERCENTAGE_FIELD, String.valueOf(availabilityPercentage));
         closeDialog(AvailabilityDialog.CONFIRM_BUTTON);
 
         // Verify the record appears in the list
         String startDateStr = startDate.format(dateFormatter);
-        seleniumHandler.ensureIsInList(AvailabilityListView.AVAILABILITY_GRID_START_DATE_PREFIX, startDateStr);
+        seleniumHandler.ensureIsInList(PersonalPage.AVAILABILITY_START_PREFIX, startDateStr);
     }
 
     /**
@@ -128,7 +128,7 @@ public class AvailabilityListViewTester extends AbstractViewTester {
         String existingDateStr = existingStartDate.format(dateFormatter);
 
         // Try to create a duplicate record
-        seleniumHandler.click(AvailabilityListView.CREATE_AVAILABILITY_BUTTON);
+        seleniumHandler.click(PersonalPage.CREATE_AVAILABILITY_BUTTON);
         seleniumHandler.setDatePickerValue(AvailabilityDialog.AVAILABILITY_START_DATE_FIELD, existingStartDate);
         seleniumHandler.setTextField(AvailabilityDialog.AVAILABILITY_PERCENTAGE_FIELD, String.valueOf(newPercentage));
         // The dialog stays open and shows the message next to the field
@@ -153,7 +153,7 @@ public class AvailabilityListViewTester extends AbstractViewTester {
         String startDateStr = startDate.format(dateFormatter);
 
         // Try to create a record with invalid percentage
-        seleniumHandler.click(AvailabilityListView.CREATE_AVAILABILITY_BUTTON);
+        seleniumHandler.click(PersonalPage.CREATE_AVAILABILITY_BUTTON);
         seleniumHandler.setDatePickerValue(AvailabilityDialog.AVAILABILITY_START_DATE_FIELD, startDate);
         seleniumHandler.setTextField(AvailabilityDialog.AVAILABILITY_PERCENTAGE_FIELD, String.valueOf(invalidPercentage));
         // The dialog stays open and shows the message next to the field
@@ -174,9 +174,9 @@ public class AvailabilityListViewTester extends AbstractViewTester {
      */
     public void deleteAvailabilityCancel(LocalDate startDate) {
         String startDateStr = startDate.format(dateFormatter);
-        clickInRowMenu(AvailabilityListView.AVAILABILITY_GRID_MENU_BUTTON_PREFIX, AvailabilityListView.AVAILABILITY_GRID_DELETE_BUTTON_PREFIX, startDateStr);
+        clickInRowMenu(PersonalPage.AVAILABILITY_MENU_PREFIX, PersonalPage.AVAILABILITY_DELETE_PREFIX, startDateStr);
         closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
-        seleniumHandler.ensureIsInList(AvailabilityListView.AVAILABILITY_GRID_START_DATE_PREFIX, startDateStr);
+        seleniumHandler.ensureIsInList(PersonalPage.AVAILABILITY_START_PREFIX, startDateStr);
     }
 
     /**
@@ -190,9 +190,9 @@ public class AvailabilityListViewTester extends AbstractViewTester {
      */
     public void deleteAvailabilityConfirm(LocalDate startDate) {
         String startDateStr = startDate.format(dateFormatter);
-        clickInRowMenu(AvailabilityListView.AVAILABILITY_GRID_MENU_BUTTON_PREFIX, AvailabilityListView.AVAILABILITY_GRID_DELETE_BUTTON_PREFIX, startDateStr);
+        clickInRowMenu(PersonalPage.AVAILABILITY_MENU_PREFIX, PersonalPage.AVAILABILITY_DELETE_PREFIX, startDateStr);
         closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
-        seleniumHandler.ensureIsNotInList(AvailabilityListView.AVAILABILITY_GRID_START_DATE_PREFIX, startDateStr);
+        seleniumHandler.ensureIsNotInList(PersonalPage.AVAILABILITY_START_PREFIX, startDateStr);
     }
 
     /**
@@ -214,16 +214,16 @@ public class AvailabilityListViewTester extends AbstractViewTester {
         verifyAvailabilityValue(originalDateStr, originalPercentage);
 
         // Edit the record but cancel
-        clickInRowMenu(AvailabilityListView.AVAILABILITY_GRID_MENU_BUTTON_PREFIX, AvailabilityListView.AVAILABILITY_GRID_EDIT_BUTTON_PREFIX, originalDateStr);
+        clickInRowMenu(PersonalPage.AVAILABILITY_MENU_PREFIX, PersonalPage.AVAILABILITY_EDIT_PREFIX, originalDateStr);
         seleniumHandler.setDatePickerValue(AvailabilityDialog.AVAILABILITY_START_DATE_FIELD, newStartDate);
         seleniumHandler.setTextField(AvailabilityDialog.AVAILABILITY_PERCENTAGE_FIELD, String.valueOf(newPercentage));
         closeDialog(AvailabilityDialog.CANCEL_BUTTON);
 
         // Verify original record still exists and new one doesn't
-        seleniumHandler.ensureIsInList(AvailabilityListView.AVAILABILITY_GRID_START_DATE_PREFIX, originalDateStr);
+        seleniumHandler.ensureIsInList(PersonalPage.AVAILABILITY_START_PREFIX, originalDateStr);
         if (!originalStartDate.equals(newStartDate)) {
             String newDateStr = newStartDate.format(dateFormatter);
-            seleniumHandler.ensureIsNotInList(AvailabilityListView.AVAILABILITY_GRID_START_DATE_PREFIX, newDateStr);
+            seleniumHandler.ensureIsNotInList(PersonalPage.AVAILABILITY_START_PREFIX, newDateStr);
         }
 
         // Verify the value didn't change
@@ -245,7 +245,7 @@ public class AvailabilityListViewTester extends AbstractViewTester {
         String originalDateStr = originalStartDate.format(dateFormatter);
 
         // Edit the record and confirm
-        clickInRowMenu(AvailabilityListView.AVAILABILITY_GRID_MENU_BUTTON_PREFIX, AvailabilityListView.AVAILABILITY_GRID_EDIT_BUTTON_PREFIX, originalDateStr);
+        clickInRowMenu(PersonalPage.AVAILABILITY_MENU_PREFIX, PersonalPage.AVAILABILITY_EDIT_PREFIX, originalDateStr);
         seleniumHandler.setDatePickerValue(AvailabilityDialog.AVAILABILITY_START_DATE_FIELD, newStartDate);
         seleniumHandler.setTextField(AvailabilityDialog.AVAILABILITY_PERCENTAGE_FIELD, String.valueOf(newPercentage));
         closeDialog(AvailabilityDialog.CONFIRM_BUTTON);
@@ -253,9 +253,9 @@ public class AvailabilityListViewTester extends AbstractViewTester {
         String newDateStr = newStartDate.format(dateFormatter);
 
         // Verify the new record exists and the old one is gone (if dates are different)
-        seleniumHandler.ensureIsInList(AvailabilityListView.AVAILABILITY_GRID_START_DATE_PREFIX, newDateStr);
+        seleniumHandler.ensureIsInList(PersonalPage.AVAILABILITY_START_PREFIX, newDateStr);
         if (!originalStartDate.equals(newStartDate)) {
-            seleniumHandler.ensureIsNotInList(AvailabilityListView.AVAILABILITY_GRID_START_DATE_PREFIX, originalDateStr);
+            seleniumHandler.ensureIsNotInList(PersonalPage.AVAILABILITY_START_PREFIX, originalDateStr);
         }
 
         // Verify the updated value
@@ -326,12 +326,12 @@ public class AvailabilityListViewTester extends AbstractViewTester {
             );
         }
         // Navigate to the availability view for the specific user or current user
-//        String url = "http://localhost:" + port + "/ui/" + AvailabilityListView.ROUTE;
+//        String url = "http://localhost:" + port + "/ui/" + PersonalPage.ROUTE;
 //        seleniumHandler.getAndCheck(url);
-//        seleniumHandler.waitForElementToBeClickable(AvailabilityListView.AVAILABILITY_LIST_PAGE_TITLE);
+//        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
         seleniumHandler.click(MainLayout.ID_USER_MENU);
-        seleniumHandler.click(MainLayout.ID_USER_MENU_AVAILABILITY);
-        seleniumHandler.waitForElementToBeClickable(AvailabilityListView.AVAILABILITY_LIST_PAGE_TITLE);
+        seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
+        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
     }
 
     /**
@@ -346,7 +346,7 @@ public class AvailabilityListViewTester extends AbstractViewTester {
      */
     private void verifyAvailabilityValue(String startDateStr, int expectedPercentage) {
         // Open the edit dialog for the specified record
-        clickInRowMenu(AvailabilityListView.AVAILABILITY_GRID_MENU_BUTTON_PREFIX, AvailabilityListView.AVAILABILITY_GRID_EDIT_BUTTON_PREFIX, startDateStr);
+        clickInRowMenu(PersonalPage.AVAILABILITY_MENU_PREFIX, PersonalPage.AVAILABILITY_EDIT_PREFIX, startDateStr);
 
         // Read the actual percentage value
         String actualPercentageText = seleniumHandler.getTextField(AvailabilityDialog.AVAILABILITY_PERCENTAGE_FIELD);
@@ -367,6 +367,6 @@ public class AvailabilityListViewTester extends AbstractViewTester {
      * @param startDate the start date of the only availability record
      */
     public void verifyCannotDeleteOnlyAvailability(LocalDate startDate) {
-        verifyCannotDelete(AvailabilityListView.AVAILABILITY_GRID_MENU_BUTTON_PREFIX, AvailabilityListView.AVAILABILITY_GRID_DELETE_BUTTON_PREFIX, startDate.format(dateFormatter));
+        verifyCannotDelete(PersonalPage.AVAILABILITY_MENU_PREFIX, PersonalPage.AVAILABILITY_DELETE_PREFIX, startDate.format(dateFormatter));
     }
 }

@@ -17,6 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view.util;
 
+import de.bushnaq.abdalla.kassandra.ui.view.PersonalPage;
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintKeyNumbers;
 import de.bushnaq.abdalla.kassandra.dto.OffDayType;
@@ -24,7 +25,6 @@ import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.OffDayDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.OffDayListView;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -66,7 +66,7 @@ public class OffDayListViewTester extends AbstractViewTester {
 
     public void clickDeleteButtonForRecord(LocalDate firstDay) {
         String id = findOffDayRecordId(firstDay);
-        clickInRowMenu(OffDayListView.OFFDAY_GRID_MENU_BUTTON_PREFIX, OffDayListView.OFFDAY_GRID_DELETE_BUTTON_PREFIX, id);
+        clickInRowMenu(PersonalPage.OFFDAY_MENU_PREFIX, PersonalPage.OFFDAY_DELETE_PREFIX, id);
     }
 
     /**
@@ -76,16 +76,16 @@ public class OffDayListViewTester extends AbstractViewTester {
      */
     public void clickEditButtonForRecord(LocalDate firstDay) {
         String id = findOffDayRecordId(firstDay);
-        clickInRowMenu(OffDayListView.OFFDAY_GRID_MENU_BUTTON_PREFIX, OffDayListView.OFFDAY_GRID_EDIT_BUTTON_PREFIX, id);
+        clickInRowMenu(PersonalPage.OFFDAY_MENU_PREFIX, PersonalPage.OFFDAY_EDIT_PREFIX, id);
     }
 
     public void closeConfirmDialog(String button) {
-        closeConfirmDialog(button, OffDayListView.OFFDAY_LIST_PAGE_TITLE);
+        closeConfirmDialog(button, PersonalPage.PAGE_TITLE_ID);
     }
 
     public void closeDialog(String confirmButton) {
         seleniumHandler.closeDialog(confirmButton);
-        seleniumHandler.waitForElementToBeClickable(OffDayListView.OFFDAY_LIST_PAGE_TITLE);
+        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
     }
 
     /**
@@ -100,10 +100,10 @@ public class OffDayListViewTester extends AbstractViewTester {
      */
     public void createInvalidDateRangeOffDay(LocalDate firstDay, LocalDate lastDay, OffDayType type) {
         // Try to create a record with invalid date range
-        seleniumHandler.click(OffDayListView.CREATE_OFFDAY_BUTTON);
+        seleniumHandler.click(PersonalPage.CREATE_OFFDAY_BUTTON);
         seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_START_DATE_FIELD, firstDay);
         seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_END_DATE_FIELD, lastDay);
-        seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, OffDayListView.describeType(type));
+        seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, PersonalPage.describeType(type));
         // The dialog stays open and shows the message next to the field
         seleniumHandler.click(OffDayDialog.CONFIRM_BUTTON);
         assertEquals("The first day is after the last day", seleniumHandler.getFieldErrorMessage(OffDayDialog.OFFDAY_START_DATE_FIELD));
@@ -126,10 +126,10 @@ public class OffDayListViewTester extends AbstractViewTester {
      * @param type     type of off day (e.g. VACATION, SICK_LEAVE)
      */
     public void createOffDayCancel(LocalDate firstDay, LocalDate lastDay, OffDayType type) {
-        seleniumHandler.click(OffDayListView.CREATE_OFFDAY_BUTTON);
+        seleniumHandler.click(PersonalPage.CREATE_OFFDAY_BUTTON);
         seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_START_DATE_FIELD, firstDay);
         seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_END_DATE_FIELD, lastDay);
-        seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, OffDayListView.describeType(type));
+        seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, PersonalPage.describeType(type));
         closeDialog(OffDayDialog.CANCEL_BUTTON);
 
         // Verify the record doesn't appear in the list
@@ -148,10 +148,10 @@ public class OffDayListViewTester extends AbstractViewTester {
      * @param type     type of off day (e.g. VACATION, SICK_LEAVE)
      */
     public void createOffDayConfirm(LocalDate firstDay, LocalDate lastDay, OffDayType type) {
-        seleniumHandler.click(OffDayListView.CREATE_OFFDAY_BUTTON);
+        seleniumHandler.click(PersonalPage.CREATE_OFFDAY_BUTTON);
         seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_START_DATE_FIELD, firstDay);
         seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_END_DATE_FIELD, lastDay);
-        seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, OffDayListView.describeType(type));
+        seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, PersonalPage.describeType(type));
         closeDialog(OffDayDialog.CONFIRM_BUTTON);
         // Verify the record appears in the list
         verifyOffDayRecordExists(firstDay, lastDay, type);
@@ -172,7 +172,7 @@ public class OffDayListViewTester extends AbstractViewTester {
         String id = findOffDayRecordId(firstDay);
 
         // Click delete but cancel confirmation
-        clickInRowMenu(OffDayListView.OFFDAY_GRID_MENU_BUTTON_PREFIX, OffDayListView.OFFDAY_GRID_DELETE_BUTTON_PREFIX, id);
+        clickInRowMenu(PersonalPage.OFFDAY_MENU_PREFIX, PersonalPage.OFFDAY_DELETE_PREFIX, id);
         closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
 
         // Verify the record still exists
@@ -195,7 +195,7 @@ public class OffDayListViewTester extends AbstractViewTester {
         String id = findOffDayRecordId(firstDay);
 
         // Click delete and confirm
-        clickInRowMenu(OffDayListView.OFFDAY_GRID_MENU_BUTTON_PREFIX, OffDayListView.OFFDAY_GRID_DELETE_BUTTON_PREFIX, id);
+        clickInRowMenu(PersonalPage.OFFDAY_MENU_PREFIX, PersonalPage.OFFDAY_DELETE_PREFIX, id);
         closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
 
         // Verify the record is deleted
@@ -286,7 +286,7 @@ public class OffDayListViewTester extends AbstractViewTester {
      */
     private String findOffDayRecordId(LocalDate firstDay) {
         String id = firstDay.format(dateFormatter);
-        seleniumHandler.waitForElementToBeVisible(By.id(OffDayListView.OFFDAY_GRID_START_DATE_PREFIX + id));
+        seleniumHandler.waitForElementToBeVisible(By.id(PersonalPage.OFFDAY_START_PREFIX + id));
         return id;
     }
 
@@ -313,11 +313,11 @@ public class OffDayListViewTester extends AbstractViewTester {
         }
 
         // Navigate to the off day view for the specific user
-//        String url = "http://localhost:" + port + "/ui/" + OffDayListView.ROUTE + (username != null ? "/" + username : "");
+//        String url = "http://localhost:" + port + "/ui/" + PersonalPage.ROUTE + (username != null ? "/" + username : "");
 //        seleniumHandler.getAndCheck(url);
         seleniumHandler.click(MainLayout.ID_USER_MENU);
-        seleniumHandler.click(MainLayout.ID_USER_MENU_OFF_DAYS);
-        seleniumHandler.waitForElementToBeClickable(OffDayListView.OFFDAY_LIST_PAGE_TITLE);
+        seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
+        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
     }
 
     /**
@@ -341,10 +341,10 @@ public class OffDayListViewTester extends AbstractViewTester {
         createOffDayConfirm(firstRecord1Day, lastRecord1Day, type);
 
         // Try to create a second overlapping record
-        seleniumHandler.click(OffDayListView.CREATE_OFFDAY_BUTTON);
+        seleniumHandler.click(PersonalPage.CREATE_OFFDAY_BUTTON);
         seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_START_DATE_FIELD, firstRecord2Day);
         seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_END_DATE_FIELD, lastRecord2Day);
-        seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, OffDayListView.describeType(type));
+        seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, PersonalPage.describeType(type));
 
         if (shouldSucceed) {
             closeDialog(OffDayDialog.CONFIRM_BUTTON);
@@ -372,17 +372,15 @@ public class OffDayListViewTester extends AbstractViewTester {
      * @param type     the type of the off day
      */
     private void verifyOffDayRecordExists(LocalDate firstDay, LocalDate lastDay, OffDayType type) {
-        String lastDayStr = SprintKeyNumbers.formatDay(lastDay.atStartOfDay(), ParameterOptions.getLocalNow());
-
         // Find the record ID based on first day
         String id = findOffDayRecordId(firstDay);
 
         // Verify the last day and type match
-        WebElement lastDayElement = seleniumHandler.findElement(By.id(OffDayListView.OFFDAY_GRID_END_DATE_PREFIX + id));
-        assertEquals(lastDayStr, lastDayElement.getText(), "Last day doesn't match expected value");
+        WebElement daysElement = seleniumHandler.findElement(By.id(PersonalPage.OFFDAY_START_PREFIX + id));
+        assertEquals(PersonalPage.formatDays(firstDay, lastDay), daysElement.getText(), "The days don't match the expected value");
 
-        WebElement typeElement = seleniumHandler.findElement(By.id(OffDayListView.OFFDAY_GRID_TYPE_PREFIX + id));
-        assertEquals(OffDayListView.describeType(type), typeElement.getText(), "Type doesn't match expected value");
+        WebElement typeElement = seleniumHandler.findElement(By.id(PersonalPage.OFFDAY_TYPE_PREFIX + id));
+        assertEquals(PersonalPage.describeType(type), typeElement.getText(), "Type doesn't match expected value");
     }
 
     /**
@@ -396,10 +394,10 @@ public class OffDayListViewTester extends AbstractViewTester {
         String firstDayStr = firstDay.format(dateFormatter);
 
         // Check if any element with the start date exists
-        seleniumHandler.ensureIsNotInList(OffDayListView.OFFDAY_GRID_START_DATE_PREFIX, firstDayStr);
+        seleniumHandler.ensureIsNotInList(PersonalPage.OFFDAY_START_PREFIX, firstDayStr);
 
 //        boolean exists = seleniumHandler.elementExists(
-//                By.xpath("//span[contains(@id,'" + OffDayListView.OFFDAY_GRID_START_DATE_PREFIX + "') and text()='" + firstDayStr + "']"));
+//                By.xpath("//span[contains(@id,'" + PersonalPage.OFFDAY_START_PREFIX + "') and text()='" + firstDayStr + "']"));
 //
 //        assertFalse(exists, "Off day record with first day " + firstDayStr + " should not exist");
     }

@@ -16,6 +16,7 @@
  */
 package de.bushnaq.abdalla.kassandra.rest.api;
 
+import java.util.List;
 import de.bushnaq.abdalla.kassandra.dao.OidcProviderDAO;
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.dao.UserGroupDAO;
@@ -197,8 +198,8 @@ public class AuditLogApiTest extends AbstractUiTestUtil {
         assertTrue(changes.items().stream().anyMatch(event -> "UPDATE".equals(event.action())));
         assertFalse(changes.toString().contains("very-sensitive-test-key"));
         assertFalse(changes.toString().contains("another-sensitive-test-key"));
-        assertTrue(changes.items().stream().allMatch(event -> event.fieldChanges().stream()
-                .noneMatch(change -> change.toLowerCase().contains("value"))));
+        assertTrue(changes.items().stream().filter(event -> "UPDATE".equals(event.action()))
+                .allMatch(event -> event.fieldChanges().equals(List.of("Secret changed"))));
         assertTrue(entityManager.createNativeQuery("SELECT column_name FROM INFORMATION_SCHEMA.COLUMNS"
                         + " WHERE table_name = 'SERVER_SETTINGS_AUD' AND column_name = 'SETTING_VALUE'")
                 .getResultList().isEmpty());

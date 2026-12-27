@@ -26,8 +26,9 @@ import de.bushnaq.abdalla.kassandra.dto.OffDay;
 import de.bushnaq.abdalla.kassandra.dto.OffDayType;
 import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.rest.api.OffDayApi;
+import de.bushnaq.abdalla.kassandra.service.insights.Absence;
+import de.bushnaq.abdalla.kassandra.ui.view.PersonalPage;
 import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
-import de.bushnaq.abdalla.kassandra.ui.view.OffDayListView;
 import lombok.extern.slf4j.Slf4j;
 import net.sf.mpxj.ProjectCalendar;
 import net.sf.mpxj.ProjectCalendarException;
@@ -55,18 +56,28 @@ public class OffDayDialog extends FormDialog {
     private final       DatePicker           lastDayField            = new DatePicker("Last day");
     private final       OffDay               offDay;
     private final       OffDayApi            offDayApi;
+    private final       List<OffDay>         oldParts;
     private final       Runnable             onSaveCallback;
     private final       ComboBox<OffDayType> typeField               = new ComboBox<>("Type");
     private final       User                 user;
 
-    public OffDayDialog(OffDay offDay, User user, OffDayApi offDayApi, Runnable onSaveCallback) {
-        super(OFFDAY_DIALOG, offDay != null ? "Edit absence" : "New absence", "help/off-day-dialog.md", HELP_BUTTON_ID);
+    /**
+     * Creates the dialog.
+     *
+     * @param absence        the absence to edit, or null for a new one
+     * @param user           the person who is away
+     * @param offDayApi      saves the absence
+     * @param onSaveCallback called after the absence was saved
+     */
+    public OffDayDialog(Absence absence, User user, OffDayApi offDayApi, Runnable onSaveCallback) {
+        super(OFFDAY_DIALOG, absence != null ? "Edit absence" : "New absence", "help/off-day-dialog.md", HELP_BUTTON_ID);
         this.offDayApi      = offDayApi;
         this.user           = user;
         this.onSaveCallback = onSaveCallback;
-        this.isNewOffDay    = (offDay == null);
+        this.isNewOffDay    = (absence == null);
+        this.oldParts       = isNewOffDay ? List.of() : List.copyOf(absence.parts());
         LocalDate today = ParameterOptions.getLocalNow().toLocalDate();
-        this.offDay         = isNewOffDay ? new OffDay(today, today, OffDayType.VACATION) : offDay;
+        this.offDay         = isNewOffDay ? new OffDay(today, today, OffDayType.VACATION) : new OffDay(absence.firstDay(), absence.lastDay(), absence.type());
 
         createForm();
         setButtons("Save", CONFIRM_BUTTON, "Cancel", CANCEL_BUTTON, this::save);
@@ -117,7 +128,7 @@ public class OffDayDialog extends FormDialog {
         lastDayField.setId(OFFDAY_END_DATE_FIELD);
 
         typeField.setItems(OffDayType.reasons());
-        typeField.setItemLabelGenerator(OffDayListView::describeType);
+        typeField.setItemLabelGenerator(PersonalPage::describeType);
         typeField.setId(OFFDAY_TYPE_FIELD);
 
         // Add validation for date range relationship
@@ -167,6 +178,11 @@ public class OffDayDialog extends FormDialog {
         return !user.isWorkingDay(date);
     }
 
+    private void showConflict(String message) {
+        setFieldError(lastDayField, message);
+        setFieldError(firstDayField, message);
+    }
+
     private void save() {
         try {
             if (!check(binder)) {
@@ -187,34 +203,28 @@ public class OffDayDialog extends FormDialog {
                     offDay.getType()
             );
 
-            // Save to backend - save each split off-day separately
-            if (isNewOffDay) {
-                for (OffDay splitOffDay : splitOffDays) {
-                    offDayApi.persist(splitOffDay, user.getId());
-                }
-            } else {
-                // For updates, we need to handle differently - just save the first split for now
-                // In a real scenario, you might want to delete the old one and create multiple new ones
-                for (OffDay splitOffDay : splitOffDays) {
-                    if (splitOffDay == splitOffDays.getFirst()) {
-                        // Update the first one with the original ID
-                        splitOffDay.setId(offDay.getId());
-                        offDayApi.update(splitOffDay, user.getId());
-                    } else {
-                        // Persist additional split ranges as new records
-                        offDayApi.persist(splitOffDay, user.getId());
-                    }
+            // Find a conflict before the first change, so that no part gets lost
+            if (user.getOffDays().stream().filter(other -> oldParts.stream().noneMatch(part -> part.getId().equals(other.getId())))
+                    .anyMatch(other -> splitOffDays.stream().anyMatch(part -> !part.getFirstDay().isAfter(other.getLastDay()) && !part.getLastDay().isBefore(other.getFirstDay())))) {
+                showConflict("This absence overlaps with another one");
+                return;
+            }
+            // The new parts take the place of the old ones. Parts that are too many go first, because they could be in the way.
+            for (OffDay part : oldParts.stream().skip(1).toList()) {
+                offDayApi.deleteById(user.getId(), part.getId());
+            }
+            for (OffDay part : splitOffDays) {
+                if (!isNewOffDay && part == splitOffDays.getFirst()) {
+                    part.setId(oldParts.getFirst().getId());
+                    part.setCreated(oldParts.getFirst().getCreated());
+                    offDayApi.update(part, user.getId());
+                } else {
+                    offDayApi.persist(part, user.getId());
                 }
             }
 
             // Notify success
-            String message;
-            if (splitOffDays.size() == 1) {
-                message = isNewOffDay ? "Absence added" : "Absence changed";
-            } else {
-                message = splitOffDays.size() + " absences saved, without weekends and holidays";
-            }
-            showSuccess(message);
+            showSuccess(isNewOffDay ? "Absence added" : "Absence changed");
 
             // Trigger refresh callback and close dialog
             onSaveCallback.run();
@@ -223,8 +233,7 @@ public class OffDayDialog extends FormDialog {
             // The messages are next to the fields
         } catch (Exception e) {
             if (e instanceof ResponseStatusException conflict && HttpStatus.CONFLICT.equals(conflict.getStatusCode())) {
-                setFieldError(lastDayField, conflict.getReason());
-                setFieldError(firstDayField, conflict.getReason());
+                showConflict(conflict.getReason());
             } else {
                 log.error("Cannot save the absence", e);
                 VaadinUtil.handleApiException(e, Map.of(), this::showDialogError);

@@ -1,0 +1,192 @@
+/*
+ * Copyright (C) 2026 Abdalla Bushnaq
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/* Login, first setup and recovery */
+.entry-page {
+    box-sizing: border-box;
+    display: flex;
+    min-height: 100vh;
+    padding: var(--lumo-space-m);
+    background: var(--k-side);
+}
+
+.entry-card {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-s);
+    width: 100%;
+    max-width: 400px;
+    margin: auto;
+    padding: 32px;
+    border: 1px solid var(--k-line);
+    border-radius: 12px;
+    background: var(--k-base);
+}
+
+.entry-card-logo {
+    align-self: flex-start;
+    height: 28px;
+    margin-bottom: var(--lumo-space-m);
+}
+
+[theme~="dark"] .entry-card-logo.for-light,
+html:not([theme~="dark"]) body:not([theme~="dark"]) .entry-card-logo.for-dark {
+    display: none;
+}
+
+.entry-card h1 {
+    margin: 0;
+    font-size: var(--lumo-font-size-xl);
+}
+
+.entry-card p {
+    margin: 0;
+    color: var(--k-soft);
+}
+
+.entry-card .entry-card-text {
+    margin-bottom: var(--lumo-space-m);
+}
+
+.entry-card vaadin-login-form::part(form) {
+    width: 100%;
+    padding: 0;
+    background: none;
+}
+
+.entry-card-button {
+    padding: 10px 16px;
+    border-radius: 8px;
+    background: var(--k-brand);
+    color: var(--k-on-brand);
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+}
+
+.entry-card-button[aria-disabled="true"],
+.entry-card-button:not([href]) {
+    background: var(--k-line);
+    color: var(--k-soft);
+    pointer-events: none;
+}
+
+/* Server settings */
+.settings-page,
+.about-page {
+    box-sizing: border-box;
+    height: 100%;
+    overflow-y: auto;
+}
+
+.settings-content {
+    display: grid;
+    grid-template-columns: 210px minmax(0, 620px);
+    align-items: start;
+    gap: 40px;
+    padding: var(--lumo-space-xs) var(--lumo-space-m) var(--lumo-space-l);
+    font-size: var(--lumo-font-size-s);
+}
+
+.settings-categories {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.settings-categories .settings-category {
+    justify-content: flex-start;
+    margin: 0;
+    color: var(--k-text);
+    font-weight: 400;
+}
+
+.settings-categories .settings-category-current {
+    background: var(--k-selected);
+    font-weight: 600;
+}
+
+.settings-heading,
+.settings-editor {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lumo-space-s);
+}
+
+.settings-heading h2 {
+    flex: 1;
+    margin: 0;
+    font-size: var(--lumo-font-size-l);
+}
+
+.settings-row {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--k-line);
+}
+
+.settings-row h3 {
+    margin: 0;
+    font-size: var(--lumo-font-size-s);
+}
+
+.settings-row p {
+    margin: 2px 0 6px;
+    color: var(--k-soft);
+}
+
+.settings-disabled {
+    opacity: 0.6;
+}
+
+.settings-editor > :first-child {
+    flex: 1 1 240px;
+}
+
+/* About */
+.about-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-m);
+    max-width: 900px;
+    padding: var(--lumo-space-xs) var(--lumo-space-m) var(--lumo-space-l);
+}
+
+.about-picture {
+    width: 100%;
+    border-radius: 12px;
+}
+
+.about-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    color: var(--k-soft);
+    font-size: var(--lumo-font-size-s);
+}
+
+@container page (max-width: 700px) {
+    .settings-content {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--lumo-space-m);
+    }
+
+    .settings-categories {
+        position: static;
+        flex-flow: row wrap;
+    }
+}

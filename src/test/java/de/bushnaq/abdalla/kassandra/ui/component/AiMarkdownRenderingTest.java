@@ -26,7 +26,6 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.markdown.Markdown;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.select.Select;
 import com.sun.net.httpserver.HttpServer;
 import de.bushnaq.abdalla.kassandra.ai.OpenAiConfiguration;
@@ -395,7 +394,7 @@ class AiMarkdownRenderingTest extends AbstractTestUtil {
         setting.setValue("default");
         setting.setOptions(List.of("default", "low", "medium", "high"));
 
-        HorizontalLayout row = ReflectionTestUtils.invokeMethod(view, "createEditor", setting, true);
+        Div row = ReflectionTestUtils.invokeMethod(view, "createEditor", setting, true);
 
         assertNotNull(row);
         Select<?> select = (Select<?>) row.getChildren().findFirst().orElseThrow();
