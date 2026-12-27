@@ -174,8 +174,10 @@ All values are in `src/main/resources/META-INF/resources/css/theme.css`, for lig
 - After signing in, people with open tasks in a running sprint see "My work", everybody else sees "All sprints". The page
   "About" is in the user menu.
 - The menu has the entries My work, All sprints, Products, People (only for administrators) and Absences.
-- Below are the sprints that are not closed. "Needs attention" means that the planned end has passed, or that the forecast is
-  more than 20% late. This is the limit of the red delay on the Quality Board. The times come from the logged work.
+- Below are the sprints that are not closed. "Needs attention" means that the planned end has passed, or that the delay is
+  more than 20% of the planned working days. This is the limit of the red delay on the old Quality Board, and administrators
+  can change it in the server settings. It is used for the days behind the plan, the same number as on the page of the
+  sprint, and for the forecast (decided on 2026-12-27).
 - The pages of today stay until steps 7 to 15 replace them. They are tabs inside their menu entry, and the tabs keep the sprint.
 - History, help and the agent are in the top bar of every page. Only one of history and agent is open.
 - Short messages appear at the lower right, because the user menu is at the lower left.

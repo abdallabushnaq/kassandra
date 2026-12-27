@@ -28,7 +28,9 @@ in you start with **My work** if you have open tasks in a running sprint, and wi
 
 Below the entries you find the sprints that are not closed:
 
-- **Needs attention**: the planned end has passed, or the forecast is far behind it.
+- **Needs attention**: the planned end has passed, or the sprint is far behind its plan
+  or its forecast is far too late. Far means more than 20% of the length of the sprint.
+  An administrator can change this limit in the server settings.
 - **Running**: started and more or less on time. The bar shows how much work is done.
 - **In planning**: not started yet, with the start date.
 

@@ -325,6 +325,11 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         throw new IllegalStateException("No running sprint has a started task with logged work of a user who can sign in");
     }
 
+    /** The pictures of single elements scroll the page. */
+    private void scrollToTop() {
+        seleniumHandler.executeJavaScript("document.querySelectorAll('*').forEach(e => { if (e.scrollTop > 0) e.scrollTop = 0; });");
+    }
+
     private void takeActiveSprintsBoardScreenshot(String folder, GroupingMode mode) {
         selectActiveSprintsGrouping(mode);
         //        scrollIntoView(ActiveSprints.BOARD_ID);/7no need to see the whole board
@@ -1069,6 +1074,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
                                 && Integer.parseInt(image.getDomProperty("naturalWidth")) > 0)));
         takeHelpElements(AboutView.class, AboutView.ABOUT_PAGE_TITLE, eTheme, AboutView.ABOUT_PAGE_TITLE, AboutView.LICENSE_LINK_ID, AboutView.GITHUB_LINK_ID, MainLayout.ID_THEME_TOGGLE, MainLayout.ID_USER_MENU);
         takePageHelpScreenshot(AboutView.class, AboutView.HELP_BUTTON_ID);
+        scrollToTop();
         seleniumHandler.takeScreenShot(folder + "/about-view.png");
         //-----------------
         //MyWork
@@ -1097,6 +1103,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         navigateTo(AllSprints.ROUTE);
         seleniumHandler.waitForChartRendered(ChartIds.SPRINTS_OVERVIEW_CHART);
         takeHelpElements(AllSprints.class, AllSprints.SPRINT_LIST_PAGE_TITLE, eTheme, AllSprints.OVERVIEW_CONTAINER_ID, AllSprints.ATTENTION_TABLE);
+        scrollToTop();
         seleniumHandler.takeScreenShot(folder + "/all-sprints-view.png");
         seleniumHandler.getAndCheck(listAddress);
 

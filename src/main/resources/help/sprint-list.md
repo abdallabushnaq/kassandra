@@ -33,7 +33,7 @@ one is the most urgent. It follows the filters. **Ask about ...** opens the agen
 ![Timeline of the sprints](images/help/light/AllSprints/sprints-overview-chart-container.png)
 
 Only sprints that need attention have a color: their planned end has passed, or
-their forecast is far behind it. The side menu uses the same groups. The bar at
+they are far behind their plan. The side menu uses the same groups. The bar at
 the bottom of a sprint shows how much of the work is done.
 
 - **Click a sprint** to open it. A sprint in planning opens with its **Plan**, all

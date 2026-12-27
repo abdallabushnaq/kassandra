@@ -18,6 +18,7 @@
 package de.bushnaq.abdalla.kassandra.ui.component;
 
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
+import de.bushnaq.abdalla.kassandra.config.KassandraProperties;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Status;
 import org.junit.jupiter.api.Tag;
@@ -75,6 +76,21 @@ class SprintMenuGroupTest {
     @Test
     void lateForecastNeedsAttention() {
         assertEquals(Optional.of(SprintMenuGroup.ATTENTION), SprintMenuGroup.of(createSprint(Status.STARTED, 20, 80), NOW));
+    }
+
+    @Test
+    void delayOverTheLimitNeedsAttention() {
+        Sprint sprint = createSprint(Status.STARTED, 60, 40);
+        sprint.setPlanDelayFraction(0.2);
+        assertEquals(Optional.of(SprintMenuGroup.RUNNING), SprintMenuGroup.of(sprint, NOW));
+        sprint.setPlanDelayFraction(0.21);
+        assertEquals(Optional.of(SprintMenuGroup.ATTENTION), SprintMenuGroup.of(sprint, NOW));
+        try {
+            KassandraProperties.setAttentionDelayPercent(30);
+            assertEquals(Optional.of(SprintMenuGroup.RUNNING), SprintMenuGroup.of(sprint, NOW));
+        } finally {
+            KassandraProperties.setAttentionDelayPercent(20);
+        }
     }
 
     @Test

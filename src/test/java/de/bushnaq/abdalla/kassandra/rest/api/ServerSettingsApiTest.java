@@ -310,6 +310,22 @@ public class ServerSettingsApiTest extends AbstractUiTestUtil {
     }
 
     /**
+     * The limit for sprints that need attention changes without a restart.
+     */
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    public void administratorUpdatesTheDelayThatNeedsAttention() {
+        ServerSettingUpdateRequest request = new ServerSettingUpdateRequest();
+        request.setValue("35");
+        try {
+            serverSettingsApi.update(Keys.ATTENTION_DELAY_PERCENT, request);
+            assertEquals(35, KassandraProperties.getAttentionDelayPercent());
+        } finally {
+            KassandraProperties.setAttentionDelayPercent(20);
+        }
+    }
+
+    /**
      * Runs a setting's runtime update callback after persisting its value.
      */
     @Test

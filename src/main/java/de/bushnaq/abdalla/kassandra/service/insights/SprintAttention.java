@@ -55,6 +55,9 @@ public record SprintAttention(Sprint sprint, String reason) {
         }
         // Rounded like the number in the column "Done", so that both together are always 100
         long open = 100 - Math.round(100 * SprintMenuGroup.progress(sprint));
+        if (SprintMenuGroup.isOverLimit(sprint.getPlanDelayFraction())) {
+            return formatDays(Math.max(1, SprintKeyNumbers.toDays(sprint.getPlanDelay()))) + " behind its plan, " + open + "% of the work is open";
+        }
         return (days == 0 ? "Ends today" : formatDays(days) + " left") + ", " + open + "% of the work is open";
     }
 

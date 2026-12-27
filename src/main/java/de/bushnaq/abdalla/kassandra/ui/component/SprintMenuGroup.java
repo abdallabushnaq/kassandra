@@ -18,10 +18,9 @@
 package de.bushnaq.abdalla.kassandra.ui.component;
 
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
+import de.bushnaq.abdalla.kassandra.config.KassandraProperties;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Status;
-import de.bushnaq.abdalla.kassandra.ui.HtmlColor;
-import de.bushnaq.abdalla.kassandra.ui.SprintStatus;
 import de.bushnaq.abdalla.util.date.ReportUtil;
 import lombok.Getter;
 
@@ -33,7 +32,7 @@ import java.util.Optional;
  * Groups of sprints below the entries of the side menu.
  */
 public enum SprintMenuGroup {
-    /** Started, but the planned end has passed or the forecast is far behind it. */
+    /** Started, but the planned end has passed, or the sprint or its forecast is far behind the plan. */
     ATTENTION("Needs attention"),
     /** Started and more or less on time. */
     RUNNING("Running"),
@@ -87,9 +86,21 @@ public enum SprintMenuGroup {
             return false;
         }
         Duration worked = sprint.getWorked() == null ? Duration.ZERO : sprint.getWorked();
-        // The same forecast and limit as the red delay on the Quality Board. The saved release date can be old.
-        Double delay = ReportUtil.calculateExtrapolatedScheduleDelayFraction(sprint.getStart(), now, sprint.getEnd(),
-                worked, worked.plus(sprint.getRemaining()));
-        return SprintStatus.CRITICAL.name().equals(HtmlColor.calculateStatusColor(delay));
+        if (isOverLimit(sprint.getPlanDelayFraction())) {
+            return true;
+        }
+        // The saved release date can be old, so the forecast is calculated here
+        return isOverLimit(ReportUtil.calculateExtrapolatedScheduleDelayFraction(sprint.getStart(), now, sprint.getEnd(),
+                worked, worked.plus(sprint.getRemaining())));
+    }
+
+    /**
+     * Compares a delay with the limit in the server settings.
+     *
+     * @param delayFraction delay as part of the planned working days, may be null
+     * @return true if the delay needs attention
+     */
+    public static boolean isOverLimit(Double delayFraction) {
+        return delayFraction != null && 100 * delayFraction > KassandraProperties.getAttentionDelayPercent();
     }
 }

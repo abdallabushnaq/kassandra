@@ -65,6 +65,12 @@ public class Sprint extends AbstractTimeAware implements Comparable<Sprint>, Hea
     @JsonSerialize(using = DurationSerializer.class)
     @JsonDeserialize(using = DurationDeserializer.class)
     private       Duration        originalEstimation;
+    /** Working time that a running sprint is behind its plan. Only set by the {@code SprintTimeService}. */
+    @JsonIgnore
+    private       Duration        planDelay;
+    /** The same delay as part of the planned working days, for example 0.2. */
+    @JsonIgnore
+    private       Double          planDelayFraction;
     @JsonIgnore
     private final ProjectFile     projectFile = new ProjectFile();
     private       LocalDateTime   releaseDate;//calculated from the task work, worklogs and remaining work

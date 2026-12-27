@@ -62,7 +62,7 @@ public final class SprintKeyNumbers {
                     now.isBefore(sprint.getStart()) ? "Starts on " + formatDay(sprint.getStart(), now) : "", false);
         }
         // The same rounding as the line in the chart
-        long days = Math.round(delay.schedule().toSeconds() / WORKING_DAY_SECONDS);
+        long days = toDays(delay.schedule());
         if (days < 0) {
             return new KeyNumber("Ahead of the plan", formatDays(-days), "", false);
         }
@@ -84,7 +84,7 @@ public final class SprintKeyNumbers {
         if (delay.schedule() == null) {
             return new KeyNumber("Finished", NONE, note, false);
         }
-        long days = Math.round(delay.schedule().toSeconds() / WORKING_DAY_SECONDS);
+        long days = toDays(delay.schedule());
         return days == 0 ? new KeyNumber("Finished", "On time", note, false)
                 : new KeyNumber(days > 0 ? "Finished late" : "Finished early", formatDays(Math.abs(days)), note, days > 0);
     }
@@ -128,6 +128,11 @@ public final class SprintKeyNumbers {
     public static String formatDay(LocalDateTime time, LocalDateTime now) {
         LocalDate day = time.toLocalDate();
         return (day.getYear() == now.getYear() ? DAY : DAY_AND_YEAR).format(day);
+    }
+
+    /** Rounds working time to days. */
+    static long toDays(Duration time) {
+        return Math.round(time.toSeconds() / WORKING_DAY_SECONDS);
     }
 
     private static String formatDays(long days) {
