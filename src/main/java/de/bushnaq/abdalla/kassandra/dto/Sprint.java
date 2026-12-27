@@ -49,6 +49,10 @@ public class Sprint extends AbstractTimeAware implements Comparable<Sprint>, Hea
 
     @JsonIgnore
     private       ProjectCalendar calendar;
+    /** When the sprint was closed, null if it is open or was closed without a result. */
+    private       LocalDateTime   closedAt;
+    /** One sentence about the result, written when the sprint is closed. */
+    private       String          closingResult;
     private       String          darkAvatarHash;
     private       String          darkHeaderHash;
     private       LocalDateTime   end;
@@ -310,6 +314,10 @@ public class Sprint extends AbstractTimeAware implements Comparable<Sprint>, Hea
 //            if (worklogs != null) {
             task.add(worklogs);
 //            }
+            if (task.getMovedTo() != null && !isClosed()) {
+                // The sprint is open again, but the rest of this task is done in another sprint
+                task.setRemainingEstimate(Duration.ZERO);
+            }
             task.setSprint(this);
             task.initialize();
             addWorklogRemaining(task);

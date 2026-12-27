@@ -60,25 +60,27 @@ public interface TaskRepository extends ListCrudRepository<TaskDAO, UUID> {
      * @param sprintIds the sprints
      * @return one entry for each task
      */
-    @Query("SELECT t.id AS id, t.sprintId AS sprintId, t.minEstimate AS minEstimate, t.start AS start, t.finish AS finish, t.resourceId AS resourceId FROM TaskDAO t WHERE t.impactOnCost = true AND t.sprintId IN :sprintIds")
+    @Query("SELECT t.id AS id, t.sprintId AS sprintId, t.minEstimate AS minEstimate, t.start AS start, t.finish AS finish, t.resourceId AS resourceId, t.movedTo AS movedTo FROM TaskDAO t WHERE t.impactOnCost = true AND t.sprintId IN :sprintIds")
     List<TaskEstimate> findEstimatesBySprintIdIn(@Param("sprintIds") Collection<UUID> sprintIds);
 
     /**
-     * Finds tasks by a part of their name. Reads only what the search shows.
+     * Finds tasks by a part of their name. Reads only what the search shows. A task that was moved out of a closed sprint is
+     * only found where it is now.
      *
      * @param word a word in lower case
      * @return the tasks of all sprints, the caller must check the access
      */
-    @Query("SELECT t.id AS id, t.sprintId AS sprintId, t.name AS name, t.taskNumber AS taskNumber, t.milestone AS milestone, t.minEstimate AS minEstimate FROM TaskDAO t WHERE LOCATE(:word, LOWER(t.name)) > 0")
+    @Query("SELECT t.id AS id, t.sprintId AS sprintId, t.name AS name, t.taskNumber AS taskNumber, t.milestone AS milestone, t.minEstimate AS minEstimate FROM TaskDAO t WHERE LOCATE(:word, LOWER(t.name)) > 0 AND NOT EXISTS (SELECT n.id FROM TaskDAO n WHERE n.id = t.movedTo)")
     List<TaskName> findNamesContaining(@Param("word") String word);
 
     /**
-     * Finds the tasks with a number, at most one in each product.
+     * Finds the tasks with a number, at most one in each product. A task that was moved out of a closed sprint is found where
+     * it is now, unless it got another number there.
      *
      * @param taskNumber for example 28 for KAS-28
      * @return the tasks of all sprints, the caller must check the access
      */
-    @Query("SELECT t.id AS id, t.sprintId AS sprintId, t.name AS name, t.taskNumber AS taskNumber, t.milestone AS milestone, t.minEstimate AS minEstimate FROM TaskDAO t WHERE t.taskNumber = :taskNumber")
+    @Query("SELECT t.id AS id, t.sprintId AS sprintId, t.name AS name, t.taskNumber AS taskNumber, t.milestone AS milestone, t.minEstimate AS minEstimate FROM TaskDAO t WHERE t.taskNumber = :taskNumber AND NOT EXISTS (SELECT n.id FROM TaskDAO n WHERE n.id = t.movedTo AND n.taskNumber = t.taskNumber)")
     List<TaskName> findNamesByTaskNumber(@Param("taskNumber") Integer taskNumber);
 
     /**
@@ -115,6 +117,8 @@ public interface TaskRepository extends ListCrudRepository<TaskDAO, UUID> {
         UUID getId();
 
         Duration getMinEstimate();
+
+        UUID getMovedTo();
 
         UUID getResourceId();
 

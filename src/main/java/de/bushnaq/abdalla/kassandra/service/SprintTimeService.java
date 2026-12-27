@@ -82,7 +82,8 @@ public class SprintTimeService {
             Sprint   sprint  = started.get(task.getSprintId());
             Duration planned = task.getMinEstimate() == null ? Duration.ZERO : task.getMinEstimate();
             sprint.setWorked(sprint.getWorked().plus(worked.getOrDefault(task.getId(), Duration.ZERO)));
-            sprint.setRemaining(sprint.getRemaining().plus(remaining.getOrDefault(task.getId(), planned)));
+            sprint.setRemaining(sprint.getRemaining().plus(task.getMovedTo() != null ? Duration.ZERO // the rest is in another sprint
+                    : remaining.getOrDefault(task.getId(), planned)));
             // The order of the tasks does not matter
             plans.merge(task.getSprintId(), Objects.hash(task.getId(), planned, task.getStart(), task.getFinish(), task.getResourceId()),
                     Integer::sum);

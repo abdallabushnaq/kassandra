@@ -53,9 +53,11 @@ import de.bushnaq.abdalla.kassandra.service.GanttBurndownExcelExportService;
 import de.bushnaq.abdalla.kassandra.service.SprintExportService;
 import de.bushnaq.abdalla.kassandra.service.insights.QualityBoardUtil;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintKeyNumbers;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintResult;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintSentence;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.ChartScript;
+import de.bushnaq.abdalla.kassandra.ui.component.CloseSprintDialogOpener;
 import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
 import de.bushnaq.abdalla.kassandra.ui.component.SentencePanel;
 import de.bushnaq.abdalla.kassandra.ui.component.SmartHeader;
@@ -94,6 +96,18 @@ public class SprintOverview extends Main implements AfterNavigationObserver {
      */
     public static final String                          ALL_NUMBERS_ID                      = "sprint-overview-all-numbers";
     /**
+     * Identifier of the button that closes the sprint.
+     */
+    public static final String                          CLOSE_SPRINT_BUTTON_ID              = "sprint-overview-close-sprint";
+    /**
+     * Identifier of the four numbers of a closed sprint.
+     */
+    public static final String                          CLOSED_NUMBERS_ID                   = "closed-sprint-numbers";
+    /**
+     * Identifier of the comparison of the estimates with the worked hours.
+     */
+    public static final String                          ESTIMATES_ID                        = "sprint-overview-estimates";
+    /**
      * Identifier of the JSON export button.
      */
     public static final String                          EXPORT_JSON_BUTTON_ID               = "sprint-overview-export-json";
@@ -114,6 +128,14 @@ public class SprintOverview extends Main implements AfterNavigationObserver {
      * Identifier of the four important numbers.
      */
     public static final String                          KEY_NUMBERS_ID                      = "sprint-overview-key-numbers";
+    /**
+     * Identifier of the table with the tasks that were moved when the sprint was closed.
+     */
+    public static final String                          MOVED_TASKS_ID                      = "sprint-overview-moved-tasks";
+    /**
+     * Identifier of the button that opens a closed sprint again.
+     */
+    public static final String                          REOPEN_SPRINT_BUTTON_ID             = "sprint-overview-reopen-sprint";
     public static final String                          MENU_ITEM_ID                        = MainLayout.ID_TAB_BASE + "sprint-overview";
     /**
      * Identifier of the control that opens the Gantt and burndown chart in a separate browser tab.
@@ -128,6 +150,9 @@ public class SprintOverview extends Main implements AfterNavigationObserver {
      */
     public static final String                          OPEN_TASK_ID_PREFIX                 = "sprint-overview-open-task-";
     private static final DateTimeFormatter              TASK_DAY                            = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
+    private final       Button                          closeButton                         = new Button("Close sprint");
+    @Autowired
+    private             CloseSprintDialogOpener         closeSprintDialogOpener;
     @Autowired
     protected           Context                         context;
     private final       GanttErrorHandler               eh                                  = new GanttErrorHandler();
@@ -145,6 +170,7 @@ public class SprintOverview extends Main implements AfterNavigationObserver {
     private final       LocalDateTime                   now;
     private final       VerticalLayout                  pageContent;
     private final       ProductApi                      productApi;
+    private final       Button                          reopenButton                        = new Button("Open again", VaadinIcon.ARROW_BACKWARD.create());
     private             Sprint                          sprint;
     private final       SprintApi                       sprintApi;
     /**
@@ -186,6 +212,13 @@ public class SprintOverview extends Main implements AfterNavigationObserver {
         header.setId("page-header");
         sprintDates.addClassName("sprint-overview-dates");
         header.setSummary(sprintDates);
+        closeButton.setId(CLOSE_SPRINT_BUTTON_ID);
+        closeButton.addThemeVariants(ButtonVariant.LUMO_SMALL);
+        closeButton.addClickListener(event -> closeSprintDialogOpener.open(sprintId, this::openThisSprint));
+        reopenButton.setId(REOPEN_SPRINT_BUTTON_ID);
+        reopenButton.addThemeVariants(ButtonVariant.LUMO_SMALL);
+        reopenButton.addClickListener(event -> closeSprintDialogOpener.confirmReopen(sprint, this::openThisSprint));
+        header.addActions(closeButton, reopenButton);
         HelpDrawer helpDrawer = new HelpDrawer("Sprint Overview", "help/sprint-overview.md", true);
         header.setHelpButton(helpDrawer.createToggleButton(HELP_BUTTON_ID));
 
@@ -237,20 +270,168 @@ public class SprintOverview extends Main implements AfterNavigationObserver {
         // The menu opens another sprint in the same page
         pageContent.getChildren().filter(component -> component != header).toList().forEach(pageContent::remove);
         sprintDates.setText("");
+        closeButton.setVisible(sprint != null && sprint.getStatus() == Status.STARTED);
+        reopenButton.setVisible(sprint != null && sprint.isClosed());
         if (sprint == null || sprint.getStart() == null || sprint.getEnd() == null) {
             createEmptyContent();
             return;
         }
+        if (sprint.isClosed()) {
+            createClosedContent();
+            return;
+        }
         sprintDates.setText(SprintKeyNumbers.formatDay(sprint.getStart(), now) + " to " + SprintKeyNumbers.formatDay(sprint.getEnd(), now));
+        // The strong color suggests to close the sprint when nothing is left to do
+        closeButton.setThemeVariant(ButtonVariant.LUMO_PRIMARY, findOpenTasks().isEmpty() && sprint.getWorked() != null && sprint.getWorked().isPositive());
         SprintSentence.of(sprint, now).ifPresent(sentence -> pageContent.add(new SentencePanel(sentence, sprint.getName(),
                 sprint.getUserMap().values().stream().map(User::getName).toList(), sentenceWriter)));
         createKeyNumbers();
         createGanttBurndownChart();
         createOpenTasks();
+        createAllNumbers();
+        refreshCharts();
+    }
+
+    private void createAllNumbers() {
         Details details = new Details("All numbers and export", createSprintDetailsLayout(), createDownloadToolbar());
         details.setId(ALL_NUMBERS_ID);
         pageContent.add(details);
+    }
+
+    /**
+     * A closed sprint shows its result.
+     */
+    private void createClosedContent() {
+        SprintResult        result = SprintResult.of(sprint);
+        Map<Task, NewPlace> places = findNewPlaces(result.open());
+        sprintDates.setText(SprintKeyNumbers.formatDay(sprint.getStart(), now) + " to "
+                + SprintKeyNumbers.formatDay(result.ended() == null ? sprint.getEnd() : result.ended(), now) + ", closed");
+        if (sprint.getClosingResult() != null && sprint.getClosedAt() != null) {
+            pageContent.add(new SentencePanel(sprint.getClosingResult(), "Written when the sprint was closed, on "
+                    + SprintKeyNumbers.formatDay(sprint.getClosedAt(), now) + "."));
+        } else {
+            // Closed by an old version, or by an import
+            pageContent.add(new SentencePanel(result.describe(sprint.getName()), "Kassandra calculated this from the plan and the logged work."));
+        }
+        createNumbers(CLOSED_NUMBERS_ID, result.numbers(sprint, describePlaces(places), now));
+        createEstimates(result);
+        createMovedTasks(places);
+        createGanttBurndownChart();
+        createAllNumbers();
         refreshCharts();
+    }
+
+    /** Where a moved task is now. */
+    private record NewPlace(Task task, Sprint sprint) {
+    }
+
+    /**
+     * A moved task can move again later, so its place is looked up. A deleted task has none.
+     */
+    private Map<Task, NewPlace> findNewPlaces(List<Task> moved) {
+        Map<Task, NewPlace> places  = new LinkedHashMap<>();
+        Map<UUID, Sprint>   sprints = new HashMap<>();
+        for (Task task : moved) {
+            NewPlace place = null;
+            try {
+                Task next = taskApi.getById(task.getMovedTo());
+                if (next != null) {
+                    place = new NewPlace(next, sprints.computeIfAbsent(next.getSprintId(), sprintApi::getById));
+                }
+            } catch (Exception e) {
+                log.info("Task {} was moved, but it cannot be read any more", task.getKey(), e);
+            }
+            places.put(task, place);
+        }
+        return places;
+    }
+
+    /** For example "T-19 and T-22 are now in Zurich". */
+    private static String describePlaces(Map<Task, NewPlace> places) {
+        List<String> names = places.values().stream().filter(Objects::nonNull).map(place -> place.sprint().getName()).distinct().toList();
+        if (names.isEmpty()) {
+            return "";
+        }
+        String subject = switch (places.size()) {
+            case 1 -> places.keySet().iterator().next().getKey() + " is";
+            case 2 -> String.join(" and ", places.keySet().stream().map(Task::getKey).toList()) + " are";
+            default -> "They are";
+        };
+        return subject + " now in " + (names.size() == 1 ? names.getFirst() : names.size() + " sprints");
+    }
+
+    /**
+     * Compares the estimates of each story with the worked hours.
+     */
+    private void createEstimates(SprintResult result) {
+        if (result.stories().isEmpty()) {
+            return;
+        }
+        H3   title   = new H3("How good were the estimates?");
+        Span planned = new Span("Planned, minimum to maximum");
+        planned.addClassName("sprint-estimates-planned-legend");
+        Span worked = new Span("Worked");
+        worked.addClassName("sprint-estimates-worked-legend");
+        Div legend = new Div(planned, worked);
+        legend.addClassName("sprint-estimates-legend");
+        Div head = new Div(title, legend);
+        head.addClassName("sprint-estimates-head");
+        Div rows = new Div(head);
+        rows.setId(ESTIMATES_ID);
+        rows.addClassName("sprint-estimates");
+        double longest = result.stories().stream().mapToLong(story -> Math.max(story.worked().toSeconds(), story.maximum().toSeconds())).max().orElse(1);
+        for (SprintResult.StoryResult story : result.stories()) {
+            Div plan = new Div();
+            plan.addClassName("sprint-estimates-planned");
+            plan.getStyle().set("left", toPercent(story.minimum(), longest)).set("width", toPercent(story.maximum().minus(story.minimum()), longest));
+            Div work = new Div();
+            work.addClassName("sprint-estimates-worked");
+            work.setWidth(toPercent(story.worked(), longest));
+            Div bar = new Div(plan, work);
+            bar.addClassName("sprint-estimates-bar");
+            bar.getElement().setAttribute("aria-hidden", "true"); // the text has the same numbers
+            Span name = new Span(story.name());
+            name.addClassName("sprint-estimates-name");
+            Span hours = new Span(SprintKeyNumbers.formatHours(story.worked()));
+            hours.addClassName("sprint-estimates-hours");
+            Div row = new Div(name, bar, new Div(hours, new Span(" worked, " + story.plan())));
+            row.addClassName("sprint-estimates-row");
+            if (story.isOver()) {
+                row.addClassName("sprint-estimates-over");
+            }
+            rows.add(row);
+        }
+        pageContent.add(rows);
+    }
+
+    private static String toPercent(java.time.Duration part, double longest) {
+        return String.format(Locale.ROOT, "%.2f%%", longest == 0 ? 0 : 100 * part.toSeconds() / longest);
+    }
+
+    private void createMovedTasks(Map<Task, NewPlace> places) {
+        if (places.isEmpty()) {
+            return;
+        }
+        H3 title = new H3("Moved tasks (" + places.size() + ")");
+        title.addClassName("sprint-overview-title");
+        Grid<Task> grid = createTaskTable(MOVED_TASKS_ID, List.copyOf(places.keySet()));
+        grid.addColumn(Task::getKey).setHeader("Key").setAutoWidth(true).setFlexGrow(0);
+        grid.addComponentColumn(task -> places.get(task) == null ? new Span(task.getName()) : createTaskLink(places.get(task).task()))
+                .setHeader("Task").setFlexGrow(3).setWidth("200px");
+        grid.addColumn(task -> {
+            NewPlace place = places.get(task);
+            return place == null ? "Deleted" : place.sprint().getName() + (place.task().getKey().equals(task.getKey()) ? "" : ", as " + place.task().getKey());
+        }).setHeader("Now in").setFlexGrow(1).setWidth("170px");
+        grid.addColumn(task -> SprintKeyNumbers.formatHours(task.getTimeSpent())).setHeader("Worked here").setAutoWidth(true).setFlexGrow(0);
+        grid.addColumn(task -> SprintKeyNumbers.formatHours(task.getRemainingEstimate())).setHeader("Moved").setAutoWidth(true).setFlexGrow(0);
+        pageContent.add(title, grid);
+    }
+
+    /**
+     * Loads the sprint again, with its new status in the menu and in the history.
+     */
+    private void openThisSprint() {
+        getUI().ifPresent(ui -> ui.navigate(SprintOverview.class, QueryParameters.of("sprint", sprintId.toString())));
     }
 
     private void createEmptyContent() {
@@ -267,10 +448,14 @@ public class SprintOverview extends Main implements AfterNavigationObserver {
     }
 
     private void createKeyNumbers() {
+        createNumbers(KEY_NUMBERS_ID, SprintKeyNumbers.of(sprint, now));
+    }
+
+    private void createNumbers(String id, List<SprintKeyNumbers.KeyNumber> keyNumbers) {
         Div numbers = new Div();
-        numbers.setId(KEY_NUMBERS_ID);
+        numbers.setId(id);
         numbers.addClassName("sprint-overview-numbers");
-        for (SprintKeyNumbers.KeyNumber number : SprintKeyNumbers.of(sprint, now)) {
+        for (SprintKeyNumbers.KeyNumber number : keyNumbers) {
             Div value = new Div(number.value());
             value.addClassName("sprint-overview-value");
             if (number.late()) {
@@ -285,35 +470,44 @@ public class SprintOverview extends Main implements AfterNavigationObserver {
         pageContent.add(numbers);
     }
 
-    private void createOpenTasks() {
-        List<Task> tasks = sprint.getTasks().stream()
+    private List<Task> findOpenTasks() {
+        return sprint.getTasks().stream()
                 .filter(task -> task.isTask() && task.isImpactOnCost() && task.getTaskStatus() != TaskStatus.DONE)
                 .sorted(Comparator.comparing(Task::getStart, Comparator.nullsLast(Comparator.naturalOrder())).thenComparing(Task::getOrderId))
                 .toList();
+    }
+
+    private static Grid<Task> createTaskTable(String id, List<Task> tasks) {
+        Grid<Task> grid = new Grid<>();
+        grid.setId(id);
+        grid.addClassName("sprint-overview-tasks");
+        grid.addThemeVariants(GridVariant.LUMO_NO_BORDER);
+        grid.setSelectionMode(Grid.SelectionMode.NONE);
+        grid.setAllRowsVisible(true);
+        grid.setItems(tasks);
+        return grid;
+    }
+
+    private void createOpenTasks() {
+        List<Task> tasks = findOpenTasks();
         H3 title = new H3(tasks.isEmpty() ? "No open tasks" : "Open tasks (" + tasks.size() + ")");
         title.addClassName("sprint-overview-title");
         pageContent.add(title);
         if (tasks.isEmpty()) {
             return;
         }
-        Grid<Task> grid = new Grid<>();
-        grid.setId(OPEN_TASKS_ID);
-        grid.addClassName("sprint-overview-tasks");
-        grid.addThemeVariants(GridVariant.LUMO_NO_BORDER);
-        grid.setSelectionMode(Grid.SelectionMode.NONE);
-        grid.setAllRowsVisible(true);
+        Grid<Task> grid = createTaskTable(OPEN_TASKS_ID, tasks);
         grid.addColumn(Task::getKey).setHeader("Key").setAutoWidth(true).setFlexGrow(0);
         grid.addComponentColumn(this::createTaskLink).setHeader("Open task").setFlexGrow(3).setWidth("200px");
         grid.addColumn(task -> task.getResourceId() == null ? "" : task.getAssignedUser().getName()).setHeader("Person").setFlexGrow(1).setWidth("140px");
         grid.addColumn(this::formatPlan).setHeader("Planned").setFlexGrow(1).setWidth("170px");
         grid.addColumn(task -> SprintKeyNumbers.formatHours(task.getRemainingEstimate())).setHeader("Left").setAutoWidth(true).setFlexGrow(0);
         grid.addColumn(task -> Math.round(100 * task.getProgress().floatValue()) + "%").setHeader("Done").setAutoWidth(true).setFlexGrow(0);
-        grid.setItems(tasks);
         pageContent.add(grid);
     }
 
     private Button createTaskLink(Task task) {
-        Button link = new Button(task.getName(), event -> taskDialogOpener.open(sprintId, task.getId()));
+        Button link = new Button(task.getName(), event -> taskDialogOpener.open(task.getSprintId(), task.getId()));
         link.setId(OPEN_TASK_ID_PREFIX + task.getKey());
         link.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
         return link;
@@ -528,7 +722,8 @@ public class SprintOverview extends Main implements AfterNavigationObserver {
         CompletableFuture<List<Task>>    tasksFuture    = loadAsync(() -> taskApi.getAll(sprintId));
         CompletableFuture<List<Worklog>> worklogsFuture = loadAsync(() -> worklogApi.getAll(sprintId));
         try {
-            Sprint loaded = sprintFuture.join();
+            Sprint        loaded   = sprintFuture.join();
+            LocalDateTime savedEnd = loaded.getEnd();
             loaded.initialize();
             Feature feature = featureApi.getById(loaded.getFeatureId());
             Version version = versionApi.getById(feature.getVersionId());
@@ -541,6 +736,10 @@ public class SprintOverview extends Main implements AfterNavigationObserver {
                 loaded.recalculate(now);
             }
             new GanttUtil().levelResources(eh, loaded, "", now, false);
+            if (loaded.getClosedAt() != null && savedEnd != null) {
+                // The plan at the end of the sprint counts, not today's calendar
+                loaded.setEnd(savedEnd);
+            }
             sprint = loaded;
         } catch (Exception e) {
             // For example a link to a deleted sprint, or to one the user must not see

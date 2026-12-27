@@ -601,7 +601,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     private void takeBacklogElementScreenshots(ETheme theme) throws IOException {
         takeHelpElements(Backlog.class, Backlog.BACKLOG_PAGE_TITLE_ID, theme,
                 FilterBar.ID_BAR, Backlog.ADD_BUTTON_ID, Backlog.MORE_BUTTON_ID, Backlog.START_BUTTON_ID,
-                Backlog.EDIT_BUTTON_ID, Backlog.SPRINT_STATUS_SELECTOR_ID);
+                Backlog.EDIT_BUTTON_ID);
         for (String id : List.of(Backlog.CHECK_ID, Backlog.HOURS_ID, Backlog.BACKLOG_ID)) {
             seleniumHandler.takeHelpElementScreenshot(Backlog.class, id);
         }
@@ -1131,6 +1131,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.cssSelector(".smart-header-title"), QUALITY_BOARD_SPRINT_NAME_IN_TIME));
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
         seleniumHandler.takeScreenShot(folder + "/quality-board-in-time.png");
+        takeClosedSprintScreenshots(folder, eTheme);
 
         //-----------------
         //UserProfileView
@@ -1318,6 +1319,34 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     /**
      * Takes screenshots of Sprint create, edit and delete dialogs
      */
+    /**
+     * Closes the late sprint to show its result, and takes it back.
+     */
+    private void takeClosedSprintScreenshots(String folder, ETheme theme) throws IOException {
+        seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + QUALITY_BOARD_SPRINT_NAME_DELAYED);
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.cssSelector(".smart-header-title"), QUALITY_BOARD_SPRINT_NAME_DELAYED));
+        seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
+        takeHelpElements(SprintOverview.class, "page-header", theme, SprintOverview.CLOSE_SPRINT_BUTTON_ID);
+        seleniumHandler.click(SprintOverview.CLOSE_SPRINT_BUTTON_ID);
+        seleniumHandler.waitForElementToBeClickable(CloseSprintDialog.CONFIRM_BUTTON);
+        takeDialogHelpElements(CloseSprintDialog.class, CloseSprintDialog.HELP_BUTTON_ID, CloseSprintDialog.OPEN_TASKS_ID,
+                CloseSprintDialog.TARGET_FIELD, CloseSprintDialog.CONFIRM_BUTTON, CloseSprintDialog.CANCEL_BUTTON);
+        takeDialogScreenshot(CloseSprintDialog.CLOSE_SPRINT_DIALOG, folder + "/close-sprint-dialog.png");
+        seleniumHandler.click(CloseSprintDialog.CONFIRM_BUTTON);
+        Sprint closed = peg.sprintApi.getAll().stream().filter(sprint -> QUALITY_BOARD_SPRINT_NAME_DELAYED.equals(sprint.getName())).findFirst().orElseThrow();
+        seleniumHandler.waitForElementToBeClickable(SprintOverview.REOPEN_SPRINT_BUTTON_ID);
+        try {
+            seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
+            takeHelpElements(SprintOverview.class, "page-header", theme, SprintOverview.REOPEN_SPRINT_BUTTON_ID, SprintOverview.CLOSED_NUMBERS_ID,
+                    SprintOverview.ESTIMATES_ID, SprintOverview.MOVED_TASKS_ID);
+            scrollToTop();
+            seleniumHandler.takeScreenShot(folder + "/closed-sprint.png");
+        } finally {
+            undoRedoApi.undo(peg.versionApi.getById(peg.featureApi.getById(closed.getFeatureId()).getVersionId()).getProductId());
+        }
+        assertEquals(Status.STARTED, peg.sprintApi.getById(closed.getId()).getStatus());
+    }
+
     private void takeSprintDialogScreenshots(String folder) throws IOException {
         // Create sprint dialog
         seleniumHandler.click(SprintListView.CREATE_SPRINT_BUTTON);

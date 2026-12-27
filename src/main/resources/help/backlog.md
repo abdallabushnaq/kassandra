@@ -37,10 +37,9 @@ other sprints is shown, too, but only for sprints that you may see.
 **Start sprint** changes the sprint from planning to running. Now people can see it on
 the board of the running sprints.
 
-![Status of the sprint](images/help/light/Backlog/sprint-status-selector.png)
-
-The **sprint status** can be changed here at any time, for example to close the sprint.
-It is saved at once.
+To **close** a running sprint, use the button with the three dots, or the button in its
+Overview. Kassandra asks where the open tasks go. The tasks of a closed sprint cannot be
+changed, but you can open the sprint again.
 
 ## Find tasks
 
@@ -57,8 +56,8 @@ tasks without a sprint.
 
 ![More actions](images/help/light/Backlog/more-button.png)
 
-The button with the three dots opens or closes **all stories**, and opens the chart in
-its own window. A click on the arrow of a story opens or closes only this story.
+The button with the three dots opens or closes **all stories**, closes the sprint, and opens
+the chart in its own window. A click on the arrow of a story opens or closes only this story.
 
 ## Add and arrange work
 

@@ -22,8 +22,6 @@ import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.DetachEvent;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.combobox.ComboBoxVariant;
 import com.vaadin.flow.component.dnd.DropTarget;
 import com.vaadin.flow.component.grid.dnd.GridDropLocation;
 import com.vaadin.flow.component.html.*;
@@ -91,6 +89,8 @@ public class Backlog extends Main implements AfterNavigationObserver, Filterable
     public static final String                       CHECK_PARAMETER            = "check";
     public static final String                       CREATE_MILESTONE_BUTTON_ID = "create-milestone-button";
     public static final String                       CREATE_STORY_BUTTON_ID     = "create-story-button";
+    public static final String                       CLOSE_SPRINT_BUTTON_ID     = "backlog-close-sprint-button";
+    public static final String                       REOPEN_SPRINT_BUTTON_ID    = "backlog-reopen-sprint-button";
     public static final String                       CREATE_TASK_BUTTON_ID      = "create-task-button";
     public static final String                       EDIT_BUTTON_ID             = "edit-tasks-button";
     public static final String                       EXPAND_TOGGLE_BUTTON_ID    = "expand-toggle-button";
@@ -115,7 +115,6 @@ public class Backlog extends Main implements AfterNavigationObserver, Filterable
     public static final String                       SHOW_INCOMPLETE_ID         = "plan-show-incomplete";
     /** Name of the sprint in the address. */
     public static final String                       SPRINT_PARAMETER           = "sprint";
-    public static final String                       SPRINT_STATUS_SELECTOR_ID  = "sprint-status-selector";
     /** Starts a sprint that is in planning. */
     public static final String                       START_BUTTON_ID            = "start-sprint-button";
     /**
@@ -150,6 +149,10 @@ public class Backlog extends Main implements AfterNavigationObserver, Filterable
     private             GanttChartService            ganttChartService;
     private             GanttUtil                    ganttUtil;
     private final       TaskGrid                     grid;
+    private             Button                       closeSprintItem;
+    @Autowired
+    private             CloseSprintDialogOpener      closeSprintDialogOpener;
+    private             Button                       reopenSprintItem;
     private final       SmartHeader                  headerLayout;
     private final       Div                          hours                      = new Div();
     private final       JsonMapper                   jsonMapper;
@@ -162,7 +165,6 @@ public class Backlog extends Main implements AfterNavigationObserver, Filterable
     private final       SprintApi                    sprintApi;
     private final       Span                         sprintDates                = new Span();
     private             UUID                         sprintId;
-    private final       ComboBox<Status>             sprintStatusComboBox       = new ComboBox<>(); // Allows changing the status of the selected sprint
     private final       Button                       startButton                = new Button("Start sprint", VaadinIcon.FLAG_O.create());
     private final       TaskApi                      taskApi;
     private             Registration                 themeChangedRegistration;
@@ -256,7 +258,7 @@ public class Backlog extends Main implements AfterNavigationObserver, Filterable
             Paragraph message = new Paragraph("There is no sprint to plan. Create one in the list of sprints.");
             message.addClassName("plan-hint");
             content.add(message);
-            Stream.of(editButton, moreButton, addButton, startButton, sprintStatusComboBox).forEach(component -> component.setVisible(false));
+            Stream.of(editButton, moreButton, addButton, startButton).forEach(component -> component.setVisible(false));
             return;
         }
 
@@ -366,24 +368,6 @@ public class Backlog extends Main implements AfterNavigationObserver, Filterable
         header.setSummary(sprintDates);
         header.setSearch(filterBar);
 
-        sprintStatusComboBox.setId(SPRINT_STATUS_SELECTOR_ID);
-        sprintStatusComboBox.addThemeVariants(ComboBoxVariant.LUMO_SMALL);
-        sprintStatusComboBox.addClassName("plan-status");
-        sprintStatusComboBox.setAriaLabel("Sprint status");
-        sprintStatusComboBox.setPrefixComponent(new Span("Sprint status"));
-        sprintStatusComboBox.setItems(Status.values());
-        sprintStatusComboBox.setItemLabelGenerator(Backlog::getStatusName);
-        sprintStatusComboBox.addValueChangeListener(e -> {
-            if (e.isFromClient() && sprint != null) {
-                if (e.getValue() == null) {
-                    sprintStatusComboBox.setValue(sprint.getStatus());
-                } else {
-                    changeStatus(e.getValue());
-                }
-            }
-        });
-        header.addFilters(sprintStatusComboBox);
-
         addButton.setId(ADD_BUTTON_ID);
         ButtonMenu addMenu = new ButtonMenu(addButton, "Add");
         addMenu.addItem("Task", CREATE_TASK_BUTTON_ID, () -> grid.createTask(loggedInUser));
@@ -395,6 +379,8 @@ public class Backlog extends Main implements AfterNavigationObserver, Filterable
         moreButton.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON);
         ButtonMenu moreMenu = new ButtonMenu(moreButton, "More");
         expandButton = moreMenu.addItem("Close all stories", EXPAND_TOGGLE_BUTTON_ID, this::toggleStoryExpansion);
+        closeSprintItem = moreMenu.addItem("Close sprint", CLOSE_SPRINT_BUTTON_ID, () -> closeSprintDialogOpener.open(sprintId, this::openOverview));
+        reopenSprintItem = moreMenu.addItem("Open sprint again", REOPEN_SPRINT_BUTTON_ID, () -> closeSprintDialogOpener.confirmReopen(sprint, this::openOverview));
         // The browser only opens a window directly after a click
         moreMenu.addItem("Open chart in new window", OPEN_GANTT_CHART_BUTTON_ID, () -> { }).getElement().executeJs(
                 "this.addEventListener('click', () => window.detachKassandraChart($0));", GANTT_CHART_CONTAINER_ID);
@@ -410,7 +396,7 @@ public class Backlog extends Main implements AfterNavigationObserver, Filterable
         cancelButton.addClickListener(e -> cancelEditMode());
         startButton.setId(START_BUTTON_ID);
         startButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        startButton.addClickListener(e -> changeStatus(Status.STARTED));
+        startButton.addClickListener(e -> startSprint());
         List.of(editButton, addButton, startButton, saveButton, cancelButton).forEach(button -> button.addThemeVariants(ButtonVariant.LUMO_SMALL));
         header.addActions(editButton, moreButton, addButton, startButton, cancelButton, saveButton);
 
@@ -420,33 +406,27 @@ public class Backlog extends Main implements AfterNavigationObserver, Filterable
         return header;
     }
 
-    private static String getStatusName(Status status) {
-        return switch (status) {
-            case CREATED -> "In planning";
-            case STARTED -> "Running";
-            case CLOSED -> "Closed";
-        };
-    }
-
-    private void changeStatus(Status status) {
+    private void startSprint() {
         Status old = sprint.getStatus();
-        sprint.setStatus(status);
+        sprint.setStatus(Status.STARTED);
         try {
             sprintApi.update(sprint);
-            log.info("Sprint status updated to {} for sprint {}", status, sprint.getName());
+            log.info("Started sprint {}", sprint.getName());
         } catch (Exception ex) {
-            log.error("Failed to update sprint status for sprint {}", sprint.getName(), ex);
+            log.error("Failed to start sprint {}", sprint.getName(), ex);
             sprint.setStatus(old);
-            showError("The status of the sprint was not changed: " + ex.getMessage());
-            sprintStatusComboBox.setValue(old);
+            showError("The sprint was not started: " + ex.getMessage());
             return;
         }
-        if (status == Status.STARTED) {
-            Notification.show(sprint.getName() + " is running.", 3000, Notification.Position.BOTTOM_END);
-        }
+        Notification.show(sprint.getName() + " is running.", 3000, Notification.Position.BOTTOM_END);
         loadData();
         refreshGrid();
         findMainLayout().ifPresent(MainLayout::refreshUndoRedoToolbar);
+    }
+
+    /** The overview shows the result of a closed sprint. */
+    private void openOverview() {
+        getUI().ifPresent(ui -> ui.navigate(SprintOverview.class, QueryParameters.of(SPRINT_PARAMETER, sprintId.toString())));
     }
 
     private static void showError(String message) {
@@ -537,9 +517,12 @@ public class Backlog extends Main implements AfterNavigationObserver, Filterable
 
     private void updateButtons() {
         boolean editMode = grid.isEditMode();
-        editButton.setVisible(!editMode);
+        boolean closed   = sprint != null && sprint.isClosed(); // its tasks stay as they are
+        editButton.setVisible(!editMode && !closed);
         moreButton.setVisible(!editMode);
-        addButton.setVisible(!editMode);
+        addButton.setVisible(!editMode && !closed);
+        closeSprintItem.setVisible(sprint != null && sprint.getStatus() == Status.STARTED && !isBacklog(sprint));
+        reopenSprintItem.setVisible(closed);
         startButton.setVisible(!editMode && isInPlanning());
         saveButton.setVisible(editMode);
         cancelButton.setVisible(editMode);
@@ -929,8 +912,6 @@ public class Backlog extends Main implements AfterNavigationObserver, Filterable
     private void refreshGrid() {
         headerLayout.setTitle(sprint.getName());
         updateDates();
-        sprintStatusComboBox.setVisible(!isBacklog(sprint));
-        sprintStatusComboBox.setValue(sprint.getStatus() != null ? sprint.getStatus() : Status.CREATED);
         updateButtons();
         updateCheck();
         updateHours();
@@ -1005,8 +986,8 @@ public class Backlog extends Main implements AfterNavigationObserver, Filterable
     }
 
     private void updateBacklogPanel() {
-        backlogPanel.setVisible(backlogSprint != null);
-        if (backlogSprint == null) {
+        backlogPanel.setVisible(backlogSprint != null && !sprint.isClosed());
+        if (!backlogPanel.isVisible()) {
             content.removeClassName("plan-content-side");
             return;
         }

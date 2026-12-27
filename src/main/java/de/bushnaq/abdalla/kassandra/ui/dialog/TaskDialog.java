@@ -153,9 +153,19 @@ public class TaskDialog extends FormDialog {
         Div columns = new Div(createFields(), values);
         columns.addClassName("task-dialog-columns");
         addFields(columns);
-        setButtons("Save", SAVE_TASK_BUTTON, "Cancel", CANCEL_BUTTON, this::save);
+        Button saveButton = setButtons("Save", SAVE_TASK_BUTTON, isSprintClosed() ? "Close" : "Cancel", CANCEL_BUTTON, this::save);
         showValues();
         binder.readBean(task);
+        if (isSprintClosed()) {
+            binder.setReadOnly(true);
+            saveButton.setVisible(false);
+            setSubtitle("The sprint is closed, so this task stays as it is.");
+        }
+    }
+
+    /** A closed sprint is a record. */
+    private boolean isSprintClosed() {
+        return task.getSprint() != null && task.getSprint().isClosed();
     }
 
     // ---- the fields
@@ -374,6 +384,7 @@ public class TaskDialog extends FormDialog {
             logWorkButton.setEnabled(false);
             logWorkButton.setTooltipText("Only the person of this task can log work");
         }
+        logWorkButton.setVisible(!isSprintClosed());
         Div head = new Div(new H3("Work log"), logWorkButton);
         head.addClassName("task-dialog-worklog-head");
         Div section = new Div(head, worklogRows);
@@ -417,7 +428,7 @@ public class TaskDialog extends FormDialog {
         Div row = new Div(text, new Span(DateUtil.createHoursString(worklog.getTimeSpent())));
         row.addClassNames("task-dialog-value", "task-dialog-worklog");
         // Only the author and administrators can change logged work
-        if (currentUserId != null && (currentUserId.equals(worklog.getAuthorId()) || SecurityUtils.isAdmin())) {
+        if (!isSprintClosed() && currentUserId != null && (currentUserId.equals(worklog.getAuthorId()) || SecurityUtils.isAdmin())) {
             Button menuButton = new Button(VaadinIcon.ELLIPSIS_DOTS_H.create());
             menuButton.setId(WORKLOG_MENU_BUTTON_PREFIX + worklog.getId());
             menuButton.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON);
