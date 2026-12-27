@@ -335,7 +335,7 @@ public class User extends AbstractTimeAware implements Comparable<User>, AvatarP
         //TODO rethink employee leaving company and coming back
         LocalDate       endDateInclusive;
         for (OffDay offDay : getOffDays()) {
-            if (!includeSickDays && offDay.getType() == OffDayType.SICK)
+            if (!includeSickDays && offDay.getType().isUnplanned())
                 continue;
             ProjectCalendarException pce = pc.addCalendarException(offDay.getFirstDay(), offDay.getLastDay());
             pce.setName(offDay.getType().name());

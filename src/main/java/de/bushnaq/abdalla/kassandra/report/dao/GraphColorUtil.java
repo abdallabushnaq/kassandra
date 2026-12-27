@@ -90,11 +90,11 @@ public class GraphColorUtil {
         } else {
             ProjectCalendarException exception = pc.getException(currentDate);
             if (exception != null) {
-                if (exception.getName().equals(OffDayType.VACATION.name())) {
+                if (exception.getName().equals(OffDayType.VACATION.name()) || exception.getName().equals(OffDayType.AWAY.name())) {
                     return theme.ganttTheme.vacationBgColor;
                 } else if (exception.getName().equals(OffDayType.TRIP.name())) {
                     return theme.ganttTheme.tripBgColor;
-                } else if (exception.getName().equals(OffDayType.SICK.name())) {
+                } else if (exception.getName().equals(OffDayType.SICK.name()) || exception.getName().equals(OffDayType.AWAY_UNPLANNED.name())) {
                     return theme.ganttTheme.sickBgColor;
                 } else {
                     return theme.ganttTheme.holidayBgColor;
@@ -112,6 +112,10 @@ public class GraphColorUtil {
                 return "T";
             } else if (exception.getName().equals(OffDayType.SICK.name())) {
                 return "S";
+            } else if (exception.getName().equals(OffDayType.AWAY.name())) {
+                return "A";
+            } else if (exception.getName().equals(OffDayType.AWAY_UNPLANNED.name())) {
+                return "U";
             } else {
                 return "H";
             }

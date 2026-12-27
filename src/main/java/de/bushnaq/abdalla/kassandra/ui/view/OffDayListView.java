@@ -92,6 +92,8 @@ public class OffDayListView extends UserEntryListPage<OffDay> {
             case SICK -> "Sick leave";
             case TRIP -> "Business trip";
             case HOLIDAY -> "Holiday";
+            case AWAY -> "Away";
+            case AWAY_UNPLANNED -> "Away, unplanned";
         };
     }
 

@@ -116,7 +116,7 @@ public class OffDayDialog extends FormDialog {
         lastDayField.setI18n(createDateFormat().setMinErrorMessage("The last day is before the first day"));
         lastDayField.setId(OFFDAY_END_DATE_FIELD);
 
-        typeField.setItems(OffDayType.values());
+        typeField.setItems(OffDayType.reasons());
         typeField.setItemLabelGenerator(OffDayListView::describeType);
         typeField.setId(OFFDAY_TYPE_FIELD);
 

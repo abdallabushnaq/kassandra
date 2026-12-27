@@ -18,6 +18,7 @@
 package de.bushnaq.abdalla.kassandra.rest.controller;
 
 import de.bushnaq.abdalla.kassandra.dao.OffDayDAO;
+import de.bushnaq.abdalla.kassandra.dto.OffDayType;
 import de.bushnaq.abdalla.kassandra.repository.OffDayRepository;
 import de.bushnaq.abdalla.kassandra.repository.UserRepository;
 import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
@@ -63,6 +64,13 @@ public class OffDayController {
                 .orElse(false);
     }
 
+    /** The neutral types only replace the reason in answers. Storing one would lose the reason. */
+    private static void checkReason(OffDayDAO offDay) {
+        if (offDay.getType() != null && !OffDayType.reasons().contains(offDay.getType())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "An absence needs a reason");
+        }
+    }
+
     @DeleteMapping("/{userId}/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
     public ResponseEntity<Object> delete(@PathVariable UUID userId, @PathVariable UUID id) {
@@ -96,6 +104,7 @@ public class OffDayController {
         if (!canUserModifyOffDay(userId)) {
             throw new org.springframework.security.access.AccessDeniedException("You can only modify your own availability");
         }
+        checkReason(offDay);
 
         return userRepository.findById(userId).map(user -> {
             // Check for overlapping OffDays
@@ -137,6 +146,7 @@ public class OffDayController {
         if (!canUserModifyOffDay(userId)) {
             throw new org.springframework.security.access.AccessDeniedException("You can only modify your own availability");
         }
+        offDays.forEach(OffDayController::checkReason);
         return userRepository.findById(userId).map(user -> {
             List<OffDayDAO> saved = new ArrayList<>(offDays.size());
             for (OffDayDAO offDay : offDays) {
@@ -154,6 +164,7 @@ public class OffDayController {
         if (!canUserModifyOffDay(userId)) {
             throw new org.springframework.security.access.AccessDeniedException("You can only modify your own availability");
         }
+        checkReason(offDay);
 
         return userRepository.findById(userId).map(user -> {
             // Check for overlapping OffDays, excluding the current offDay being updated

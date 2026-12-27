@@ -47,10 +47,12 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 
@@ -190,6 +192,45 @@ public class OffDayApiTest extends AbstractUiTestUtil {
             OffDay offDay = user.getOffDays().get(0);
             peg.removeOffDay(offDay, user);
         }
+    }
+
+    /**
+     * Colleagues learn that somebody is away and if it was planned, but not why. The plan is the same for everybody.
+     */
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    public void colleaguesDoNotSeeTheReason() throws Exception {
+        User person    = peg.addRandomUser(LocalDate.parse(FIRST_DATE_0));
+        User colleague = peg.addRandomUser(LocalDate.parse(FIRST_DATE_0));
+        peg.addOffDay(person, LocalDate.parse("2023-04-01"), LocalDate.parse("2023-04-02"), OffDayType.SICK);
+        peg.addOffDay(person, LocalDate.parse("2023-05-06"), LocalDate.parse("2023-05-07"), OffDayType.VACATION);
+        peg.addOffDay(person, LocalDate.parse("2023-06-03"), LocalDate.parse("2023-06-04"), OffDayType.TRIP);
+        List<OffDayType> reasons = List.of(OffDayType.SICK, OffDayType.VACATION, OffDayType.TRIP);
+        List<OffDayType> neutral = List.of(OffDayType.AWAY_UNPLANNED, OffDayType.AWAY, OffDayType.AWAY);
+        assertEquals(reasons, readTypes(peg.userApi.getById(person.getId())));
+
+        PersistingEntityGenerator.setUser(person.getEmail(), "ROLE_USER");
+        assertEquals(reasons, readTypes(peg.userApi.getById(person.getId())));
+
+        PersistingEntityGenerator.setUser(colleague.getEmail(), "ROLE_USER");
+        User seen = peg.userApi.getById(person.getId());
+        assertEquals(neutral, readTypes(seen));
+        assertEquals(neutral, readTypes(peg.userApi.getByEmail(person.getEmail()).orElseThrow()));
+        assertEquals(neutral, readTypes(peg.userApi.getAll().stream().filter(user -> user.getId().equals(person.getId())).findFirst().orElseThrow()));
+        for (int i = 0; i < reasons.size(); i++) {
+            assertEquals(reasons.get(i).isUnplanned(), neutral.get(i).isUnplanned(), "the plan must not depend on who looks at it");
+        }
+
+        // The neutral types are never stored, because the reason would be lost
+        PersistingEntityGenerator.setUser(person.getEmail(), "ROLE_USER");
+        assertThrows(ResponseStatusException.class, () -> peg.addOffDay(person, LocalDate.parse("2023-07-01"), LocalDate.parse("2023-07-02"), OffDayType.AWAY));
+        PersistingEntityGenerator.setUser("admin-user", "ROLE_ADMIN");
+        assertEquals(reasons, readTypes(peg.userApi.getById(person.getId())));
+    }
+
+    /** The generator adds absences of its own, but none in 2023. */
+    private static List<OffDayType> readTypes(User user) {
+        return user.getOffDays().stream().filter(offDay -> offDay.getFirstDay().getYear() == 2023).sorted(Comparator.comparing(OffDay::getFirstDay)).map(OffDay::getType).toList();
     }
 
     @Test
