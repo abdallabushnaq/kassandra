@@ -106,7 +106,7 @@ public class UserListView extends EntityListPage<User> {
     }
 
     private void confirmDelete(User user) {
-        new ConfirmDialog("Confirm Delete", "Are you sure you want to delete user \"" + user.getName() + "\"?", "Delete", () -> {
+        new ConfirmDialog("Confirm delete", "Are you sure you want to delete user \"" + user.getName() + "\"?", "Delete", () -> {
             userApi.deleteById(user.getId());
             refresh();
             Notification.show("User deleted", 3000, Notification.Position.BOTTOM_END);

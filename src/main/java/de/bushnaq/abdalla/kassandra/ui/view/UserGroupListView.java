@@ -88,7 +88,7 @@ public class UserGroupListView extends EntityListPage<UserGroup> {
     }
 
     private void confirmDelete(UserGroup group) {
-        new ConfirmDialog("Confirm Delete", "Are you sure you want to delete user group \"" + group.getName() + "\"?", "Delete", () -> {
+        new ConfirmDialog("Confirm delete", "Are you sure you want to delete user group \"" + group.getName() + "\"?", "Delete", () -> {
             userGroupApi.deleteById(group.getId());
             refresh();
             Notification.show("User group deleted", 3000, Notification.Position.BOTTOM_END);

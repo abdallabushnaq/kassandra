@@ -18,20 +18,13 @@
 package de.bushnaq.abdalla.kassandra.ui.dialog;
 
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.Key;
-import com.vaadin.flow.component.Shortcuts;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
-
-import static de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil.DIALOG_DEFAULT_WIDTH;
+import com.vaadin.flow.component.html.Span;
 
 /**
  * A reusable dialog for confirming delete operations.
  */
-public class ConfirmDialog extends Dialog {
+public class ConfirmDialog extends FormDialog {
 
     public static final String CANCEL_BUTTON  = "cancel-confirm-button";
     public static final String CONFIRM_BUTTON = "confirm-button";
@@ -46,35 +39,7 @@ public class ConfirmDialog extends Dialog {
      * @param action            Runnable to execute when confirmed
      */
     public ConfirmDialog(String title, String message, String confirmButtonText, Runnable action) {
-        setId(CONFIRM_DIALOG);
-        setWidth(DIALOG_DEFAULT_WIDTH);
-        getHeader().add(VaadinUtil.createDialogHeader(title, VaadinIcon.HOURGLASS));
-
-        VerticalLayout dialogLayout = new VerticalLayout();
-        dialogLayout.add(message);
-        dialogLayout.setPadding(false);
-        dialogLayout.setSpacing(true);
-
-        var buttonLayout = VaadinUtil.createDialogButtonLayout(
-                confirmButtonText,
-                CONFIRM_BUTTON,
-                "Cancel",
-                CANCEL_BUTTON,
-                () -> {
-                    action.run();
-                    close();
-                },
-                this
-        );
-
-        // Add error theme variant to the confirm button (first button in layout)
-        buttonLayout.getComponentAt(0).getElement().getThemeList().add(ButtonVariant.LUMO_ERROR.getVariantName());
-
-        dialogLayout.add(buttonLayout);
-        add(dialogLayout);
-
-        // Allow confirming by pressing Enter (equivalent to clicking the confirm button)
-        Shortcuts.addShortcutListener(this, e -> { action.run(); close(); }, Key.ENTER);
+        this(title, new Span(message), confirmButtonText, action);
     }
 
     /**
@@ -88,34 +53,11 @@ public class ConfirmDialog extends Dialog {
      * @param action            Runnable to execute when confirmed
      */
     public ConfirmDialog(String title, Component content, String confirmButtonText, Runnable action) {
-        setId(CONFIRM_DIALOG);
-        setWidth(DIALOG_DEFAULT_WIDTH);
-        getHeader().add(VaadinUtil.createDialogHeader(title, VaadinIcon.HOURGLASS));
-
-        VerticalLayout dialogLayout = new VerticalLayout();
-        dialogLayout.add(content);
-        dialogLayout.setPadding(false);
-        dialogLayout.setSpacing(true);
-
-        var buttonLayout = VaadinUtil.createDialogButtonLayout(
-                confirmButtonText,
-                CONFIRM_BUTTON,
-                "Cancel",
-                CANCEL_BUTTON,
-                () -> {
-                    action.run();
-                    close();
-                },
-                this
-        );
-
-        // Add error theme variant to the confirm button (first button in layout)
-        buttonLayout.getComponentAt(0).getElement().getThemeList().add(ButtonVariant.LUMO_ERROR.getVariantName());
-
-        dialogLayout.add(buttonLayout);
-        add(dialogLayout);
-
-        // Allow confirming by pressing Enter (equivalent to clicking the confirm button)
-        Shortcuts.addShortcutListener(this, e -> { action.run(); close(); }, Key.ENTER);
+        super(CONFIRM_DIALOG, title, null, null);
+        addFields(content);
+        setButtons(confirmButtonText, CONFIRM_BUTTON, "Cancel", CANCEL_BUTTON, () -> {
+            action.run();
+            close();
+        }).addThemeVariants(ButtonVariant.LUMO_ERROR);
     }
 }

@@ -17,360 +17,266 @@
 
 package de.bushnaq.abdalla.kassandra.ui.dialog;
 
-import com.vaadin.flow.component.Key;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
-import com.vaadin.flow.component.Shortcuts;
-import com.vaadin.flow.component.datetimepicker.DateTimePicker;
-import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.notification.NotificationVariant;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.component.textfield.TextFieldVariant;
+import com.vaadin.flow.data.value.ValueChangeMode;
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
-import de.bushnaq.abdalla.kassandra.dto.TaskStatus;
+import de.bushnaq.abdalla.kassandra.dto.Availability;
 import de.bushnaq.abdalla.kassandra.dto.Task;
+import de.bushnaq.abdalla.kassandra.dto.TaskStatus;
+import de.bushnaq.abdalla.kassandra.dto.User;
+import de.bushnaq.abdalla.kassandra.dto.UserWorkWeek;
+import de.bushnaq.abdalla.kassandra.dto.WorkDaySchedule;
 import de.bushnaq.abdalla.kassandra.dto.Worklog;
-import de.bushnaq.abdalla.kassandra.rest.api.TaskApi;
 import de.bushnaq.abdalla.kassandra.rest.api.PlanningOperationContext;
+import de.bushnaq.abdalla.kassandra.rest.api.TaskApi;
 import de.bushnaq.abdalla.kassandra.rest.api.WorklogApi;
-import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
 import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
 import de.bushnaq.abdalla.util.date.DateUtil;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-import static de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil.DIALOG_DEFAULT_WIDTH;
-
 /**
- * A dialog for logging work on a task.
- * Allows users to enter time spent, adjust time remaining, add comments, and set the date/time.
+ * Saves the time a person worked on a task. The work that is left is calculated and can be corrected.
  */
 @Slf4j
-public class WorklogDialog extends Dialog {
-    /** Stable ID of the dialog help button. */
-    public static final String HELP_BUTTON_ID = "worklog-dialog-help-button";
-
-    public static final String            CANCEL_BUTTON        = "cancel-worklog-button";
-    public static final String            COMMENT_FIELD        = "worklog-comment-field";
+public class WorklogDialog extends FormDialog {
+    public static final  String CANCEL_BUTTON        = "cancel-worklog-button";
+    public static final  String COMMENT_FIELD        = "worklog-comment-field";
+    /** ID of the field for the day of the work. */
+    public static final  String DAY_FIELD            = "worklog-day-field";
     /** Checkbox that finishes the task. */
-    public static final String            DONE_FIELD           = "worklog-done-field";
-    public static final String            DATETIME_PICKER      = "worklog-datetime-picker";
-    public static final String            ID_THEME_TOGGLE      = "main-layout-theme-toggle";
-    public static final String            SAVE_BUTTON          = "save-worklog-button";
-    private static final String           TASK_IS_DONE         = "The task is done";
-    public static final String            TIME_REMAINING_FIELD = "worklog-time-remaining-field";
-    public static final String            TIME_SPENT_FIELD     = "worklog-time-spent-field";
-    public static final String            TITLE_ID             = "worklog-dialog-title";
-    public static final String            WORKLOG_DIALOG       = "worklog-dialog";
-    private final       TextArea          commentField;
-    private final       UUID              currentUserId;
-    private final       DateTimePicker    dateTimePicker;
-    private final       Checkbox          doneField            = new Checkbox(TASK_IS_DONE);
-    private final       Worklog           existingWorklog;
-    private final       boolean           isEditMode;
-    private final       Consumer<Worklog> onSave;
-    private final       Task              task;
-    private final       TaskApi           taskApi;
-    private final       TextField         timeRemainingField;
-    private final       TextField         timeSpentField;
-    private final       WorklogApi        worklogApi;
+    public static final  String DONE_FIELD           = "worklog-done-field";
+    /** ID of the button that enters a full working day. */
+    public static final  String FULL_DAY_BUTTON      = "worklog-full-day-button";
+    /** ID of the button that enters half a working day. */
+    public static final  String HALF_DAY_BUTTON      = "worklog-half-day-button";
+    /** Stable ID of the dialog help button. */
+    public static final  String HELP_BUTTON_ID       = "worklog-dialog-help-button";
+    /** ID of the button that enters one hour. */
+    public static final  String ONE_HOUR_BUTTON      = "worklog-one-hour-button";
+    public static final  String SAVE_BUTTON          = "save-worklog-button";
+    public static final  String TIME_REMAINING_FIELD = "worklog-time-remaining-field";
+    public static final  String TIME_SPENT_FIELD     = "worklog-time-spent-field";
+    public static final  String WORKLOG_DIALOG       = "worklog-dialog";
+    public static final  String TITLE_ID             = WORKLOG_DIALOG + TITLE_SUFFIX;
+    private static final String TASK_IS_DONE         = "The task is done";
+    private static final String WRONG_TIME           = "Write a time such as 3h 45m";
+
+    private final TextArea              commentField       = new TextArea("Comment, optional");
+    private final UUID                  currentUserId;
+    private final DatePicker            dayField           = new DatePicker("Day");
+    private final Checkbox              doneField          = new Checkbox(TASK_IS_DONE);
+    private final Worklog               existingWorklog;
+    /** The work left without the time of this entry, or null without an estimate. */
+    private final Duration              leftBefore;
+    private final Consumer<Worklog>     onSave;
+    private final Map<Button, Duration> suggestions        = new LinkedHashMap<>();
+    private final Task                  task;
+    private final TaskApi               taskApi;
+    private final TextField             timeRemainingField = new TextField("Left after that");
+    private final TextField             timeSpentField     = new TextField("Worked");
+    private final WorklogApi            worklogApi;
 
     /**
-     * Creates a dialog for logging work on a task (create mode).
-     * Note: Validation should be done before opening this dialog.
+     * Creates a dialog for new work on a task.
      *
-     * @param task          The task to log work for
-     * @param taskApi       The task API for updating task data
-     * @param worklogApi    The worklog API for saving worklog data
-     * @param onSave        Callback to execute after successfully saving the worklog
-     * @param currentUserId ID of the currently logged-in user
+     * @param task          the task
+     * @param taskApi       saves the task
+     * @param worklogApi    saves the work
+     * @param onSave        gets the saved work
+     * @param currentUserId ID of the logged-in user
      */
     public WorklogDialog(Task task, TaskApi taskApi, WorklogApi worklogApi, Consumer<Worklog> onSave, UUID currentUserId) {
         this(null, task, taskApi, worklogApi, onSave, currentUserId);
     }
 
     /**
-     * Creates a dialog for editing an existing worklog (edit mode) or logging new work (create mode).
+     * Creates a dialog for work on a task.
      *
-     * @param existingWorklog The worklog to edit, or {@code null} to create a new one
-     * @param task            The task the worklog belongs to
-     * @param taskApi         The task API for updating task data
-     * @param worklogApi      The worklog API for persisting changes
-     * @param onSave          Callback invoked with the saved or updated worklog
-     * @param currentUserId   ID of the currently logged-in user
+     * @param existingWorklog the entry to change, or {@code null} for new work
+     * @param task            the task
+     * @param taskApi         saves the task
+     * @param worklogApi      saves the work
+     * @param onSave          gets the saved work
+     * @param currentUserId   ID of the logged-in user
      */
     public WorklogDialog(Worklog existingWorklog, Task task, TaskApi taskApi, WorklogApi worklogApi, Consumer<Worklog> onSave, UUID currentUserId) {
+        super(WORKLOG_DIALOG, existingWorklog != null ? "Edit logged work" : "Log work", "help/worklog-dialog.md", HELP_BUTTON_ID);
         this.existingWorklog = existingWorklog;
-        this.isEditMode      = existingWorklog != null;
         this.task            = task;
         this.taskApi         = taskApi;
         this.worklogApi      = worklogApi;
         this.onSave          = onSave;
         this.currentUserId   = currentUserId;
+        this.leftBefore      = calculateLeftBefore(existingWorklog, task);
+        setSubtitle(task.getKey() + " " + task.getName());
 
-        setId(WORKLOG_DIALOG);
-        setWidth(DIALOG_DEFAULT_WIDTH);
-
-        // Set dialog header with clock icon
-        String title = isEditMode ? "Edit Work Log" : "Log Work";
-        getHeader().add(VaadinUtil.createDialogHeader(title, TITLE_ID, VaadinIcon.CLOCK));
-        HelpDrawer helpDrawer = new HelpDrawer(title, "help/worklog-dialog.md", true);
-        getHeader().add(helpDrawer.createToggleButton(HELP_BUTTON_ID));
-        add(helpDrawer);
-        addOpenedChangeListener(event -> {
-            if (!event.isOpened()) {
-                helpDrawer.close();
-            }
-        });
-
-        VerticalLayout dialogLayout = new VerticalLayout();
-        dialogLayout.setPadding(false);
-        dialogLayout.setSpacing(true);
-
-        // Task information - key and name in one line, no background
-        HorizontalLayout taskInfoLayout = new HorizontalLayout();
-        taskInfoLayout.setSpacing(true);
-        taskInfoLayout.setAlignItems(FlexComponent.Alignment.BASELINE);
-        taskInfoLayout.setPadding(false);
-        taskInfoLayout.getStyle().set("margin-bottom", "var(--lumo-space-s)");
-
-        Span taskKey = new Span(task.getKey());
-        taskKey.getStyle()
-                .set("font-weight", "bold")
-                .set("color", "var(--lumo-primary-text-color)");
-
-        Span separator = new Span("—");
-        separator.getStyle()
-                .set("color", "var(--lumo-secondary-text-color)")
-                .set("margin", "0 var(--lumo-space-xs)");
-
-        Span taskName = new Span(task.getName());
-        taskName.getStyle()
-                .set("color", "var(--lumo-secondary-text-color)");
-
-        taskInfoLayout.add(taskKey, separator, taskName);
-        dialogLayout.add(taskInfoLayout);
-
-        // Time fields side by side
-        HorizontalLayout timeFieldsLayout = new HorizontalLayout();
-        timeFieldsLayout.setWidthFull();
-        timeFieldsLayout.setSpacing(true);
-
-        // Time spent field
-        timeSpentField = new TextField("Time Spent");
-        timeSpentField.addThemeVariants(TextFieldVariant.LUMO_SMALL);
         timeSpentField.setId(TIME_SPENT_FIELD);
-        timeSpentField.setWidth("50%");
-        timeSpentField.setRequired(true);
-        timeSpentField.setHelperText("e.g., 1d 2h 30m");
-        timeSpentField.setPlaceholder("1d 2h 30m");
-
-        // Reserve space for error message to prevent dialog resizing
-        timeSpentField.getStyle().set("min-height", "100px");
-
-        // Set value change mode to EAGER for real-time updates
-        timeSpentField.setValueChangeMode(com.vaadin.flow.data.value.ValueChangeMode.EAGER);
-
-        // Add value change listener for both validation and real-time updates
-        timeSpentField.addValueChangeListener(e -> {
-            if (e.isFromClient()) {
-                String value = e.getValue().strip();
-
-                // Always update time remaining, even if format is invalid
-                updateTimeRemaining(value);
-
-                // Validate the format
-                if (!value.isEmpty()) {
-                    try {
-                        Duration duration = DateUtil.parseWorkDayDurationString(value);
-                        if (duration.isZero()) {
-                            timeSpentField.setInvalid(true);
-                            timeSpentField.setErrorMessage("Time spent must be greater than zero");
-                        } else {
-                            timeSpentField.setInvalid(false);
-                        }
-                    } catch (IllegalArgumentException ex) {
-                        timeSpentField.setInvalid(true);
-                        timeSpentField.setErrorMessage("Invalid format");
-                    }
-                } else {
-                    timeSpentField.setInvalid(false);
-                }
-            }
+        timeSpentField.setPlaceholder("3h 45m");
+        timeSpentField.setValueChangeMode(ValueChangeMode.EAGER);
+        timeSpentField.addValueChangeListener(event -> {
+            timeSpentField.setInvalid(false);
+            showSuggestions();
+            subtract();
         });
 
-        // Time remaining field
-        timeRemainingField = new TextField("Time Remaining");
-        timeRemainingField.addThemeVariants(TextFieldVariant.LUMO_SMALL);
+        Div suggestionRow = new Div();
+        suggestionRow.addClassName("form-dialog-suggestions");
+        Duration fullDay = getFullDay(task, ParameterOptions.getLocalNow().toLocalDate());
+        suggestionRow.add(createSuggestion("Full day", FULL_DAY_BUTTON, fullDay),
+                createSuggestion("Half day", HALF_DAY_BUTTON, Duration.ofMinutes(fullDay.toMinutes() / 2)),
+                createSuggestion("1h", ONE_HOUR_BUTTON, Duration.ofHours(1)));
+
         timeRemainingField.setId(TIME_REMAINING_FIELD);
-        timeRemainingField.setWidth("50%");
-        timeRemainingField.setHelperText("Auto-calculated");
-        timeRemainingField.setPlaceholder("1d 2h 30m");
-
-        // Reserve space for error message to prevent dialog resizing
-        timeRemainingField.getStyle().set("min-height", "100px");
-
-        timeRemainingField.addValueChangeListener(e -> {
-            offerToFinish(e.getValue());
-            if (e.isFromClient()) {
-                String value = e.getValue().strip();
-                if (!value.isEmpty()) {
-                    try {
-                        DateUtil.parseWorkDayDurationString(value);
-                        timeRemainingField.setInvalid(false);
-                    } catch (IllegalArgumentException ex) {
-                        timeRemainingField.setInvalid(true);
-                        timeRemainingField.setErrorMessage("Invalid format");
-                    }
-                } else {
-                    timeRemainingField.setInvalid(false);
-                }
-            }
+        timeRemainingField.setPlaceholder("2h 30m");
+        timeRemainingField.setValueChangeMode(ValueChangeMode.EAGER);
+        timeRemainingField.addValueChangeListener(event -> {
+            timeRemainingField.setInvalid(false);
+            Duration left = parse(event.getValue());
+            doneField.setLabel(left != null && left.isZero() ? "Nothing is left. The task is done" : TASK_IS_DONE);
         });
-
-        // Initialize with current remaining estimate
-        if (task.getRemainingEstimate() != null && !task.getRemainingEstimate().isZero()) {
-            timeRemainingField.setValue(DateUtil.createWorkDayDurationString(task.getRemainingEstimate()));
+        if (leftBefore != null) {
+            timeRemainingField.setValue(DateUtil.createHoursString(leftBefore));
+            timeRemainingField.setHelperText("Kassandra subtracts the time from " + DateUtil.createHoursString(leftBefore) + ". Change it if you know better.");
         }
 
-        timeFieldsLayout.add(timeSpentField, timeRemainingField);
-        dialogLayout.add(timeFieldsLayout);
-        if (!isEditMode) {
+        Div worked = new Div(timeSpentField, suggestionRow);
+        worked.addClassName("form-dialog-group");
+        timeSpentField.setWidthFull();
+        addFields(worked, timeRemainingField);
+        if (existingWorklog == null) {
             doneField.setId(DONE_FIELD);
-            doneField.addValueChangeListener(e -> timeRemainingField.setEnabled(!e.getValue()));
-            dialogLayout.add(doneField);
+            doneField.addValueChangeListener(event -> timeRemainingField.setEnabled(!event.getValue()));
+            addFields(doneField);
         }
 
-        // Comment field
-        commentField = new TextArea("Comment");
+        dayField.setId(DAY_FIELD);
+        dayField.setI18n(createDateFormat());
         commentField.setId(COMMENT_FIELD);
-        commentField.setWidthFull();
-        commentField.setPlaceholder("Add a comment about the work done...");
-        commentField.setHeight("100px");
-        dialogLayout.add(commentField);
+        commentField.setMinRows(1);
+        commentField.setValueChangeMode(ValueChangeMode.EAGER);
+        addFields(createRow(dayField, commentField));
 
-        // DateTime picker
-        dateTimePicker = new DateTimePicker("Date & Time");
-        dateTimePicker.setId(DATETIME_PICKER);
-        dateTimePicker.setWidthFull();
-        dateTimePicker.setValue(ParameterOptions.getLocalNow());
-        dateTimePicker.setRequiredIndicatorVisible(true);
-        dialogLayout.add(dateTimePicker);
-
-        // Pre-fill fields in edit mode
-        if (isEditMode) {
-            timeSpentField.setValue(DateUtil.createWorkDayDurationString(existingWorklog.getTimeSpent()));
+        if (existingWorklog != null) {
+            timeSpentField.setValue(DateUtil.createHoursString(existingWorklog.getTimeSpent()));
+            if (existingWorklog.getTimeRemainingEstimate() != null) {
+                timeRemainingField.setValue(DateUtil.createHoursString(existingWorklog.getTimeRemainingEstimate()));
+            }
             commentField.setValue(existingWorklog.getComment() != null ? existingWorklog.getComment() : "");
-            if (existingWorklog.getStart() != null) {
-                dateTimePicker.setValue(existingWorklog.getStart());
-            }
         }
+        dayField.setValue(getStart().toLocalDate());
+        setButtons("Save", SAVE_BUTTON, "Cancel", CANCEL_BUTTON, this::save);
+        setFirstField(timeSpentField);
+    }
 
-        // Buttons
-        dialogLayout.add(VaadinUtil.createDialogButtonLayout(
-                "Save", SAVE_BUTTON,
-                "Cancel", CANCEL_BUTTON,
-                this::save,
-                this
-        ));
+    /**
+     * Calculates the work that was left before an entry.
+     */
+    static Duration calculateLeftBefore(Worklog worklog, Task task) {
+        if (worklog != null && worklog.getTimeRemainingEstimate() != null) {
+            return worklog.getTimeRemainingEstimate().plus(worklog.getTimeSpent());
+        }
+        return task.getRemainingEstimate();
+    }
 
-        add(dialogLayout);
-
-        // Focus the time spent field automatically when the dialog opens
-        addOpenedChangeListener(event -> {
-            if (event.isOpened()) {
-                timeSpentField.focus();
-            }
+    private Button createSuggestion(String text, String id, Duration duration) {
+        Button button = new Button(text, event -> {
+            timeSpentField.setValue(DateUtil.createHoursString(duration));
+            timeSpentField.focus();
         });
-
-        // Allow submitting the form by pressing Enter from any field in the dialog
-        Shortcuts.addShortcutListener(this, e -> save(), Key.ENTER);
+        button.setId(id);
+        button.addThemeVariants(ButtonVariant.LUMO_SMALL);
+        button.setTooltipText(DateUtil.createHoursString(duration));
+        suggestions.put(button, duration);
+        return button;
     }
 
     /**
-     * Saves the worklog (create or edit mode).
+     * Calculates how long the assigned person works on a day. Someone who works half of the time has a shorter full day.
      */
-    private void save() {
-        try {
-            // Check if time spent field is invalid
-            if (timeSpentField.isInvalid()) {
-                showError("Please enter a valid time spent (e.g., 1d 2h 30m)");
-                return;
-            }
-
-            // Check if time remaining field is invalid
-            if (timeRemainingField.isInvalid()) {
-                showError("Please enter a valid time remaining (e.g., 1d 2h 30m)");
-                return;
-            }
-
-            // Validate time spent is not empty
-            String timeSpentValue = timeSpentField.getValue();
-            if (timeSpentValue == null || timeSpentValue.isBlank()) {
-                showError("Please enter time spent");
-                return;
-            }
-
-            // Parse time spent
-            Duration timeSpent = DateUtil.parseWorkDayDurationString(timeSpentValue.strip());
-            if (timeSpent.isZero()) {
-                showError("Time spent must be greater than zero");
-                return;
-            }
-
-            // Parse time remaining (optional)
-            Duration timeRemaining      = null;
-            String   timeRemainingValue = timeRemainingField.getValue();
-            if (timeRemainingValue != null && !timeRemainingValue.isBlank()) {
-                timeRemaining = DateUtil.parseWorkDayDurationString(timeRemainingValue.strip());
-            }
-
-            // Validate date and time
-            if (dateTimePicker.getValue() == null) {
-                showError("Please select a date and time");
-                return;
-            }
-
-            // Convert LocalDateTime to OffsetDateTime (using system default zone, then convert to UTC)
-            LocalDateTime startDateTime = dateTimePicker.getValue();
-
-            if (isEditMode) {
-                saveEditMode(timeSpent, timeRemaining, startDateTime);
-            } else {
-                saveCreateMode(timeSpent, timeRemaining, startDateTime);
-            }
-
-        } catch (Exception e) {
-            log.error("Error saving worklog", e);
-            showError("Failed to save worklog: " + e.getMessage());
+    static Duration getFullDay(Task task, LocalDate day) {
+        User         person   = task.getSprint() == null ? null : task.getAssignedUser();
+        UserWorkWeek workWeek = person == null ? null : person.getEffectiveUserWorkWeek(day);
+        double       minutes  = 450;
+        if (workWeek != null && workWeek.getWorkWeek() != null) {
+            WorkDaySchedule schedule = workWeek.getWorkWeek().getScheduleForDay(day.getDayOfWeek());
+            minutes = schedule != null && schedule.isWorkingDay() ? workWeek.getWorkWeek().computeMinutesForSchedule(schedule)
+                    : workWeek.getWorkWeek().computeMinutesPerDay();
         }
+        double part = person == null ? 1 : person.getAvailabilities().stream().filter(availability -> !availability.getStart().isAfter(day))
+                .max(Comparator.comparing(Availability::getStart)).map(availability -> (double) availability.getAvailability()).orElse(1.0);
+        long total = Math.round(minutes * part);
+        return Duration.ofMinutes(total > 0 ? total : Math.round(minutes));
+    }
+
+    /** The time of the entry. New work was done just now. */
+    private LocalDateTime getStart() {
+        return existingWorklog != null && existingWorklog.getStart() != null ? existingWorklog.getStart() : ParameterOptions.getLocalNow();
     }
 
     /**
-     * Persists a new worklog and updates the task.
+     * An entry that is not the last one does not change what is left now.
+     */
+    private boolean isLatest() {
+        return task.getWorklogs().stream().filter(worklog -> worklog != existingWorklog && worklog.getStart() != null)
+                .noneMatch(worklog -> worklog.getStart().isAfter(existingWorklog.getStart()));
+    }
+
+    /**
+     * Reads a time.
      *
-     * @param timeSpent     parsed time spent duration
-     * @param timeRemaining parsed time remaining duration, or {@code null} if not specified
-     * @param startDateTime the log date/time
+     * @return the time, or {@code null} if it is missing or wrong
      */
-    private void saveCreateMode(Duration timeSpent, Duration timeRemaining, LocalDateTime startDateTime) {
-        boolean done = doneField.getValue();
-        if (done) {
-            timeRemaining = Duration.ZERO; // a finished task has no work left
+    private static Duration parse(String text) {
+        try {
+            return text == null || text.isBlank() ? null : DateUtil.parseWorkDayDurationString(text.strip());
+        } catch (IllegalArgumentException e) {
+            return null;
         }
+    }
+
+    private void save() {
+        Duration timeSpent     = parse(timeSpentField.getValue());
+        boolean  done          = doneField.getValue();
+        Duration timeRemaining = done ? Duration.ZERO : parse(timeRemainingField.getValue()); // a finished task has no work left
+        setFieldError(dayField, dayField.getValue() == null ? "Choose a day" : null);
+        setFieldError(timeRemainingField, timeRemaining == null ? WRONG_TIME : null);
+        setFieldError(timeSpentField, timeSpent == null ? WRONG_TIME : timeSpent.isZero() ? "Enter more than 0h" : null);
+        if (timeSpentField.isInvalid() || timeRemainingField.isInvalid() || dayField.isInvalid()) {
+            return;
+        }
+        LocalDateTime start = dayField.getValue().atTime(getStart().toLocalTime());
         PlanningOperationContext.begin();
         try {
-        // Create worklog
+            Worklog worklog = existingWorklog != null ? change(timeSpent, timeRemaining, start) : create(timeSpent, timeRemaining, start, done);
+            showSuccess(done ? "Work logged, " + task.getKey() + " is done" : existingWorklog != null ? "Logged work changed" : "Work logged");
+            if (onSave != null) {
+                onSave.accept(worklog);
+            }
+            close();
+        } catch (Exception e) {
+            log.error("Cannot save the work on task {}", task.getId(), e);
+            VaadinUtil.handleApiException(e, Map.of(), this::showDialogError);
+        } finally {
+            PlanningOperationContext.clear();
+        }
+    }
+
+    private Worklog create(Duration timeSpent, Duration timeRemaining, LocalDateTime start, boolean done) {
         Worklog worklog = new Worklog();
         worklog.setTaskId(task.getId());
         worklog.setSprintId(task.getSprintId());
@@ -379,142 +285,54 @@ public class WorklogDialog extends Dialog {
         worklog.setComment(commentField.getValue());
         worklog.setAuthorId(currentUserId);
         worklog.setUpdateAuthorId(currentUserId);
-        worklog.setStart(startDateTime);
+        worklog.setStart(start);
+        Worklog saved = worklogApi.persist(worklog);
 
-        // Save via API
-        Worklog savedWorklog = worklogApi.persist(worklog);
-
-        task.addWorklog(savedWorklog);
-//        task.addTimeSpent(savedWorklog.getTimeSpent());
+        task.addWorklog(saved);
         task.setRemainingEstimate(timeRemaining);
         if (done) {
             task.setTaskStatus(TaskStatus.DONE);
         } else if (task.getTaskStatus() == TaskStatus.TODO) {
             task.setTaskStatus(TaskStatus.IN_PROGRESS); // the first work starts the task
         }
-//        task.recalculate();
         taskApi.update(task);
-
-        if (timeRemaining != null) {
-            log.info("Time remaining specified: {}, task updated", timeRemaining);
-        }
-
-        showSuccess(done ? "Work logged, " + task.getKey() + " is done" : "Work logged successfully");
-
-        if (onSave != null) {
-            onSave.accept(savedWorklog);
-        }
-        close();
-        } finally {
-            PlanningOperationContext.clear();
-        }
+        return saved;
     }
 
-    /**
-     * Updates an existing worklog and adjusts the task's time spent accordingly.
-     *
-     * @param newTimeSpent  new parsed time spent duration
-     * @param timeRemaining new parsed time remaining, or {@code null} if not specified
-     * @param startDateTime new log date/time
-     */
-    private void saveEditMode(Duration newTimeSpent, Duration timeRemaining, LocalDateTime startDateTime) {
-        PlanningOperationContext.begin();
-        try {
-        Duration oldTimeSpent = existingWorklog.getTimeSpent();
-
-        // Mutate the existing worklog in place (same object reference held by task.getWorklogs())
-        existingWorklog.setTimeSpent(newTimeSpent);
+    private Worklog change(Duration timeSpent, Duration timeRemaining, LocalDateTime start) {
+        Duration total = task.getTimeSpent().minus(existingWorklog.getTimeSpent()).plus(timeSpent);
+        // The task has the same object in its list
+        existingWorklog.setTimeSpent(timeSpent);
         existingWorklog.setTimeRemainingEstimate(timeRemaining);
         existingWorklog.setComment(commentField.getValue());
-        existingWorklog.setStart(startDateTime);
+        existingWorklog.setStart(start);
         existingWorklog.setUpdateAuthorId(currentUserId);
 
-        // Adjust task.timeSpent by the delta
-        Duration adjusted = task.getTimeSpent().minus(oldTimeSpent).plus(newTimeSpent);
-        if (adjusted.isNegative()) {
-            adjusted = Duration.ZERO;
-        }
-        task.setTimeSpent(adjusted);
-
-        if (timeRemaining != null) {
+        task.setTimeSpent(total.isNegative() ? Duration.ZERO : total);
+        if (isLatest()) {
             task.setRemainingEstimate(timeRemaining);
         }
         task.recalculate();
-
-        // Persist via API
         worklogApi.update(existingWorklog);
         taskApi.update(task);
-
-        showSuccess("Work log updated successfully");
-
-        if (onSave != null) {
-            onSave.accept(existingWorklog);
-        }
-        close();
-        } finally {
-            PlanningOperationContext.clear();
-        }
+        return existingWorklog;
     }
 
-    /**
-     * Without work left, the dialog asks if the task is done.
-     */
-    private void offerToFinish(String timeRemaining) {
-        boolean nothingLeft = false;
-        try {
-            nothingLeft = !timeRemaining.isBlank() && DateUtil.parseWorkDayDurationString(timeRemaining.strip()).isZero();
-        } catch (IllegalArgumentException e) {
-            // the user is still typing
-        }
-        doneField.setLabel(nothingLeft ? "Nothing is left. The task is done" : TASK_IS_DONE);
+    /** Marks the button with the entered time. */
+    private void showSuggestions() {
+        Duration timeSpent = parse(timeSpentField.getValue());
+        suggestions.forEach((button, duration) -> {
+            button.setClassName("selected", duration.equals(timeSpent));
+            button.getElement().setAttribute("aria-pressed", String.valueOf(duration.equals(timeSpent)));
+        });
     }
 
-    private void showError(String message) {
-        Notification notification = Notification.show(message, 3000, Notification.Position.MIDDLE);
-        notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
-    }
-
-    private void showSuccess(String message) {
-        Notification notification = Notification.show(message, 3000, Notification.Position.BOTTOM_END);
-        notification.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
-    }
-
-    /**
-     * Updates the time remaining field based on the provided time spent value.
-     *
-     * @param timeSpentStr The time spent string value
-     */
-    private void updateTimeRemaining(String timeSpentStr) {
-        if (timeSpentStr == null || timeSpentStr.isBlank()) {
-            // Reset to original estimate if time spent is cleared
-            if (task.getRemainingEstimate() != null && !task.getRemainingEstimate().isZero()) {
-                timeRemainingField.setValue(DateUtil.createWorkDayDurationString(task.getRemainingEstimate()));
-            } else {
-                timeRemainingField.clear();
-            }
-            return;
-        }
-
-        try {
-            Duration timeSpent = DateUtil.parseWorkDayDurationString(timeSpentStr.strip());
-
-            if (task.getRemainingEstimate() != null && !task.getRemainingEstimate().isZero()) {
-                Duration remaining = task.getRemainingEstimate().minus(timeSpent);
-
-                // Don't allow negative remaining time
-                if (remaining.isNegative()) {
-                    remaining = Duration.ZERO;
-                }
-
-                timeRemainingField.setValue(DateUtil.createWorkDayDurationString(remaining));
-            } else {
-                // No estimate, so we can't calculate remaining
-                timeRemainingField.clear();
-            }
-        } catch (IllegalArgumentException ex) {
-            // Invalid format - don't update time remaining
-            // User is still typing, so we don't want to clear the field or show errors
-            // The validation will show errors in the time spent field when they're done typing
+    /** Subtracts the entered time from the work left. While the user is still typing, nothing changes. */
+    private void subtract() {
+        Duration timeSpent = timeSpentField.isEmpty() ? Duration.ZERO : parse(timeSpentField.getValue());
+        if (leftBefore != null && timeSpent != null) {
+            Duration left = leftBefore.minus(timeSpent);
+            timeRemainingField.setValue(DateUtil.createHoursString(left.isNegative() ? Duration.ZERO : left));
         }
     }
 }

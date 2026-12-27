@@ -17,28 +17,30 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view;
 
-import org.openqa.selenium.Keys;
-import org.openqa.selenium.interactions.Actions;
+import de.bushnaq.abdalla.kassandra.dto.*;
+import de.bushnaq.abdalla.kassandra.dto.Worklog;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
+import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
 import de.bushnaq.abdalla.kassandra.ui.component.MergedScrumBoard;
+import de.bushnaq.abdalla.kassandra.ui.component.PageFilter;
+import de.bushnaq.abdalla.kassandra.ui.component.SearchDialog;
+import de.bushnaq.abdalla.kassandra.ui.component.TaskCard;
 import de.bushnaq.abdalla.kassandra.ui.dialog.TaskDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.WorklogDialog;
-import de.bushnaq.abdalla.kassandra.ui.component.SearchDialog;
-import de.bushnaq.abdalla.kassandra.ui.component.PageFilter;
-import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
-import de.bushnaq.abdalla.kassandra.dto.*;
-import de.bushnaq.abdalla.kassandra.ui.component.TaskCard;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.util.AboutViewTester;
 import de.bushnaq.abdalla.kassandra.ui.view.util.ProductListViewTester;
+import de.bushnaq.abdalla.util.date.DateUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.openqa.selenium.By;
-import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.openqa.selenium.By;
+import org.openqa.selenium.Keys;
+import org.openqa.selenium.interactions.Actions;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -49,6 +51,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -199,6 +202,71 @@ public class ActiveSprintsIT extends AbstractKeycloakUiTestUtil {
 
     private void waitForCount(String text) {
         seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.id(FilterBar.ID_COUNT), text));
+    }
+
+    /**
+     * The dialogs show wrong input next to the field, calculate the work left, and Enter saves.
+     */
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    public void changesTaskInTheDialog() throws Exception {
+        Sprint sprint = generateData();
+        aboutViewTester.login("grace.martin@kassandra.org", "password", null, null, null);
+        openBoard(sprint);
+        String title = TaskCard.TASK_CARD_TITLE_ID_PREFIX + peg.taskApi.getById(task12.getId()).getKey();
+        seleniumHandler.click(title);
+        assertEquals(task12.getName(), seleniumHandler.getTextField(TaskDialog.NAME_FIELD_ID));
+        seleniumHandler.waitUntil(ExpectedConditions.textToBePresentInElementLocated(By.id(TaskDialog.CALCULATIONS_ID), "2h left"));
+
+        // Log work without and with a time
+        seleniumHandler.click(TaskDialog.LOG_WORK_BUTTON_ID);
+        seleniumHandler.click(WorklogDialog.SAVE_BUTTON);
+        assertEquals("Write a time such as 3h 45m", seleniumHandler.getFieldErrorMessage(WorklogDialog.TIME_SPENT_FIELD));
+        seleniumHandler.click(WorklogDialog.FULL_DAY_BUTTON);
+        // The full day of a person depends on the availability, which is random for test users
+        float availability = peg.userApi.getByEmail("grace.martin@kassandra.org").get().getAvailabilities().getFirst().getAvailability();
+        assertEquals(DateUtil.createHoursString(Duration.ofMinutes(Math.round(450 * availability))), seleniumHandler.getTextField(WorklogDialog.TIME_SPENT_FIELD));
+        assertEquals("0h", seleniumHandler.getTextField(WorklogDialog.TIME_REMAINING_FIELD));
+        seleniumHandler.click(WorklogDialog.ONE_HOUR_BUTTON);
+        assertEquals("1h", seleniumHandler.getTextField(WorklogDialog.TIME_REMAINING_FIELD));
+        seleniumHandler.closeDialog(WorklogDialog.SAVE_BUTTON);
+        seleniumHandler.waitUntil(ExpectedConditions.textToBePresentInElementLocated(By.id(TaskDialog.CALCULATIONS_ID), "1h left"));
+        List<Worklog> worklogs = peg.worklogApi.getAll(sprint.getId()).stream().filter(worklog -> task12.getId().equals(worklog.getTaskId())).toList();
+        assertEquals(1, worklogs.size());
+        assertEquals(1, seleniumHandler.getDriver().findElements(By.cssSelector(".task-dialog-worklog")).size(), "The new entry is shown once");
+
+        // Only the difference is subtracted when an entry is changed
+        seleniumHandler.click(TaskDialog.WORKLOG_MENU_BUTTON_PREFIX + worklogs.getFirst().getId());
+        seleniumHandler.click(TaskDialog.WORKLOG_EDIT_BUTTON_PREFIX + worklogs.getFirst().getId());
+        assertEquals("1h", seleniumHandler.getTextField(WorklogDialog.TIME_SPENT_FIELD));
+        seleniumHandler.setTextField(WorklogDialog.TIME_SPENT_FIELD, "30m");
+        assertEquals("1h 30m", seleniumHandler.getTextField(WorklogDialog.TIME_REMAINING_FIELD));
+        // Enter only saves the dialog in front, the task stays open
+        seleniumHandler.findElement(By.cssSelector("#" + WorklogDialog.TIME_SPENT_FIELD + " input")).sendKeys(Keys.ENTER);
+        seleniumHandler.waitUntil(ExpectedConditions.numberOfElementsToBe(By.id(WorklogDialog.WORKLOG_DIALOG), 0));
+        seleniumHandler.waitUntil(ExpectedConditions.textToBePresentInElementLocated(By.id(TaskDialog.CALCULATIONS_ID), "1h 30m left"));
+
+        // Wrong input keeps the dialog open
+        seleniumHandler.setTextField(TaskDialog.MAX_ESTIMATE_FIELD_ID, "1h");
+        seleniumHandler.click(TaskDialog.SAVE_TASK_BUTTON);
+        assertEquals("The maximum is less than the minimum", seleniumHandler.getFieldErrorMessage(TaskDialog.MAX_ESTIMATE_FIELD_ID));
+        seleniumHandler.setTextField(TaskDialog.MAX_ESTIMATE_FIELD_ID, "4h");
+        seleniumHandler.setTextField(TaskDialog.NAME_FIELD_ID, "api documentation, part 1");
+        seleniumHandler.findElement(By.cssSelector("#" + TaskDialog.NAME_FIELD_ID + " input")).sendKeys(Keys.ENTER);
+        seleniumHandler.waitUntil(ExpectedConditions.numberOfElementsToBe(By.id(TaskDialog.TASK_DIALOG), 0));
+        Task changed = peg.taskApi.getById(task12.getId());
+        assertEquals("api documentation, part 1", changed.getName());
+        assertEquals(Duration.ofHours(4), changed.getMaxEstimate());
+        assertEquals(Duration.ofMinutes(90), changed.getRemainingEstimate());
+        assertEquals(Duration.ofMinutes(30), changed.getTimeSpent());
+
+        // Escape closes without saving
+        seleniumHandler.waitForElementToBeClickable(title);
+        seleniumHandler.click(title);
+        seleniumHandler.setTextField(TaskDialog.NAME_FIELD_ID, "not saved");
+        seleniumHandler.findElement(By.cssSelector("#" + TaskDialog.NAME_FIELD_ID + " input")).sendKeys(Keys.ESCAPE);
+        seleniumHandler.waitUntil(ExpectedConditions.numberOfElementsToBe(By.id(TaskDialog.TASK_DIALOG), 0));
+        assertEquals("api documentation, part 1", peg.taskApi.getById(task12.getId()).getName());
     }
 
     /**

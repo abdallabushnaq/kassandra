@@ -250,6 +250,21 @@ Decided when the search and filter bar was built:
   disabled "Delete" that tells the reason.
 - A section with one page has no tabs.
 
+## Dialogs
+
+- All dialogs have one layout (`FormDialog`): title, help and close at the top, the fields below each other, "Cancel" and
+  the main button at the bottom right.
+- Nothing is red when a dialog opens. The main button can always be clicked. If something is missing or wrong, the message
+  is next to the field, and the first wrong field gets the cursor.
+- Enter does the same as the main button, except in notes and comments, where it starts a new line. Escape closes.
+- The task dialog has the fields on the left and the calculated values with the work log on the right. "Save" saves the
+  fields and closes. Logged work is saved at once.
+- A story shows the sum of its tasks and has no person, times or start of its own.
+- "Full day" and "Half day" come from the work week and the availability of the person.
+- What is left on a task comes from its last entry. Changing an older entry does not change it.
+- Everybody can change the products they have access to. Only administrators see the groups with access. For everybody
+  else, saving does not change these groups.
+
 ## Steps
 
 Kassandra must work after every step. Each step also updates the tests, help texts and screenshots of the pages that it

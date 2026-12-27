@@ -227,7 +227,7 @@ public class ProductListView extends Main implements AfterNavigationObserver, Fi
     }
 
     private void confirmDelete(String kind, String name, Runnable delete) {
-        new ConfirmDialog("Confirm Delete", "Are you sure you want to delete " + kind + " \"" + name + "\"?", "Delete", () -> {
+        new ConfirmDialog("Confirm delete", "Are you sure you want to delete " + kind + " \"" + name + "\"?", "Delete", () -> {
             delete.run();
             refresh();
             Notification.show(Character.toUpperCase(kind.charAt(0)) + kind.substring(1) + " deleted", 3000, Notification.Position.BOTTOM_END);

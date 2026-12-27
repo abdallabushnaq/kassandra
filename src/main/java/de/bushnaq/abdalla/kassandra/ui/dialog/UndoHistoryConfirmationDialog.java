@@ -17,12 +17,8 @@
 
 package de.bushnaq.abdalla.kassandra.ui.dialog;
 
-import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import de.bushnaq.abdalla.kassandra.dto.UndoRedoHistory;
-import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
 import de.bushnaq.abdalla.kassandra.ui.component.UndoHistoryOperationDetails;
 
 import java.util.UUID;
@@ -31,7 +27,7 @@ import java.util.function.Function;
 /**
  * Confirms the complete server-selected range of planning operations to undo or redo.
  */
-public class UndoHistoryConfirmationDialog extends Dialog {
+public class UndoHistoryConfirmationDialog extends FormDialog {
     /** Stable ID of the dialog help button. */
     public static final String HELP_BUTTON_ID = "undo-history-confirmation-help-button";
     /** Stable ID of the complete replay preview. */
@@ -63,19 +59,9 @@ public class UndoHistoryConfirmationDialog extends Dialog {
     public UndoHistoryConfirmationDialog(boolean undo, UndoRedoHistory preview,
                                          Function<UUID, String> productAvatarUrlResolver,
                                          Function<String, String> userAvatarUrlResolver, Runnable confirmCallback) {
+        super(DIALOG_ID, undo ? "Confirm undo" : "Confirm redo", "help/undo-history-confirmation-dialog.md", HELP_BUTTON_ID);
         this.productAvatarUrlResolver = productAvatarUrlResolver;
         this.userAvatarUrlResolver    = userAvatarUrlResolver;
-        setId(DIALOG_ID);
-        setHeaderTitle(undo ? "Confirm undo" : "Confirm redo");
-        HelpDrawer helpDrawer = new HelpDrawer(undo ? "Confirm Undo" : "Confirm Redo", "help/undo-history-confirmation-dialog.md", true);
-        getHeader().add(helpDrawer.createToggleButton(HELP_BUTTON_ID));
-        add(helpDrawer);
-        addOpenedChangeListener(event -> {
-            if (!event.isOpened()) {
-                helpDrawer.close();
-            }
-        });
-
         VerticalLayout operations = new VerticalLayout();
         operations.setId(OPERATIONS_ID);
         operations.setPadding(false);
@@ -85,18 +71,11 @@ public class UndoHistoryConfirmationDialog extends Dialog {
         operations.setWidthFull();
         operations.setHeight("400px");
         operations.getStyle().set("overflow-y", "auto");
-        add(operations);
-
-        Button cancel = new Button("Cancel", event -> close());
-        cancel.setId(CANCEL_BUTTON);
-        Button confirm = new Button(undo ? "Undo operations" : "Redo operations", event -> {
+        addFields(operations);
+        setButtons(undo ? "Undo operations" : "Redo operations", CONFIRM_BUTTON, "Cancel", CANCEL_BUTTON, () -> {
             confirmCallback.run();
             close();
         });
-        confirm.setId(CONFIRM_BUTTON);
-        confirm.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        getFooter().add(cancel, confirm);
         setWidth("900px");
     }
-
 }

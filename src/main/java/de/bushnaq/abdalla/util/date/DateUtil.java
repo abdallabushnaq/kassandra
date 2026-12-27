@@ -699,6 +699,20 @@ public class DateUtil {
     }
 
     /**
+     * Writes a duration in hours and minutes. A day has not the same hours for everybody, so days are not used.
+     *
+     * @param duration the duration, or {@code null}
+     * @return for example {@code 32h 25m}, or {@code 0h}
+     */
+    public static String createHoursString(Duration duration) {
+        long minutes = duration == null ? 0 : Math.round(duration.toSeconds() / 60.0);
+        if (minutes < 60 && minutes > 0) {
+            return minutes + "m";
+        }
+        return minutes / 60 + "h" + (minutes % 60 == 0 ? "" : " " + minutes % 60 + "m");
+    }
+
+    /**
      * Creates a work duration string with default values of 8 hours per day and 40 hours per week
      *
      * @param duration The duration to format

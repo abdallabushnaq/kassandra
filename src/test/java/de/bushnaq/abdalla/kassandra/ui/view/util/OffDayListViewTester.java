@@ -103,9 +103,10 @@ public class OffDayListViewTester extends AbstractViewTester {
         seleniumHandler.click(OffDayListView.CREATE_OFFDAY_BUTTON);
         seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_START_DATE_FIELD, firstDay);
         seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_END_DATE_FIELD, lastDay);
-        seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, type.name());
-        seleniumHandler.wait(200);
-        seleniumHandler.waitForElementToBeDisabled(OffDayDialog.CONFIRM_BUTTON);
+        seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, OffDayListView.describeType(type));
+        // The dialog stays open and shows the message next to the field
+        seleniumHandler.click(OffDayDialog.CONFIRM_BUTTON);
+        assertEquals("The first day is after the last day", seleniumHandler.getFieldErrorMessage(OffDayDialog.OFFDAY_START_DATE_FIELD));
 
         // Cancel the dialog
         closeDialog(OffDayDialog.CANCEL_BUTTON);
@@ -128,7 +129,7 @@ public class OffDayListViewTester extends AbstractViewTester {
         seleniumHandler.click(OffDayListView.CREATE_OFFDAY_BUTTON);
         seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_START_DATE_FIELD, firstDay);
         seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_END_DATE_FIELD, lastDay);
-        seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, type.name());
+        seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, OffDayListView.describeType(type));
         closeDialog(OffDayDialog.CANCEL_BUTTON);
 
         // Verify the record doesn't appear in the list
@@ -150,7 +151,7 @@ public class OffDayListViewTester extends AbstractViewTester {
         seleniumHandler.click(OffDayListView.CREATE_OFFDAY_BUTTON);
         seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_START_DATE_FIELD, firstDay);
         seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_END_DATE_FIELD, lastDay);
-        seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, type.name());
+        seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, OffDayListView.describeType(type));
         closeDialog(OffDayDialog.CONFIRM_BUTTON);
         // Verify the record appears in the list
         verifyOffDayRecordExists(firstDay, lastDay, type);
@@ -343,7 +344,7 @@ public class OffDayListViewTester extends AbstractViewTester {
         seleniumHandler.click(OffDayListView.CREATE_OFFDAY_BUTTON);
         seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_START_DATE_FIELD, firstRecord2Day);
         seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_END_DATE_FIELD, lastRecord2Day);
-        seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, type.name());
+        seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, OffDayListView.describeType(type));
 
         if (shouldSucceed) {
             closeDialog(OffDayDialog.CONFIRM_BUTTON);

@@ -17,21 +17,11 @@
 
 package de.bushnaq.abdalla.kassandra.ui.dialog;
 
-import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
-
-import java.util.UUID;
-import com.vaadin.flow.component.Key;
-import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
-import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.component.textfield.TextFieldVariant;
+import com.vaadin.flow.data.value.ValueChangeMode;
 import de.bushnaq.abdalla.kassandra.dto.Relation;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Task;
@@ -39,12 +29,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.*;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
  * A reusable dialog for editing task dependencies.
  */
-public class DependencyDialog extends Dialog {
+public class DependencyDialog extends FormDialog {
     /** Stable ID of the dialog help button. */
     public static final String HELP_BUTTON_ID = "dependency-dialog-help-button";
     /** Stable ID of the predecessor choices. */
@@ -62,6 +53,7 @@ public class DependencyDialog extends Dialog {
     private final Map<UUID, Checkbox> checkboxMap = new HashMap<>();
     private final Logger              logger      = LoggerFactory.getLogger(this.getClass());
     private final SaveCallback        saveCallback;
+    private final TextField           numbersField;
     private final Sprint              sprint;
     private final Task                task;
     private final List<Task>          taskOrder;
@@ -75,33 +67,14 @@ public class DependencyDialog extends Dialog {
      * @param saveCallback Callback that receives the updated task and selected task IDs
      */
     public DependencyDialog(Task task, Sprint sprint, List<Task> taskOrder, SaveCallback saveCallback) {
+        super(DEPENDENCY_DIALOG, "What must be done before " + task.getKey() + "?", "help/dependency-dialog.md", HELP_BUTTON_ID);
         this.task         = task;
         this.sprint       = sprint;
         this.taskOrder    = taskOrder;
         this.saveCallback = saveCallback;
 
-        setId(DEPENDENCY_DIALOG);
-        setHeaderTitle("Edit Dependencies for Task " + task.getKey());
-        HelpDrawer helpDrawer = new HelpDrawer("Task Dependencies", "help/dependency-dialog.md", true);
-        getHeader().add(helpDrawer.createToggleButton(HELP_BUTTON_ID));
-        add(helpDrawer);
-        addOpenedChangeListener(event -> {
-            if (!event.isOpened()) {
-                helpDrawer.close();
-            }
-        });
         setWidth("600px");
-        setHeight("500px");
-
-        // Main layout
-        VerticalLayout layout = new VerticalLayout();
-        layout.setSpacing(true);
-        layout.setPadding(true);
-        layout.setSizeFull();
-
-        // Info text
-        Paragraph info = new Paragraph("Select tasks that must be completed before this task can start:");
-        info.getStyle().set("margin-top", "0");
+        Span info = new Span("The task starts when all marked tasks are done.");
 
         // Get current visible predecessors
         Set<UUID> currentPredecessorIds = task.getPredecessors().stream()
@@ -110,65 +83,15 @@ public class DependencyDialog extends Dialog {
                 .collect(Collectors.toSet());
 
         // Create checkbox group for task selection
-        VerticalLayout checkboxContainer = new VerticalLayout();
+        Div checkboxContainer = new Div();
         checkboxContainer.setId(CHOICES_ID);
-        checkboxContainer.setSpacing(false);
-        checkboxContainer.setPadding(false);
-        checkboxContainer.getStyle()
-                .set("overflow-y", "auto")
-                .set("flex-grow", "1")
-                .set("border", "1px solid var(--lumo-contrast-20pct)")
-                .set("border-radius", "var(--lumo-border-radius-m)")
-                .set("padding", "var(--lumo-space-s)");
+        checkboxContainer.addClassName("dependency-choices");
 
         // Create checkboxes for ALL tasks, but disable ineligible ones
         for (Task t : taskOrder) {
             Checkbox checkbox = new Checkbox();
 
-            // Format label: "KAS-5 - Implement login feature"
-            String label = String.format("%s - %s", t.getKey(), t.getName());
-
-            // Calculate indentation depth
-            int depth        = t.getHierarchyDepth();
-            int indentPixels = depth * 20;
-
-            // Add icon based on task type
-            HorizontalLayout checkboxLayout = new HorizontalLayout();
-            checkboxLayout.setSpacing(false);
-            checkboxLayout.setPadding(false);
-            checkboxLayout.setAlignItems(FlexComponent.Alignment.CENTER);
-            checkboxLayout.getStyle().set("padding-left", indentPixels + "px");
-
-            if (t.isMilestone()) {
-                Div diamond = new Div();
-                diamond.getElement().getStyle()
-                        .set("width", "8px")
-                        .set("height", "8px")
-                        .set("background-color", "#1976d2")
-                        .set("transform", "rotate(45deg)")
-                        .set("margin-right", "8px")
-                        .set("flex-shrink", "0");
-                checkboxLayout.add(diamond);
-            } else if (t.isStory()) {
-                Div triangle = new Div();
-                triangle.getElement().getStyle()
-                        .set("width", "0")
-                        .set("height", "0")
-                        .set("border-left", "4px solid transparent")
-                        .set("border-right", "4px solid transparent")
-                        .set("border-top", "7px solid #43a047")
-                        .set("margin-right", "8px")
-                        .set("flex-shrink", "0");
-                checkboxLayout.add(triangle);
-            } else {
-                // Add spacer for tasks to align with other task types
-                Div spacer = new Div();
-                spacer.getElement().getStyle()
-                        .set("width", "15px")
-                        .set("height", "1px")
-                        .set("flex-shrink", "0");
-                checkboxLayout.add(spacer);
-            }
+            String label = t.getKey() + " " + t.getName();
 
             checkbox.setLabel(label);
             checkbox.setValue(currentPredecessorIds.contains(t.getId()));
@@ -182,32 +105,31 @@ public class DependencyDialog extends Dialog {
                 checkbox.setEnabled(false);
                 // Add tooltip to explain why it's disabled
                 if (t.getId().equals(task.getId())) {
-                    checkbox.setTooltipText("Cannot depend on itself");
+                    checkbox.setTooltipText("A task cannot wait for itself");
                 } else if (t.isDescendantOf(task)) {
-                    checkbox.setTooltipText("Cannot depend on a child task (would create cycle)");
+                    checkbox.setTooltipText("A story cannot wait for its own tasks");
                 } else if (task.isDescendantOf(t)) {
-                    checkbox.setTooltipText("Cannot depend on a parent task (would create cycle)");
+                    checkbox.setTooltipText("A task cannot wait for its own story");
                 }
             }
 
             checkboxMap.put(t.getId(), checkbox);
 
-            // Wrap checkbox in the layout to apply indentation and icons
-            checkboxLayout.add(checkbox);
-            checkboxContainer.add(checkboxLayout);
+            checkbox.addClassName(t.isMilestone() || t.isStory() ? "dependency-group" : "dependency-task");
+            checkbox.getStyle().set("padding-inline-start", t.getHierarchyDepth() * 20 + "px");
+            checkboxContainer.add(checkbox);
         }
 
         // Quick edit text field (alternative input method)
-        TextField quickEditField = new TextField("Quick Edit (comma-separated)");
-        quickEditField.setId(QUICK_EDIT_ID);
-        quickEditField.addThemeVariants(TextFieldVariant.LUMO_SMALL);
-        quickEditField.setWidthFull();
-        quickEditField.setPlaceholder("e.g., 3, 5, 12");
-        quickEditField.setValue(getDependencyText());
-        quickEditField.setHelperText("You can also type the numbers of the tasks, with or without the letters");
+        numbersField = new TextField("Or enter the numbers");
+        numbersField.setId(QUICK_EDIT_ID);
+        numbersField.setPlaceholder("3, 5, 12");
+        numbersField.setValue(getDependencyText());
+        numbersField.setValueChangeMode(ValueChangeMode.EAGER);
 
         // Sync quick edit field with checkboxes
-        quickEditField.addValueChangeListener(e -> {
+        numbersField.addValueChangeListener(e -> {
+            numbersField.setInvalid(false);
             if (e.isFromClient()) {
                 String value = e.getValue().trim();
                 if (value.isEmpty()) {
@@ -247,37 +169,15 @@ public class DependencyDialog extends Dialog {
                                 .map(DependencyDialog::numberOf)
                                 .filter(number -> !number.isEmpty())
                                 .collect(Collectors.joining(", "));
-                        quickEditField.setValue(newValue);
+                        numbersField.setValue(newValue);
                     }
                 });
             }
         }
 
-        // Add components to layout
-        layout.add(info, checkboxContainer, quickEditField);
-
-        // Footer buttons
-        Button saveButton = new Button("Save", event -> save());
-        saveButton.setId(SAVE_BUTTON);
-        saveButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SMALL);
-
-        Button cancelButton = new Button("Cancel", event -> close());
-        cancelButton.setId(CANCEL_BUTTON);
-        cancelButton.addThemeVariants(ButtonVariant.LUMO_SMALL);
-
-        getFooter().add(cancelButton, saveButton);
-
-        add(layout);
-
-        // Focus the quick edit field automatically when the dialog opens
-        addOpenedChangeListener(event -> {
-            if (event.isOpened()) {
-                quickEditField.focus();
-            }
-        });
-
-        // Allow submitting the form by pressing Enter in the quick edit field
-        quickEditField.addKeyDownListener(Key.ENTER, e -> save());
+        addFields(info, checkboxContainer, numbersField);
+        setButtons("Save", SAVE_BUTTON, "Cancel", CANCEL_BUTTON, this::save);
+        setFirstField(numbersField);
     }
 
     /**
@@ -320,6 +220,13 @@ public class DependencyDialog extends Dialog {
      * Save the dependency changes
      */
     private void save() {
+        Set<String> known   = taskOrder.stream().filter(other -> checkboxMap.get(other.getId()).isEnabled()).map(DependencyDialog::numberOf).collect(Collectors.toSet());
+        String      unknown = Arrays.stream(numbersField.getValue().split(",")).map(String::trim)
+                .filter(part -> !part.isEmpty() && (parseNumbers(part).isEmpty() || !known.containsAll(parseNumbers(part)))).collect(Collectors.joining(", "));
+        if (!unknown.isEmpty()) {
+            setFieldError(numbersField, "The task cannot wait for " + unknown);
+            return;
+        }
         // Get selected task IDs (only from enabled checkboxes)
         Set<UUID> selectedTaskIds = checkboxMap.entrySet().stream()
                 .filter(entry -> entry.getValue().isEnabled() && entry.getValue().getValue())

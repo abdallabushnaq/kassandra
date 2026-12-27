@@ -17,27 +17,15 @@
 
 package de.bushnaq.abdalla.kassandra.ui.dialog;
 
-import com.vaadin.flow.component.Key;
-import com.vaadin.flow.component.Shortcuts;
-import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.Icon;
-import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.component.textfield.TextFieldVariant;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import de.bushnaq.abdalla.kassandra.dto.Version;
-import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
-import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
-
-import static de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil.DIALOG_DEFAULT_WIDTH;
 
 /**
  * A reusable dialog for creating and editing versions.
  */
-public class VersionDialog extends Dialog {
+public class VersionDialog extends FormDialog {
     /** Stable ID of the dialog help button. */
     public static final String HELP_BUTTON_ID = "version-dialog-help-button";
 
@@ -46,7 +34,6 @@ public class VersionDialog extends Dialog {
     public static final String          VERSION_DIALOG     = "version-dialog";
     public static final String          VERSION_NAME_FIELD = "version-name-field";
     private final       Binder<Version> binder;
-    private final       Span            errorMessage;
     private final       boolean         isEditMode;
     private final       TextField       nameField;
     private final       SaveCallback    saveCallback;
@@ -59,86 +46,27 @@ public class VersionDialog extends Dialog {
      * @param saveCallback Callback that receives the version with updated values and a reference to this dialog
      */
     public VersionDialog(Version version, SaveCallback saveCallback) {
+        super(VERSION_DIALOG, version != null ? "Edit version" : "New version", "help/version-dialog.md", HELP_BUTTON_ID);
         this.version      = version;
         this.saveCallback = saveCallback;
         isEditMode        = version != null;
         this.binder       = new Binder<>(Version.class);
 
-        // Set the dialog title with an icon
-        String title = isEditMode ? "Edit Version" : "Create Version";
-        getHeader().add(VaadinUtil.createDialogHeader(title, VaadinIcon.TAG));
-        HelpDrawer helpDrawer = new HelpDrawer(title, "help/version-dialog.md", true);
-        getHeader().add(helpDrawer.createToggleButton(HELP_BUTTON_ID));
-        add(helpDrawer);
-        addOpenedChangeListener(event -> {
-            if (!event.isOpened()) {
-                helpDrawer.close();
-            }
-        });
+        nameField = new TextField("Name");
+        nameField.setId(VERSION_NAME_FIELD);
+        nameField.setValueChangeMode(ValueChangeMode.EAGER);
+        binder.forField(nameField).asRequired("Give the version a name").withValidator(name -> !name.isBlank(), "Give the version a name").bind(Version::getName, Version::setName);
 
-        setId(VERSION_DIALOG);
-        setWidth(DIALOG_DEFAULT_WIDTH);
-
-        VerticalLayout dialogLayout = new VerticalLayout();
-        dialogLayout.setPadding(false);
-        dialogLayout.setSpacing(true);
-
-        // Create dialog-level error message component (initially hidden)
-        errorMessage = VaadinUtil.createDialogErrorMessage();
-        dialogLayout.add(errorMessage);
-
-        // Create name field with icon
-        {
-            nameField = new TextField("Version Name");
-            nameField.addThemeVariants(TextFieldVariant.LUMO_SMALL);
-            nameField.setId(VERSION_NAME_FIELD);
-            nameField.setWidthFull();
-            nameField.setRequired(true);
-            // Add helper text explaining the uniqueness requirement
-            nameField.setHelperText("Version name must be unique");
-            nameField.setPrefixComponent(new Icon(VaadinIcon.TAG));
-            nameField.setValueChangeMode(ValueChangeMode.EAGER);
-
-            binder.forField(nameField)
-                    .asRequired("Version name is required")
-                    .withValidationStatusHandler(status -> {
-                        nameField.setInvalid(status.isError());
-                        status.getMessage().ifPresent(nameField::setErrorMessage);
-                    })
-                    .bind(Version::getName, Version::setName);
-        }
-
-        dialogLayout.add(nameField);
-
-        dialogLayout.add(VaadinUtil.createDialogButtonLayout("Save", CONFIRM_BUTTON, "Cancel", CANCEL_BUTTON, this::save, this, binder));
-
-        add(dialogLayout);
-
-        if (isEditMode) {
-            binder.readBean(version);
-        } else {
-            binder.readBean(new Version());
-        }
-
-        // Trigger validation to show errors for initially empty fields in create mode
-        if (!isEditMode) {
-            binder.validate();
-        }
-
-        // Focus the name field automatically when the dialog opens
-        addOpenedChangeListener(event -> {
-            if (event.isOpened()) {
-                nameField.focus();
-            }
-        });
-
-        // Allow submitting the form by pressing Enter from any field in the dialog
-        Shortcuts.addShortcutListener(this, e -> save(), Key.ENTER);
+        addFields(nameField);
+        setButtons("Save", CONFIRM_BUTTON, "Cancel", CANCEL_BUTTON, this::save);
+        binder.readBean(isEditMode ? version : new Version());
+        setFirstField(nameField);
     }
 
     private void save() {
-        // Clear any previous error messages
-        VaadinUtil.hideDialogError(errorMessage);
+        if (!check(binder)) {
+            return;
+        }
 
         Version versionToSave;
         if (isEditMode) {
@@ -151,7 +79,6 @@ public class VersionDialog extends Dialog {
 
         // Call the save callback with the version and a reference to this dialog
         saveCallback.save(versionToSave, this);
-
     }
 
     /**
@@ -160,17 +87,7 @@ public class VersionDialog extends Dialog {
      * @param errorMessage The error message to display, or null to clear the error
      */
     public void setNameFieldError(String errorMessage) {
-        nameField.setInvalid(errorMessage != null);
-        nameField.setErrorMessage(errorMessage);
-    }
-
-    /**
-     * Shows a dialog-level error message (for field-independent errors like access control).
-     *
-     * @param message The error message to display
-     */
-    public void showDialogError(String message) {
-        VaadinUtil.showDialogError(errorMessage, message);
+        setFieldError(nameField, errorMessage);
     }
 
     /**

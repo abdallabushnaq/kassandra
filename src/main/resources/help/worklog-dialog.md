@@ -13,61 +13,53 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
-Record work performed on the task shown in the dialog, or correct an existing
-entry. Worklogs change the task's effort totals, not just a separate journal.
+Save the time you worked on a task. Kassandra needs it to calculate when the sprint will
+be ready.
 
 Open a chapter for the task you need. **Expand all** opens every chapter;
 **Collapse all** returns to the overview.
 
-## Record effort and revise the remaining estimate
+## Enter the time
 
-![Time spent](images/help/light/WorklogDialog/worklog-time-spent-field.png)
+![Worked](images/help/light/WorklogDialog/worklog-time-spent-field.png)
 
-Enter nonzero **Time Spent** using work-duration notation such as **1d 2h 30m**.
-When editing, this is the replacement duration for the entry, not extra time
-to add. The task total is adjusted by the difference from its old duration.
+![Full day](images/help/light/WorklogDialog/worklog-full-day-button.png)
 
-![Time remaining](images/help/light/WorklogDialog/worklog-time-remaining-field.png)
+Write a time such as **3h 45m**, or use the buttons. **Full day** knows your work week and
+your availability: for someone who works half of the time, a full day is shorter.
 
-Typing Time Spent suggests Time Remaining by subtracting it from the task's
-current remaining estimate, stopping at zero. You can replace the suggestion
-with your own estimate. When editing an old entry, review this carefully:
-the suggestion still starts from the task's current estimate.
+When you change an entry, enter the complete time, not only the difference.
 
-Remaining time is optional. Leaving it blank is not the same as entering
-zero: on creation it leaves the task without a specified remaining estimate;
-when editing, a blank does not replace the task's current remaining estimate.
+## Say what is left
 
-![Finish the task](images/help/light/WorklogDialog/worklog-done-field.png)
+![Left after that](images/help/light/WorklogDialog/worklog-time-remaining-field.png)
 
-Choose **The task is done** to finish the task together with this entry. Nothing is left
-then, and the task moves to **Done**. Without it, the first work on a task moves it from
-**To do** to **In progress**. When Time Remaining is zero, the window reminds you of this
-choice. It is only there for new entries.
+Kassandra subtracts the time you worked. Change the value if you know better, for example
+because the task is more work than expected. This is the most useful thing you can tell.
 
-## Place the work in time
+![The task is done](images/help/light/WorklogDialog/worklog-done-field.png)
 
-![Work date and time](images/help/light/WorklogDialog/worklog-datetime-picker.png)
+**The task is done** finishes the task together with this entry. Without it, the first
+work on a task moves it from **To do** to **In progress**.
 
-Date & Time is required. New entries start with the current local date and
-time; editing loads the entry's existing date. Check it when entering work
-after the day it was performed.
+If you change an older entry, only the worked time of the task changes. What is left comes
+from the last entry.
 
-![Work comment](images/help/light/WorklogDialog/worklog-comment-field.png)
+## Choose the day
 
-The optional comment explains the work or correction. It does not change the
-task name or notes.
+![Day](images/help/light/WorklogDialog/worklog-day-field.png)
 
-## Save independently of the task form
+The day is today. Change it if you log the work later.
 
-![Save worklog](images/help/light/WorklogDialog/save-worklog-button.png)
+![Comment](images/help/light/WorklogDialog/worklog-comment-field.png)
 
-![Cancel worklog changes](images/help/light/WorklogDialog/cancel-worklog-button.png)
+## Save
 
-**Save** persists the entry, updates the task and closes this dialog after
-success. From Task Details, you do not need to select Save Task afterwards
-to commit the worklog. Closing the task form does not undo this save.
+![Save](images/help/light/WorklogDialog/save-worklog-button.png)
 
-**Cancel** discards unsaved worklog input. Correct duration or missing-date
-errors before saving again. If persistence fails, inspect both the entry and
-task totals before retrying because their updates use separate requests.
+**Save** saves the entry and changes the task at once, also if you opened this window from
+the window of the task. If something is missing or wrong, the message is next to the field.
+
+![Cancel](images/help/light/WorklogDialog/cancel-worklog-button.png)
+
+**Cancel** and the **Escape** key close the window without saving.

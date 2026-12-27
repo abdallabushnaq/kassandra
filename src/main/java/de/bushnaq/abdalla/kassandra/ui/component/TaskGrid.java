@@ -296,7 +296,7 @@ public class TaskGrid extends TreeGrid<Task> {
                 new com.vaadin.flow.component.markdown.Markdown(md.toString());
 
         de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog dialog =
-                new de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog("Confirm Delete", content, "Delete", () -> {
+                new de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog("Confirm delete", content, "Delete", () -> {
                     if (onDeleteTask != null) {
                         onDeleteTask.accept(task);
                     }

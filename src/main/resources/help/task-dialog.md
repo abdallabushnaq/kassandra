@@ -13,62 +13,68 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
-Inspect a task's calculated state, edit its planning inputs, or manage its
-worklogs. Check the task key and name in the heading before making changes.
+Everything about one task in one place. What you can change is on the left. What Kassandra
+calculates is on the right, together with the logged work.
 
 Open a chapter for the task you need. **Expand all** opens every chapter;
 **Collapse all** returns to the overview.
 
-## Distinguish results from planning inputs
-
-![Calculated task values](images/help/light/TaskDialog/task-dialog-calculations.png)
-
-Time spent, remaining estimate, progress, effective status, duration and finish
-are displayed as results, not editable fields here. Worklogs affect the
-displayed effort totals; the scheduling mode determines how start is entered.
-
-![Estimate range](images/help/light/TaskDialog/task-dialog-estimates.png)
-
-Enter minimum and maximum effort estimates using work-duration notation such
-as **1d 2h**. These are effort estimates, not calendar finish dates. Blank
-estimates are treated as zero; malformed durations prevent saving.
-
-## Choose automatic or manual scheduling
-
-![Manual scheduling](images/help/light/TaskDialog/task-dialog-manual-scheduling.png)
-
-![Manual start date and time](images/help/light/TaskDialog/task-dialog-start.png)
-
-With **Manual scheduling** selected, enter Start yourself. Otherwise the
-calculated start is displayed. Changing the checkbox alone does not persist
-the task; use **Save Task** to apply this mode along with the edited fields.
-
-## Save task edits separately from worklogs
+## Change the task
 
 ![Task name](images/help/light/TaskDialog/task-dialog-name.png)
 
-![Task notes](images/help/light/TaskDialog/task-dialog-notes.png)
+![Assigned person](images/help/light/TaskDialog/task-dialog-person.png)
 
-![Save Task](images/help/light/TaskDialog/save-task-button.png)
+**Person** is who does the task. Only this person can log work on it.
 
-The name is required. **Save Task** applies the name, notes, estimates,
-scheduling mode and start input. The dialog stays open after a successful
-save, so **Close** is not a rollback of an earlier save.
+![Minimum and maximum](images/help/light/TaskDialog/task-dialog-estimates.png)
 
-## Correct or add work already performed
+**Minimum** is the least time you expect, **Maximum** the most. Write times such as
+**3h 45m**. Days work too: **1d** is 7h 30m. The maximum can be empty.
 
-![Worklogs and actions](images/help/light/TaskDialog/task-dialog-worklogs.png)
+![Notes](images/help/light/TaskDialog/task-dialog-notes.png)
 
-**Log Work** is enabled only for the task's assigned user. Edit and delete
-actions are enabled for the worklog author or an administrator.
+In the notes, **Enter** starts a new line. In all other fields it saves the task.
 
-Each worklog save or confirmed deletion takes effect independently of
-**Save Task**. Deleting a worklog reduces logged time and recalculates the
-task; closing Task Details does not reverse that deletion.
+A story has only a name and notes. Its times come from its tasks.
 
-After a worklog change, the list and effort totals refresh. If an operation
-reports an error, inspect the saved worklogs and task before retrying:
-worklog and task updates are separate requests. **Close** discards unsaved
-task-form input, not already persisted task or worklog changes.
+## Choose who sets the start
 
-![Close Task Details](images/help/light/TaskDialog/cancel-task-dialog-button.png)
+![Set the start by hand](images/help/light/TaskDialog/task-dialog-manual-scheduling.png)
+
+Kassandra plans the start of each task. Choose **Set the start by hand** only if a task
+has to start at a certain time, for example because of an appointment.
+
+![Start](images/help/light/TaskDialog/task-dialog-start.png)
+
+## Understand the calculated values
+
+![Calculated values](images/help/light/TaskDialog/task-dialog-calculations.png)
+
+- **Left** and **done** come from the logged work and what is left after it.
+- **Planned** is the time from the planned start to the planned end.
+- **Over the maximum** appears when the work done and the work left are more than the maximum.
+- **Critical path** appears when a delay of this task delays the whole sprint.
+- **Blocks** lists the tasks that wait for this one.
+
+## Log work or correct it
+
+![Log work](images/help/light/TaskDialog/task-dialog-log-work.png)
+
+![Work log](images/help/light/TaskDialog/task-dialog-worklogs.png)
+
+The last three entries are shown. The menu at the end of an entry changes or deletes it.
+Only the person who logged the work and administrators have this menu.
+
+Logged work is saved at once. **Cancel** in this window does not take it back.
+
+## Save or leave
+
+![Save](images/help/light/TaskDialog/save-task-button.png)
+
+**Save** saves the fields on the left and closes the window. If something is missing or
+wrong, the window stays open and the message is next to the field.
+
+![Cancel](images/help/light/TaskDialog/cancel-task-dialog-button.png)
+
+**Cancel** and the **Escape** key close the window without saving the fields.

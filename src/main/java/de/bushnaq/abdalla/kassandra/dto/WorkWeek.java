@@ -108,7 +108,7 @@ public class WorkWeek extends AbstractTimeAware implements Comparable<WorkWeek> 
      * @param schedule the day schedule to evaluate
      * @return net working minutes
      */
-    private int computeMinutesForSchedule(WorkDaySchedule schedule) {
+    public int computeMinutesForSchedule(WorkDaySchedule schedule) {
         if (schedule.getWorkStart() == null || schedule.getWorkEnd() == null) {
             return (int) (7.5 * 60);
         }

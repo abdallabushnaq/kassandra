@@ -131,8 +131,9 @@ public class AvailabilityListViewTester extends AbstractViewTester {
         seleniumHandler.click(AvailabilityListView.CREATE_AVAILABILITY_BUTTON);
         seleniumHandler.setDatePickerValue(AvailabilityDialog.AVAILABILITY_START_DATE_FIELD, existingStartDate);
         seleniumHandler.setTextField(AvailabilityDialog.AVAILABILITY_PERCENTAGE_FIELD, String.valueOf(newPercentage));
-        seleniumHandler.wait(200);
-        seleniumHandler.waitForElementToBeDisabled(AvailabilityDialog.CONFIRM_BUTTON);
+        // The dialog stays open and shows the message next to the field
+        seleniumHandler.click(AvailabilityDialog.CONFIRM_BUTTON);
+        assertEquals("There is already an availability from this day", seleniumHandler.getFieldErrorMessage(AvailabilityDialog.AVAILABILITY_START_DATE_FIELD));
 
         // Cancel the dialog since we expect it to still be open
         closeDialog(AvailabilityDialog.CANCEL_BUTTON);
@@ -155,8 +156,9 @@ public class AvailabilityListViewTester extends AbstractViewTester {
         seleniumHandler.click(AvailabilityListView.CREATE_AVAILABILITY_BUTTON);
         seleniumHandler.setDatePickerValue(AvailabilityDialog.AVAILABILITY_START_DATE_FIELD, startDate);
         seleniumHandler.setTextField(AvailabilityDialog.AVAILABILITY_PERCENTAGE_FIELD, String.valueOf(invalidPercentage));
-        seleniumHandler.wait(200);
-        seleniumHandler.waitForElementToBeDisabled(AvailabilityDialog.CONFIRM_BUTTON);
+        // The dialog stays open and shows the message next to the field
+        seleniumHandler.click(AvailabilityDialog.CONFIRM_BUTTON);
+        assertEquals("Enter a share from 0 to 150", seleniumHandler.getFieldErrorMessage(AvailabilityDialog.AVAILABILITY_PERCENTAGE_FIELD));
 
         // Cancel the dialog since we expect it to still be open
         closeDialog(AvailabilityDialog.CANCEL_BUTTON);

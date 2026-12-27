@@ -21,6 +21,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.TextArea;
+import com.vaadin.flow.dom.Element;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.AvatarService;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.CacheAwareAvatarService;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.GeneratedImageResult;
@@ -640,8 +641,13 @@ public class AvatarMetadataApiTest extends AbstractTestUtil {
         assertArrayEquals(expected.getDarkHeaderImage(), actual.getDarkHeaderImage());
     }
 
+    /** All components, also those in the header and in the footer of a dialog. */
     private Stream<Component> components(Component root) {
-        return Stream.concat(Stream.of(root), root.getChildren().flatMap(this::components));
+        return elements(root.getElement()).flatMap(element -> element.getComponent().stream());
+    }
+
+    private Stream<Element> elements(Element root) {
+        return Stream.concat(Stream.of(root), root.getChildren().flatMap(this::elements));
     }
 
     private <T extends Component> T component(Component root, String id, Class<T> type) {

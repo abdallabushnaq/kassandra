@@ -17,22 +17,15 @@
 
 package de.bushnaq.abdalla.kassandra.ui.dialog;
 
-import com.vaadin.flow.component.Key;
-import com.vaadin.flow.component.Shortcuts;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
-import com.vaadin.flow.component.combobox.MultiSelectComboBoxVariant;
-import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.component.textfield.TextFieldVariant;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationException;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
@@ -48,7 +41,7 @@ import de.bushnaq.abdalla.kassandra.rest.api.ProductAclApi;
 import de.bushnaq.abdalla.kassandra.rest.api.ProductApi;
 import de.bushnaq.abdalla.kassandra.rest.api.UserApi;
 import de.bushnaq.abdalla.kassandra.rest.api.UserGroupApi;
-import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
+import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
 import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
 
 import java.util.HashSet;
@@ -58,12 +51,10 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import static de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil.DIALOG_DEFAULT_WIDTH;
-
 /**
  * A reusable dialog for creating and editing products.
  */
-public class ProductDialog extends Dialog {
+public class ProductDialog extends FormDialog {
 
     public static final String                         CANCEL_BUTTON            = "cancel-product-button";
     public static final String                         CONFIRM_BUTTON           = "save-product-button";
@@ -89,13 +80,12 @@ public class ProductDialog extends Dialog {
     private final       AvatarUpdateRequest            avatarUpdateRequest;
     private             AvatarUpdateRequest            generatedImages;
     private final       Binder<Product>                binder;
-    private final       Span                           errorMessage;
-    private final       Image                          headerIcon;
     private final       Set<UUID>                      initialGroupIds;
     private final       Set<UUID>                      initialUserIds;
     private final       boolean                        isEditMode;
     private final       TextField                      nameField;
     private final       Image                          nameFieldImage;
+    private final       boolean                        canSeeGroups;
     private final       TextField                      prefixField;
     private final       Product                        product;
     private final       ProductAclApi                  productAclApi;
@@ -115,6 +105,7 @@ public class ProductDialog extends Dialog {
      */
     public ProductDialog(Product product, AvatarService avatarService, StableDiffusionService stableDiffusionService, ProductApi productApi,
                          ProductAclApi productAclApi, UserApi userApi, UserGroupApi userGroupApi) {
+        super(PRODUCT_DIALOG, product != null ? "Edit product" : "New product", "help/product-dialog.md", PRODUCT_HELP_BUTTON);
         this.product                = product;
         this.productApi             = productApi;
         this.productAclApi          = productAclApi;
@@ -125,7 +116,8 @@ public class ProductDialog extends Dialog {
 
         // Load all users and groups for ACL selection
         this.allUsers      = userApi.getAll();
-        this.allUserGroups = userGroupApi.getAll();
+        this.canSeeGroups  = SecurityUtils.isAdmin(); // only administrators may read the groups
+        this.allUserGroups = canSeeGroups ? userGroupApi.getAll() : List.of();
 
         // Load existing ACL entries if editing
         if (isEditMode) {
@@ -148,59 +140,21 @@ public class ProductDialog extends Dialog {
             this.avatarUpdateRequest = productApi.getAvatarFull(product.getId());
         else
             this.avatarUpdateRequest = null;
-        setId(PRODUCT_DIALOG);
-        setWidth(DIALOG_DEFAULT_WIDTH);
-        String title = isEditMode ? "Edit Product" : "Create Product";
-
-        // Create header icon using avatar proxy endpoint
-        headerIcon = new Image();
-        headerIcon.setWidth("24px");
-        headerIcon.setHeight("24px");
-        headerIcon.getStyle()
-                .set("border-radius", "4px")
-                .set("object-fit", "cover");
-        if (isEditMode) {
-            headerIcon.setSrc(product.getAvatarUrl());
-        }
-        // For create mode, leave image src empty
-        getHeader().add(VaadinUtil.createDialogHeader(title, headerIcon));
-
-        HelpDrawer helpDrawer = new HelpDrawer(title, "help/product-dialog.md", true);
-        getHeader().add(helpDrawer.createToggleButton(PRODUCT_HELP_BUTTON));
-        add(helpDrawer);
-        addOpenedChangeListener(event -> {
-            if (!event.isOpened()) {
-                helpDrawer.close();
-            }
-        });
-
-        VerticalLayout dialogLayout = new VerticalLayout();
-        dialogLayout.setPadding(false);
-        dialogLayout.setSpacing(true);
-
-        // Create dialog-level error message component (initially hidden)
-        errorMessage = VaadinUtil.createDialogErrorMessage();
-        dialogLayout.add(errorMessage);
 
         // Create name field with icon and AI button
         {
-            nameField = new TextField("Product Name");
-            nameField.addThemeVariants(TextFieldVariant.LUMO_SMALL);
+            nameField = new TextField("Name");
             nameField.setId(PRODUCT_NAME_FIELD);
             nameField.setWidthFull();
-            nameField.setRequired(true);
-            nameField.setHelperText("Product name must be unique");
 
             binder.forField(nameField)
-                    .asRequired("Product name is required")
-                    .withValidationStatusHandler(status -> {
-                        nameField.setInvalid(status.isError());
-                        status.getMessage().ifPresent(nameField::setErrorMessage);
-                    })
+                    .asRequired("Give the product a name")
+                    .withValidator(name -> !name.isBlank(), "Give the product a name")
                     .bind(Product::getName, Product::setName);
 
             // Create name field prefix icon using avatar proxy endpoint
             nameFieldImage = new Image();
+            nameFieldImage.setVisible(isEditMode); // a new entry has no picture yet
             nameFieldImage.setWidth("20px");
             nameFieldImage.setHeight("20px");
             nameFieldImage.getStyle()
@@ -209,7 +163,6 @@ public class ProductDialog extends Dialog {
             if (isEditMode) {
                 nameFieldImage.setSrc(product.getAvatarUrl());
             }
-            // For create mode, leave image src empty
             nameField.setPrefixComponent(nameFieldImage);
 
             // Set to eager mode so value changes fire on every keystroke
@@ -262,13 +215,12 @@ public class ProductDialog extends Dialog {
                 nameRow.add(generateImageButton);
             }
             nameRow.expand(nameField);
-            dialogLayout.add(nameRow);
+            addFields(nameRow);
         }
 
         // First part of the task keys
         {
-            prefixField = new TextField("Task Prefix");
-            prefixField.addThemeVariants(TextFieldVariant.LUMO_SMALL);
+            prefixField = new TextField("First letters of the tasks");
             prefixField.setWidthFull();
             prefixField.setId(PRODUCT_PREFIX_FIELD);
             prefixField.setMaxLength(TaskPrefix.MAX_LENGTH);
@@ -280,7 +232,7 @@ public class ProductDialog extends Dialog {
                     .withConverter(TaskPrefix::normalize, prefix -> prefix == null ? "" : prefix)
                     .withValidator(prefix -> prefix == null ? !isEditMode : TaskPrefix.isValid(prefix), "Use 2 to 5 letters from A to Z")
                     .bind(Product::getTaskPrefix, Product::setTaskPrefix);
-            dialogLayout.add(prefixField);
+            addFields(prefixField);
         }
 
         // Avatar preview (if image exists or will be generated)
@@ -294,17 +246,15 @@ public class ProductDialog extends Dialog {
                     .set("border", "1px solid var(--lumo-contrast-20pct)");
             avatarPreview.setVisible(false);
 
-            dialogLayout.add(avatarPreview);
+            addFields(avatarPreview);
         }
 
         // ACL: Users field (multi-select combo box)
-        aclUsersField = new MultiSelectComboBox<>("Grant Access to Users");
-        aclUsersField.addThemeVariants(MultiSelectComboBoxVariant.LUMO_SMALL);
+        aclUsersField = new MultiSelectComboBox<>("People with access");
         aclUsersField.setId(PRODUCT_ACL_USERS_FIELD);
         aclUsersField.setWidthFull();
         aclUsersField.setItems(allUsers);
         aclUsersField.setItemLabelGenerator(User::getName);
-        aclUsersField.setHelperText("Select users who can access this product");
 
         // Render users with their avatars in the dropdown
         aclUsersField.setRenderer(new ComponentRenderer<>(user -> {
@@ -336,16 +286,14 @@ public class ProductDialog extends Dialog {
             aclUsersField.setValue(selectedUsers);
         }
 
-        dialogLayout.add(aclUsersField);
+        addFields(aclUsersField);
 
         // ACL: Groups field (multi-select combo box)
-        aclGroupsField = new MultiSelectComboBox<>("Grant Access to Groups");
-        aclGroupsField.addThemeVariants(MultiSelectComboBoxVariant.LUMO_SMALL);
+        aclGroupsField = new MultiSelectComboBox<>("Groups with access");
         aclGroupsField.setId(PRODUCT_ACL_GROUPS_FIELD);
         aclGroupsField.setWidthFull();
         aclGroupsField.setItems(allUserGroups);
         aclGroupsField.setItemLabelGenerator(UserGroup::getName);
-        aclGroupsField.setHelperText("Select user groups who can access this product");
 
         // Render groups with member count
         aclGroupsField.setRenderer(new ComponentRenderer<>(group -> {
@@ -372,11 +320,16 @@ public class ProductDialog extends Dialog {
             aclGroupsField.setValue(selectedGroups);
         }
 
-        dialogLayout.add(aclGroupsField);
+        addFields(aclGroupsField);
+        if (!canSeeGroups) {
+            aclGroupsField.setVisible(false);
+            if (!initialGroupIds.isEmpty()) {
+                aclUsersField.setHelperText((initialGroupIds.size() == 1 ? "1 group has" : initialGroupIds.size() + " groups have")
+                        + " access too. Only administrators can change groups.");
+            }
+        }
 
-        dialogLayout.add(VaadinUtil.createDialogButtonLayout("Save", CONFIRM_BUTTON, "Cancel", CANCEL_BUTTON, this::save, this, binder));
-
-        add(dialogLayout);
+        setButtons("Save", CONFIRM_BUTTON, "Cancel", CANCEL_BUTTON, this::save);
 
         if (isEditMode) {
             binder.readBean(product);
@@ -384,20 +337,7 @@ public class ProductDialog extends Dialog {
             binder.readBean(new Product());
         }
 
-        // Trigger validation to show errors for initially empty fields in create mode
-        if (!isEditMode) {
-            binder.validate();
-        }
-
-        // Focus the name field automatically when the dialog opens
-        addOpenedChangeListener(event -> {
-            if (event.isOpened()) {
-                nameField.focus();
-            }
-        });
-
-        // Allow submitting the form by pressing Enter from any field in the dialog
-        Shortcuts.addShortcutListener(this, e -> save(), Key.ENTER);
+        setFirstField(nameField);
     }
 
     /**
@@ -437,12 +377,12 @@ public class ProductDialog extends Dialog {
                 avatarPreview.setSrc(imageUrl);
                 avatarPreview.setVisible(true);
 
-                // Update header icon and name field icon with a data URL (works for both create and edit mode)
-                headerIcon.setSrc(imageUrl);
+                // Works for new and existing entries, because it is a data URL
                 nameFieldImage.setSrc(imageUrl);
+                nameFieldImage.setVisible(true);
             }
 
-            Notification.show("Image set successfully", 3000, Notification.Position.BOTTOM_END);
+            showSuccess("Image set successfully");
 
             // Push the UI update
             ui.push();
@@ -469,9 +409,6 @@ public class ProductDialog extends Dialog {
     }
 
     private void save() {
-        // Clear any previous error messages
-        VaadinUtil.hideDialogError(errorMessage);
-
         Product productToSave;
         if (isEditMode) {
             productToSave = product;
@@ -479,6 +416,9 @@ public class ProductDialog extends Dialog {
             productToSave = new Product();
         }
 
+        if (!check(binder)) {
+            return;
+        }
         try {
             binder.writeBean(productToSave);
         } catch (ValidationException e) {
@@ -533,7 +473,7 @@ public class ProductDialog extends Dialog {
                 // Update ACL entries if in edit mode
                 updateAclEntries(productToSave.getId());
 
-                Notification.show("Product updated", 3000, Notification.Position.BOTTOM_END);
+                showSuccess("Product updated");
             } else {
                 // Create mode
                 Product createdProduct = productApi.persist(productToSave);
@@ -547,7 +487,7 @@ public class ProductDialog extends Dialog {
                     applyInitialAclEntries(createdProduct.getId());
                 }
 
-                Notification.show("Product created", 3000, Notification.Position.BOTTOM_END);
+                showSuccess("Product created");
             }
             close();
         } catch (Exception e) {
@@ -555,7 +495,7 @@ public class ProductDialog extends Dialog {
             // Field-specific errors (like CONFLICT) go to the name field
             // Field-independent errors (like FORBIDDEN) go to the dialog-level error message
             VaadinUtil.handleApiException(e, Map.of("name", this::setNameFieldError, "taskPrefix", this::setPrefixFieldError),
-                    msg -> VaadinUtil.showDialogError(errorMessage, msg));
+                    this::showDialogError);
         }
     }
 
@@ -565,13 +505,11 @@ public class ProductDialog extends Dialog {
      * @param errorMessage The error message to display, or null to clear the error
      */
     public void setNameFieldError(String errorMessage) {
-        nameField.setInvalid(errorMessage != null);
-        nameField.setErrorMessage(errorMessage);
+        setFieldError(nameField, errorMessage);
     }
 
     private void setPrefixFieldError(String errorMessage) {
-        prefixField.setInvalid(errorMessage != null);
-        prefixField.setErrorMessage(errorMessage);
+        setFieldError(prefixField, errorMessage);
     }
 
     /**
@@ -590,7 +528,8 @@ public class ProductDialog extends Dialog {
                 .map(User::getId)
                 .collect(Collectors.toSet());
 
-        Set<UUID> currentGroupIds = aclGroupsField.getValue().stream()
+        // Without the right to see the groups, they stay as they are
+        Set<UUID> currentGroupIds = !canSeeGroups ? initialGroupIds : aclGroupsField.getValue().stream()
                 .map(UserGroup::getId)
                 .collect(Collectors.toSet());
 
