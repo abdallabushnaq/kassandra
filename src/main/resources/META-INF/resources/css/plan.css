@@ -30,15 +30,6 @@
     color: var(--k-soft);
 }
 
-.plan-status {
-    width: 230px;
-}
-
-.plan-status > span[slot='prefix'] {
-    color: var(--k-soft);
-    white-space: nowrap;
-}
-
 .plan-content {
     display: flex;
     flex-direction: column;

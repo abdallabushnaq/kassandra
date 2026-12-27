@@ -68,6 +68,11 @@ Only the person who logged the work and administrators have this menu.
 
 Logged work is saved at once. **Cancel** in this window does not take it back.
 
+## Read a task of a closed sprint
+
+A closed sprint is a record. You can read its tasks and the logged work, but you cannot change
+them. To change something, open the sprint again.
+
 ## Save or leave
 
 ![Save](images/help/light/TaskDialog/save-task-button.png)

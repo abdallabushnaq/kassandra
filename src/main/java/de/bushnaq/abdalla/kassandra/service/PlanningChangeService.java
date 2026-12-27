@@ -31,6 +31,7 @@ import de.bushnaq.abdalla.kassandra.dao.UndoableOperationEntryDAO;
 import de.bushnaq.abdalla.kassandra.dao.VersionDAO;
 import de.bushnaq.abdalla.kassandra.dao.WorklogDAO;
 import de.bushnaq.abdalla.kassandra.dto.UndoRedoHistory;
+import de.bushnaq.abdalla.kassandra.dto.Status;
 import de.bushnaq.abdalla.kassandra.repository.FeatureRepository;
 import de.bushnaq.abdalla.kassandra.repository.ProductRepository;
 import de.bushnaq.abdalla.kassandra.repository.ProductAclEntryRepository;
@@ -513,6 +514,49 @@ public class PlanningChangeService {
     }
 
     /**
+     * Records a change of a sprint together with its tasks as one operation, for example when it is closed.
+     *
+     * @param sprint  managed sprint
+     * @param changed managed tasks that the change modifies
+     * @param created new tasks. Without a number they get the next one of their product
+     * @param removed managed tasks to delete
+     * @param summary user-visible operation description
+     * @param change  modifies the sprint and the tasks
+     */
+    @Transactional
+    void changeSprint(SprintDAO sprint, Collection<TaskDAO> changed, Collection<TaskDAO> created, Collection<TaskDAO> removed,
+                      String summary, Runnable change) {
+        UndoableOperationDAO operation      = createOperation(resolveProductId(sprint), "UPDATE", summary);
+        int                  revisionNumber = enversPlanningStateService.currentRevisionNumber();
+        try {
+            int                order   = 0;
+            List<PendingEntry> entries = new ArrayList<>(pendingEntries(sprint, order++));
+            for (TaskDAO task : changed) {
+                entries.addAll(pendingEntries(task, order++));
+            }
+            for (TaskDAO task : removed) {
+                entries.addAll(pendingEntries(task, order++));
+            }
+            change.run();
+            for (TaskDAO task : changed) {
+                addTaskRelationEntries(entries, task, order);
+            }
+            for (TaskDAO task : created) {
+                if (task.getTaskNumber() == null) {
+                    taskKeyService.assignNumber(task, resolveProductId(task));
+                }
+                task.setAddedAfterStart(isRunning(task.getSprintId()));
+                entityManager.persist(task);
+                entries.addAll(pendingEntries(task, order++));
+            }
+            removed.forEach(entityManager::remove);
+            finishOperation(operation, revisionNumber, entries);
+        } finally {
+            AuditOperationContextHolder.clear();
+        }
+    }
+
+    /**
      * Records an in-place mutation of an existing entity.
      *
      * @param <T>        entity type
@@ -595,6 +639,8 @@ public class PlanningChangeService {
     private void prepareNew(Object entity, UUID productId) {
         if (entity instanceof TaskDAO task) {
             taskKeyService.assignNumber(task, productId);
+            task.setMovedTo(null);
+            task.setAddedAfterStart(isRunning(task.getSprintId()));
         } else if (entity instanceof ProductDAO product) {
             taskKeyService.reservePrefix(product, null);
         }
@@ -602,10 +648,23 @@ public class PlanningChangeService {
 
     private void prepareUpdate(Object existing, Object entity) {
         if (entity instanceof TaskDAO task) {
-            task.setTaskNumber(((TaskDAO) existing).getTaskNumber());
+            TaskDAO old = (TaskDAO) existing;
+            boolean stays = old.getSprintId().equals(task.getSprintId());
+            if (!stays && old.getMovedTo() != null) {
+                throw new IllegalArgumentException("The rest of the task '" + old.getName() + "' is already in another sprint");
+            }
+            task.setTaskNumber(old.getTaskNumber());
+            task.setMovedTo(old.getMovedTo());
+            task.setAddedAfterStart(stays ? old.isAddedAfterStart() : isRunning(task.getSprintId()));
         } else if (entity instanceof ProductDAO product) {
             taskKeyService.reservePrefix(product, ((ProductDAO) existing).getTaskPrefix());
         }
+    }
+
+    /** Tasks that are added to a running sprint are counted in its result. */
+    private boolean isRunning(UUID sprintId) {
+        return sprintRepository.findById(sprintId).filter(sprint -> sprint.getStatus() == Status.STARTED && sprint.getStart() != null
+                && !sprint.getStart().isAfter(ParameterOptions.getLocalNow())).isPresent();
     }
 
     /**
@@ -824,7 +883,7 @@ public class PlanningChangeService {
     private Map<String, Object> values(Object entity) throws JacksonException {
         if (entity instanceof TaskDAO task) {
             TaskDAO taskWithoutPredecessors = new TaskDAO();
-            BeanUtils.copyProperties(task, taskWithoutPredecessors, "predecessors", "key", "taskNumber");
+            BeanUtils.copyProperties(task, taskWithoutPredecessors, "predecessors", "key", "taskNumber", "movedTo", "addedAfterStart");
             entity = taskWithoutPredecessors;
         }
         return objectMapper.readValue(objectMapper.writeValueAsString(entity), Map.class);
@@ -1067,14 +1126,14 @@ public class PlanningChangeService {
                 .forEach(undoableOperationRepository::delete);
     }
 
-    private void lockProduct(UUID productId) {
+    void lockProduct(UUID productId) {
         if (productRepository.existsById(productId)) {
             productRepository.findByIdForUpdate(productId)
                     .orElseThrow(() -> new IllegalArgumentException("Product does not exist: " + productId));
         }
     }
 
-    private UUID resolveProductId(Object entity) {
+    UUID resolveProductId(Object entity) {
         if (entity instanceof ProductAclEntryDAO permission) {
             return permission.getProductId();
         }

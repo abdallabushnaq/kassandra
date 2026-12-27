@@ -44,7 +44,7 @@ class PageHelpResourcesTest {
     @Test
     void testBundledDialogHelpResources() throws IOException {
         Pattern images = Pattern.compile("!\\[[^]]+]\\((images/help/light/[^)]+)\\)");
-        for (String dialog : List.of("availability", "dependency", "feature", "image-prompt", "location",
+        for (String dialog : List.of("availability", "close-sprint", "dependency", "feature", "image-prompt", "location",
                 "off-day", "product", "sprint", "task", "undo-history-confirmation", "user",
                 "user-group", "user-work-week", "version", "worklog", "work-week")) {
             String markdown = readBundledHelp("help/" + dialog + "-dialog.md");

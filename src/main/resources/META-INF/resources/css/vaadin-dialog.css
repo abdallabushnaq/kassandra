@@ -290,3 +290,64 @@ vaadin-combo-box, vaadin-multi-select-combo-box, vaadin-select, vaadin-checkbox-
         height: 48px;
     }
 }
+
+/* Close a sprint */
+.form-dialog-body > p {
+    margin: 0;
+}
+
+.close-sprint-soft {
+    color: var(--k-soft);
+}
+
+.close-sprint-tasks {
+    max-height: 240px;
+    overflow-y: auto;
+    border-bottom: 1px solid var(--k-line);
+}
+
+.close-sprint-tasks > div {
+    display: grid;
+    grid-template-columns: 76px 1fr auto;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--k-line);
+    overflow-wrap: anywhere;
+}
+
+.close-sprint-rest {
+    white-space: nowrap;
+}
+
+.close-sprint-targets::part(label) {
+    color: var(--k-text);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.close-sprint-targets vaadin-radio-button {
+    margin: 4px 0;
+    padding: 8px 12px;
+    border: 1px solid var(--k-control);
+    border-radius: 8px;
+}
+
+.close-sprint-targets vaadin-radio-button[checked] {
+    border-color: var(--k-accent);
+    background: var(--k-selected);
+}
+
+.close-sprint-targets vaadin-radio-button > label {
+    flex: 1;
+}
+
+.close-sprint-target {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-weight: 600;
+}
+
+.close-sprint-target > .close-sprint-soft {
+    font-weight: 400;
+}

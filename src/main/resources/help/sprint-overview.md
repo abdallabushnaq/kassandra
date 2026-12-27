@@ -61,6 +61,40 @@ shows a link to the plan.
 The table below the chart lists all tasks that are not done, in the order of the
 plan. Choose the name of a task to open it.
 
+## Close the sprint
+
+![Close the sprint](images/help/light/SprintOverview/sprint-overview-close-sprint.png)
+
+**Close sprint** asks where the open tasks go. The button has a strong color when all
+tasks are done.
+
+## Read the result of a closed sprint
+
+![The four numbers of the result](images/help/light/SprintOverview/closed-sprint-numbers.png)
+
+The sentence at the top was written when the sprint was closed. It does not change any
+more. Four numbers show the result:
+
+- **Ended** is the day of the last work, and the planned end.
+- **Worked** compares the logged work with the estimates.
+- **Done** is the finished part of the work, with the number of tasks and how many of them
+  were added after the start.
+- **Moved** counts the tasks that went to another sprint or to the backlog.
+
+![Estimates and worked hours](images/help/light/SprintOverview/sprint-overview-estimates.png)
+
+**How good were the estimates?** has one line for each story. The wide bar is the plan
+from the minimum to the maximum estimate, the thin bar is the logged work. It has a
+warning color if the story needed more than its maximum.
+
+![Moved tasks](images/help/light/SprintOverview/sprint-overview-moved-tasks.png)
+
+**Moved tasks** shows where the open tasks are now. Choose a name to open the task.
+
+![Open the sprint again](images/help/light/SprintOverview/sprint-overview-reopen-sprint.png)
+
+**Open again** makes the sprint a running one. The moved tasks stay where they are.
+
 ## Look at all numbers
 
 ![All numbers](images/help/light/SprintOverview/sprint-overview-all-numbers.png)

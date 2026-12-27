@@ -55,6 +55,9 @@ import java.util.UUID;
 @BatchSize(size = 10)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class TaskDAO {
+    /** The task was added after its sprint had started. Set by the server. */
+    @Column(name = "added_after_start", nullable = false, columnDefinition = "boolean default false")
+    private boolean addedAfterStart;
     @Column(nullable = false)
     private boolean critical;
     @Column(nullable = false, columnDefinition = "boolean default false")
@@ -86,6 +89,12 @@ public class TaskDAO {
     @JsonSerialize(using = DurationSerializer.class)
     @JsonDeserialize(using = DurationDeserializer.class)
     private Duration                                    minEstimate       = Duration.ZERO;
+    /**
+     * The task that has the rest of the work, if this one was open when its sprint was closed. This one stays in the closed
+     * sprint with its plan and the logged work. Set by the server.
+     */
+    @Column(name = "moved_to")
+    private UUID                                        movedTo;
     @Column(nullable = false)
     private String                                      name;
     @Column(nullable = true)

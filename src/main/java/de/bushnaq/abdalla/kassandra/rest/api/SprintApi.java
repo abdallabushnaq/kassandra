@@ -18,6 +18,7 @@
 package de.bushnaq.abdalla.kassandra.rest.api;
 
 import de.bushnaq.abdalla.kassandra.dto.AvatarUpdateRequest;
+import de.bushnaq.abdalla.kassandra.dto.CloseSprintRequest;
 import de.bushnaq.abdalla.kassandra.dto.AvatarWrapper;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import lombok.extern.slf4j.Slf4j;
@@ -236,6 +237,39 @@ public class SprintApi extends AbstractApi {
             log.error("Error fetching header image for sprint ID {}: {}", sprintId, e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * Closes a running sprint and moves its open tasks.
+     *
+     * @param sprintId the sprint ID
+     * @param request  where the open tasks go, and the result
+     * @return the closed sprint
+     */
+    public Sprint close(UUID sprintId, CloseSprintRequest request) {
+        return executeWithErrorHandling(() -> restTemplate.exchange(
+                getBaseUrl() + "/sprint/{id}/close",
+                HttpMethod.PUT,
+                createHttpEntity(request),
+                Sprint.class,
+                sprintId
+        )).getBody();
+    }
+
+    /**
+     * Opens a closed sprint again. The tasks that were moved stay where they are.
+     *
+     * @param sprintId the sprint ID
+     * @return the running sprint
+     */
+    public Sprint reopen(UUID sprintId) {
+        return executeWithErrorHandling(() -> restTemplate.exchange(
+                getBaseUrl() + "/sprint/{id}/reopen",
+                HttpMethod.PUT,
+                createHttpEntity(),
+                Sprint.class,
+                sprintId
+        )).getBody();
     }
 
     public Sprint persist(Sprint sprint) {
