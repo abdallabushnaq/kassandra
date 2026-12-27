@@ -221,10 +221,9 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         //---------------------------------------------------------------------------------------
         logHeader("People");
         //---------------------------------------------------------------------------------------
-        paul.narrateAsync(NORMAL, "As an administrator, I add people and groups under People.");
-        userListViewTester.switchToUserListView(
-                testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo),
-                "christopher.paul@kassandra.org", "password");
+        paul.narrateAsync(NORMAL, "As an administrator, I add people and groups under People in the menu on the left.");
+        seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "people");
+        seleniumHandler.waitForElementToBeClickable(UserListView.USER_LIST_PAGE_TITLE);
         long userCount = userRepository.count();
         assertEquals(userCount + " people",
                 seleniumHandler.findElement(By.id(FilterBar.ID_COUNT)).getText(),

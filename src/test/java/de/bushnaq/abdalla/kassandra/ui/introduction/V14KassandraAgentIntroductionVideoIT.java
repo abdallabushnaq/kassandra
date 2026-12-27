@@ -32,6 +32,7 @@ import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
+import de.bushnaq.abdalla.kassandra.ui.view.UserListView;
 import de.bushnaq.abdalla.kassandra.ui.view.util.*;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
@@ -125,7 +126,7 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
     @BeforeAll
     static void beforeAll() {
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
-        video.setVersion(3);
+        video.setVersion(4);
         video.setTitle("14 Kassandra Agent");
         video.setDescription("Today I will be demonstrating the AI capability of the latest alpha version of the Kassandra project server to you today.");
     }
@@ -166,7 +167,7 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
 //        taskName    = nameGenerator.generateSprintName(0);
 
 
-        paul.narrateAsync(NORMAL, "Good morning, my name is Christopher Paul. I am the product manager of Kassandra and I will be demonstrating the Kassandra Agent, the built in AI agent of the Kassandra project server, to you today.");
+        paul.narrateAsync(NORMAL, "Hi everyone, Christopher Paul here from kassandra.org. Today, I show you the Kassandra agent. You can ask it questions, and it can do work for you.");
         aboutViewTester.login("christopher.paul@kassandra.org", "password", "../kassandra.wiki/screenshots/login-view.png", testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
         seleniumHandler.setEnabled(true);
         showDelayedSprint(paul);
@@ -182,7 +183,7 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
         //---------------------------------------------------------------------------------------
         logHeader("Product Agent");
         //---------------------------------------------------------------------------------------
-        paul.narrateAsync(NORMAL, "That was a difficult question. Now lets go to the Products page and take a look what else the agent can do.");
+        paul.narrateAsync(NORMAL, "That was a difficult question. Now I open Products, and we look at what else the agent can do.");
         productListViewTester.switchToProductListView();
         if (agentEnabled) {
             processQueryAndWaitForAnswer("Hi, give me a brief idea what you can do.");
@@ -268,7 +269,7 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
             assertTrue(peg.featureApi.getByName(version.getId(), "Game Dashboard").isPresent()); //test
         }
         paul.narrate(NORMAL, "Again, the agent knows where we are.");
-        paul.narrate(NORMAL, "Lets visit the Sprints page...");
+        paul.narrate(NORMAL, "Now I open the sprints of this feature.");
         featureListViewTester.selectFeature(agentEnabled ? "Game Dashboard" : featureName);
         //---------------------------------------------------------------------------------------
 
@@ -286,9 +287,10 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
         //---------------------------------------------------------------------------------------
         logHeader("User AI");
         //---------------------------------------------------------------------------------------
-        paul.narrateAsync(NORMAL, "Lets open the user menu and switch to the Users page. This menu item is only visible to administrators.");
+        paul.narrateAsync(NORMAL, "Next, I open People in the menu on the left.");
         if (agentEnabled && seleniumHandler.isEnabled()) {
-            userListViewTester.switchToUserListView(testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo), "christopher.paul@kassandra.org", "password");
+            seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "people");
+        seleniumHandler.waitForElementToBeClickable(UserListView.USER_LIST_PAGE_TITLE);
             processQueryAndWaitForAnswer("please add the users Ahmet Mustafa, ahmet.mustafa@kassandra.org and Elke Mueller, elke.mueller@kassandra.org and add them to the Team group.");
             assertTrue(peg.userApi.getByEmail("ahmet.mustafa@kassandra.org").isPresent(), "User ahmet.mustafa@kassandra.org should exist");
             assertEquals("Ahmet Mustafa", peg.userApi.getByEmail("ahmet.mustafa@kassandra.org").get().getName(), "User ahmet.mustafa@kassandra.org should have name = Ahmet Mustafa");

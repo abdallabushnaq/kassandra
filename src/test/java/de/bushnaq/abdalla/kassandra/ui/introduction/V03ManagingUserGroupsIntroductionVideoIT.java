@@ -22,8 +22,10 @@ import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
 import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.repository.UserGroupRepository;
+import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
 import de.bushnaq.abdalla.kassandra.ui.dialog.UserGroupDialog;
+import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.UserGroupListView;
@@ -95,7 +97,7 @@ public class V03ManagingUserGroupsIntroductionVideoIT extends AbstractIntroducti
     @BeforeAll
     static void beforeAll() {
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
-        video.setVersion(3);
+        video.setVersion(4);
         video.setTitle("03 Managing User Groups in Kassandra");
         video.setDescription("Today we're going to learn about User Groups in Kassandra. User Groups are a powerful feature that lets you control access to products by organizing team members into groups.");
     }
@@ -122,7 +124,7 @@ public class V03ManagingUserGroupsIntroductionVideoIT extends AbstractIntroducti
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);
         startRecording();
         seleniumHandler.wait(3000);
-        paul.narrateAsync(NORMAL, "Hi everyone, Christopher Paul here from kassandra.org. Today we're going to learn about User Groups in Kassandra. User Groups are a powerful feature that lets you control access to products by organizing team members into groups.");
+        paul.narrateAsync(NORMAL, "Hi everyone, Christopher Paul here from kassandra.org. In this video, we create a group. With groups, you decide who can see which product.");
         seleniumHandler.hideOverlay();
         aboutViewTester.login("christopher.paul@kassandra.org", "password", "../kassandra.wiki/screenshots/user-groups-login-view.png", testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
 
@@ -131,28 +133,30 @@ public class V03ManagingUserGroupsIntroductionVideoIT extends AbstractIntroducti
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.setHighlightEnabled(true);//highlight elements starting now
-        paul.narrateAsync(NORMAL, "Let's open the user menu and switch to the User Groups page. This menu item is only visible to administrators.");
-        userGroupListViewTester.switchToUserGroupListView(testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo), "christopher.paul@kassandra.org", "password");
+        paul.narrateAsync(NORMAL, "I open People in the menu on the left, and then the tab Groups.");
+        seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "people");
+        seleniumHandler.click(MainLayout.ID_TAB_BASE + UserGroupListView.ROUTE);
+        seleniumHandler.waitForElementToBeClickable(UserGroupListView.GROUP_LIST_PAGE_TITLE);
 
         //---------------------------------------------------------------------------------------
         // Explain User Groups Page Purpose
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.highlight(UserGroupListView.GROUP_LIST_PAGE_TITLE);
-        paul.narrate(NORMAL, "This is the User Groups page. Here you can create groups like Development Team, QA Team, or Product Owners. Instead of granting product access to individual users one by one, you can grant access to a group, and all members automatically inherit that access.");
+        paul.narrate(NORMAL, "You could give each person access to each product. It is easier to give a product to a group once, and then everybody in the group can open it.");
 
         //---------------------------------------------------------------------------------------
         // Explain Grid Columns
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.highlight(UserGroupListView.GROUP_GRID);
-        paul.narrate(NORMAL, "The grid shows the group name, description, how many members are in each group, and when it was created and last updated.");
+        paul.narrate(NORMAL, "The list shows the name of each group and how many members it has.");
 
         //---------------------------------------------------------------------------------------
         // Create New Group - Scenario Introduction
         //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "Let me show you how to create a new user group. We want to create a Backend Developers group for our engineering team.");
+        paul.narrate(NORMAL, "Our developers need a new group, called Backend Developers.");
         final String groupName = "Backend Developers";
         final String groupDescription = "Backend development team members";
         assertFalse(userGroupRepository.existsByName(groupName), "Backend Developers should not exist before creation");
@@ -161,14 +165,14 @@ public class V03ManagingUserGroupsIntroductionVideoIT extends AbstractIntroducti
         // Open Create Group Dialog
         //---------------------------------------------------------------------------------------
 
-        paul.narrateAsync(NORMAL, "Let's click the Create button to open the group dialog.");
+        paul.narrateAsync(NORMAL, "I select Create.");
         seleniumHandler.click(UserGroupListView.CREATE_GROUP_BUTTON);
 
         //---------------------------------------------------------------------------------------
         // Fill Group Name
         //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "First, we enter the group name. This is how the group will appear throughout Kassandra when setting up product access. Let's call it Backend Developers.");
+        paul.narrate(NORMAL, "First, the name. You will see it later, when you give a product to a group.");
         seleniumHandler.setTextField(UserGroupDialog.GROUP_NAME_FIELD, groupName);
         assertEquals(groupName, seleniumHandler.getTextField(UserGroupDialog.GROUP_NAME_FIELD), "Group name should match the entered value");
 
@@ -176,7 +180,7 @@ public class V03ManagingUserGroupsIntroductionVideoIT extends AbstractIntroducti
         // Fill Group Description
         //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "Next, we add a description to explain the group's purpose. This helps other administrators understand who should be in this group.");
+        paul.narrate(NORMAL, "The description tells other administrators who belongs to this group.");
         seleniumHandler.setTextArea(UserGroupDialog.GROUP_DESCRIPTION_FIELD, groupDescription);
         assertEquals(groupDescription, seleniumHandler.getTextArea(UserGroupDialog.GROUP_DESCRIPTION_FIELD),
                 "Group description should match the entered value");
@@ -186,19 +190,19 @@ public class V03ManagingUserGroupsIntroductionVideoIT extends AbstractIntroducti
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.highlight(UserGroupDialog.GROUP_MEMBERS_FIELD);
-        paul.narrate(NORMAL, "Now the important part - selecting the members. Let's add " + user1.getName() + ", " + user2.getName() + ", and " + user3.getName() + " to our Backend Developers group. These team members will automatically get access to any product that grants access to this group.");
+        paul.narrate(NORMAL, "Now the members. We add " + user1.getName() + ", " + user2.getName() + ", and " + user3.getName() + " to the group.");
 
         // Add members using multi-select combo box
         String[] members = {user1.getName(), user2.getName(), user3.getName()};
         seleniumHandler.setMultiSelectComboBoxValue(UserGroupDialog.GROUP_MEMBERS_FIELD, members);
 
-        paul.narrate(NORMAL, "Perfect! We've selected three team members for our Backend Developers group.");
+        paul.narrate(NORMAL, "These are our three members.");
 
         //---------------------------------------------------------------------------------------
         // Save Group
         //---------------------------------------------------------------------------------------
 
-        paul.narrateAsync(NORMAL, "Now let's save to create our new user group.");
+        paul.narrateAsync(NORMAL, "Now I save.");
         userGroupListViewTester.closeDialog(UserGroupDialog.CONFIRM_BUTTON);
 
         //---------------------------------------------------------------------------------------
@@ -213,20 +217,20 @@ public class V03ManagingUserGroupsIntroductionVideoIT extends AbstractIntroducti
         assertEquals(Set.of(user1.getId(), user2.getId(), user3.getId()), savedGroup.getMemberIds(),
                 "The saved group should contain exactly the selected members");
         seleniumHandler.highlight(UserGroupListView.GROUP_GRID_NAME_PREFIX + groupName);
-        paul.narrate(INTENSE, "Excellent! Backend Developers now appears in our list with three members. Now we can use this group when setting up product access control.");
+        paul.narrate(INTENSE, "And there is the new group, with three members.");
 
         //---------------------------------------------------------------------------------------
         // Explain Benefits of Groups
         //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "User Groups make access control much easier. Instead of adding individual users to every product, you add the group once. When new team members join, just add them to the appropriate groups, and they automatically inherit all the group's product access.");
+        paul.narrate(NORMAL, "When a new developer joins the team, you only add them to the group. Then they can open all products of the group.");
 
         //---------------------------------------------------------------------------------------
         // Explain Edit/Delete Capabilities
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.highlight(UserGroupListView.GROUP_GRID_MENU_BUTTON_PREFIX + groupName);
-        paul.narrate(NORMAL, "The three dots at the end of the row open a menu. There you can edit the members and details of a group, or delete it. Just be careful - if you delete a group, all products that granted access to that group will no longer be accessible to its members.");
+        paul.narrate(NORMAL, "The menu at the end of the row changes or deletes a group. If you delete a group, its members can no longer open the products they only had through this group.");
 
         //---------------------------------------------------------------------------------------
         // Explain Row Counter
@@ -237,20 +241,20 @@ public class V03ManagingUserGroupsIntroductionVideoIT extends AbstractIntroducti
                 seleniumHandler.findElement(By.id(FilterBar.ID_COUNT)).getText(),
                 "The group row counter should match the number of groups");
         seleniumHandler.highlight(FilterBar.ID_COUNT);
-        paul.narrate(NORMAL, "The counter at the top shows you how many user groups currently exist in the system.");
+        paul.narrate(NORMAL, "At the top, you see how many groups there are.");
 
         //---------------------------------------------------------------------------------------
         // Explain Global Filter
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.highlight(FilterBar.ID_ADD_BUTTON);
-        paul.narrate(NORMAL, "As you create more groups, you can use the filter to quickly find specific groups by their name or description.");
+        paul.narrate(NORMAL, "And the filter helps you to find a group.");
 
         //---------------------------------------------------------------------------------------
         // Closing
         //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "That's all there is to managing user groups in Kassandra. Create groups for your teams, add members, and use them to control product access efficiently. Thanks for watching!");
+        paul.narrate(NORMAL, "That is all. Create a group for each team, and give your products to the groups. Thanks for watching!");
 
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.COPYLEFT_SUBTITLE);
         seleniumHandler.waitUntilBrowserClosed(5000);
