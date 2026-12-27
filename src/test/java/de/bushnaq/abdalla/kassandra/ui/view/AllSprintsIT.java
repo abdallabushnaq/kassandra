@@ -20,6 +20,7 @@ package de.bushnaq.abdalla.kassandra.ui.view;
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.ui.component.SentencePanel;
+import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
 import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
@@ -154,6 +155,7 @@ class AllSprintsIT extends AbstractKeycloakUiTestUtil {
         }
         createSprint("Planned sprint", feature, Status.CREATED, 5, 25);
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
+        seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "sprints"); // with open tasks, the start page is My work
         seleniumHandler.click(ActiveSprints.MENU_ITEM_ID);
         By groups = By.cssSelector(".board-row-title");
         seleniumHandler.waitUntil(ExpectedConditions.numberOfElementsToBe(groups, 2));

@@ -161,9 +161,9 @@ All values are in `src/main/resources/META-INF/resources/css/theme.css`, for lig
 
 ## Side menu and page frame
 
-- After signing in, everybody sees "All sprints". The page "About" is in the user menu.
-- The menu has the entries All sprints, Products, People (only for administrators) and Absences. "My work" is added with its
-  page in step 14.
+- After signing in, people with open tasks in a running sprint see "My work", everybody else sees "All sprints". The page
+  "About" is in the user menu.
+- The menu has the entries My work, All sprints, Products, People (only for administrators) and Absences.
 - Below are the sprints that are not closed. "Needs attention" means that the planned end has passed, or that the forecast is
   more than 20% late. This is the limit of the red delay on the Quality Board. The times come from the logged work.
 - The pages of today stay until steps 7 to 15 replace them. They are tabs inside their menu entry, and the tabs keep the sprint.
@@ -264,6 +264,21 @@ Decided when the search and filter bar was built:
 - What is left on a task comes from its last entry. Changing an older entry does not change it.
 - Everybody can change the products they have access to. Only administrators see the groups with access. For everybody
   else, saving does not change these groups.
+
+## My work
+
+- The page shows the open tasks of all running sprints. Tasks that can be done now come first, and of these the one for which
+  most other tasks wait. Then late tasks, the critical path, started tasks and the planned end decide.
+- The reason below a task uses the same rules, so it always explains the order. It never names a person.
+- "Log work" already contains the rest of the working day, but not more than what is left on the task. So a usual day needs
+  two clicks: "Log work" and "Save".
+- A past working day without work is marked. Weekends, holidays and absences are only shown if somebody worked on them.
+- An absence is saved without the weekends in it. The page shows it as one entry again.
+- On a phone, a bar at the bottom opens My work, Sprints, the search and the agent. The agent covers the whole page there.
+- On a phone, every dialog covers the whole page and has a large main button.
+- A sprint is running when it is started and its planned start has passed. The menu uses the same rule.
+- Not part of this step: a lead enters an absence for somebody else. Who may do this depends on
+  [#24](https://github.com/abdallabushnaq/kassandra/issues/24). Administrators can already do it.
 
 ## Steps
 

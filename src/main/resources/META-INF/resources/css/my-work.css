@@ -1,0 +1,267 @@
+/*
+ * Copyright (C) 2026 Abdalla Bushnaq
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/* The page My work. It arranges itself by its own width, see .page-content in main-layout.css */
+.my-work {
+    box-sizing: border-box;
+    height: 100%;
+    overflow-y: auto;
+}
+
+.my-work .smart-header-icon {
+    display: none;
+}
+
+.my-work-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: var(--lumo-space-l) 44px;
+    max-width: 1300px;
+    box-sizing: border-box;
+    padding: var(--lumo-space-xs) var(--lumo-space-m) var(--lumo-space-l);
+}
+
+.my-work h3 {
+    margin: 0;
+    font-size: var(--lumo-font-size-l);
+}
+
+.my-work p {
+    margin: 0;
+}
+
+.my-work ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.my-work-content vaadin-button {
+    margin: 0;
+}
+
+.my-work-soft {
+    color: var(--k-soft);
+}
+
+.my-work-side,
+.my-work-list,
+.my-work-first .my-work-soft {
+    font-size: var(--lumo-font-size-s);
+}
+
+.my-work-urgent {
+    color: var(--k-warning);
+}
+
+.my-work-now {
+    color: var(--k-brand);
+}
+
+.my-work-strong,
+.my-work-now,
+.my-work-side .my-work-urgent,
+.my-work-first .my-work-urgent {
+    font-weight: 600;
+}
+
+.my-work-tasks,
+.my-work-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-m);
+    min-width: 0;
+}
+
+/* The name of a task opens it, but it looks like text */
+.my-work-content vaadin-button.my-work-name {
+    justify-self: start;
+    max-width: 100%;
+    height: auto;
+    color: var(--k-text);
+    font-size: inherit;
+    font-weight: 500;
+    text-align: start;
+    white-space: normal;
+}
+
+.my-work-name::part(label) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.my-work-name:hover {
+    text-decoration: underline;
+}
+
+.my-work-left {
+    white-space: nowrap;
+}
+
+.my-work-bar {
+    height: 7px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: var(--k-control);
+}
+
+.my-work-bar > div {
+    height: 100%;
+    background: var(--k-soft);
+}
+
+/* The most urgent task */
+.my-work-first {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--lumo-space-m);
+    padding: 20px 24px;
+    border-radius: 12px;
+    background: var(--k-side);
+}
+
+.my-work-first-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+}
+
+.my-work-first vaadin-button.my-work-name {
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.my-work-first-progress {
+    display: flex;
+    align-items: center;
+    grid-column: 1 / -1;
+    gap: 14px;
+}
+
+.my-work-first-progress > .my-work-bar {
+    flex: 1;
+}
+
+/* All other tasks */
+.my-work-list > li {
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr) auto auto;
+    grid-template-areas: 'key name left log' 'key reason left log';
+    align-items: center;
+    gap: 2px 14px;
+    padding: 9px 12px;
+    border-top: 1px solid var(--k-line);
+}
+
+.my-work-list .my-work-key {
+    grid-area: key;
+}
+
+.my-work-list .my-work-name {
+    grid-area: name;
+}
+
+.my-work-list .my-work-reason {
+    grid-area: reason;
+}
+
+.my-work-list .my-work-left {
+    grid-area: left;
+}
+
+.my-work-list li > vaadin-button:last-child {
+    grid-area: log;
+    color: var(--k-soft);
+}
+
+/* Hours and days off */
+.my-work-hours {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px 18px;
+}
+
+.my-work-hours > span:nth-child(3n) {
+    text-align: end;
+}
+
+.my-work-side > hr {
+    width: 100%;
+    margin: 0;
+    background: var(--k-line);
+}
+
+.my-work-side-title,
+.my-work-today {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lumo-space-m);
+}
+
+.my-work-side li {
+    padding: 4px 0;
+}
+
+.my-work-today {
+    display: none;
+}
+
+@container page (max-width: 860px) {
+    .my-work-content {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .my-work-today {
+        display: flex;
+    }
+
+    /* The same button is next to the hours of today */
+    .my-work-side-title > vaadin-button {
+        display: none;
+    }
+}
+
+@container page (max-width: 560px) {
+    .my-work-first {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 16px;
+    }
+
+    .my-work-first > vaadin-button {
+        height: 48px;
+    }
+
+    .my-work-list > li {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas: 'name name log' 'key left log' 'reason reason log';
+        padding: 9px 0;
+    }
+
+    .my-work-list .my-work-left {
+        color: var(--k-soft);
+    }
+
+    /* Large enough for a thumb */
+    .my-work-list li > vaadin-button:last-child {
+        width: 44px;
+        height: 44px;
+    }
+}

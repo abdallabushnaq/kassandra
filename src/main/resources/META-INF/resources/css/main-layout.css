@@ -197,3 +197,68 @@
 .page-content {
     container: page / inline-size;
 }
+
+/* The bar at the bottom of a phone. The app layout only moves it there if this variable is true. */
+.main-layout {
+    --vaadin-app-layout-touch-optimized: false;
+}
+
+.bottom-bar {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    .main-layout {
+        --vaadin-app-layout-touch-optimized: true;
+    }
+
+    .main-layout::part(navbar-bottom) {
+        border-top: 1px solid var(--k-line);
+        background: var(--k-side);
+        box-shadow: none;
+    }
+
+    .bottom-bar {
+        display: flex;
+        width: 100%;
+    }
+
+    .bottom-bar > * {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 10px 4px;
+        border: 0;
+        background: none;
+        color: var(--k-soft);
+        font: inherit;
+        font-size: var(--lumo-font-size-xs);
+        text-decoration: none;
+    }
+
+    .bottom-bar > [aria-current='page'] {
+        color: var(--k-text);
+        font-weight: 600;
+    }
+
+    .bottom-bar vaadin-icon {
+        width: 20px;
+        height: 20px;
+    }
+
+    /* The agent takes the whole page, next to it nothing could be read */
+    .chat-split-open > .content-host {
+        display: none;
+    }
+
+    .chat-split-open > .chat-pane {
+        flex: 1 0 100% !important;
+        width: 100% !important;
+    }
+
+    .chat-split-open::part(splitter) {
+        display: none;
+    }
+}

@@ -21,17 +21,35 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.Route;
+import de.bushnaq.abdalla.kassandra.rest.api.TaskApi;
 import jakarta.annotation.security.PermitAll;
+import lombok.extern.slf4j.Slf4j;
 
 /**
- * Start address after the login. It has no content and opens the first page.
+ * Start address after the login. It has no content and opens the first page: people with open tasks see them, everybody
+ * else sees all sprints.
  */
 @Route("")
 @PermitAll
+@Slf4j
 public class StartView extends Div implements BeforeEnterObserver {
+    private final TaskApi taskApi;
+
+    public StartView(TaskApi taskApi) {
+        this.taskApi = taskApi;
+    }
 
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
-        event.forwardTo(AllSprints.class);
+        event.forwardTo(hasOpenTasks() ? MyWork.class : AllSprints.class);
+    }
+
+    private boolean hasOpenTasks() {
+        try {
+            return !taskApi.getMine().isEmpty();
+        } catch (Exception e) {
+            log.warn("Cannot look for open tasks, the start page is All sprints", e); // must not block the login
+            return false;
+        }
     }
 }

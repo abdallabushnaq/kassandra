@@ -21,6 +21,7 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationException;
+import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.dto.OffDay;
 import de.bushnaq.abdalla.kassandra.dto.OffDayType;
 import de.bushnaq.abdalla.kassandra.dto.User;
@@ -64,7 +65,8 @@ public class OffDayDialog extends FormDialog {
         this.user           = user;
         this.onSaveCallback = onSaveCallback;
         this.isNewOffDay    = (offDay == null);
-        this.offDay         = isNewOffDay ? new OffDay(LocalDate.now(), LocalDate.now(), OffDayType.VACATION) : offDay;
+        LocalDate today = ParameterOptions.getLocalNow().toLocalDate();
+        this.offDay         = isNewOffDay ? new OffDay(today, today, OffDayType.VACATION) : offDay;
 
         createForm();
         setButtons("Save", CONFIRM_BUTTON, "Cancel", CANCEL_BUTTON, this::save);
@@ -104,11 +106,7 @@ public class OffDayDialog extends FormDialog {
                 .bind(OffDay::getType, OffDay::setType);
 
         // Load data into the form
-        if (!isNewOffDay) {
-            binder.readBean(offDay);
-        } else {
-            binder.readBean(new OffDay(LocalDate.now(), LocalDate.now(), OffDayType.VACATION));
-        }
+        binder.readBean(offDay);
     }
 
     private void createForm() {

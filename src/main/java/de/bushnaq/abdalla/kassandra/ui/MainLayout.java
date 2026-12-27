@@ -27,6 +27,8 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.contextmenu.MenuItem;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Image;
+import com.vaadin.flow.component.html.NativeButton;
+import com.vaadin.flow.component.html.Nav;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.menubar.MenuBar;
@@ -87,6 +89,8 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     public static final String             ID_ACTION_HISTORY_PANE          = "main-layout-action-history-pane";
     /** Stable ID for the global AI assistant toggle. */
     public static final String             ID_AI_PANEL_BUTTON              = "main-layout-ai-panel-button";
+    /** Prefix of the identifiers in the bar at the bottom of a phone. */
+    public static final String             ID_BOTTOM_PREFIX                = "main-layout-bottom-";
     public static final String             ID_BREADCRUMBS                  = "main-layout-breadcrumbs";
     public static final String             ID_LOGO                         = "main-layout-logo";
     /** Stable ID for the drawer button that opens and closes the side menu. */
@@ -125,6 +129,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     /** The persistent assistant panel shared by routed views. */
     @Getter
     private final ChatAgentPanel              chatAgentPanel;
+    private final Map<MenuSection, RouterLink> bottomLinks             = new EnumMap<>(MenuSection.class);
     private final Div                         chatPane;
     private final SplitLayout                 chatSplit;
     private final Div                         contentHost;
@@ -192,9 +197,11 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         this.chatAgentPanel        = new ChatAgentPanel(aiAssistantService, userApi, chatSessionState, serverSettingsService);
         this.chatAgentPanel.restoreOrStart("shared");
         this.chatPane = new Div(chatAgentPanel);
+        this.chatPane.addClassName("chat-pane");
         this.chatPane.getStyle().set("height", "100%").set("overflow", "hidden").set("min-width", "0");
         this.contentHost = new Div();
         this.contentHost.setSizeFull();
+        this.contentHost.addClassName("content-host");
         this.chatSplit = new SplitLayout(contentHost, chatPane);
         this.chatSplit.setSizeFull();
         setContent(chatSplit);
@@ -205,6 +212,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         sideMenu.setId(ID_NAVIGATION);
         addToDrawer(createSideBar());
         addToNavbar(createTopBar());
+        addToNavbar(true, createBottomBar());
         applyChatPaneState(chatSessionState.isPanelOpen());
         Shortcuts.addShortcutListener(this, this::openSearch, Key.KEY_K, KeyModifier.CONTROL);
         Shortcuts.addShortcutListener(this, this::openSearch, Key.KEY_K, KeyModifier.META);
@@ -379,6 +387,40 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         return topBar;
     }
 
+    /**
+     * Creates the bar at the bottom of a phone, see main-layout.css. There the menu is closed and the top is hard to reach.
+     */
+    private Component createBottomBar() {
+        Nav bar = new Nav();
+        bar.setAriaLabel("Main pages");
+        bar.addClassName("bottom-bar");
+        for (MenuSection section : List.of(MenuSection.MY_WORK, MenuSection.SPRINTS)) {
+            RouterLink link = new RouterLink("", section.getPages().getFirst().view());
+            link.setId(ID_BOTTOM_PREFIX + section.name().toLowerCase(Locale.ROOT));
+            link.add(section.getIcon().create(), new Span(section == MenuSection.SPRINTS ? "Sprints" : section.getTitle()));
+            link.getElement().addEventListener("click", event -> closeChat()); // on a phone it covers the page
+            bottomLinks.put(section, link);
+            bar.add(link);
+        }
+        bar.add(createBottomButton(VaadinIcon.SEARCH, "Search", this::openSearch),
+                createBottomButton(VaadinIcon.COMMENT_ELLIPSIS_O, "Agent", chatButton::click));
+        return bar;
+    }
+
+    private static NativeButton createBottomButton(VaadinIcon icon, String title, Runnable action) {
+        NativeButton button = new NativeButton("", event -> action.run());
+        button.setId(ID_BOTTOM_PREFIX + title.toLowerCase(Locale.ROOT));
+        button.add(icon.create(), new Span(title));
+        return button;
+    }
+
+    private void closeChat() {
+        if (chatSessionState.isPanelOpen()) {
+            chatSessionState.setPanelOpen(false);
+            applyChatPaneState(false);
+        }
+    }
+
     private static Button createPanelButton(VaadinIcon icon, String title, String id) {
         Button button = new Button(icon.create());
         button.setId(id);
@@ -398,6 +440,13 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         currentView    = view;
         currentSection = MenuSection.of(view).orElse(null);
         updateTabs(userEmail);
+        bottomLinks.forEach((section, link) -> {
+            if (section == currentSection) {
+                link.getElement().setAttribute("aria-current", "page");
+            } else {
+                link.getElement().removeAttribute("aria-current");
+            }
+        });
         refreshSideMenu();
     }
 
@@ -706,10 +755,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         historyPaneOpen = true;
         historyButton.addClassName(OPEN_PANEL);
         historyButton.getElement().setAttribute("aria-pressed", "true");
-        if (chatSessionState.isPanelOpen()) {
-            chatSessionState.setPanelOpen(false);
-            applyChatPaneState(false);
-        }
+        closeChat();
     }
 
     /**
@@ -859,6 +905,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
                 .set("min-width", open ? "280px" : "0")
                 .set("opacity", open ? "1" : "0");
         chatSplit.setSplitterPosition(open ? 65 : 100);
+        chatSplit.setClassName("chat-split-open", open);
         chatButton.setClassName(OPEN_PANEL, open);
         chatButton.getElement().setAttribute("aria-pressed", String.valueOf(open));
         if (open && historyPaneOpen) {
