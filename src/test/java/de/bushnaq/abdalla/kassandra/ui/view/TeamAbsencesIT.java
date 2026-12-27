@@ -17,6 +17,8 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view;
 
+import de.bushnaq.abdalla.kassandra.util.PersistingEntityGenerator;
+import de.bushnaq.abdalla.kassandra.ui.component.OffDaysCalendarComponent;
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.rest.api.OffDayApi;
@@ -26,6 +28,7 @@ import de.bushnaq.abdalla.kassandra.ui.dialog.ProfileDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.util.AboutViewTester;
+import org.openqa.selenium.WebElement;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.By;
@@ -37,6 +40,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.util.List;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
@@ -118,5 +122,19 @@ class TeamAbsencesIT extends AbstractKeycloakUiTestUtil {
         // The former addresses still work
         open("offday/" + ADMIN);
         seleniumHandler.waitForElementToBeClickable(PersonalPage.OFFDAY_MENU_PREFIX + start);
+
+        // The legend only explains the line below a day when the calendar has one. The first location is no change
+        assertFalse(isShown(OffDaysCalendarComponent.LEGEND_ITEM_ID_CHANGE));
+        PersistingEntityGenerator.setUser(ADMIN, "ROLE_ADMIN");
+        peg.addLocation(admin, "gb", "eng", today.withDayOfYear(1));
+        open(PersonalPage.ROUTE + "/" + ADMIN);
+        seleniumHandler.waitForElementToBeClickable(OffDaysCalendarComponent.LEGEND_ITEM_ID_CHANGE);
+
+        // The same order as in the list of people, also for the own row
+        open(TeamAbsences.ROUTE);
+        seleniumHandler.waitForElementToBeClickable(TeamAbsences.PAGE_TITLE_ID);
+        List<String> names = seleniumHandler.getDriver().findElements(By.cssSelector(".absences-person")).stream().map(WebElement::getText).toList();
+        assertTrue(names.size() > 1);
+        assertEquals(names.stream().sorted(String.CASE_INSENSITIVE_ORDER).toList(), names);
     }
 }

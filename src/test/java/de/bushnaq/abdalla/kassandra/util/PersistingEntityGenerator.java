@@ -710,6 +710,29 @@ public class PersistingEntityGenerator {
                 "hair tied back", "locs");
     }
 
+    /**
+     * Adds vacations and business trips of the last and the current year.
+     *
+     * @param user the person with a calendar
+     */
+    public void generateRandomOffDays(User user) {
+        offDayGenerator.generateRandomOffDays(user, ParameterOptions.getNow().toLocalDate().minusYears(1));
+    }
+
+    /**
+     * Moves a person to another country, so that other holidays apply.
+     *
+     * @param user    the person
+     * @param country the new country
+     * @param state   the new state
+     * @param start   first day there
+     */
+    public void moveUser(User user, String country, String state, LocalDate start) {
+        addLocation(user, country, state, start);
+        user.setCalendar(null); // it has the holidays of the former country
+        user.initialize();
+    }
+
     public void generateRandomSickDays(List<User> users) {
         offDayGenerator.generateRandomSickDays(users);
     }
