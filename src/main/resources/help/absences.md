@@ -26,11 +26,12 @@ The first line names the people who are away today and who is next.
 
 ![Absences of all people](images/help/light/TeamAbsences/absences-timeline.png)
 
-Each row is one person, you are the first one. A bar in the color of the person is a
+Each row is one person. A bar in the color of the person is a
 planned absence. A bar with a border and the word **Unplanned** is one that the plan did
 not know. Check the sprints of this person: somebody else may have to take over a task.
 
-The vertical line is today. Gray days are weekends and holidays in your location.
+The vertical line is today. Gray days are the weekends and holidays of each person.
+People in another country have other holidays. Point at a day to read the name of the holiday.
 
 Point at a bar to read the days. Choose a name to open the page of this person.
 
@@ -38,7 +39,8 @@ Point at a bar to read the days. Choose a name to open the page of this person.
 
 ![Product](images/help/light/TeamAbsences/absences-product-field.png)
 
-Choose a product to see only the people who can work on it.
+Choose a product to see only the people who work on it. These are all people with a task in
+a sprint of this product that is not closed.
 
 ![Earlier](images/help/light/TeamAbsences/absences-earlier-button.png)
 

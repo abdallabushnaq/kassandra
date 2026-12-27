@@ -62,6 +62,8 @@ import static org.junit.jupiter.api.Assertions.fail;
 @TestMethodOrder(MethodOrderer.MethodName.class)
 @Slf4j
 public class AbstractGanttTestUtil extends AbstractTestUtil {
+    /** Country and state of people who move. They have other holidays than Germany. */
+    private static final String[][] NEW_PLACES = {{"gb", "eng"}, {"us", "ca"}, {"es", "ct"}};
     private static final double                    CHART_VISUAL_SCALE        = 2.0;
     private static final float                     MAX_DELAY_FACTOR          = 0.3f;
     @Autowired
@@ -302,6 +304,15 @@ public class AbstractGanttTestUtil extends AbstractTestUtil {
             peg.addRandomUsers(randomCase.users().max(), ww);
         }
         registerGeneratedUsersForBasicAuth();
+        // Some people move after the start of the sprints, so that they have the holidays of two countries
+        // The order of the users depends on their random IDs, but the data must be the same each time
+        List<User> people = peg.getUsers().stream().sorted(Comparator.comparing(User::getName).thenComparing(User::getEmail)).toList();
+        for (int i = 2; i < people.size(); i += 4) {
+            String[] place = NEW_PLACES[i / 4 % NEW_PLACES.length];
+            peg.moveUser(people.get(i), place[0], place[1], randomCase.getStartDate().plusMonths(1));
+        }
+        // Vacations are known before the sprints are planned
+        people.forEach(peg::generateRandomOffDays);
 
         PersistingEntityGenerator.setUser(PersistingEntityGenerator.INITIAL_ADMIN, "ROLE_ADMIN");//Christopher creates all the user groups as admin
         UserGroup group = peg.userGroupApi.create("Team", "Dev team", new HashSet<>(peg.getUsers().stream().map(User::getId).toList()));

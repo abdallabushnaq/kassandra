@@ -22,6 +22,7 @@ import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
+import de.bushnaq.abdalla.kassandra.ui.component.OffDaysCalendarComponent;
 import de.bushnaq.abdalla.kassandra.ui.dialog.AvailabilityDialog;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
@@ -144,8 +145,6 @@ public class V07UserAvailabilityIntroductionVideoIT extends AbstractIntroduction
         //---------------------------------------------------------------------------------------
 
         paul.narrate(NORMAL, "On the right side, you can see a calendar with every day of the current year.");
-        seleniumHandler.highlight("calendar-legend-item-change");
-        paul.narrate(NORMAL, "A small line below a day marks that something changes on this day, for example my availability.");
 
         //---------------------------------------------------------------------------------------
         // Why Multiple Availability Records
@@ -203,6 +202,8 @@ public class V07UserAvailabilityIntroductionVideoIT extends AbstractIntroduction
                 () -> assertEquals(newAvailabilityStartDate, newAvailability.getFirst().getStart()));
         seleniumHandler.highlight(PersonalPage.AVAILABILITY_START_PREFIX + "2025-06-01");
         paul.narrate(NORMAL, "Perfect! The new availability record is now visible in the list, and the calendar marks its first day.");
+        seleniumHandler.highlight(OffDaysCalendarComponent.LEGEND_ITEM_ID_CHANGE);
+        paul.narrate(NORMAL, "A small line below a day is the first day of a new availability, work week or location.");
         paul.narrate(NORMAL, "Starting June first, Kassandra will use this new availability to calculate the number of days I need to finish my estimated tasks.");
         paul.narrate(NORMAL, "For example, a task that would take me ten days at one hundred percent availability will now take twelve and a half days.");
         paul.narrate(NORMAL, "My old availability record automatically ends the day before the new one begins, ensuring accurate capacity tracking throughout the year.");

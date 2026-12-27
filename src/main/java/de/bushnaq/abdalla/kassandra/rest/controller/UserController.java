@@ -17,11 +17,11 @@
 
 package de.bushnaq.abdalla.kassandra.rest.controller;
 
-import de.bushnaq.abdalla.kassandra.service.ProductAclService;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
 import de.bushnaq.abdalla.kassandra.dao.UserAvatarDAO;
 import de.bushnaq.abdalla.kassandra.dao.UserAvatarGenerationDataDAO;
 import de.bushnaq.abdalla.kassandra.dao.UserDAO;
+import de.bushnaq.abdalla.kassandra.dto.Status;
 import de.bushnaq.abdalla.kassandra.dto.AvatarUpdateRequest;
 import de.bushnaq.abdalla.kassandra.dto.AvatarWrapper;
 import de.bushnaq.abdalla.kassandra.dto.util.AvatarUtil;
@@ -57,8 +57,6 @@ public class UserController {
 
     @Autowired
     private LocationRepository                 locationRepository;
-    @Autowired
-    private ProductAclService                  productAclService;
     @Autowired
     private UserAvatarGenerationDataRepository userAvatarGenerationDataRepository;
     @Autowired
@@ -114,15 +112,15 @@ public class UserController {
     }
 
     /**
-     * Lists the people who can work on a product.
+     * Lists the people who work on a product. Access alone does not count: often everybody has access to every product.
      *
      * @param productId the product
-     * @return everybody with access, directly or through a group
+     * @return everybody with a task in a sprint that is not closed
      */
     @GetMapping("/product/{productId}")
     @PreAuthorize("@aclSecurityService.hasProductAccess(#productId) or hasRole('ADMIN')")
     public List<UserDAO> getAllOfProduct(@PathVariable UUID productId) {
-        return userRepository.findAll().stream().filter(user -> productAclService.hasUserAccess(productId, user.getId())).toList();
+        return userRepository.findByProductIdAndSprintStatusNot(productId, Status.CLOSED);
     }
 
     @GetMapping

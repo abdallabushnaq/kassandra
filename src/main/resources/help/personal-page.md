@@ -80,8 +80,12 @@ The arrows show another year.
 
 ![Holiday](images/help/light/PersonalPage/calendar-legend-item-holiday.png)
 
-Days that are free in your work week are gray. A line below a day means that your
-availability, work week or location changes. Point at a day to read what it is.
+Days that are free in your work week are gray. Point at a day to read what it is, for
+example the name of a holiday.
+
+A line below a day is the first day of a **new availability, work week or location**. The
+entry that you started with has no line, because nothing changed on that day. When you
+move to another country, the calendar shows the holidays of the new one from this day on.
 
 ## Look at somebody else
 
