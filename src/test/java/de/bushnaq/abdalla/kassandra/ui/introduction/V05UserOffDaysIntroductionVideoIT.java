@@ -96,7 +96,7 @@ public class V05UserOffDaysIntroductionVideoIT extends AbstractIntroductionVideo
     @BeforeAll
     static void beforeAll() {
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
-        video.setVersion(3);
+        video.setVersion(4);
         video.setTitle("05 User Off Days in Kassandra");
         video.setDescription("Today I am happy to release our first instruction video for our Kassandra project management server.");
     }
@@ -118,7 +118,7 @@ public class V05UserOffDaysIntroductionVideoIT extends AbstractIntroductionVideo
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);
         startRecording();
         seleniumHandler.wait(3000);
-        paul.narrateAsync(NORMAL, "Hi everyone, Christopher Paul here from kassandra.org. Today I am happy to release our first instruction video for our Kassandra project management server.");
+        paul.narrateAsync(NORMAL, "Hi everyone, Christopher Paul here from kassandra.org. In this video, I plan my vacation.");
         seleniumHandler.hideOverlay();
         aboutViewTester.login("christopher.paul@kassandra.org", "password", "../kassandra.wiki/screenshots/login-view.png", testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
 
@@ -127,42 +127,42 @@ public class V05UserOffDaysIntroductionVideoIT extends AbstractIntroductionVideo
         //---------------------------------------------------------------------------------------..
 
         seleniumHandler.setHighlightEnabled(true);//highlight elements starting now
-        paul.narrate(NORMAL, "We are going to learn about User Off-Days management in Kassandra. By User Off-Days we mean vacations, sick leaves, or business trips. Basically any day where you are not available to work on your project tasks.");
-        paul.narrateAsync(NORMAL, "Lets open the user menu and switch to the personal page.");
+        paul.narrate(NORMAL, "Kassandra has to know when you are not there: vacations, sick leave and business trips. Then it does not plan tasks for these days.");
+        paul.narrateAsync(NORMAL, "I click my name at the bottom left, and open my personal page.");
         seleniumHandler.click(MainLayout.ID_USER_MENU);
         seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
 
 
         seleniumHandler.highlight(PersonalPage.PAGE_TITLE_ID);
-        paul.narrate(NORMAL, "The personal page shows a calendar with every day of the current year.");
+        paul.narrate(NORMAL, "On the right, I see every day of this year.");
         seleniumHandler.highlight(OffDaysCalendarComponent.LEGEND_ITEM_ID_PREFIX_BUSINESS_TRIP, OffDaysCalendarComponent.LEGEND_ITEM_ID_PREFIX_SICK_LEAVE, OffDaysCalendarComponent.LEGEND_ITEM_ID_PREFIX_VACATION, OffDaysCalendarComponent.LEGEND_ITEM_ID_PREFIX_HOLIDAY);
-        paul.narrate(NORMAL, "The legend on the bottom explains the different types of User Off-Days and their colors.");
-        paul.narrateAsync(NORMAL, "Lets take a look at previous year. There is a lot more going on");
+        paul.narrate(NORMAL, "The colors are explained below the calendar.");
+        paul.narrateAsync(NORMAL, "Let us look at last year. There is a lot more going on.");
         seleniumHandler.click(OffDaysCalendarComponent.CALENDAR_PREV_YEAR_BTN);
-        paul.narrate(NORMAL, "You can see that there are holidays marked in the calendar. These are public holidays that Kassandra automatically populated based on the logged in user location.");
-        paul.narrate(NORMAL, "The vacation, business trip and sick leave days are all created by me.");
+        paul.narrate(NORMAL, "The dark days are public holidays. Kassandra knows them, because it knows where I work.");
+        paul.narrate(NORMAL, "The other colors are my vacations, business trips and sick days.");
         seleniumHandler.click(OffDaysCalendarComponent.CALENDAR_NEXT_YEAR_BTN);
-        paul.narrate(NORMAL, "I am located in Germany North Rhine Westphalia and so you can see the holidays of that region in Germany.");
-        paul.narrate(NORMAL, "Ok, i just noticed, that I have not taken any vacation days this year. So let me plan my autumn vacation.");
-        paul.narrateAsync(NORMAL, "Select I am away.");
+        paul.narrate(NORMAL, "I work in Germany, in North Rhine-Westphalia, so I see the holidays of this region.");
+        paul.narrate(NORMAL, "Back to this year. I have not planned my autumn vacation yet, so let me do that now.");
+        paul.narrateAsync(NORMAL, "I select I am away.");
         seleniumHandler.click(PersonalPage.CREATE_OFFDAY_BUTTON);
 
-        paul.narrateAsync(NORMAL, "Choose vacation.");
+        paul.narrateAsync(NORMAL, "I choose vacation.");
         seleniumHandler.setComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD, PersonalPage.describeType(OffDayType.VACATION));
         assertEquals(PersonalPage.describeType(OffDayType.VACATION), seleniumHandler.getComboBoxValue(OffDayDialog.OFFDAY_TYPE_FIELD),
                 "The off-day type should be set to vacation");
 
-        paul.narrateAsync(NORMAL, "Select the start date.");
+        paul.narrateAsync(NORMAL, "The first day,");
         final LocalDate firstDay = LocalDate.of(2025, 10, 6);
         seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_START_DATE_FIELD, firstDay);
         assertEquals(firstDay, seleniumHandler.getDatePickerValue(OffDayDialog.OFFDAY_START_DATE_FIELD));
 
-        paul.narrate(NORMAL, "and select the end date.");
+        paul.narrate(NORMAL, "and the last day.");
         paul.narrateAsync(NORMAL, "I am really looking forward to a long autumn vacation with my family.");
         final LocalDate lastDay = LocalDate.of(2025, 10, 24);
         seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_END_DATE_FIELD, lastDay);
         assertEquals(lastDay, seleniumHandler.getDatePickerValue(OffDayDialog.OFFDAY_END_DATE_FIELD));
-        paul.narrateAsync(NORMAL, "Select Save to close the dialog and persist our vacation.").pause();
+        paul.narrateAsync(NORMAL, "And I save.").pause();
         offDayListViewTester.closeDialog(OffDayDialog.CONFIRM_BUTTON);
 
         var user = userRepository.findByEmail("christopher.paul@kassandra.org")
@@ -179,7 +179,7 @@ public class V05UserOffDaysIntroductionVideoIT extends AbstractIntroductionVideo
         assertEquals(lastDay, savedOffDays.stream().map(offDay -> offDay.getLastDay()).max(LocalDate::compareTo).orElseThrow(),
                 "The vacation should include the selected end date");
 
-        paul.narrate(NORMAL, "the vacation immediately becomes visible in the calendar. Kassandra skips any weekend day or holiday that falls in your vacation.").pause();
+        paul.narrate(NORMAL, "The calendar shows my vacation at once. Weekends and holidays do not count as vacation days.").pause();
 
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.COPYLEFT_SUBTITLE);
         seleniumHandler.waitUntilBrowserClosed(5000);

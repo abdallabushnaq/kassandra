@@ -26,6 +26,7 @@ import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.OffDaysCalendarComponent;
 import de.bushnaq.abdalla.kassandra.ui.dialog.UserWorkWeekDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.WorkWeekDialog;
+import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.WorkWeekListView;
@@ -115,7 +116,7 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
     @BeforeAll
     static void beforeAll() {
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
-        video.setVersion(3);
+        video.setVersion(4);
         video.setTitle("08 Work Weeks in Kassandra");
         video.setDescription("Learn how to create a custom work week schedule and assign it to yourself. "
                 + "We follow Christopher Paul as he switches to a 4-day Monday–Thursday work week starting June 1st, "
@@ -161,16 +162,16 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.setHighlightEnabled(true);
-        paul.narrateAsync(NORMAL, "Let me start by opening the user menu and navigating to the Work Weeks admin page.");
-        seleniumHandler.click(MainLayout.ID_USER_MENU);
-        seleniumHandler.click(MainLayout.ID_USER_MENU_MANAGE_WORK_WEEKS);
+        paul.narrateAsync(NORMAL, "Let me start with People in the menu on the left. There, I open the tab Work weeks.");
+        seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "people");
+        seleniumHandler.click(MainLayout.ID_TAB_BASE + WorkWeekListView.ROUTE);
 
         //---------------------------------------------------------------------------------------
         // Explain the Work Week catalog
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.highlight(WorkWeekListView.PAGE_TITLE);
-        paul.narrate(NORMAL, "This is the global Work Week catalog — an admin-only page where you define named work week schedules.");
+        paul.narrate(NORMAL, "This list shows all work weeks of our organization. Only administrators can change them.");
         paul.narrate(NORMAL, "Kassandra ships with three built-in schedules: the standard Western Monday-to-Friday, and two Sunday-to-Thursday variants used in Islamic and Jewish work cultures.");
         paul.narrate(NORMAL, "These definitions are shared across the whole organisation. Once an admin creates a work week here, any user can be assigned to it.");
 
@@ -227,7 +228,7 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
         // Navigate to User Work Week page
         //---------------------------------------------------------------------------------------
 
-        paul.narrateAsync(NORMAL, "Now let me open my personal page via the user menu.");
+        paul.narrateAsync(NORMAL, "Now I open my personal page, with a click on my name.");
         seleniumHandler.click(MainLayout.ID_USER_MENU);
         seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
 
@@ -261,7 +262,7 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
         assertEquals(1, originalUser.getUserWorkWeeks().size(), "The profile should start with one work-week assignment");
         paul.narrate(NORMAL, "Now let me add the new assignment. Starting June 1st, I will switch to the Monday to Thursday 4 (8 hour) days per week schedule.");
 
-        paul.narrateAsync(NORMAL, "Click the Create button to add a new work week assignment.");
+        paul.narrateAsync(NORMAL, "I select Change, next to Work week.");
         seleniumHandler.click(PersonalPage.CREATE_WORK_WEEK_BUTTON);
 
         paul.narrate(NORMAL, "First, the start date, June 1st, twenty twenty five. This is the day my new schedule takes effect.");

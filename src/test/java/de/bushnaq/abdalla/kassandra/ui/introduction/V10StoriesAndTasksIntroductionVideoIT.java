@@ -108,7 +108,7 @@ public class V10StoriesAndTasksIntroductionVideoIT extends AbstractIntroductionV
     @BeforeAll
     static void beforeAll() {
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
-        video.setVersion(3);
+        video.setVersion(4);
         video.setTitle("10 Stories and Tasks in Kassandra");
         video.setDescription("Today we're going to learn about Stories and Tasks in Kassandra. A story is basically a container for a list of Tasks. Tasks represent the work we plan including the estimation for the effort. This is essential for accurate sprint planning and capacity calculations.");
     }
@@ -170,7 +170,7 @@ public class V10StoriesAndTasksIntroductionVideoIT extends AbstractIntroductionV
         //---------------------------------------------------------------------------------------..
         paul.narrate(NORMAL, "Lets start by adding a milestone that will fix the starting point of our sprint.").pause();
 
-        paul.narrate(NORMAL, "Select the Create Milestone button...");
+        paul.narrate(NORMAL, "I select Add, and then Milestone.");
         seleniumHandler.click(Backlog.ADD_BUTTON_ID);
         seleniumHandler.click(Backlog.CREATE_MILESTONE_BUTTON_ID);
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, milestone1Name);
@@ -204,7 +204,7 @@ public class V10StoriesAndTasksIntroductionVideoIT extends AbstractIntroductionV
             paul.narrate(NORMAL, "Kassandra does that automatically. All three tasks also are automatically assigned to myself.").pause();
 
             //edit
-            paul.narrate(NORMAL, "Select the edit button to change to whole table into edit mode...").pause();
+            paul.narrate(NORMAL, "I select Edit, so that I can change the whole table.").pause();
             paul.pauseIfDisabled(200);
             seleniumHandler.click(Backlog.EDIT_BUTTON_ID);
 

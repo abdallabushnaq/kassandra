@@ -71,7 +71,7 @@ public class V04UserProfileIntroductionVideoIT extends AbstractIntroductionVideo
 
     @BeforeAll
     static void beforeAll() {
-        video.setVersion(3);
+        video.setVersion(4);
         video.setTitle("04 User Profiles in Kassandra");
         video.setDescription("Today we're going to learn about managing your user profile and creating custom avatar icons using AI in Kassandra. Your profile contains important information about how you're identified in the system and displayed in reports.");
     }
@@ -107,7 +107,7 @@ public class V04UserProfileIntroductionVideoIT extends AbstractIntroductionVideo
         var originalUser = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new AssertionError("Christopher Paul's user record should exist"));
         seleniumHandler.setHighlightEnabled(true);//highlight elements starting now
-        paul.narrateAsync(NORMAL, "Let's open the user menu and open the personal page.");
+        paul.narrateAsync(NORMAL, "I click my name at the bottom left, and open my personal page.");
         seleniumHandler.click(MainLayout.ID_USER_MENU);
         seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
 
@@ -116,7 +116,7 @@ public class V04UserProfileIntroductionVideoIT extends AbstractIntroductionVideo
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.highlight(PersonalPage.PAGE_TITLE_ID);
-        paul.narrate(NORMAL, "This is your personal page. Edit profile lets you change your display name, personal color, and avatar icon.");
+        paul.narrate(NORMAL, "This is your personal page. Edit profile changes your name, your color and your picture.");
         seleniumHandler.click(PersonalPage.EDIT_PROFILE_BUTTON);
 
         //---------------------------------------------------------------------------------------

@@ -103,7 +103,7 @@ public class V12StoryAndTaskRelationsIntroductionVideoIT extends AbstractIntrodu
     @BeforeAll
     static void beforeAll() {
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
-        video.setVersion(3);
+        video.setVersion(4);
         video.setTitle("12 Story and Task Relations in Kassandra");
         video.setDescription("Today we're going to learn about task and story dependencies. Dependencies let you define relationships between tasks and stories, ensuring that one task can only start after another task is finished. This is crucial for managing complex workflows and project schedules.");
     }
@@ -165,7 +165,7 @@ public class V12StoryAndTaskRelationsIntroductionVideoIT extends AbstractIntrodu
         paul.pauseIfDisabled(1000);
         paul.pause(1500);
 
-        paul.narrate(NORMAL, "Notice in the Dependency column, the API story now shows the ID of the start milestone. This means the API story can only start after the milestone.");
+        paul.narrate(NORMAL, "The column After now shows the milestone. This means that the story can only start after it.");
         paul.narrate(NORMAL, "The Gantt chart was also update automatically and now shows that the story starts after the milestone. We can even see a small arrow representing the dependency.");
         paul.pause(1500);
 
@@ -218,7 +218,7 @@ public class V12StoryAndTaskRelationsIntroductionVideoIT extends AbstractIntrodu
         paul.pauseIfDisabled(1000);
         paul.pause(1500);
 
-        paul.narrate(NORMAL, "See? The dependency is gone. The Dependency column for the security audit task is now empty again.");
+        paul.narrate(NORMAL, "The dependency is gone, and the column After is empty again.");
         paul.pause(1000);
 
         //---------------------------------------------------------------------------------------

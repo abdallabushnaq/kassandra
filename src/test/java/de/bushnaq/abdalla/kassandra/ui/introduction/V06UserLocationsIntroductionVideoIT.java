@@ -92,7 +92,7 @@ public class V06UserLocationsIntroductionVideoIT extends AbstractIntroductionVid
     @BeforeAll
     static void beforeAll() {
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
-        video.setVersion(3);
+        video.setVersion(4);
         video.setTitle("06 User Locations in Kassandra");
         video.setDescription("Today we're going to learn about User Location management in Kassandra. User locations are essential for accurate project planning because they determine which public holidays apply to each team member.");
     }
@@ -123,7 +123,7 @@ public class V06UserLocationsIntroductionVideoIT extends AbstractIntroductionVid
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.setHighlightEnabled(true);//highlight elements starting now
-        paul.narrateAsync(NORMAL, "Let's open the user menu and open the personal page.");
+        paul.narrateAsync(NORMAL, "I click my name at the bottom left, and open my personal page.");
         seleniumHandler.click(MainLayout.ID_USER_MENU);
         seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
 
@@ -177,7 +177,7 @@ public class V06UserLocationsIntroductionVideoIT extends AbstractIntroductionVid
         // Create New Location - Dialog
         //---------------------------------------------------------------------------------------
 
-        paul.narrateAsync(NORMAL, "Click the create button.");
+        paul.narrateAsync(NORMAL, "I select Change, next to Location.");
         seleniumHandler.click(PersonalPage.CREATE_LOCATION_BUTTON);
 
         paul.narrate(NORMAL, "First, we select the start date - this is when the new location becomes effective.");

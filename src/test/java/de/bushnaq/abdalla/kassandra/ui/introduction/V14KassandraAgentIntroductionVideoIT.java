@@ -360,7 +360,7 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
         assertTrue(lowerCaseResponse.contains("overrun"), "The answer should mention the overrun: " + response);
 
         showInLastAnswer("h1, h2, h3, p", "");
-        paul.narrate(NORMAL, "First we get the status. The sprint should be almost finished, but only about half of the work is done.").pause();
+        paul.narrate(NORMAL, "First we get the status: how much is done, and how far the sprint is behind its plan.").pause();
         showInLastAnswer("h1, h2, h3, h4, p", "reason");
         paul.narrate(NORMAL, "Then we get the reasons. People were sick, tasks took longer than estimated, "
                 + "and other sprints may have kept the same people busy. These reasons overlap, so we cannot simply add them up.").pause();
