@@ -35,12 +35,14 @@ import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
 import de.bushnaq.abdalla.kassandra.service.insights.Absence;
 import de.bushnaq.abdalla.kassandra.service.insights.AbsenceSentence;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
+import de.bushnaq.abdalla.kassandra.ui.component.OffDaysCalendarComponent;
 import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
 import de.bushnaq.abdalla.kassandra.ui.component.SmartHeader;
 import de.bushnaq.abdalla.kassandra.ui.dialog.OffDayDialog;
 import de.bushnaq.abdalla.util.ColorUtil;
 import jakarta.annotation.security.PermitAll;
 
+import net.sf.mpxj.ProjectCalendarException;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -114,7 +116,7 @@ public class TeamAbsences extends Main implements AfterNavigationObserver {
         controls.addClassName("absences-controls");
         timeline.setId(TIMELINE_ID);
         timeline.addClassName("absences-timeline");
-        Paragraph hint = new Paragraph("Gray days are weekends and holidays in your location. Only the person and administrators see the reason of an absence.");
+        Paragraph hint = new Paragraph("Gray days are weekends and holidays in the location of each person. Only the person and administrators see the reason of an absence.");
         hint.addClassName("personal-soft");
         Div content = new Div(sentence, controls, timeline, hint);
         content.addClassName("absences-content");
@@ -207,7 +209,7 @@ public class TeamAbsences extends Main implements AfterNavigationObserver {
     private void refresh() {
         Product product = productField.getValue();
         people = (product == null ? userApi.getAll() : userApi.getAllOfProduct(product.getId())).stream()
-                .sorted(Comparator.comparing((User user) -> !isOwn(user)).thenComparing(User::getName, String.CASE_INSENSITIVE_ORDER)).toList();
+                .sorted(Comparator.comparing(User::getName, String.CASE_INSENSITIVE_ORDER)).toList(); // the same order as in People
         people.forEach(User::initialize);
         sentence.setText(AbsenceSentence.of(people, ParameterOptions.getLocalNow().toLocalDate()));
         showTimeline();
@@ -228,25 +230,22 @@ public class TeamAbsences extends Main implements AfterNavigationObserver {
         Div head = new Div(new Div(), weeks);
         head.addClassNames("absences-row", "absences-head");
         timeline.add(head);
-        User own = findOwn().orElse(null);
-        if (own != null && own.getCalendar() == null) {
-            own.initialize();
-        }
         for (User person : people) {
-            timeline.add(createRow(person, createFreeDays(own)));
+            timeline.add(createRow(person, createFreeDays(person)));
         }
     }
 
-    /** The weekends and holidays of the person who looks at the page. */
-    private List<Div> createFreeDays(User own) {
-        if (own == null) {
-            return List.of();
-        }
+    /** The weekends and holidays of a person. People in other places have other holidays. */
+    private List<Div> createFreeDays(User person) {
         Set<LocalDate> away = new HashSet<>();
-        own.getOffDays().forEach(offDay -> offDay.getFirstDay().datesUntil(offDay.getLastDay().plusDays(1)).forEach(away::add));
-        return firstDay.datesUntil(firstDay.plusDays(DAYS)).filter(day -> !away.contains(day) && !own.getCalendar().isWorkingDate(day)).map(day -> {
+        person.getOffDays().forEach(offDay -> offDay.getFirstDay().datesUntil(offDay.getLastDay().plusDays(1)).forEach(away::add));
+        return firstDay.datesUntil(firstDay.plusDays(DAYS)).filter(day -> !away.contains(day) && !person.getCalendar().isWorkingDate(day)).map(day -> {
             Div free = new Div();
             free.addClassName("absences-free");
+            ProjectCalendarException holiday = person.getCalendar().getException(day);
+            if (holiday != null && holiday.getName() != null) {
+                free.setTitle(OffDaysCalendarComponent.getHolidayName(holiday));
+            }
             place(free, day, day);
             return free;
         }).toList();

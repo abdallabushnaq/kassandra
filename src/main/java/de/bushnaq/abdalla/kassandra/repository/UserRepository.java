@@ -18,6 +18,7 @@
 package de.bushnaq.abdalla.kassandra.repository;
 
 import de.bushnaq.abdalla.kassandra.dao.UserDAO;
+import de.bushnaq.abdalla.kassandra.dto.Status;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.ListCrudRepository;
 import org.springframework.data.repository.query.Param;
@@ -69,4 +70,16 @@ public interface UserRepository extends ListCrudRepository<UserDAO, UUID> {
     @Query("SELECT DISTINCT u FROM UserDAO u WHERE u.id IN " +
             "(SELECT t.resourceId FROM TaskDAO t WHERE t.sprintId = :sprintId AND t.resourceId IS NOT NULL)")
     List<UserDAO> findBySprintId(@Param("sprintId") UUID sprintId);
+
+    /**
+     * Finds everybody who has a task in a sprint of a product.
+     *
+     * @param productId the product
+     * @param status    sprints with this status do not count
+     * @return the people, in no particular order
+     */
+    @Query("SELECT u FROM UserDAO u WHERE u.id IN " +
+            "(SELECT t.resourceId FROM TaskDAO t, SprintDAO s, FeatureDAO f, VersionDAO v WHERE t.sprintId = s.id AND s.featureId = f.id " +
+            "AND f.versionId = v.id AND v.productId = :productId AND s.status <> :status AND t.resourceId IS NOT NULL)")
+    List<UserDAO> findByProductIdAndSprintStatusNot(@Param("productId") UUID productId, @Param("status") Status status);
 }

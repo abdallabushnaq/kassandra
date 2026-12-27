@@ -17,6 +17,10 @@
 
 package de.bushnaq.abdalla.kassandra.rest.api;
 
+import de.bushnaq.abdalla.kassandra.dto.Sprint;
+import de.bushnaq.abdalla.kassandra.dto.Status;
+import de.bushnaq.abdalla.kassandra.dto.Feature;
+import de.bushnaq.abdalla.kassandra.dto.Product;
 import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.util.AbstractTestUtil;
 import de.bushnaq.abdalla.kassandra.util.PersistingEntityGenerator;
@@ -39,6 +43,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -118,6 +124,30 @@ public class UserApiTest extends AbstractTestUtil {
         peg.addRandomUsers(2);
         peg.removeUser(peg.getUsers().getFirst().getId());
 
+    }
+
+    /** Access to a product is not enough, and old work does not count. */
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    public void getAllOfProduct() throws Exception {
+        peg.addRandomUsers(4);
+        List<User> users   = List.copyOf(peg.getUsers());
+        Product    product = peg.addProduct("Product");
+        Feature    feature = peg.addFeature(peg.addVersion(product, "1.0.0"), "Feature");
+        Status[]   states  = {Status.CREATED, Status.STARTED, Status.CLOSED};
+        for (int i = 0; i < states.length; i++) {
+            Sprint sprint = peg.addSprint(feature, "Sprint " + states[i]);
+            peg.addTask("Task", "1h", "2h", users.get(i), sprint, null, null);
+            sprint.setStatus(states[i]);
+            peg.sprintApi.update(sprint);
+        }
+        UUID withoutTask = users.get(3).getId();
+        // The person who creates a product has access already
+        if (peg.productAclApi.getAcl(product.getId()).stream().noneMatch(entry -> withoutTask.equals(entry.getUserId()))) {
+            peg.productAclApi.grantUserAccess(product.getId(), withoutTask);
+        }
+        assertEquals(Set.of(users.get(0).getId(), users.get(1).getId()),
+                peg.userApi.getAllOfProduct(product.getId()).stream().map(User::getId).collect(Collectors.toSet()));
     }
 
     @Test

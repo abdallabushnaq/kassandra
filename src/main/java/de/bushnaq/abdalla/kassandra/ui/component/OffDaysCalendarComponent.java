@@ -49,6 +49,8 @@ public class OffDaysCalendarComponent extends Div {
     public static final  String CALENDAR_PREV_YEAR_BTN              = "calendar-prev-year-btn";
     /** Prefix of a day, followed by the date. */
     public static final  String DAY_PREFIX                          = "calendar-day-";
+    /** The line below a day. It is only explained in a year that has one. */
+    public static final String LEGEND_ITEM_ID_CHANGE = "calendar-legend-item-change";
     public static final  String LEGEND_ITEM_ID_PREFIX_BUSINESS_TRIP = "calendar-legend-item-business-trip";
     public static final  String LEGEND_ITEM_ID_PREFIX_HOLIDAY       = "calendar-legend-item-holiday";
     public static final  String LEGEND_ITEM_ID_PREFIX_SICK_LEAVE    = "calendar-legend-item-sick-leave";
@@ -87,7 +89,7 @@ public class OffDaysCalendarComponent extends Div {
             String  absence   = CLASSES.get(exception.getName());
             boolean isAbsence = absence != null;
             day.addClassName(isAbsence ? absence : CLASS_HOLIDAY);
-            hints.add(isAbsence ? describe(exception.getName()) : exception.getName().replaceFirst(" \\([^()]*/[^()]*\\)$", ""));
+            hints.add(isAbsence ? describe(exception.getName()) : getHolidayName(exception));
             if (isAbsence) {
                 day.addClassName("calendar-absence");
                 day.addClickListener(event -> onAbsenceClick.accept(date));
@@ -109,7 +111,17 @@ public class OffDaysCalendarComponent extends Div {
         return day;
     }
 
-    private Div createLegend() {
+    /**
+     * Names a holiday without the location, which is part of the name in the calendar.
+     *
+     * @param holiday the holiday
+     * @return for example "Easter Monday"
+     */
+    public static String getHolidayName(ProjectCalendarException holiday) {
+        return holiday.getName().replaceFirst(" \\([^()]*/[^()]*\\)$", "");
+    }
+
+    private Div createLegend(boolean hasChanges) {
         Div legend = new Div();
         legend.addClassName("calendar-legend");
         boolean neutral = user.getOffDays().stream().anyMatch(offDay -> offDay.getType() == OffDayType.AWAY || offDay.getType() == OffDayType.AWAY_UNPLANNED);
@@ -121,7 +133,10 @@ public class OffDaysCalendarComponent extends Div {
                     createLegendItem(LEGEND_ITEM_ID_PREFIX_SICK_LEAVE, "Sick leave", "calendar-sick-day"),
                     createLegendItem(LEGEND_ITEM_ID_PREFIX_BUSINESS_TRIP, "Business trip", "calendar-trip-day"));
         }
-        legend.add(createLegendItem(LEGEND_ITEM_ID_PREFIX_HOLIDAY, "Holiday", CLASS_HOLIDAY), createLegendItem("calendar-legend-item-change", "Something changes", "calendar-change"));
+        legend.add(createLegendItem(LEGEND_ITEM_ID_PREFIX_HOLIDAY, "Holiday", CLASS_HOLIDAY));
+        if (hasChanges) {
+            legend.add(createLegendItem(LEGEND_ITEM_ID_CHANGE, "New availability, work week or location", "calendar-change"));
+        }
         return legend;
     }
 
@@ -204,6 +219,6 @@ public class OffDaysCalendarComponent extends Div {
         for (Month month : Month.values()) {
             months.add(createMonth(month, changes));
         }
-        add(title, months, createLegend());
+        add(title, months, createLegend(changes.keySet().stream().anyMatch(day -> day.getYear() == year)));
     }
 }

@@ -344,7 +344,7 @@ public class User extends AbstractTimeAware implements Comparable<User>, AvatarP
             Location  location           = locations.get(i);
             LocalDate startDateInclusive = location.getStart();
             if (i + 1 < locations.size())
-                endDateInclusive = locations.get(i + 1).getStart();//end of this location is start of next location
+                endDateInclusive = locations.get(i + 1).getStart().minusDays(1);// the holidays of the next location count from its first day
             else
                 endDateInclusive = ParameterOptions.getNow().plusMonths(KassandraProperties.getHolidayLookAheadMonths()).toLocalDate();
             HolidayManager holidayManager = HolidayManager.getInstance(ManagerParameters.create(location.getCountry()));

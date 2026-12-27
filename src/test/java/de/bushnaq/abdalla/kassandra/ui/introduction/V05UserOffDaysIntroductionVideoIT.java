@@ -112,6 +112,9 @@ public class V05UserOffDaysIntroductionVideoIT extends AbstractIntroductionVideo
         setTestCaseName(this.getClass().getName(), testInfo.getTestMethod().get().getName() + "-" + randomCase.getTestCaseIndex());
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
         generateProductsIfNeeded(testInfo, randomCase);
+        // In this video, Christopher plans the autumn vacation, so there must not be one yet
+        offDayRepository.deleteAll(offDayRepository.findOverlappingOffDays(userRepository.findByEmail("christopher.paul@kassandra.org").orElseThrow(),
+                LocalDate.of(2025, 9, 1), LocalDate.of(2025, 12, 31), null));
         Narrator paul = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
         HumanizedSeleniumHandler.setHumanize(true);
         //seleniumHandler.getAndCheck("http://localhost:" + "8080" + "/ui/" + LoginView.ROUTE);
