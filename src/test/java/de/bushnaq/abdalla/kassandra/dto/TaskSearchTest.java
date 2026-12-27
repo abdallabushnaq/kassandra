@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests which texts find a task in the Backlog and on the board.
+ * Tests which texts find a task in the plan and on the board.
  */
 @Tag("UnitTest")
 class TaskSearchTest {

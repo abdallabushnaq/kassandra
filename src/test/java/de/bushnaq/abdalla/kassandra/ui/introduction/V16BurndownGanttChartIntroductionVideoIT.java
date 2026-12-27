@@ -61,7 +61,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Introduction video demonstrating the interactive Gantt and burndown chart on the Quality Board.
+ * Introduction video demonstrating the interactive Gantt and burndown chart on the sprint overview.
  */
 @Tag("IntroductionVideo")
 @ExtendWith(SpringExtension.class)
@@ -105,7 +105,7 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
     }
 
     /**
-     * Records a guided tour of the Quality Board chart using the same deterministic random case as V01.
+     * Records a guided tour of the sprint overview chart using the same deterministic random case as V01.
      *
      * @param randomCase deterministic data seed and shape used by the introduction-video suite
      * @param testInfo   JUnit test metadata used to name the recording and screenshots

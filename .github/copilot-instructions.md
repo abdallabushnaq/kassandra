@@ -76,7 +76,7 @@ src/main/java/de/bushnaq/abdalla/kassandra/
   security/                               # SecurityConfig, OidcSecurityConfig, SecurityUtils
   service/                                # AclSecurityService, ProductAclService, UserRoleService
   ui/
-    view/                                 # Vaadin views (MainLayout, ProductListView, SprintListView, …)
+    view/                                 # Vaadin views (MainLayout, Products, AllSprintsList, …)
     component/                            # Reusable Vaadin components
   report/
     gantt/ burndown/ calendar/            # SVG chart generators

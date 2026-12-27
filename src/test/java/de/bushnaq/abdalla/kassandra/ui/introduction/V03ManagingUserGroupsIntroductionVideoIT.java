@@ -28,10 +28,10 @@ import de.bushnaq.abdalla.kassandra.ui.dialog.UserGroupDialog;
 import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.UserGroupListView;
+import de.bushnaq.abdalla.kassandra.ui.view.PeopleGroups;
 import de.bushnaq.abdalla.kassandra.ui.view.util.AboutViewTester;
-import de.bushnaq.abdalla.kassandra.ui.view.util.ProductListViewTester;
-import de.bushnaq.abdalla.kassandra.ui.view.util.UserGroupListViewTester;
+import de.bushnaq.abdalla.kassandra.ui.view.util.ProductsTester;
+import de.bushnaq.abdalla.kassandra.ui.view.util.PeopleGroupsTester;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
 import org.junit.jupiter.api.BeforeAll;
@@ -86,11 +86,11 @@ public class V03ManagingUserGroupsIntroductionVideoIT extends AbstractIntroducti
     @Autowired
     AboutViewTester aboutViewTester;
     @Autowired
-    private ProductListViewTester    productListViewTester;
+    private ProductsTester    productsTester;
     @Autowired
     private HumanizedSeleniumHandler seleniumHandler;
     @Autowired
-    private UserGroupListViewTester  userGroupListViewTester;
+    private PeopleGroupsTester  peopleGroupsTester;
     @Autowired
     private UserGroupRepository     userGroupRepository;
 
@@ -135,21 +135,21 @@ public class V03ManagingUserGroupsIntroductionVideoIT extends AbstractIntroducti
         seleniumHandler.setHighlightEnabled(true);//highlight elements starting now
         paul.narrateAsync(NORMAL, "I open People in the menu on the left, and then the tab Groups.");
         seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "people");
-        seleniumHandler.click(MainLayout.ID_TAB_BASE + UserGroupListView.ROUTE);
-        seleniumHandler.waitForElementToBeClickable(UserGroupListView.GROUP_LIST_PAGE_TITLE);
+        seleniumHandler.click(MainLayout.ID_TAB_BASE + PeopleGroups.ROUTE);
+        seleniumHandler.waitForElementToBeClickable(PeopleGroups.GROUP_LIST_PAGE_TITLE);
 
         //---------------------------------------------------------------------------------------
         // Explain User Groups Page Purpose
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(UserGroupListView.GROUP_LIST_PAGE_TITLE);
+        seleniumHandler.highlight(PeopleGroups.GROUP_LIST_PAGE_TITLE);
         paul.narrate(NORMAL, "You could give each person access to each product. It is easier to give a product to a group once, and then everybody in the group can open it.");
 
         //---------------------------------------------------------------------------------------
         // Explain Grid Columns
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(UserGroupListView.GROUP_GRID);
+        seleniumHandler.highlight(PeopleGroups.GROUP_GRID);
         paul.narrate(NORMAL, "The list shows the name of each group and how many members it has.");
 
         //---------------------------------------------------------------------------------------
@@ -166,7 +166,7 @@ public class V03ManagingUserGroupsIntroductionVideoIT extends AbstractIntroducti
         //---------------------------------------------------------------------------------------
 
         paul.narrateAsync(NORMAL, "I select Create.");
-        seleniumHandler.click(UserGroupListView.CREATE_GROUP_BUTTON);
+        seleniumHandler.click(PeopleGroups.CREATE_GROUP_BUTTON);
 
         //---------------------------------------------------------------------------------------
         // Fill Group Name
@@ -203,20 +203,20 @@ public class V03ManagingUserGroupsIntroductionVideoIT extends AbstractIntroducti
         //---------------------------------------------------------------------------------------
 
         paul.narrateAsync(NORMAL, "Now I save.");
-        userGroupListViewTester.closeDialog(UserGroupDialog.CONFIRM_BUTTON);
+        peopleGroupsTester.closeDialog(UserGroupDialog.CONFIRM_BUTTON);
 
         //---------------------------------------------------------------------------------------
         // Verify Creation
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.wait(1000);
-        seleniumHandler.ensureIsInList(UserGroupListView.GROUP_GRID_NAME_PREFIX, groupName);
+        seleniumHandler.ensureIsInList(PeopleGroups.GROUP_GRID_NAME_PREFIX, groupName);
         var savedGroup = userGroupRepository.findByName(groupName)
                 .orElseThrow(() -> new AssertionError("Backend Developers should be persisted"));
         assertEquals(groupDescription, savedGroup.getDescription());
         assertEquals(Set.of(user1.getId(), user2.getId(), user3.getId()), savedGroup.getMemberIds(),
                 "The saved group should contain exactly the selected members");
-        seleniumHandler.highlight(UserGroupListView.GROUP_GRID_NAME_PREFIX + groupName);
+        seleniumHandler.highlight(PeopleGroups.GROUP_GRID_NAME_PREFIX + groupName);
         paul.narrate(INTENSE, "And there is the new group, with three members.");
 
         //---------------------------------------------------------------------------------------
@@ -229,7 +229,7 @@ public class V03ManagingUserGroupsIntroductionVideoIT extends AbstractIntroducti
         // Explain Edit/Delete Capabilities
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(UserGroupListView.GROUP_GRID_MENU_BUTTON_PREFIX + groupName);
+        seleniumHandler.highlight(PeopleGroups.GROUP_GRID_MENU_BUTTON_PREFIX + groupName);
         paul.narrate(NORMAL, "The menu at the end of the row changes or deletes a group. If you delete a group, its members can no longer open the products they only had through this group.");
 
         //---------------------------------------------------------------------------------------

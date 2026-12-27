@@ -26,7 +26,7 @@ import de.bushnaq.abdalla.kassandra.ui.dialog.ImagePromptDialog;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.util.AboutViewTester;
-import de.bushnaq.abdalla.kassandra.ui.view.util.ProductListViewTester;
+import de.bushnaq.abdalla.kassandra.ui.view.util.ProductsTester;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
 import org.junit.jupiter.api.BeforeAll;
@@ -65,7 +65,7 @@ public class V04UserProfileIntroductionVideoIT extends AbstractIntroductionVideo
     @Autowired
     AboutViewTester aboutViewTester;
     @Autowired
-    private ProductListViewTester    productListViewTester;
+    private ProductsTester    productsTester;
     @Autowired
     private HumanizedSeleniumHandler seleniumHandler;
 

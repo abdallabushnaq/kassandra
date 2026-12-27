@@ -49,7 +49,6 @@ import java.util.stream.Collectors;
  * What one person has to do: the open tasks of all running sprints, the logged hours and the next days off.
  */
 @Route(value = MyWork.ROUTE, layout = MainLayout.class)
-@RouteAlias(value = "kassandra", layout = MainLayout.class) // former page of the agent
 @PageTitle("My work")
 @PermitAll
 @Slf4j
@@ -155,7 +154,7 @@ public class MyWork extends Main implements AfterNavigationObserver {
         sprint.initTaskMap(taskApi.getAll(sprintId), worklogApi.getAll(sprintId));
         sprint.recalculate(now);
         try {
-            SprintPlan.markCriticalTasks(sprint, now);
+            PlanGuides.markCriticalTasks(sprint, now);
         } catch (Exception e) {
             log.warn("Cannot calculate the critical path of sprint {}", sprint.getName(), e); // the list also works without it
         }
@@ -173,7 +172,7 @@ public class MyWork extends Main implements AfterNavigationObserver {
         if (!tasks.isEmpty()) {
             main.add(new H3("Do this first"), createFirstTask(tasks.getFirst()));
         } else if (failed == 0) {
-            main.add(new Paragraph("You have no open task in a running sprint."), new RouterLink("Go to all sprints", AllSprints.class));
+            main.add(new Paragraph("You have no open task in a running sprint."), new RouterLink("Go to all sprints", AllSprintsTimeline.class));
         }
         main.add(createToday());
         if (tasks.size() > 1) {

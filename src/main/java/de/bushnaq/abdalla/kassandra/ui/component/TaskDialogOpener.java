@@ -27,7 +27,7 @@ import de.bushnaq.abdalla.kassandra.rest.api.TaskApi;
 import de.bushnaq.abdalla.kassandra.rest.api.UserApi;
 import de.bushnaq.abdalla.kassandra.rest.api.WorklogApi;
 import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
-import de.bushnaq.abdalla.kassandra.service.insights.SprintPlan;
+import de.bushnaq.abdalla.kassandra.service.insights.PlanGuides;
 import de.bushnaq.abdalla.kassandra.ui.dialog.TaskDialog;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -67,7 +67,7 @@ public class TaskDialogOpener {
         sprint.initTaskMap(taskApi.getAll(sprintId), worklogApi.getAll(sprintId));
         sprint.recalculate(ParameterOptions.getLocalNow());
         try {
-            SprintPlan.markCriticalTasks(sprint, ParameterOptions.getLocalNow());
+            PlanGuides.markCriticalTasks(sprint, ParameterOptions.getLocalNow());
         } catch (Exception e) {
             log.warn("Cannot calculate the critical path of sprint {}", sprint.getName(), e); // the task can be opened without it
         }

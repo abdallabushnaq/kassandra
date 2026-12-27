@@ -141,23 +141,21 @@ class SideMenuIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + "Running sprint");
         waitForRoute("sprint-overview", running);
         assertEquals(List.of("Overview", "Board", "Plan"), readTabs());
-        seleniumHandler.click(MainLayout.ID_TAB_BASE + "active-sprints");
-        waitForRoute("active-sprints");
+        seleniumHandler.click(MainLayout.ID_TAB_BASE + "sprint-board");
+        waitForRoute("sprint-board");
         seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("sprints=" + running.getId()));
         assertEquals(List.of("Overview", "Board", "Plan"), readTabs());
-        seleniumHandler.click(MainLayout.ID_TAB_BASE + Backlog.ROUTE);
-        waitForRoute(Backlog.ROUTE, running);
+        seleniumHandler.click(MainLayout.ID_TAB_BASE + SprintPlan.ROUTE);
+        waitForRoute(SprintPlan.ROUTE, running);
         assertEquals(List.of("Overview", "Board", "Plan"), readTabs());
         seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + "Planned sprint");
-        waitForRoute(Backlog.ROUTE, planned);
+        waitForRoute(SprintPlan.ROUTE, planned);
         assertTrue(seleniumHandler.getDriver().findElements(By.id(SideMenu.ID_SPRINT_PREFIX + "Closed sprint")).isEmpty());
 
-        // The area shows its own tabs again, and old links still work
+        // The area shows its own tabs again
         seleniumHandler.click(sectionId(MenuSection.SPRINTS));
-        waitForRoute(AllSprints.ROUTE);
+        waitForRoute(AllSprintsTimeline.ROUTE);
         assertTrue(readTabs().containsAll(List.of("Timeline", "List", "Board")), readTabs().toString());
-        seleniumHandler.getAndCheck("http://localhost:" + allocatedPort + "/ui/quality-board?sprint=" + running.getId());
-        waitForRoute("sprint-overview", running);
     }
 
     @Test
@@ -168,18 +166,18 @@ class SideMenuIT extends AbstractKeycloakUiTestUtil {
         createSprint("First sprint", first, Status.STARTED);
         createSprint("Second sprint", second, Status.STARTED);
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
-        waitForRoute(AllSprints.ROUTE);
-        seleniumHandler.click(MainLayout.ID_TAB_BASE + "sprint-list");
-        waitForRoute("sprint-list");
-        seleniumHandler.ensureIsInList(SprintListView.SPRINT_GRID_NAME_PREFIX, "First sprint");
-        seleniumHandler.ensureIsInList(SprintListView.SPRINT_GRID_NAME_PREFIX, "Second sprint");
+        waitForRoute(AllSprintsTimeline.ROUTE);
+        seleniumHandler.click(MainLayout.ID_TAB_BASE + "all-sprints-list");
+        waitForRoute("all-sprints-list");
+        seleniumHandler.ensureIsInList(AllSprintsList.SPRINT_GRID_NAME_PREFIX, "First sprint");
+        seleniumHandler.ensureIsInList(AllSprintsList.SPRINT_GRID_NAME_PREFIX, "Second sprint");
 
-        seleniumHandler.click(SprintListView.CREATE_SPRINT_BUTTON);
+        seleniumHandler.click(AllSprintsList.CREATE_SPRINT_BUTTON);
         seleniumHandler.setTextField(SprintDialog.SPRINT_NAME_FIELD, "Third sprint");
         seleniumHandler.setComboBoxValue(SprintDialog.FEATURE_FIELD, "Second feature product / 1.0.0 / Second feature");
         seleniumHandler.click(SprintDialog.CONFIRM_BUTTON);
         seleniumHandler.waitUntilGone(By.id(SprintDialog.SPRINT_DIALOG));
-        seleniumHandler.ensureIsInList(SprintListView.SPRINT_GRID_NAME_PREFIX, "Third sprint");
+        seleniumHandler.ensureIsInList(AllSprintsList.SPRINT_GRID_NAME_PREFIX, "Third sprint");
         Sprint third = peg.sprintApi.getAll().stream().filter(sprint -> "Third sprint".equals(sprint.getName())).findFirst().orElseThrow();
         assertEquals(second.getId(), third.getFeatureId());
     }

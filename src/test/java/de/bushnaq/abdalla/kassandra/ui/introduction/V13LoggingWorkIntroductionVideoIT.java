@@ -28,10 +28,10 @@ import de.bushnaq.abdalla.kassandra.ui.dialog.WorklogDialog;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.ActiveSprints;
+import de.bushnaq.abdalla.kassandra.ui.view.SprintBoard;
 import de.bushnaq.abdalla.kassandra.ui.view.util.AboutViewTester;
-import de.bushnaq.abdalla.kassandra.ui.view.util.ActiveSprintsTester;
-import de.bushnaq.abdalla.kassandra.ui.view.util.ProductListViewTester;
+import de.bushnaq.abdalla.kassandra.ui.view.util.SprintBoardTester;
+import de.bushnaq.abdalla.kassandra.ui.view.util.ProductsTester;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
 import org.junit.jupiter.api.BeforeAll;
@@ -75,10 +75,10 @@ public class V13LoggingWorkIntroductionVideoIT extends AbstractIntroductionVideo
     @Autowired
     AboutViewTester aboutViewTester;
     @Autowired
-    private ActiveSprintsTester      activeSprintsTester;
+    private SprintBoardTester      sprintBoardTester;
     private String                   featureName;
     @Autowired
-    private ProductListViewTester    productListViewTester;
+    private ProductsTester    productsTester;
     private String                   productName;
     @Autowired
     private HumanizedSeleniumHandler seleniumHandler;
@@ -102,7 +102,7 @@ public class V13LoggingWorkIntroductionVideoIT extends AbstractIntroductionVideo
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
         video.setVersion(4);
         video.setTitle("13 Logging Work in Kassandra");
-        video.setDescription("Today I'm going to show you how to log work on your tasks using the Active Sprints view and the Worklog dialog. This is essential for tracking your progress and keeping the team informed about task status.");
+        video.setDescription("Today I'm going to show you how to log work on your tasks using the sprint board and the Worklog dialog. This is essential for tracking your progress and keeping the team informed about task status.");
     }
 
     @ParameterizedTest
@@ -125,9 +125,9 @@ public class V13LoggingWorkIntroductionVideoIT extends AbstractIntroductionVideo
 //        seleniumHandler.getAndCheck("http://localhost:" + "8080" + "/ui/" + LoginView.ROUTE);
         aboutViewTester.login("grace.martin@kassandra.org", "password", null, null, null);
 
-        // Navigate directly to Active Sprints view
-        seleniumHandler.getAndCheck("http://localhost:" + productListViewTester.getPort() + "/ui/" + ActiveSprints.ROUTE);
-        seleniumHandler.waitForElementToBeClickable(ActiveSprints.ID_GROUPING_MODE_SELECTOR);
+        // Navigate directly to sprint board
+        seleniumHandler.getAndCheck("http://localhost:" + productsTester.getPort() + "/ui/" + SprintBoard.ROUTE);
+        seleniumHandler.waitForElementToBeClickable(SprintBoard.ID_GROUPING_MODE_SELECTOR);
 
         HumanizedSeleniumHandler.setHumanize(true);
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);
@@ -164,7 +164,7 @@ public class V13LoggingWorkIntroductionVideoIT extends AbstractIntroductionVideo
         grace.narrate(NORMAL, "I can also choose people. I only want to see my own tasks.");
         grace.pause(2500);
 
-        seleniumHandler.setMultiSelectComboBoxValue(FilterBar.ID_CHOICE_PREFIX + ActiveSprints.USERS_PARAMETER, new String[]{"Grace Martin"});
+        seleniumHandler.setMultiSelectComboBoxValue(FilterBar.ID_CHOICE_PREFIX + SprintBoard.USERS_PARAMETER, new String[]{"Grace Martin"});
         seleniumHandler.closePopover(FilterBar.ID_TEXT);
         grace.pauseIfDisabled(1000);
         grace.pause(2000);
@@ -180,14 +180,14 @@ public class V13LoggingWorkIntroductionVideoIT extends AbstractIntroductionVideo
         grace.narrate(NORMAL, "With Group by, I decide how the board is divided. Now it shows the features. Let me change it to stories.");
         grace.pause(2500);
 
-        seleniumHandler.setComboBoxValue(ActiveSprints.ID_GROUPING_MODE_SELECTOR, "Stories");
+        seleniumHandler.setComboBoxValue(SprintBoard.ID_GROUPING_MODE_SELECTOR, "Stories");
         grace.pauseIfDisabled(1000);
         grace.pause(2500);
 
         grace.narrate(NORMAL, "Now every story has its own row. I change it back to features.");
         grace.pause(2500);
 
-        seleniumHandler.setComboBoxValue(ActiveSprints.ID_GROUPING_MODE_SELECTOR, "Features");
+        seleniumHandler.setComboBoxValue(SprintBoard.ID_GROUPING_MODE_SELECTOR, "Features");
         grace.pauseIfDisabled(1000);
         grace.pause(2000);
 
@@ -204,7 +204,7 @@ public class V13LoggingWorkIntroductionVideoIT extends AbstractIntroductionVideo
         grace.pause(2000);
 
         //---------------------------------------------------------------------------------------
-        // Introduction to Active Sprints View
+        // Introduction to sprint board
         //---------------------------------------------------------------------------------------
 
         String inProgressLaneId = VaadinUtil.generateFeatureLaneId(story1.getSprint().getFeature(), TaskStatus.IN_PROGRESS);
@@ -216,7 +216,7 @@ public class V13LoggingWorkIntroductionVideoIT extends AbstractIntroductionVideo
             grace.narrate(NORMAL, "When I start with a task, I drag it to In progress. I start with create controller.");
 
             // Use real drag and drop - drag task card to IN_PROGRESS lane
-            // ActiveSprints defaults to Feature grouping mode, so use feature-based lane ID
+            // SprintBoard defaults to Feature grouping mode, so use feature-based lane ID
             String taskCardId = "task-card-" + task11.getId();
 
             grace.pause(500);
@@ -263,7 +263,7 @@ public class V13LoggingWorkIntroductionVideoIT extends AbstractIntroductionVideo
 
             grace.narrate(NORMAL, "And I save.");
 
-            activeSprintsTester.closeDialog(WorklogDialog.SAVE_BUTTON);
+            sprintBoardTester.closeDialog(WorklogDialog.SAVE_BUTTON);
             grace.pauseIfDisabled(500);
 
             // Wait for dialog to close
@@ -317,7 +317,7 @@ public class V13LoggingWorkIntroductionVideoIT extends AbstractIntroductionVideo
             grace.pauseIfDisabled(1000);
 
             grace.narrate(NORMAL, "And I save.");
-            activeSprintsTester.closeDialog(WorklogDialog.SAVE_BUTTON);
+            sprintBoardTester.closeDialog(WorklogDialog.SAVE_BUTTON);
 //            seleniumHandler.click(WorklogDialog.SAVE_BUTTON);
 //            grace.pauseIfSilent(500);
 //            seleniumHandler.waitForElementInvisibility(WorklogDialog.WORKLOG_DIALOG);
@@ -359,7 +359,7 @@ public class V13LoggingWorkIntroductionVideoIT extends AbstractIntroductionVideo
             seleniumHandler.setTextArea(WorklogDialog.COMMENT_FIELD, "Completed error handling implementation and testing");
             grace.pauseIfDisabled(1000);
 
-            activeSprintsTester.closeDialog(WorklogDialog.SAVE_BUTTON);
+            sprintBoardTester.closeDialog(WorklogDialog.SAVE_BUTTON);
 
             grace.narrate(NORMAL, "The task is finished, so I drag it to Done.");
 
@@ -394,7 +394,7 @@ public class V13LoggingWorkIntroductionVideoIT extends AbstractIntroductionVideo
             grace.narrate(NORMAL, "The menu at the end of an entry changes or deletes it. Only I and administrators can do this.").pause();
             grace.narrate(NORMAL, "I can also log new work here.").pause();
             grace.narrate(NORMAL, "I close the window again.");
-            activeSprintsTester.closeDialog(TaskDialog.CANCEL_BUTTON);
+            sprintBoardTester.closeDialog(TaskDialog.CANCEL_BUTTON);
             grace.pauseIfDisabled(500);
         }
 

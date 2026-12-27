@@ -35,24 +35,24 @@ public enum MenuSection {
     MY_WORK("My work", VaadinIcon.HOME_O, List.of(
             new Page("My work", MyWork.class))),
     SPRINTS("All sprints", VaadinIcon.LINES, List.of(
-            new Page("Timeline", AllSprints.class),
-            new Page("List", SprintListView.class),
-            new Page("Board", ActiveSprints.class))),
+            new Page("Timeline", AllSprintsTimeline.class),
+            new Page("List", AllSprintsList.class),
+            new Page("Board", SprintBoard.class))),
     PRODUCTS("Products", VaadinIcon.CUBE, List.of(
-            new Page("Products", ProductListView.class))),
+            new Page("Products", Products.class))),
     /** Only for administrators. */
     PEOPLE("People", VaadinIcon.USERS, List.of(
-            new Page("Users", UserListView.class),
-            new Page("Groups", UserGroupListView.class),
-            new Page("Work weeks", WorkWeekListView.class))),
+            new Page("Users", PeopleUsers.class),
+            new Page("Groups", PeopleGroups.class),
+            new Page("Work weeks", PeopleWorkWeeks.class))),
     ABSENCES("Absences", VaadinIcon.CALENDAR_USER, List.of(
-            new Page("Absences", TeamAbsences.class)));
+            new Page("Absences", Absences.class)));
 
     /** Tabs of a page that shows one sprint. They replace the tabs of the section. */
     public static final List<Page> SPRINT_PAGES = List.of(
             new Page("Overview", SprintOverview.class),
-            new Page("Board", ActiveSprints.class),
-            new Page("Plan", Backlog.class));
+            new Page("Board", SprintBoard.class),
+            new Page("Plan", SprintPlan.class));
 
     @Getter
     private final VaadinIcon icon;
@@ -99,7 +99,7 @@ public enum MenuSection {
      * @return the plan as long as the sprint is planned, later the overview
      */
     public static Class<? extends Component> startPage(Status status) {
-        return status == Status.CREATED ? Backlog.class : SprintOverview.class;
+        return status == Status.CREATED ? SprintPlan.class : SprintOverview.class;
     }
 
     /**
@@ -113,7 +113,7 @@ public enum MenuSection {
         /**
          * Reads the route of the page without its parameters.
          *
-         * @return the route, for example {@code sprint-list}
+         * @return the route, for example {@code all-sprints-list}
          */
         public String route() {
             return view.getAnnotation(Route.class).value().split("/:")[0];

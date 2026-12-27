@@ -56,7 +56,7 @@ public abstract class AbstractSprintsPage extends AbstractMainGrid<Sprint> imple
     /** Name of the product filter in the address. */
     public static final  String                    PRODUCTS_PARAMETER     = "products";
     public static final  String                    SPRINT_AI_PANEL_BUTTON = MainLayout.ID_AI_PANEL_BUTTON;
-    public static final  String                    SPRINT_LIST_PAGE_TITLE = "sprint-list-page-title";
+    public static final  String                    SPRINT_LIST_PAGE_TITLE = "all-sprints-list-page-title";
     /** Name of the status filter in the address. */
     public static final  String                    STATUS_PARAMETER       = "status";
     public static final  String                    TITLE                  = "All sprints";
@@ -122,7 +122,7 @@ public abstract class AbstractSprintsPage extends AbstractMainGrid<Sprint> imple
         });
         getSmartHeader().setSearch(filterBar);
 
-        HelpDrawer helpDrawer = new HelpDrawer(TITLE, "help/sprint-list.md", true);
+        HelpDrawer helpDrawer = new HelpDrawer(TITLE, "help/all-sprints-list.md", true);
         getSmartHeader().setHelpButton(helpDrawer.createToggleButton(HELP_BUTTON_ID));
         add(helpDrawer);
     }
@@ -401,11 +401,11 @@ public abstract class AbstractSprintsPage extends AbstractMainGrid<Sprint> imple
                 return;
             }
             Map<String, String> params = new LinkedHashMap<>();
-            mainLayout.getBreadcrumbs().addItem("Products (" + product.getName() + ")", ProductListView.class);
+            mainLayout.getBreadcrumbs().addItem("Products (" + product.getName() + ")", Products.class);
             params.put("product", productId.toString());
-            mainLayout.getBreadcrumbs().addItem("Versions (" + version.getName() + ")", ProductListView.class, Map.copyOf(params));
+            mainLayout.getBreadcrumbs().addItem("Versions (" + version.getName() + ")", Products.class, Map.copyOf(params));
             params.put("version", versionId.toString());
-            mainLayout.getBreadcrumbs().addItem("Features (" + feature.getName() + ")", ProductListView.class, Map.copyOf(params));
+            mainLayout.getBreadcrumbs().addItem("Features (" + feature.getName() + ")", Products.class, Map.copyOf(params));
             params.put("feature", featureId.toString());
             mainLayout.getBreadcrumbs().addItem("Sprints", getClass(), Map.copyOf(params));
         });

@@ -20,7 +20,7 @@ import java.time.LocalTime;
 /**
  * How far a sprint is behind its plan.
  *
- * <p>The plan is the lower guardrail of the burndown chart, see {@link SprintPlan}. A day of the plan counts when its
+ * <p>The plan is the lower guardrail of the burndown chart, see {@link PlanGuides}. A day of the plan counts when its
  * working time is over. A sprint without planned tasks is compared with a straight line from its start to its end.
  *
  * @param effort           work left minus the work that the plan has left; negative if the sprint is ahead. For a closed
@@ -50,9 +50,9 @@ public record SprintDelay(Duration effort, Double effortFraction, Duration sched
      * @return the delay
      */
     public static SprintDelay of(Sprint sprint, LocalDateTime now) {
-        SprintPlan plan = null;
+        PlanGuides plan = null;
         try {
-            plan = SprintPlan.of(sprint, now);
+            plan = PlanGuides.of(sprint, now);
         } catch (Exception e) {
             log.warn("Cannot plan sprint {}. Its delay is measured with a straight line.", sprint.getName(), e);
         }
@@ -60,7 +60,7 @@ public record SprintDelay(Duration effort, Double effortFraction, Duration sched
                 ? withoutPlan(sprint, now) : withPlan(sprint, now, plan);
     }
 
-    private static SprintDelay withPlan(Sprint sprint, LocalDateTime now, SprintPlan plan) {
+    private static SprintDelay withPlan(Sprint sprint, LocalDateTime now, PlanGuides plan) {
         Duration      remaining = sprint.getRemaining();
         Duration      estimate  = sprint.getWorked().plus(remaining);
         LocalDateTime release   = sprint.getReleaseDate();
@@ -133,7 +133,7 @@ public record SprintDelay(Duration effort, Double effortFraction, Duration sched
      *
      * @return days since the first day of the plan, with the part of the day
      */
-    private static double findDay(SprintPlan plan, Duration remaining, Duration planned, int today) {
+    private static double findDay(PlanGuides plan, Duration remaining, Duration planned, int today) {
         if (remaining.equals(planned)) {
             return today;
         }
@@ -155,14 +155,14 @@ public record SprintDelay(Duration effort, Double effortFraction, Duration sched
     }
 
     /** Part of the work of a day that has to be done until the given work is left. */
-    private static double part(SprintPlan plan, int day, Duration work) {
+    private static double part(PlanGuides plan, int day, Duration work) {
         Duration atStart = workLeft(plan.lower(), day);
         Duration ofDay   = atStart.minus(workLeft(plan.lower(), day + 1));
         return ofDay.isZero() ? 0 : (double) atStart.minus(work).toSeconds() / ofDay.toSeconds();
     }
 
     /** Counts the days from Monday to Friday between two moments of the plan. */
-    private static double workingDays(SprintPlan plan, double from, double to) {
+    private static double workingDays(PlanGuides plan, double from, double to) {
         double days = 0;
         for (int day = (int) Math.floor(from); day < to; day++) {
             DayOfWeek weekday = plan.firstDay().plusDays(day).getDayOfWeek();

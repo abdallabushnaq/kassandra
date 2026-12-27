@@ -59,7 +59,7 @@ public class HelpMarkdown extends Component {
     /**
      * Loads a help page from the application's classpath.
      *
-     * @param resourcePath a resource such as {@code help/product-list.md}
+     * @param resourcePath a resource such as {@code help/products.md}
      * @throws IllegalArgumentException if the path or a shared chapter directive is invalid
      * @throws UncheckedIOException     if the resource cannot be read
      */
@@ -70,7 +70,7 @@ public class HelpMarkdown extends Component {
     /**
      * Loads a help page with optional, initially collapsed level-two chapters.
      *
-     * @param resourcePath        a resource such as {@code help/product-list.md}
+     * @param resourcePath        a resource such as {@code help/products.md}
      * @param collapsibleChapters whether level-two headings become expandable chapters
      * @throws IllegalArgumentException if the path or a shared chapter directive is invalid
      * @throws UncheckedIOException     if the resource cannot be read

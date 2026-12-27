@@ -30,8 +30,8 @@ import de.bushnaq.abdalla.kassandra.ui.dialog.*;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.ProductListView;
-import de.bushnaq.abdalla.kassandra.ui.view.SprintListView;
+import de.bushnaq.abdalla.kassandra.ui.view.Products;
+import de.bushnaq.abdalla.kassandra.ui.view.AllSprintsList;
 import de.bushnaq.abdalla.kassandra.ui.view.util.*;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
@@ -91,31 +91,31 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
     @Autowired
     private VersionRepository versionRepository;
     @Autowired
-    private       AvailabilityListViewTester availabilityListViewTester;
+    private       AvailabilityTester availabilityTester;
     @Autowired
-    private       FeatureListViewTester      featureListViewTester;
+    private       FeatureTester      featureTester;
     private       String                     featureName;
     @Autowired
-    private       LocationListViewTester     locationListViewTester;
+    private       LocationTester     locationTester;
     @Autowired
-    private       OffDayListViewTester       offDayListViewTester;
+    private       OffDayTester       offDayTester;
     @Autowired
-    private       ProductListViewTester      productListViewTester;
+    private       ProductsTester      productsTester;
     private       String                     productName;
     @Autowired
     private       HumanizedSeleniumHandler   seleniumHandler;
     @Autowired
-    private       SprintListViewTester       sprintListViewTester;
+    private       AllSprintsListTester       allSprintsListTester;
     private       String                     sprintName;
     @Autowired
-    private       TaskListViewTester         taskListViewTester;
+    private       TaskTester         taskTester;
     private       String                     taskName;
     private final OffDayType                 typeRecord1 = OffDayType.VACATION;
     @Autowired
-    private       UserListViewTester         userListViewTester;
+    private       PeopleUsersTester         peopleUsersTester;
     private       String                     userName;
     @Autowired
-    private       VersionListViewTester      versionListViewTester;
+    private       VersionTester      versionTester;
     private       String                     versionName;
 
     @BeforeAll
@@ -153,7 +153,7 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
 
         paul.narrateAsync(NORMAL, "Hi, Christopher Paul here. In this video, we start a new project. We create a product with a version, a feature and its first sprint.");
         aboutViewTester.login("christopher.paul@kassandra.org", "password", "../kassandra.wiki/screenshots/login-view.png", testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
-        productListViewTester.switchToProductListView();
+        productsTester.switchToProducts();
         startRecording();
 
         //---------------------------------------------------------------------------------------
@@ -165,7 +165,7 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
         logHeader("Create a Product");
         //---------------------------------------------------------------------------------------
         paul.narrate(NORMAL, "To add a product, I select Create.");
-        seleniumHandler.click(ProductListView.CREATE_PRODUCT_BUTTON);
+        seleniumHandler.click(Products.CREATE_PRODUCT_BUTTON);
         paul.narrate(INTENSE, "We call it Jupiter.").pause();
         seleniumHandler.setTextField(ProductDialog.PRODUCT_NAME_FIELD, productName);
         assertEquals(productName, seleniumHandler.getTextField(ProductDialog.PRODUCT_NAME_FIELD));
@@ -219,7 +219,7 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
 
         //---------------------------------------------------------------------------------------
         paul.narrate(NORMAL, "Then I save the product.").pause();
-        productListViewTester.closeDialog(ProductDialog.CONFIRM_BUTTON);
+        productsTester.closeDialog(ProductDialog.CONFIRM_BUTTON);
         var savedProduct = productRepository.findByName(productName);
         assertNotNull(savedProduct, "Jupiter should be persisted");
         var teamGroup = userGroupRepository.findByName("Team")
@@ -231,7 +231,7 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
 
         paul.narrate(NORMAL, "The menu at the end of the row has everything you can do with the product.").pause();
         paul.narrate(NORMAL, "Now I open it.");
-        productListViewTester.selectProduct(productName);
+        productsTester.selectProduct(productName);
 
         //---------------------------------------------------------------------------------------
         logHeader(" Versions");
@@ -242,7 +242,7 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
         //---------------------------------------------------------------------------------------
         logHeader(" Create a Version");
         //---------------------------------------------------------------------------------------
-        productListViewTester.clickInRowMenu(ProductListView.PRODUCT_GRID_MENU_BUTTON_PREFIX, ProductListView.ADD_VERSION_BUTTON_PREFIX, productName);
+        productsTester.clickInRowMenu(Products.PRODUCT_GRID_MENU_BUTTON_PREFIX, Products.ADD_VERSION_BUTTON_PREFIX, productName);
         paul.narrate(NORMAL, "We start with one, dot, zero, dot, zero.");
         seleniumHandler.setTextField(VersionDialog.VERSION_NAME_FIELD, versionName);
         assertEquals(versionName, seleniumHandler.getTextField(VersionDialog.VERSION_NAME_FIELD));
@@ -254,7 +254,7 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
         paul.narrate(INTENSE, "That is our version.").longPause();
 
         paul.narrate(NORMAL, "I open the version too.");
-        versionListViewTester.selectVersion(versionName);
+        versionTester.selectVersion(versionName);
 
         //---------------------------------------------------------------------------------------
         logHeader(" Features");
@@ -266,7 +266,7 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
         //---------------------------------------------------------------------------------------
         logHeader(" Create Feature");
         //---------------------------------------------------------------------------------------
-        versionListViewTester.clickInRowMenu(ProductListView.VERSION_GRID_MENU_BUTTON_PREFIX, ProductListView.ADD_FEATURE_BUTTON_PREFIX, versionName);
+        versionTester.clickInRowMenu(Products.VERSION_GRID_MENU_BUTTON_PREFIX, Products.ADD_FEATURE_BUTTON_PREFIX, versionName);
         paul.narrate(NORMAL, "We call it Config server.");
         seleniumHandler.setTextField(FeatureDialog.FEATURE_NAME_FIELD, featureName);
         assertEquals(featureName, seleniumHandler.getTextField(FeatureDialog.FEATURE_NAME_FIELD));
@@ -283,7 +283,7 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
         paul.narrate(INTENSE, "Jupiter has its first feature!").longPause();
 
         paul.narrate(NORMAL, "We build a feature in one or more sprints. The menu of the feature opens the list of its sprints.");
-        featureListViewTester.selectFeature(featureName);
+        featureTester.selectFeature(featureName);
 
         //---------------------------------------------------------------------------------------
         logHeader(" Sprints Page");
@@ -292,7 +292,7 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
         paul.narrate(NORMAL, "There is none yet, so we create one. We call it Minimum Viable Product, because it has only what we need for a first try.").pause();
         paul.narrate(NORMAL, "I select Create, and enter the name.");
         logHeader(" Create a Sprint");
-        seleniumHandler.click(SprintListView.CREATE_SPRINT_BUTTON);
+        seleniumHandler.click(AllSprintsList.CREATE_SPRINT_BUTTON);
         seleniumHandler.setTextField(SprintDialog.SPRINT_NAME_FIELD, sprintName);
         assertEquals(sprintName, seleniumHandler.getTextField(SprintDialog.SPRINT_NAME_FIELD));
 
@@ -308,7 +308,7 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
         paul.narrate(INTENSE, "That was easy!").longPause();
 
         paul.narrate(NORMAL, "The sprint is still empty. To fill it, I open its plan with the menu at the end of the row.");
-        sprintListViewTester.clickInMenu(SprintListView.SPRINT_GRID_CONFIG_BUTTON_PREFIX, sprintName);
+        allSprintsListTester.clickInMenu(AllSprintsList.SPRINT_GRID_CONFIG_BUTTON_PREFIX, sprintName);
 
         //---------------------------------------------------------------------------------------
         logHeader(" Tasks Page");

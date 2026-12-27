@@ -30,8 +30,8 @@ import de.bushnaq.abdalla.kassandra.repository.UserRepository;
 import de.bushnaq.abdalla.kassandra.ui.component.TaskGrid;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.Backlog;
-import de.bushnaq.abdalla.kassandra.ui.view.SprintListView;
+import de.bushnaq.abdalla.kassandra.ui.view.SprintPlan;
+import de.bushnaq.abdalla.kassandra.ui.view.AllSprintsList;
 import de.bushnaq.abdalla.kassandra.ui.view.util.*;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
@@ -77,32 +77,32 @@ public class V10StoriesAndTasksIntroductionVideoIT extends AbstractIntroductionV
     @Autowired
     AboutViewTester aboutViewTester;
     @Autowired
-    private AvailabilityListViewTester availabilityListViewTester;
+    private AvailabilityTester availabilityTester;
     @Autowired
     private TaskRepository taskRepository;
     @Autowired
     private UserRepository userRepository;
     @Autowired
-    private FeatureListViewTester      featureListViewTester;
+    private FeatureTester      featureTester;
     private String                     featureName;
     @Autowired
-    private LocationListViewTester     locationListViewTester;
+    private LocationTester     locationTester;
     @Autowired
-    private OffDayListViewTester       offDayListViewTester;
+    private OffDayTester       offDayTester;
     @Autowired
-    private ProductListViewTester      productListViewTester;
+    private ProductsTester      productsTester;
     private String                     productName;
     @Autowired
     private HumanizedSeleniumHandler   seleniumHandler;
     @Autowired
-    private SprintListViewTester       sprintListViewTester;
+    private AllSprintsListTester       allSprintsListTester;
     private String                     sprintName;
     @Autowired
-    private TaskListViewTester         taskListViewTester;
+    private TaskTester         taskTester;
     @Autowired
-    private UserListViewTester         userListViewTester;
+    private PeopleUsersTester         peopleUsersTester;
     @Autowired
-    private VersionListViewTester      versionListViewTester;
+    private VersionTester      versionTester;
     private String                     versionName;
 
     @BeforeAll
@@ -137,15 +137,15 @@ public class V10StoriesAndTasksIntroductionVideoIT extends AbstractIntroductionV
         Narrator paul  = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
         Narrator grace = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName(), "grace");
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
-        productListViewTester.switchToProductListView();
+        productsTester.switchToProducts();
 
 
         // Demo the natural language search capabilities
-        productListViewTester.selectProduct(productName);
-        versionListViewTester.selectVersion(versionName);
-        featureListViewTester.selectFeature(featureName);
-        sprintListViewTester.clickInMenu(SprintListView.SPRINT_GRID_CONFIG_BUTTON_PREFIX, sprintName);
-        seleniumHandler.waitForElementToBeClickable(Backlog.EDIT_BUTTON_ID);
+        productsTester.selectProduct(productName);
+        versionTester.selectVersion(versionName);
+        featureTester.selectFeature(featureName);
+        allSprintsListTester.clickInMenu(AllSprintsList.SPRINT_GRID_CONFIG_BUTTON_PREFIX, sprintName);
+        seleniumHandler.waitForElementToBeClickable(SprintPlan.EDIT_BUTTON_ID);
 
         HumanizedSeleniumHandler.setHumanize(true);
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);
@@ -171,8 +171,8 @@ public class V10StoriesAndTasksIntroductionVideoIT extends AbstractIntroductionV
         paul.narrate(NORMAL, "Lets start by adding a milestone that will fix the starting point of our sprint.").pause();
 
         paul.narrate(NORMAL, "I select Add, and then Milestone.");
-        seleniumHandler.click(Backlog.ADD_BUTTON_ID);
-        seleniumHandler.click(Backlog.CREATE_MILESTONE_BUTTON_ID);
+        seleniumHandler.click(SprintPlan.ADD_BUTTON_ID);
+        seleniumHandler.click(SprintPlan.CREATE_MILESTONE_BUTTON_ID);
         seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, milestone1Name);
 
         String graceMartin = "Grace Martin";
@@ -180,23 +180,23 @@ public class V10StoriesAndTasksIntroductionVideoIT extends AbstractIntroductionV
         {
             //first story
             paul.narrate(NORMAL, "Lets also create a story. We use stories as containers for the actual work items called tasks.");
-            seleniumHandler.click(Backlog.ADD_BUTTON_ID);
-            seleniumHandler.click(Backlog.CREATE_STORY_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.ADD_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.CREATE_STORY_BUTTON_ID);
             seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, story1Name);
 
             paul.narrate(NORMAL, "You can see that all the new created items are always added to the end of our table.").pause();
 
             paul.narrateAsync(NORMAL, "Lets create 3 additional tasks as work units for our first sprint.");
-            seleniumHandler.click(Backlog.ADD_BUTTON_ID);
-            seleniumHandler.click(Backlog.CREATE_TASK_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.ADD_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.CREATE_TASK_BUTTON_ID);
             seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, task11Name);
 
-            seleniumHandler.click(Backlog.ADD_BUTTON_ID);
-            seleniumHandler.click(Backlog.CREATE_TASK_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.ADD_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.CREATE_TASK_BUTTON_ID);
             seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, task12Name);
 
-            seleniumHandler.click(Backlog.ADD_BUTTON_ID);
-            seleniumHandler.click(Backlog.CREATE_TASK_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.ADD_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.CREATE_TASK_BUTTON_ID);
             seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, task13Name);
 
             paul.narrate(NORMAL, "If you look carefully, you will notice that all three tasks have been assigned to the story.").pause();
@@ -206,7 +206,7 @@ public class V10StoriesAndTasksIntroductionVideoIT extends AbstractIntroductionV
             //edit
             paul.narrate(NORMAL, "I select Edit, so that I can change the whole table.").pause();
             paul.pauseIfDisabled(200);
-            seleniumHandler.click(Backlog.EDIT_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.EDIT_BUTTON_ID);
 
             paul.narrate(NORMAL, "We can now edit all valid milestone, story or task cells.").pause();
             paul.narrate(NORMAL, "Lets give the milestone a name and fixed start date and time. We want our developers to start working first thing Monday morning.");
@@ -235,7 +235,7 @@ public class V10StoriesAndTasksIntroductionVideoIT extends AbstractIntroductionV
             seleniumHandler.setTextField(TaskGrid.TASK_GRID_NAME_PREFIX + task13Name, "api error handling");
             seleniumHandler.setComboBoxValue(TaskGrid.TASK_GRID_ASSIGNED_PREFIX + task13Name, graceMartin);
 
-            seleniumHandler.click(Backlog.SAVE_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.SAVE_BUTTON_ID);
             story1Name = "Config api implementation";
             task11Name = "create controller";
             task12Name = "api documentation";
@@ -247,7 +247,7 @@ public class V10StoriesAndTasksIntroductionVideoIT extends AbstractIntroductionV
             grace.narrate(NORMAL, "Sure, Christopher! Let me take over.").pause();
             grace.narrate(NORMAL, "Lets got to edit mode.");
 
-            seleniumHandler.click(Backlog.EDIT_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.EDIT_BUTTON_ID);
             seleniumHandler.waitForPageLoaded();
             grace.pause(500);// for debugging purposes only, has an effect if narrator is set to silent
 
@@ -264,33 +264,33 @@ public class V10StoriesAndTasksIntroductionVideoIT extends AbstractIntroductionV
             seleniumHandler.setTextField(TaskGrid.TASK_GRID_MIN_EST_PREFIX + task13Name, "5h");
             seleniumHandler.setTextField(TaskGrid.TASK_GRID_MAX_EST_PREFIX + task13Name, "7h");
 
-            seleniumHandler.click(Backlog.SAVE_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.SAVE_BUTTON_ID);
         }
 
 
         {
             // second story
             paul.narrate(NORMAL, "Lets create another story.");
-            seleniumHandler.click(Backlog.ADD_BUTTON_ID);
-            seleniumHandler.click(Backlog.CREATE_STORY_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.ADD_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.CREATE_STORY_BUTTON_ID);
             seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, story2Name);
 
-            seleniumHandler.click(Backlog.ADD_BUTTON_ID);
-            seleniumHandler.click(Backlog.CREATE_TASK_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.ADD_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.CREATE_TASK_BUTTON_ID);
             seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, task21Name);
 
-            seleniumHandler.click(Backlog.ADD_BUTTON_ID);
-            seleniumHandler.click(Backlog.CREATE_TASK_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.ADD_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.CREATE_TASK_BUTTON_ID);
             seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, task22Name);
 
-            seleniumHandler.click(Backlog.ADD_BUTTON_ID);
-            seleniumHandler.click(Backlog.CREATE_TASK_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.ADD_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.CREATE_TASK_BUTTON_ID);
             seleniumHandler.ensureIsInList(TaskGrid.TASK_GRID_NAME_PREFIX, task23Name);
             paul.narrate(NORMAL, "Have you noticed that the new tasks have been assigned to Grace automatically?").pause();
             paul.narrate(NORMAL, "Kassandra uses the assigned user of a previous task. In case there is no previous task, it will use the logged in user.").pause();
 
             //edit
-            seleniumHandler.click(Backlog.EDIT_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.EDIT_BUTTON_ID);
             seleniumHandler.waitForPageLoaded();
             paul.pause(500);// for debugging purposes only, has an effect if narrator is set to silent
 
@@ -302,7 +302,7 @@ public class V10StoriesAndTasksIntroductionVideoIT extends AbstractIntroductionV
 
             seleniumHandler.setTextField(TaskGrid.TASK_GRID_NAME_PREFIX + task23Name, "persistence error handling");
 
-            seleniumHandler.click(Backlog.SAVE_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.SAVE_BUTTON_ID);
             story2Name = "Config persistence implementation";
             task21Name = "create repository";
             task22Name = "schema documentation";
@@ -313,7 +313,7 @@ public class V10StoriesAndTasksIntroductionVideoIT extends AbstractIntroductionV
             grace.narrate(NORMAL, "Let me take over.").pause();
             grace.narrate(NORMAL, "Edit mode...");
 
-            seleniumHandler.click(Backlog.EDIT_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.EDIT_BUTTON_ID);
             seleniumHandler.waitForPageLoaded();
             grace.pause(500);// for debugging purposes only, has an effect if narrator is set to silent
 
@@ -336,11 +336,11 @@ public class V10StoriesAndTasksIntroductionVideoIT extends AbstractIntroductionV
             seleniumHandler.setTextField(TaskGrid.TASK_GRID_MIN_EST_PREFIX + task23Name, "5h");
             seleniumHandler.setTextField(TaskGrid.TASK_GRID_MAX_EST_PREFIX + task23Name, "7h");
 
-            seleniumHandler.click(Backlog.SAVE_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.SAVE_BUTTON_ID);
         }
 
 
-        seleniumHandler.waitForElementToBeClickable(Backlog.EDIT_BUTTON_ID);
+        seleniumHandler.waitForElementToBeClickable(SprintPlan.EDIT_BUTTON_ID);
         List<TaskDAO> savedTasks = taskRepository.findBySprintId(sprint.getId());
         assertEquals(9, savedTasks.size(), "The sprint should contain one milestone, two stories, and six tasks");
 

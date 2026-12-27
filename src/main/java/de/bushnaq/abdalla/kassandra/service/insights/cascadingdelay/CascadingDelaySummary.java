@@ -27,12 +27,12 @@ import java.time.Duration;
  * unmodeled constraints may produce the same result. Independent scenario differences can overlap and must not be
  * added as a decomposition of total delay.
  *
- * <p>Quality Board differences are signed original-minus-replay durations. Task-day sums are distinct working-day
+ * <p>Sprint overview differences are signed original-minus-replay durations. Task-day sums are distinct working-day
  * finish shifts for comparable completed tasks; {@code unavailableTasks} identifies excluded work, so sums may be
  * partial. The summary excludes task identities and replay worklogs.
  *
- * @param isolatedEffortDelay     replayed Quality Board effort delay
- * @param isolatedScheduleDelay   replayed Quality Board schedule delay
+ * @param isolatedEffortDelay     replayed sprint overview effort delay
+ * @param isolatedScheduleDelay   replayed sprint overview schedule delay
  * @param effortDelayDifference   original minus isolated effort delay
  * @param scheduleDelayDifference original minus isolated schedule delay
  * @param taskEffortDelayDays     sum of comparable task finish shifts

@@ -41,7 +41,7 @@ public class StartView extends Div implements BeforeEnterObserver {
 
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
-        event.forwardTo(hasOpenTasks() ? MyWork.class : AllSprints.class);
+        event.forwardTo(hasOpenTasks() ? MyWork.class : AllSprintsTimeline.class);
     }
 
     private boolean hasOpenTasks() {

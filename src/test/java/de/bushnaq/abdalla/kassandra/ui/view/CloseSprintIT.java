@@ -28,7 +28,7 @@ import de.bushnaq.abdalla.kassandra.ui.dialog.TaskDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.util.AboutViewTester;
-import de.bushnaq.abdalla.kassandra.ui.view.util.SprintListViewTester;
+import de.bushnaq.abdalla.kassandra.ui.view.util.AllSprintsListTester;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -70,7 +70,7 @@ public class CloseSprintIT extends AbstractKeycloakUiTestUtil {
     @Autowired
     private HumanizedSeleniumHandler seleniumHandler;
     @Autowired
-    private SprintListViewTester     sprintListViewTester;
+    private AllSprintsListTester     allSprintsListTester;
 
     private void log(Task task, User user, int hours, int rest) {
         Worklog worklog = new Worklog();
@@ -120,8 +120,8 @@ public class CloseSprintIT extends AbstractKeycloakUiTestUtil {
         log(half, user, 6, 8);
 
         // The list offers it in the menu of the row
-        sprintListViewTester.switchToList();
-        sprintListViewTester.clickInMenu(SprintListView.SPRINT_GRID_CLOSE_BUTTON_PREFIX, "Sydney");
+        allSprintsListTester.switchToList();
+        allSprintsListTester.clickInMenu(AllSprintsList.SPRINT_GRID_CLOSE_BUTTON_PREFIX, "Sydney");
         seleniumHandler.waitForElementToBeClickable(CloseSprintDialog.CONFIRM_BUTTON);
         String tasks = seleniumHandler.findElement(By.id(CloseSprintDialog.OPEN_TASKS_ID)).getText();
         assertTrue(tasks.contains("Code") && tasks.contains("8h left") && tasks.contains("Documentation") && tasks.contains("4h left"), tasks);
@@ -157,13 +157,13 @@ public class CloseSprintIT extends AbstractKeycloakUiTestUtil {
         assertEquals(List.of("Code", "Documentation"), peg.taskApi.getAll(zurich.getId()).stream().filter(Task::isTask).map(Task::getName).toList());
 
         // The plan of a closed sprint cannot be changed
-        seleniumHandler.getAndCheck("http://localhost:" + allocatedPort + "/ui/" + Backlog.ROUTE + "?sprint=" + sydney.getId());
-        seleniumHandler.waitForElementToBeClickable(Backlog.MORE_BUTTON_ID);
-        assertTrue(seleniumHandler.getDriver().findElements(By.id(Backlog.EDIT_BUTTON_ID)).stream().noneMatch(WebElement::isDisplayed));
-        assertTrue(seleniumHandler.getDriver().findElements(By.id(Backlog.ADD_BUTTON_ID)).stream().noneMatch(WebElement::isDisplayed));
+        seleniumHandler.getAndCheck("http://localhost:" + allocatedPort + "/ui/" + SprintPlan.ROUTE + "?sprint=" + sydney.getId());
+        seleniumHandler.waitForElementToBeClickable(SprintPlan.MORE_BUTTON_ID);
+        assertTrue(seleniumHandler.getDriver().findElements(By.id(SprintPlan.EDIT_BUTTON_ID)).stream().noneMatch(WebElement::isDisplayed));
+        assertTrue(seleniumHandler.getDriver().findElements(By.id(SprintPlan.ADD_BUTTON_ID)).stream().noneMatch(WebElement::isDisplayed));
 
         // Its tasks can be read, but not changed
-        seleniumHandler.getAndCheck("http://localhost:" + allocatedPort + "/ui/" + ActiveSprints.ROUTE + "?sprints=" + sydney.getId());
+        seleniumHandler.getAndCheck("http://localhost:" + allocatedPort + "/ui/" + SprintBoard.ROUTE + "?sprints=" + sydney.getId());
         seleniumHandler.click(TaskCard.TASK_CARD_TITLE_ID_PREFIX + peg.taskApi.getById(done.getId()).getKey());
         seleniumHandler.waitForElementToBeClickable(TaskDialog.CANCEL_BUTTON);
         assertNotNull(seleniumHandler.findElement(By.id(TaskDialog.NAME_FIELD_ID)).getDomAttribute("readonly"));
@@ -174,10 +174,10 @@ public class CloseSprintIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.waitUntilGone(By.id(TaskDialog.TASK_DIALOG));
 
         // It can be opened again on the page of the plan
-        seleniumHandler.getAndCheck("http://localhost:" + allocatedPort + "/ui/" + Backlog.ROUTE + "?sprint=" + sydney.getId());
-        seleniumHandler.waitForElementToBeClickable(Backlog.MORE_BUTTON_ID);
-        seleniumHandler.click(Backlog.MORE_BUTTON_ID);
-        seleniumHandler.click(Backlog.REOPEN_SPRINT_BUTTON_ID);
+        seleniumHandler.getAndCheck("http://localhost:" + allocatedPort + "/ui/" + SprintPlan.ROUTE + "?sprint=" + sydney.getId());
+        seleniumHandler.waitForElementToBeClickable(SprintPlan.MORE_BUTTON_ID);
+        seleniumHandler.click(SprintPlan.MORE_BUTTON_ID);
+        seleniumHandler.click(SprintPlan.REOPEN_SPRINT_BUTTON_ID);
         seleniumHandler.click(ConfirmDialog.CONFIRM_BUTTON);
         seleniumHandler.waitForElementToBeClickable(SprintOverview.CLOSE_SPRINT_BUTTON_ID);
         assertEquals(Status.STARTED, peg.sprintApi.getById(sydney.getId()).getStatus());

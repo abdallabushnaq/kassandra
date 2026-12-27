@@ -19,7 +19,7 @@ package de.bushnaq.abdalla.kassandra.service.insights.sickleave;
 
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.service.insights.ContributorUtil;
-import de.bushnaq.abdalla.kassandra.service.insights.ContributorUtil.QualityBoardDelayMetrics;
+import de.bushnaq.abdalla.kassandra.service.insights.ContributorUtil.SprintDelayMetrics;
 import de.bushnaq.abdalla.kassandra.service.insights.simulator.AppliedReplay;
 import de.bushnaq.abdalla.kassandra.service.insights.simulator.ReplayResult;
 import de.bushnaq.abdalla.kassandra.service.insights.simulator.WorklogReplaySimulator;
@@ -56,14 +56,14 @@ public class SickLeaveImpactContributor {
      * <p>The original metrics are captured before replay. The replay then uses the existing worklog durations and
      * ordering, but schedules them with sickness-free calendars and the normal task/user capacity and dependency
      * rules. The replay is temporarily applied to calculate the counterfactual metrics with the same formulas and
-     * inputs used by the Quality Board. The sprint is restored before the result is returned.
+     * inputs used by the sprint overview. The sprint is restored before the result is returned.
      *
      * <p>Each contribution is {@code withSickLeave - withoutSickLeave}; a positive value means sick leave increased
      * the reported delay. The replay output is included so callers can inspect its task worklogs without running the
      * simulation a second time.
      *
      * @param sprint sprint with its original sick-day calendars and worklogs
-     * @param now    timestamp at which Quality Board delay metrics should be evaluated
+     * @param now    timestamp at which sprint overview delay metrics should be evaluated
      * @return original and sickness-free delay metrics, their signed differences, and the replay output
      * @throws IllegalArgumentException if the sprint has no start or end date
      * @throws IllegalStateException    if a source worklog is invalid
@@ -73,13 +73,13 @@ public class SickLeaveImpactContributor {
 
         log.debug("Evaluating sick-leave replay for sprint {} at {}", sprint.getId(), now);
         // Measure the observed state before replay replaces worklogs and calendars.
-        QualityBoardDelayMetrics original = ContributorUtil.calculateQualityBoardDelayMetrics(sprint, now);
+        SprintDelayMetrics original = ContributorUtil.calculateSprintDelayMetrics(sprint, now);
         ReplayResult             replay   = WorklogReplaySimulator.replayWithoutSickLeave(sprint, now);
 
         // Measure with the same formulas, then restore the observed state even if measurement fails.
-        QualityBoardDelayMetrics counterfactual;
+        SprintDelayMetrics counterfactual;
         try (AppliedReplay ignored = ContributorUtil.applySickLeaveReplayToSprint(sprint, replay, now)) {
-            counterfactual = ContributorUtil.calculateQualityBoardDelayMetrics(sprint, now);
+            counterfactual = ContributorUtil.calculateSprintDelayMetrics(sprint, now);
         }
 
         log.debug("Completed sick-leave replay for sprint {}", sprint.getId());

@@ -34,7 +34,7 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
- * A read-only card component representing a task in the Backlog view.
+ * A read-only card component representing a task in the sprint plan.
  * <p>
  * Displays task information in a single line including key, name, status,
  * effort estimate, and user avatar. Features a colored left border matching
@@ -184,7 +184,7 @@ public class BacklogTaskCard extends Div {
             return null;
         }
 
-        // Use actual avatar image with same styling as TaskCard in ActiveSprints
+        // Use actual avatar image with same styling as TaskCard in SprintBoard
         com.vaadin.flow.component.html.Image avatar = new com.vaadin.flow.component.html.Image();
         avatar.setWidth("24px");
         avatar.setHeight("24px");

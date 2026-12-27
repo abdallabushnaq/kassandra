@@ -68,26 +68,26 @@ public class V06UserLocationsIntroductionVideoIT extends AbstractIntroductionVid
     @Autowired
     AboutViewTester aboutViewTester;
     @Autowired
-    private AvailabilityListViewTester availabilityListViewTester;
+    private AvailabilityTester availabilityTester;
     @Autowired
-    private FeatureListViewTester      featureListViewTester;
+    private FeatureTester      featureTester;
     private String                     featureName;
     @Autowired
-    private LocationListViewTester     locationListViewTester;
+    private LocationTester     locationTester;
     @Autowired
-    private OffDayListViewTester       offDayListViewTester;
+    private OffDayTester       offDayTester;
     @Autowired
-    private ProductListViewTester      productListViewTester;
+    private ProductsTester      productsTester;
     @Autowired
     private HumanizedSeleniumHandler   seleniumHandler;
     @Autowired
-    private SprintListViewTester       sprintListViewTester;
+    private AllSprintsListTester       allSprintsListTester;
     @Autowired
-    private TaskListViewTester         taskListViewTester;
+    private TaskTester         taskTester;
     @Autowired
-    private UserListViewTester         userListViewTester;
+    private PeopleUsersTester         peopleUsersTester;
     @Autowired
-    private VersionListViewTester      versionListViewTester;
+    private VersionTester      versionTester;
 
     @BeforeAll
     static void beforeAll() {
@@ -195,7 +195,7 @@ public class V06UserLocationsIntroductionVideoIT extends AbstractIntroductionVid
         assertEquals("California (ca)", seleniumHandler.getComboBoxValue(LocationDialog.LOCATION_STATE_FIELD));
 
         paul.narrateAsync(NORMAL, "Now click Save to create the location record.");
-        locationListViewTester.closeDialog(LocationDialog.CONFIRM_BUTTON);
+        locationTester.closeDialog(LocationDialog.CONFIRM_BUTTON);
 
         //---------------------------------------------------------------------------------------
         // Verify Creation & Explain Impact

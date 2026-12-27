@@ -17,7 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.ai.insights;
 
-import de.bushnaq.abdalla.kassandra.service.insights.QualityBoardUtil;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintDetailsUtil;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintSimulationBrief;
 import de.bushnaq.abdalla.kassandra.service.insights.cascadingdelay.CascadingDelaySummary;
 import de.bushnaq.abdalla.kassandra.service.insights.overrun.OverrunSummary;
@@ -49,7 +49,7 @@ class BurndownNarrativeGeneratorTest {
                 new ChatResponse(List.of(new Generation(new AssistantMessage("Sprint explanation")))));
         BurndownNarrativeGenerator generator = new BurndownNarrativeGenerator();
         ReflectionTestUtils.setField(generator, "chatModel", chatModel);
-        QualityBoardUtil.SprintDetails details = new QualityBoardUtil.SprintDetails("Sprint", "start", "5", "2",
+        SprintDetailsUtil.SprintDetails details = new SprintDetailsUtil.SprintDetails("Sprint", "start", "5", "2",
                 "1d", "2d", "Feature", "end", "80%", "50%", "0d", "5d", "Version", "Actual release date",
                 "release", "80%", "90%", "NA", "2d", "status", "status", "status", "status", "60%", "GOOD");
         SprintSimulationBrief brief = new SprintSimulationBrief(details,

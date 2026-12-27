@@ -19,7 +19,7 @@ package de.bushnaq.abdalla.kassandra.service.insights.overrun;
 
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.service.insights.ContributorUtil;
-import de.bushnaq.abdalla.kassandra.service.insights.ContributorUtil.QualityBoardDelayMetrics;
+import de.bushnaq.abdalla.kassandra.service.insights.ContributorUtil.SprintDelayMetrics;
 import de.bushnaq.abdalla.kassandra.service.insights.TaskFinishShifts;
 import de.bushnaq.abdalla.kassandra.service.insights.simulator.AppliedReplay;
 import de.bushnaq.abdalla.kassandra.service.insights.simulator.ReplayResult;
@@ -40,7 +40,7 @@ public class OverrunImpactContributor {
      * Task shifts are comparable only where both runs completed the task; incomplete tasks are counted separately.
      *
      * @param sprint sprint containing estimates, calendars and worklogs
-     * @param now    exclusive replay cutoff and Quality Board reporting time
+     * @param now    exclusive replay cutoff and sprint overview reporting time
      * @return signed sprint metric differences, comparable task shifts and replay output
      * @throws IllegalArgumentException if the sprint lacks a start or end date
      * @throws IllegalStateException    if source worklogs or maximum estimates are invalid
@@ -50,13 +50,13 @@ public class OverrunImpactContributor {
 
         log.debug("Evaluating overrun replay for sprint {} at {}", sprint.getId(), now);
         // Capture the observed state before replay caps the work at each task's maximum estimate.
-        QualityBoardDelayMetrics original = ContributorUtil.calculateQualityBoardDelayMetrics(sprint, now);
+        SprintDelayMetrics original = ContributorUtil.calculateSprintDelayMetrics(sprint, now);
         ReplayResult             replay   = WorklogReplaySimulator.replayWithoutOverrun(sprint, now);
         TaskFinishShifts         shifts   = TaskFinishShifts.calculate(sprint, replay);
         // Recalculate with the same formulas and restore the original sprint on leaving the scope.
-        QualityBoardDelayMetrics counterfactual;
+        SprintDelayMetrics counterfactual;
         try (AppliedReplay ignored = ContributorUtil.applyOverrunReplayToSprint(sprint, replay, now)) {
-            counterfactual = ContributorUtil.calculateQualityBoardDelayMetrics(sprint, now);
+            counterfactual = ContributorUtil.calculateSprintDelayMetrics(sprint, now);
         }
         log.debug("Completed overrun replay for sprint {}", sprint.getId());
         return new OverrunSimulationImpact(original.effortDelay(), counterfactual.effortDelay(),

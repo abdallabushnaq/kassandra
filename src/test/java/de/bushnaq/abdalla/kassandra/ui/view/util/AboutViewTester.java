@@ -19,7 +19,7 @@ package de.bushnaq.abdalla.kassandra.ui.view.util;
 
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.SprintListView;
+import de.bushnaq.abdalla.kassandra.ui.view.AllSprintsList;
 import de.bushnaq.abdalla.kassandra.ui.view.LoginView;
 import de.bushnaq.abdalla.kassandra.ui.view.MyWork;
 import lombok.extern.slf4j.Slf4j;
@@ -57,7 +57,7 @@ public class AboutViewTester extends AbstractViewTester {
     }
 
     /**
-     * Navigates to the ProductListView using OIDC Authentication with Keycloak.
+     * Navigates to the Products using OIDC Authentication with Keycloak.
      * <p>
      * Opens the product list URL and handles the OIDC login redirect to Keycloak.
      *
@@ -145,7 +145,7 @@ public class AboutViewTester extends AbstractViewTester {
 //                    System.out.println("OIDC Login: Waiting for redirect back to application");
                     // People with open tasks start on My work, everybody else on All sprints
                     seleniumHandler.waitUntil(ExpectedConditions.elementToBeClickable(By.cssSelector(
-                            "#" + SprintListView.SPRINT_LIST_PAGE_TITLE + ", #" + MyWork.PAGE_TITLE_ID)));
+                            "#" + AllSprintsList.SPRINT_LIST_PAGE_TITLE + ", #" + MyWork.PAGE_TITLE_ID)));
                     assertEquals("User menu for " + username,
                             seleniumHandler.findElement(By.id(MainLayout.ID_USER_MENU)).getAttribute("aria-label"),
                             "OIDC login must authenticate the requested user");

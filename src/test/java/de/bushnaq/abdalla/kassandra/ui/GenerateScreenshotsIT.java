@@ -108,23 +108,23 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     private static final String                          ADMINISTRATOR_USER_NAME           = "christopher.paul@kassandra.org";
     private static final String                          BACKLOG_SPRINT_NAME               = "Vienna";//manually picked after data generation
     private static final String                          MAIN_LAYOUT_USER_NAME             = "jennifer.holleman@kassandra.org";
-    private static final String                          QUALITY_BOARD_SPRINT_NAME_DELAYED = "Rome";//manually picked after data generation
-    private static final String                          QUALITY_BOARD_SPRINT_NAME_IN_TIME = "London";//manually picked after data generation
+    private static final String                          OVERVIEW_SPRINT_NAME_DELAYED = "Rome";//manually picked after data generation
+    private static final String                          OVERVIEW_SPRINT_NAME_IN_TIME = "London";//manually picked after data generation
     private static final String                          SPRINT_OVERVIEW_NAME              = "London";//manually picked after data generation
     @Autowired
     private              StableDiffusionService          StableDiffusionService;
     @Autowired
     private              AboutViewTester                 aboutViewTester;
     @Autowired
-    private              ActiveSprintsTester             activeSprintsTester;
+    private              SprintBoardTester             sprintBoardTester;
     @Autowired
     private              AuditLogApi                     auditLogApi;
     @Autowired
-    private              AvailabilityListViewTester      availabilityListViewTester;
+    private              AvailabilityTester      availabilityTester;
     @Autowired
-    private              BacklogTester                   backlogTester;
+    private              SprintPlanTester                   sprintPlanTester;
     @Autowired
-    private              FeatureListViewTester           featureListViewTester;
+    private              FeatureTester           featureTester;
     private              String                          activeSprintName;
     private              String                          activeSprintUserName;
     private              String                          featureName;
@@ -136,9 +136,9 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     private              Location                        lastLocation                      = null;
     private              UserWorkWeek                    lastUserWorkWeek                  = null;
     @Autowired
-    private              LocationListViewTester          locationListViewTester;
+    private              LocationTester          locationTester;
     @Autowired
-    private              OffDayListViewTester            offDayListViewTester;
+    private              OffDayTester            offDayTester;
     @Autowired
     private              PasswordEncoder                 passwordEncoder;
     private              boolean                         previousForceScreenshotRefresh;
@@ -146,7 +146,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     @Autowired
     private              ProductAclApi                   productAclApi;
     @Autowired
-    private              ProductListViewTester           productListViewTester;
+    private              ProductsTester           productsTester;
     private              String                          productName;
     private static       ScreenshotComparisonReport      screenshotComparisonReport;
     @Autowired
@@ -158,28 +158,28 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     @Autowired
     private              ServerSettingsApi               serverSettingsApi;
     @Autowired
-    private              SprintListViewTester            sprintListViewTester;
+    private              AllSprintsListTester            allSprintsListTester;
     //    private              String                          sprintName;
     @Autowired
-    private              TaskListViewTester              taskListViewTester;
+    private              TaskTester              taskTester;
     private              String                          taskName;
     private final        OffDayType                      typeRecord1                       = OffDayType.VACATION;
     @Autowired
     private              UndoRedoApi                     undoRedoApi;
     @Autowired
-    private              UserGroupListViewTester         userGroupListViewTester;
+    private              PeopleGroupsTester         peopleGroupsTester;
     @Autowired
-    private              UserListViewTester              userListViewTester;
+    private              PeopleUsersTester              peopleUsersTester;
     private              String                          userName;
     @Autowired
-    private              UserProfileViewTester           userProfileViewTester;
+    private              PersonalPageTester           personalPageTester;
     @Autowired
-    private              UserWorkWeekListViewTester      userWorkWeekListViewTester;
+    private              UserWorkWeekTester      userWorkWeekTester;
     @Autowired
-    private              VersionListViewTester           versionListViewTester;
+    private              VersionTester           versionTester;
     private              String                          versionName;
     @Autowired
-    private              WorkWeekListViewTester          workWeekListViewTester;
+    private              PeopleWorkWeeksTester          peopleWorkWeeksTester;
 
     private void applyLoginTheme(ETheme theme) {
         // Login and recovery have no theme toggle; use the same persisted preference as MainLayout.
@@ -297,11 +297,11 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     }
 
     private void selectActiveSprintsGrouping(GroupingMode mode) {
-        seleniumHandler.setComboBoxValue(ActiveSprints.ID_GROUPING_MODE_SELECTOR, mode.getDisplayName());
+        seleniumHandler.setComboBoxValue(SprintBoard.ID_GROUPING_MODE_SELECTOR, mode.getDisplayName());
         seleniumHandler.waitUntil(ExpectedConditions.attributeToBe(
-                By.cssSelector("#" + ActiveSprints.ID_GROUPING_MODE_SELECTOR + " input"),
+                By.cssSelector("#" + SprintBoard.ID_GROUPING_MODE_SELECTOR + " input"),
                 "value", mode.getDisplayName()));
-        seleniumHandler.waitUntil(ExpectedConditions.attributeToBe(By.id(ActiveSprints.BOARD_ID), "data-grouping-mode", mode.name()));
+        seleniumHandler.waitUntil(ExpectedConditions.attributeToBe(By.id(SprintBoard.BOARD_ID), "data-grouping-mode", mode.name()));
     }
 
     /**
@@ -332,12 +332,12 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
 
     private void takeActiveSprintsBoardScreenshot(String folder, GroupingMode mode) {
         selectActiveSprintsGrouping(mode);
-        //        scrollIntoView(ActiveSprints.BOARD_ID);/7no need to see the whole board
-        seleniumHandler.takeScreenShot(folder + "/active-sprints-board-" + mode.name().toLowerCase(Locale.ROOT) + ".png");
+        //        scrollIntoView(SprintBoard.BOARD_ID);/7no need to see the whole board
+        seleniumHandler.takeScreenShot(folder + "/sprint-board-" + mode.name().toLowerCase(Locale.ROOT) + ".png");
     }
 
     /**
-     * Takes screenshots of {@link WorklogDialog} and {@link TaskDialog} from the Active Sprints view.
+     * Takes screenshots of {@link WorklogDialog} and {@link TaskDialog} from the sprint board.
      * <p>
      * Selects the configured active sprint and an in-progress task assigned to the signed-in user.
      * Existing worklogs are edited and deleted only as previews; both dialogs are cancelled.
@@ -360,13 +360,13 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
                 .filter(t -> worklogs.stream().anyMatch(w -> t.getId().equals(w.getTaskId())))
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("No in-progress task with worklogs assigned to the signed-in user"));
-        navigateTo(ActiveSprints.ROUTE + "?sprints=" + sprint.getId() + "&groupBy=" + GroupingMode.FEATURES.name());
+        navigateTo(SprintBoard.ROUTE + "?sprints=" + sprint.getId() + "&groupBy=" + GroupingMode.FEATURES.name());
         seleniumHandler.setHelpScreenshotTheme(theme);
         takeActiveSprintsBoardScreenshot(folder, GroupingMode.FEATURES);
         takeActiveSprintsBoardScreenshot(folder, GroupingMode.STORIES);
 
         // Only the own open tasks have the clock
-        seleniumHandler.takeHelpRowActionScreenshot(ActiveSprints.class, TaskCard.TASK_CARD_LOG_WORK_ID_PREFIX);
+        seleniumHandler.takeHelpRowActionScreenshot(SprintBoard.class, TaskCard.TASK_CARD_LOG_WORK_ID_PREFIX);
 
         // WorklogDialog — opened by clicking the task card body
         String taskCardId = "task-card-" + leafTask.getId();
@@ -378,7 +378,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
                 seleniumHandler.findDialogOverlayElement(WorklogDialog.WORKLOG_DIALOG),
                 WorklogDialog.WORKLOG_DIALOG,
                 folder + "/worklog-create-dialog.png");
-        activeSprintsTester.closeDialog(WorklogDialog.CANCEL_BUTTON);
+        sprintBoardTester.closeDialog(WorklogDialog.CANCEL_BUTTON);
 
         // TaskDialog — opened by clicking the task card title link (stops card-click propagation)
         String taskTitleId = TaskCard.TASK_CARD_TITLE_ID_PREFIX + leafTask.getKey();
@@ -413,17 +413,17 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         takeDialogScreenshot(ConfirmDialog.CONFIRM_DIALOG, folder + "/worklog-delete-dialog.png");
         seleniumHandler.click(ConfirmDialog.CANCEL_BUTTON);
         scrollToTaskDialogEnd();
-        activeSprintsTester.closeDialog(TaskDialog.CANCEL_BUTTON);
+        sprintBoardTester.closeDialog(TaskDialog.CANCEL_BUTTON);
     }
 
     private void takeActiveSprintsElementScreenshots(ETheme theme) throws IOException {
-        takeHelpElements(ActiveSprints.class, "page-header", theme, FilterBar.ID_BAR, ActiveSprints.ID_GROUPING_MODE_SELECTOR);
-        takeFilterWindowScreenshot(ActiveSprints.class);
+        takeHelpElements(SprintBoard.class, "page-header", theme, FilterBar.ID_BAR, SprintBoard.ID_GROUPING_MODE_SELECTOR);
+        takeFilterWindowScreenshot(SprintBoard.class);
         takeSearchScreenshots();
-        seleniumHandler.takeHelpVisibleElementScreenshot(ActiveSprints.class, ActiveSprints.BOARD_ID);
-        seleniumHandler.takeHelpRowActionScreenshot(ActiveSprints.class, TaskCard.TASK_CARD_TITLE_ID_PREFIX);
+        seleniumHandler.takeHelpVisibleElementScreenshot(SprintBoard.class, SprintBoard.BOARD_ID);
+        seleniumHandler.takeHelpRowActionScreenshot(SprintBoard.class, TaskCard.TASK_CARD_TITLE_ID_PREFIX);
         seleniumHandler.prepareHelpScreenshots("page-header");
-        takePageHelpScreenshot(ActiveSprints.class, ActiveSprints.HELP_BUTTON_ID);
+        takePageHelpScreenshot(SprintBoard.class, SprintBoard.HELP_BUTTON_ID);
     }
 
     private void takeAdministrationScreenshots(String folder, ETheme theme) throws IOException {
@@ -553,28 +553,28 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
                     AvailabilityDialog.AVAILABILITY_START_DATE_FIELD, AvailabilityDialog.AVAILABILITY_PERCENTAGE_FIELD,
                     AvailabilityDialog.CONFIRM_BUTTON, AvailabilityDialog.CANCEL_BUTTON);
             seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(AvailabilityDialog.AVAILABILITY_DIALOG), AvailabilityDialog.AVAILABILITY_DIALOG, folder + "/availability-create-dialog.png");
-            availabilityListViewTester.closeDialog(AvailabilityDialog.CANCEL_BUTTON);
+            availabilityTester.closeDialog(AvailabilityDialog.CANCEL_BUTTON);
         }
 
         // Edit availability dialog
         // We'll use the current date as a reference to find a record to edit
         {
             String dateStr = lastAvailability.getStart().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
-            availabilityListViewTester.clickInRowMenu(PersonalPage.AVAILABILITY_MENU_PREFIX, PersonalPage.AVAILABILITY_EDIT_PREFIX, dateStr);
+            availabilityTester.clickInRowMenu(PersonalPage.AVAILABILITY_MENU_PREFIX, PersonalPage.AVAILABILITY_EDIT_PREFIX, dateStr);
             seleniumHandler.waitForElementToBeClickable(AvailabilityDialog.CANCEL_BUTTON); // Wait for dialog
             seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(AvailabilityDialog.AVAILABILITY_DIALOG), AvailabilityDialog.AVAILABILITY_DIALOG, folder + "/availability-edit-dialog.png");
-            availabilityListViewTester.closeDialog(AvailabilityDialog.CANCEL_BUTTON);
+            availabilityTester.closeDialog(AvailabilityDialog.CANCEL_BUTTON);
         }
 
         // Delete availability dialog
         {
             // create something we can at least try to delete
-            availabilityListViewTester.createAvailabilityConfirm(firstDay, 50);
+            availabilityTester.createAvailabilityConfirm(firstDay, 50);
             String dateStr = firstDay.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
-            availabilityListViewTester.clickInRowMenu(PersonalPage.AVAILABILITY_MENU_PREFIX, PersonalPage.AVAILABILITY_DELETE_PREFIX, dateStr);
+            availabilityTester.clickInRowMenu(PersonalPage.AVAILABILITY_MENU_PREFIX, PersonalPage.AVAILABILITY_DELETE_PREFIX, dateStr);
             seleniumHandler.waitForElementToBeClickable(ConfirmDialog.CANCEL_BUTTON); // Wait for dialog
             seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(ConfirmDialog.CONFIRM_DIALOG), ConfirmDialog.CONFIRM_DIALOG, folder + "/availability-delete-dialog.png");
-            availabilityListViewTester.closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
+            availabilityTester.closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
         }
     }
 
@@ -599,34 +599,34 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     }
 
     private void takeBacklogElementScreenshots(ETheme theme) throws IOException {
-        takeHelpElements(Backlog.class, Backlog.BACKLOG_PAGE_TITLE_ID, theme,
-                FilterBar.ID_BAR, Backlog.ADD_BUTTON_ID, Backlog.MORE_BUTTON_ID, Backlog.START_BUTTON_ID,
-                Backlog.EDIT_BUTTON_ID);
-        for (String id : List.of(Backlog.CHECK_ID, Backlog.HOURS_ID, Backlog.BACKLOG_ID)) {
-            seleniumHandler.takeHelpElementScreenshot(Backlog.class, id);
+        takeHelpElements(SprintPlan.class, SprintPlan.PAGE_TITLE_ID, theme,
+                FilterBar.ID_BAR, SprintPlan.ADD_BUTTON_ID, SprintPlan.MORE_BUTTON_ID, SprintPlan.START_BUTTON_ID,
+                SprintPlan.EDIT_BUTTON_ID);
+        for (String id : List.of(SprintPlan.CHECK_ID, SprintPlan.HOURS_ID, SprintPlan.BACKLOG_ID)) {
+            seleniumHandler.takeHelpElementScreenshot(SprintPlan.class, id);
         }
-        seleniumHandler.takeHelpElementScreenshot(Backlog.class, Backlog.TASK_GRID_ID);
-        seleniumHandler.takeHelpRowActionScreenshot(Backlog.class, TaskGrid.TASK_GRID_MENU_PREFIX);
-        seleniumHandler.takeHelpElementScreenshot(Backlog.class, Backlog.GANTT_CHART_CONTAINER_ID);
-        seleniumHandler.click(Backlog.EDIT_BUTTON_ID);
+        seleniumHandler.takeHelpElementScreenshot(SprintPlan.class, SprintPlan.TASK_GRID_ID);
+        seleniumHandler.takeHelpRowActionScreenshot(SprintPlan.class, TaskGrid.TASK_GRID_MENU_PREFIX);
+        seleniumHandler.takeHelpElementScreenshot(SprintPlan.class, SprintPlan.GANTT_CHART_CONTAINER_ID);
+        seleniumHandler.click(SprintPlan.EDIT_BUTTON_ID);
         try {
-            seleniumHandler.waitForElementToBeClickable(Backlog.CANCEL_BUTTON_ID);
-            takeHelpElements(Backlog.class, Backlog.BACKLOG_PAGE_TITLE_ID, theme,
-                    Backlog.SAVE_BUTTON_ID, Backlog.CANCEL_BUTTON_ID);
+            seleniumHandler.waitForElementToBeClickable(SprintPlan.CANCEL_BUTTON_ID);
+            takeHelpElements(SprintPlan.class, SprintPlan.PAGE_TITLE_ID, theme,
+                    SprintPlan.SAVE_BUTTON_ID, SprintPlan.CANCEL_BUTTON_ID);
         } finally {
-            seleniumHandler.click(Backlog.CANCEL_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.CANCEL_BUTTON_ID);
             seleniumHandler.waitForChartRendered(ChartIds.GANTT_CHART);
-            seleniumHandler.prepareHelpScreenshots(Backlog.BACKLOG_PAGE_TITLE_ID);
+            seleniumHandler.prepareHelpScreenshots(SprintPlan.PAGE_TITLE_ID);
         }
-        takePageHelpScreenshot(Backlog.class, Backlog.HELP_BUTTON_ID);
+        takePageHelpScreenshot(SprintPlan.class, SprintPlan.HELP_BUTTON_ID);
     }
 
     /**
-     * Enters Backlog edit mode and takes a screenshot of the {@link DependencyDialog}.
+     * Enters the edit mode of the sprint plan and takes a screenshot of the {@link DependencyDialog}.
      * <p>
-     * Requires the Backlog to be already visible with {@code sprintName} selected and the Gantt
+     * Requires the sprint plan to be already visible with {@code sprintName} selected and the Gantt
      * chart rendered.  After the screenshot the dialog and edit mode are both cancelled, leaving
-     * the Backlog in read-only state.
+     * the sprint plan in read-only state.
      *
      * @param folder destination folder for the screenshot file
      */
@@ -644,10 +644,10 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
                 .orElseThrow(() -> new IllegalStateException("No leaf task found in sprint '" + BACKLOG_SPRINT_NAME + "'"));
 
         // Switch to edit mode
-        seleniumHandler.click(Backlog.EDIT_BUTTON_ID);
-        seleniumHandler.waitForElementToBeClickable(Backlog.CANCEL_BUTTON_ID);
+        seleniumHandler.click(SprintPlan.EDIT_BUTTON_ID);
+        seleniumHandler.waitForElementToBeClickable(SprintPlan.CANCEL_BUTTON_ID);
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_CHART);
-        seleniumHandler.takeScreenShot(folder + "/backlog-edit-mode.png");
+        seleniumHandler.takeScreenShot(folder + "/sprint-plan-edit-mode.png");
 
         // Click the dependency cell for the leaf task to open DependencyDialog
         seleniumHandler.click(TaskGrid.TASK_GRID_DEPENDENCY_PREFIX + leafTask.getName());
@@ -661,8 +661,8 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
 
         // Close dialog and exit edit mode
         seleniumHandler.click(DependencyDialog.CANCEL_BUTTON);
-        seleniumHandler.waitForElementToBeClickable(Backlog.CANCEL_BUTTON_ID);
-        seleniumHandler.click(Backlog.CANCEL_BUTTON_ID);
+        seleniumHandler.waitForElementToBeClickable(SprintPlan.CANCEL_BUTTON_ID);
+        seleniumHandler.click(SprintPlan.CANCEL_BUTTON_ID);
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_CHART);
     }
 
@@ -683,26 +683,26 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
      */
     private void takeFeatureDialogScreenshots(String folder) throws IOException {
         // Create project dialog
-        featureListViewTester.clickInRowMenu(ProductListView.VERSION_GRID_MENU_BUTTON_PREFIX, ProductListView.ADD_FEATURE_BUTTON_PREFIX, versionName);
+        featureTester.clickInRowMenu(Products.VERSION_GRID_MENU_BUTTON_PREFIX, Products.ADD_FEATURE_BUTTON_PREFIX, versionName);
         seleniumHandler.waitForElementToBeClickable(FeatureDialog.CANCEL_BUTTON); // Wait for dialog
         takeDialogHelpElements(FeatureDialog.class, FeatureDialog.HELP_BUTTON_ID,
                 FeatureDialog.CONFIRM_BUTTON, FeatureDialog.CANCEL_BUTTON);
         seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(FeatureDialog.FEATURE_DIALOG), FeatureDialog.FEATURE_DIALOG, folder + "/feature-create-dialog.png");
-        featureListViewTester.closeDialog(FeatureDialog.CANCEL_BUTTON);
+        featureTester.closeDialog(FeatureDialog.CANCEL_BUTTON);
 
         // Edit project dialog - open action menu first, then edit
-        featureListViewTester.clickInRowMenu(ProductListView.FEATURE_GRID_MENU_BUTTON_PREFIX, ProductListView.FEATURE_GRID_EDIT_BUTTON_PREFIX, featureName);
+        featureTester.clickInRowMenu(Products.FEATURE_GRID_MENU_BUTTON_PREFIX, Products.FEATURE_GRID_EDIT_BUTTON_PREFIX, featureName);
         seleniumHandler.waitForElementToBeClickable(FeatureDialog.CANCEL_BUTTON); // Wait for dialog
         takeDialogHelpElements(FeatureDialog.class, FeatureDialog.HELP_BUTTON_ID,
                 FeatureDialog.FEATURE_NAME_FIELD, FeatureDialog.GENERATE_IMAGE_BUTTON);
         seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(FeatureDialog.FEATURE_DIALOG), FeatureDialog.FEATURE_DIALOG, folder + "/feature-edit-dialog.png");
-        featureListViewTester.closeDialog(FeatureDialog.CANCEL_BUTTON);
+        featureTester.closeDialog(FeatureDialog.CANCEL_BUTTON);
 
         // Delete project dialog - open action menu first, then delete
-        featureListViewTester.clickInRowMenu(ProductListView.FEATURE_GRID_MENU_BUTTON_PREFIX, ProductListView.FEATURE_GRID_DELETE_BUTTON_PREFIX, featureName);
+        featureTester.clickInRowMenu(Products.FEATURE_GRID_MENU_BUTTON_PREFIX, Products.FEATURE_GRID_DELETE_BUTTON_PREFIX, featureName);
         seleniumHandler.waitForElementToBeClickable(ConfirmDialog.CANCEL_BUTTON); // Wait for dialog
         seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(ConfirmDialog.CONFIRM_DIALOG), ConfirmDialog.CONFIRM_DIALOG, folder + "/feature-delete-dialog.png");
-        featureListViewTester.closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
+        featureTester.closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
     }
 
     private void takeHelpElements(Class<?> view, String titleId, ETheme theme, String... elementIds) throws IOException {
@@ -769,27 +769,27 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
                     LocationDialog.LOCATION_COUNTRY_FIELD, LocationDialog.LOCATION_STATE_FIELD,
                     LocationDialog.LOCATION_START_DATE_FIELD, LocationDialog.CONFIRM_BUTTON, LocationDialog.CANCEL_BUTTON);
             seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(LocationDialog.LOCATION_DIALOG), LocationDialog.LOCATION_DIALOG, folder + "/location-create-dialog.png");
-            locationListViewTester.closeDialog(LocationDialog.CANCEL_BUTTON);
+            locationTester.closeDialog(LocationDialog.CANCEL_BUTTON);
         }
 
         // Edit location dialog
         // We'll use the current date as a reference to find a record to edit
         {
             String dateStr = lastLocation.getStart().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
-            locationListViewTester.clickInRowMenu(PersonalPage.LOCATION_MENU_PREFIX, PersonalPage.LOCATION_EDIT_PREFIX, dateStr);
+            locationTester.clickInRowMenu(PersonalPage.LOCATION_MENU_PREFIX, PersonalPage.LOCATION_EDIT_PREFIX, dateStr);
             seleniumHandler.waitForElementToBeClickable(LocationDialog.CANCEL_BUTTON); // Wait for dialog
             seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(LocationDialog.LOCATION_DIALOG), LocationDialog.LOCATION_DIALOG, folder + "/location-edit-dialog.png");
-            locationListViewTester.closeDialog(LocationDialog.CANCEL_BUTTON);
+            locationTester.closeDialog(LocationDialog.CANCEL_BUTTON);
         }
 
         // Delete location dialog
         {
-            locationListViewTester.createLocationConfirm(firstDay, "United States (US)", "California (ca)");
+            locationTester.createLocationConfirm(firstDay, "United States (US)", "California (ca)");
             String dateStr = firstDay.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
-            locationListViewTester.clickInRowMenu(PersonalPage.LOCATION_MENU_PREFIX, PersonalPage.LOCATION_DELETE_PREFIX, dateStr);
+            locationTester.clickInRowMenu(PersonalPage.LOCATION_MENU_PREFIX, PersonalPage.LOCATION_DELETE_PREFIX, dateStr);
             seleniumHandler.waitForElementToBeClickable(ConfirmDialog.CANCEL_BUTTON); // Wait for dialog
             seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(ConfirmDialog.CONFIRM_DIALOG), ConfirmDialog.CONFIRM_DIALOG, folder + "/location-delete-dialog.png");
-            locationListViewTester.closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
+            locationTester.closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
         }
     }
 
@@ -803,7 +803,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     private void takeMainLayoutElementScreenshots(ETheme theme, String audience) throws IOException {
         boolean admin = "admin".equals(audience);
         seleniumHandler.setHelpScreenshotTheme(theme);
-        seleniumHandler.prepareHelpScreenshots(ProductListView.PRODUCT_LIST_PAGE_TITLE);
+        seleniumHandler.prepareHelpScreenshots(Products.PRODUCT_LIST_PAGE_TITLE);
         seleniumHandler.takeHelpContentScreenshot(MainLayout.class, MainLayout.ID_NAVIGATION, audience);
         seleniumHandler.takeHelpElementScreenshot(MainLayout.class, MainLayout.ID_USER_MENU, audience);
         if (admin) {
@@ -813,16 +813,16 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
                 seleniumHandler.takeHelpElementScreenshot(MainLayout.class, id);
             }
             seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "sprints");
-            seleniumHandler.prepareHelpScreenshots(SprintListView.SPRINT_LIST_PAGE_TITLE);
-            for (String route : List.of(AllSprints.ROUTE, "sprint-list", "active-sprints")) {
+            seleniumHandler.prepareHelpScreenshots(AllSprintsList.SPRINT_LIST_PAGE_TITLE);
+            for (String route : List.of(AllSprintsTimeline.ROUTE, "all-sprints-list", "sprint-board")) {
                 seleniumHandler.takeHelpElementScreenshot(MainLayout.class, MainLayout.ID_TAB_BASE + route);
             }
-            seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + QUALITY_BOARD_SPRINT_NAME_DELAYED);
+            seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + OVERVIEW_SPRINT_NAME_DELAYED);
             seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
             seleniumHandler.prepareHelpScreenshots("page-header");
             seleniumHandler.takeHelpElementScreenshot(MainLayout.class, SprintOverview.MENU_ITEM_ID);
             seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "products");
-            seleniumHandler.prepareHelpScreenshots(ProductListView.PRODUCT_LIST_PAGE_TITLE);
+            seleniumHandler.prepareHelpScreenshots(Products.PRODUCT_LIST_PAGE_TITLE);
         }
         seleniumHandler.prepareHelpMenuScreenshot(MainLayout.ID_USER_MENU);
         seleniumHandler.click(MainLayout.ID_USER_MENU);
@@ -850,7 +850,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         }
         seleniumHandler.findElement(By.id(MainLayout.ID_USER_MENU_VIEW_PROFILE)).sendKeys(Keys.ESCAPE);
         seleniumHandler.waitUntilGone(By.id(MainLayout.ID_USER_MENU_VIEW_PROFILE));
-        seleniumHandler.prepareHelpScreenshots(ProductListView.PRODUCT_LIST_PAGE_TITLE);
+        seleniumHandler.prepareHelpScreenshots(Products.PRODUCT_LIST_PAGE_TITLE);
     }
 
     private void takeMainLayoutHelpScreenshots(TestInfo testInfo, String captureProduct) throws Exception {
@@ -871,7 +871,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
             String  loginEmail = admin ? ADMINISTRATOR_USER_NAME : userEmail;
             aboutViewTester.login(loginEmail, "password", null, testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
             assertTrue(seleniumHandler.findElement(By.id(MainLayout.ID_USER_MENU)).getAttribute("aria-label").contains(loginEmail), "The browser must be signed in as " + loginEmail);
-            productListViewTester.switchToProductListView();
+            productsTester.switchToProducts();
             for (ETheme theme : List.of(ETheme.light, ETheme.dark)) {
                 takeMainLayoutElementScreenshots(theme, audience);
             }
@@ -910,26 +910,26 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
                     OffDayDialog.OFFDAY_START_DATE_FIELD, OffDayDialog.OFFDAY_END_DATE_FIELD, OffDayDialog.OFFDAY_TYPE_FIELD,
                     OffDayDialog.CONFIRM_BUTTON, OffDayDialog.CANCEL_BUTTON);
             seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(OffDayDialog.OFFDAY_DIALOG), OffDayDialog.OFFDAY_DIALOG, folder + "/offday-create-dialog.png");
-            offDayListViewTester.closeDialog(OffDayDialog.CANCEL_BUTTON);
+            offDayTester.closeDialog(OffDayDialog.CANCEL_BUTTON);
         }
 
         // Edit availability dialog
         {
             // Create an initial record
-            offDayListViewTester.createOffDayConfirm(firstDayRecord1, lastDayRecord1, typeRecord1);
+            offDayTester.createOffDayConfirm(firstDayRecord1, lastDayRecord1, typeRecord1);
 
-            offDayListViewTester.clickEditButtonForRecord(firstDayRecord1);
+            offDayTester.clickEditButtonForRecord(firstDayRecord1);
             seleniumHandler.waitForElementToBeClickable(OffDayDialog.CANCEL_BUTTON); // Wait for dialog
             seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(OffDayDialog.OFFDAY_DIALOG), OffDayDialog.OFFDAY_DIALOG, folder + "/offday-edit-dialog.png");
-            offDayListViewTester.closeDialog(OffDayDialog.CANCEL_BUTTON);
+            offDayTester.closeDialog(OffDayDialog.CANCEL_BUTTON);
         }
 
         // Delete availability dialog
         {
-            offDayListViewTester.clickDeleteButtonForRecord(firstDayRecord1);
+            offDayTester.clickDeleteButtonForRecord(firstDayRecord1);
             seleniumHandler.waitForElementToBeClickable(ConfirmDialog.CANCEL_BUTTON); // Wait for dialog
             seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(ConfirmDialog.CONFIRM_DIALOG), ConfirmDialog.CONFIRM_DIALOG, folder + "/offday-delete-dialog.png");
-            offDayListViewTester.closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
+            offDayTester.closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
         }
     }
 
@@ -957,49 +957,49 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     private void takeProductDialogScreenshots(String folder) throws IOException {
         // Create product dialog
         seleniumHandler.prepareHelpDialogScreenshots();
-        seleniumHandler.click(ProductListView.CREATE_PRODUCT_BUTTON);
+        seleniumHandler.click(Products.CREATE_PRODUCT_BUTTON);
         seleniumHandler.waitForElementToBeClickable(ProductDialog.CANCEL_BUTTON); // Wait for dialog
         takeDialogHelpElements(ProductDialog.class, ProductDialog.PRODUCT_HELP_BUTTON,
                 ProductDialog.PRODUCT_ACL_USERS_FIELD, ProductDialog.PRODUCT_ACL_GROUPS_FIELD,
                 ProductDialog.CONFIRM_BUTTON, ProductDialog.CANCEL_BUTTON);
         seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(ProductDialog.PRODUCT_DIALOG), ProductDialog.PRODUCT_DIALOG, folder + "/product-create-dialog.png");
-        productListViewTester.closeDialog(ProductDialog.CANCEL_BUTTON);
+        productsTester.closeDialog(ProductDialog.CANCEL_BUTTON);
 
 
         // Edit product dialog - open action menu first, then edit
-        productListViewTester.clickInRowMenu(ProductListView.PRODUCT_GRID_MENU_BUTTON_PREFIX, ProductListView.PRODUCT_GRID_EDIT_BUTTON_PREFIX, productName);
+        productsTester.clickInRowMenu(Products.PRODUCT_GRID_MENU_BUTTON_PREFIX, Products.PRODUCT_GRID_EDIT_BUTTON_PREFIX, productName);
         seleniumHandler.waitForElementToBeClickable(ProductDialog.CANCEL_BUTTON); // Wait for dialog
         takeDialogHelpElements(ProductDialog.class, ProductDialog.PRODUCT_HELP_BUTTON,
                 ProductDialog.PRODUCT_NAME_FIELD, ProductDialog.PRODUCT_PREFIX_FIELD, ProductDialog.GENERATE_IMAGE_BUTTON);
         takeImagePromptHelpScreenshots(ProductDialog.GENERATE_IMAGE_BUTTON, true,
                 folder + "/product-image-prompt-dialog.png");
         seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(ProductDialog.PRODUCT_DIALOG), ProductDialog.PRODUCT_DIALOG, folder + "/product-edit-dialog.png");
-        productListViewTester.closeDialog(ProductDialog.CANCEL_BUTTON);
+        productsTester.closeDialog(ProductDialog.CANCEL_BUTTON);
 
         // Delete product dialog - open action menu first, then delete
-        productListViewTester.clickInRowMenu(ProductListView.PRODUCT_GRID_MENU_BUTTON_PREFIX, ProductListView.PRODUCT_GRID_DELETE_BUTTON_PREFIX, productName);
+        productsTester.clickInRowMenu(Products.PRODUCT_GRID_MENU_BUTTON_PREFIX, Products.PRODUCT_GRID_DELETE_BUTTON_PREFIX, productName);
         seleniumHandler.waitForElementToBeClickable(ConfirmDialog.CANCEL_BUTTON); // Wait for dialog
         seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(ConfirmDialog.CONFIRM_DIALOG), ConfirmDialog.CONFIRM_DIALOG, folder + "/product-delete-dialog.png");
-        productListViewTester.closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
+        productsTester.closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
     }
 
     private void takeProductElementScreenshots(ETheme theme) throws IOException {
-        productListViewTester.selectProduct(productName);
-        versionListViewTester.selectVersion(versionName);
-        takeHelpTableElements(ProductListView.class, ProductListView.PRODUCT_LIST_PAGE_TITLE, theme, ProductListView.PRODUCT_GRID,
-                ProductListView.CREATE_PRODUCT_BUTTON, ProductListView.PRODUCT_GRID_MENU_BUTTON_PREFIX);
-        takePageHelpScreenshot(ProductListView.class, ProductListView.PRODUCT_HELP_BUTTON);
-        seleniumHandler.takeHelpRowActionScreenshot(ProductListView.class, ProductListView.PRODUCT_GRID_ACCESS_PREFIX);
-        seleniumHandler.prepareHelpScreenshots(ProductListView.PRODUCT_LIST_PAGE_TITLE);
+        productsTester.selectProduct(productName);
+        versionTester.selectVersion(versionName);
+        takeHelpTableElements(Products.class, Products.PRODUCT_LIST_PAGE_TITLE, theme, Products.PRODUCT_GRID,
+                Products.CREATE_PRODUCT_BUTTON, Products.PRODUCT_GRID_MENU_BUTTON_PREFIX);
+        takePageHelpScreenshot(Products.class, Products.PRODUCT_HELP_BUTTON);
+        seleniumHandler.takeHelpRowActionScreenshot(Products.class, Products.PRODUCT_GRID_ACCESS_PREFIX);
+        seleniumHandler.prepareHelpScreenshots(Products.PRODUCT_LIST_PAGE_TITLE);
     }
 
     private void takeProductHistoryScreenshots(String folder) throws IOException {
         Product product = peg.productApi.getAll().stream().filter(p -> productName.equals(p.getName()))
                 .findFirst().orElseThrow();
         try {
-            productListViewTester.clickInRowMenu(ProductListView.PRODUCT_GRID_MENU_BUTTON_PREFIX, ProductListView.PRODUCT_GRID_EDIT_BUTTON_PREFIX, productName);
+            productsTester.clickInRowMenu(Products.PRODUCT_GRID_MENU_BUTTON_PREFIX, Products.PRODUCT_GRID_EDIT_BUTTON_PREFIX, productName);
             seleniumHandler.setTextField(ProductDialog.PRODUCT_NAME_FIELD, productName + " - planning update");
-            productListViewTester.closeDialog(ProductDialog.CONFIRM_BUTTON);
+            productsTester.closeDialog(ProductDialog.CONFIRM_BUTTON);
             UndoRedoHistory.Operation operation = undoRedoApi.history(product.getId()).getOperations().getFirst();
 
             seleniumHandler.click(MainLayout.ID_ACTION_HISTORY_BUTTON);
@@ -1014,7 +1014,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
             takeReplayHelpScreenshots("undo");
             takeDialogScreenshot(UndoHistoryConfirmationDialog.DIALOG_ID, folder + "/undo-history-confirmation-dialog.png");
             seleniumHandler.click(UndoHistoryConfirmationDialog.CONFIRM_BUTTON);
-            seleniumHandler.waitForElementToBeClickable(ProductListView.PRODUCT_GRID_NAME_PREFIX + productName);
+            seleniumHandler.waitForElementToBeClickable(Products.PRODUCT_GRID_NAME_PREFIX + productName);
 
             seleniumHandler.click(MainLayout.ID_ACTION_HISTORY_BUTTON);
             seleniumHandler.click(UndoHistoryOperationDetails.SUMMARY_ID_PREFIX + operation.getId());
@@ -1026,14 +1026,14 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
             takeDialogScreenshot(UndoHistoryConfirmationDialog.DIALOG_ID, folder + "/redo-history-confirmation-dialog.png");
             // Complete the replay before restoring a regular revision as the next theme's baseline.
             seleniumHandler.click(UndoHistoryConfirmationDialog.CONFIRM_BUTTON);
-            seleniumHandler.waitForElementToBeClickable(ProductListView.PRODUCT_GRID_NAME_PREFIX + productName + " - planning update");
+            seleniumHandler.waitForElementToBeClickable(Products.PRODUCT_GRID_NAME_PREFIX + productName + " - planning update");
         } finally {
             Product current = peg.productApi.getById(product.getId());
             if (!productName.equals(current.getName())) {
                 current.setName(productName);
                 peg.productApi.update(current);
-                navigateTo(ProductListView.ROUTE);
-                seleniumHandler.waitForElementToBeClickable(ProductListView.PRODUCT_GRID_NAME_PREFIX + productName);
+                navigateTo(Products.ROUTE);
+                seleniumHandler.waitForElementToBeClickable(Products.PRODUCT_GRID_NAME_PREFIX + productName);
             }
         }
     }
@@ -1082,43 +1082,43 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         takeMyWorkScreenshots(folder, eTheme);
 
         //-----------------
-        //ProductListView
+        //Products
         //-----------------
-        productListViewTester.switchToProductListView();
+        productsTester.switchToProducts();
         takeProductElementScreenshots(eTheme);
-        seleniumHandler.takeScreenShot(folder + "/product-list-view.png");
+        seleniumHandler.takeScreenShot(folder + "/products.png");
         takeProductDialogScreenshots(folder);
         takeProductHistoryScreenshots(folder);
-        productListViewTester.selectProduct(productName);
+        productsTester.selectProduct(productName);
 
         takeVersionDialogScreenshots(folder);
-        versionListViewTester.selectVersion(versionName);
+        versionTester.selectVersion(versionName);
         takeFeatureDialogScreenshots(folder);
-        featureListViewTester.selectFeature(featureName);
+        featureTester.selectFeature(featureName);
 
         //-----------------
-        //AllSprints
+        //AllSprintsTimeline
         //-----------------
         String listAddress = seleniumHandler.getCurrentUrl();
-        navigateTo(AllSprints.ROUTE);
+        navigateTo(AllSprintsTimeline.ROUTE);
         seleniumHandler.waitForChartRendered(ChartIds.SPRINTS_OVERVIEW_CHART);
-        takeHelpElements(AllSprints.class, AllSprints.SPRINT_LIST_PAGE_TITLE, eTheme, AllSprints.OVERVIEW_CONTAINER_ID, AllSprints.ATTENTION_TABLE);
+        takeHelpElements(AllSprintsTimeline.class, AllSprintsTimeline.SPRINT_LIST_PAGE_TITLE, eTheme, AllSprintsTimeline.OVERVIEW_CONTAINER_ID, AllSprintsTimeline.ATTENTION_TABLE);
         scrollToTop();
-        seleniumHandler.takeScreenShot(folder + "/all-sprints-view.png");
+        seleniumHandler.takeScreenShot(folder + "/all-sprints-timeline.png");
         seleniumHandler.getAndCheck(listAddress);
 
         //-----------------
-        //SprintListView
+        //AllSprintsList
         //-----------------
-        seleniumHandler.waitForElementToBeClickable(SprintListView.SPRINT_LIST_PAGE_TITLE);
+        seleniumHandler.waitForElementToBeClickable(AllSprintsList.SPRINT_LIST_PAGE_TITLE);
         takeSprintElementScreenshots(eTheme);
-        seleniumHandler.takeScreenShot(folder + "/sprint-list-view.png");
+        seleniumHandler.takeScreenShot(folder + "/all-sprints-list.png");
         // Remove the filter for one feature, so that all sprints are in the list
         seleniumHandler.click(FilterBar.ID_CLEAR_BUTTON);
         seleniumHandler.waitUntilGone(By.id(FilterBar.ID_CLEAR_BUTTON)); // the other buttons move
-        seleniumHandler.waitForElementToBeClickable(SprintListView.CREATE_SPRINT_BUTTON);
+        seleniumHandler.waitForElementToBeClickable(AllSprintsList.CREATE_SPRINT_BUTTON);
         takeSprintDialogScreenshots(folder);
-        sprintListViewTester.selectSprint(QUALITY_BOARD_SPRINT_NAME_DELAYED);
+        allSprintsListTester.selectSprint(OVERVIEW_SPRINT_NAME_DELAYED);
 
 
         //-----------------
@@ -1126,11 +1126,11 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         //-----------------
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
         takeSprintOverviewElementScreenshots(eTheme);
-        seleniumHandler.takeScreenShot(folder + "/quality-board-delayed.png");
-        seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + QUALITY_BOARD_SPRINT_NAME_IN_TIME);
-        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.cssSelector(".smart-header-title"), QUALITY_BOARD_SPRINT_NAME_IN_TIME));
+        seleniumHandler.takeScreenShot(folder + "/sprint-overview-delayed.png");
+        seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + OVERVIEW_SPRINT_NAME_IN_TIME);
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.cssSelector(".smart-header-title"), OVERVIEW_SPRINT_NAME_IN_TIME));
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
-        seleniumHandler.takeScreenShot(folder + "/quality-board-in-time.png");
+        seleniumHandler.takeScreenShot(folder + "/sprint-overview-in-time.png");
         takeClosedSprintScreenshots(folder, eTheme);
 
         //-----------------
@@ -1139,13 +1139,13 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         takeUserProfileScreenshots(folder, eTheme);
 
         //-----------------
-        //UserGroupListView
+        //PeopleGroups
         //-----------------
         seleniumHandler.click(MainLayout.ID_USER_MENU);
         seleniumHandler.click(MainLayout.ID_USER_MENU_MANAGE_USER_GROUPS);
-        seleniumHandler.waitForElementToBeClickable(UserGroupListView.GROUP_LIST_PAGE_TITLE);
+        seleniumHandler.waitForElementToBeClickable(PeopleGroups.GROUP_LIST_PAGE_TITLE);
         takeUserGroupElementScreenshots(eTheme);
-        seleniumHandler.takeScreenShot(folder + "/user-group-list-view.png");
+        seleniumHandler.takeScreenShot(folder + "/people-groups.png");
         takeUserGroupDialogScreenshots(folder);
 
 
@@ -1154,74 +1154,70 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         //-----------------
         preparePlan();
         seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + BACKLOG_SPRINT_NAME);
-        seleniumHandler.waitForElementToBeClickable(Backlog.START_BUTTON_ID);
+        seleniumHandler.waitForElementToBeClickable(SprintPlan.START_BUTTON_ID);
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_CHART);
         takeBacklogElementScreenshots(eTheme);
-        seleniumHandler.takeScreenShot(folder + "/backlog.png");
+        seleniumHandler.takeScreenShot(folder + "/sprint-plan.png");
         takeDependencyDialogScreenshots(folder);
         //-----------------
-        //ActiveSprints
+        //SprintBoard
         //-----------------
-        activeSprintsTester.switchToActiveSprints();
+        sprintBoardTester.switchToActiveSprints();
         if (!seleniumHandler.getDriver().findElements(By.id(FilterBar.ID_CLEAR_BUTTON)).isEmpty()) {
             seleniumHandler.click(FilterBar.ID_CLEAR_BUTTON);
             seleniumHandler.waitUntilGone(By.id(FilterBar.ID_CLEAR_BUTTON)); // the other buttons move
         }
         seleniumHandler.waitForPageLoaded(200);
         seleniumHandler.click(FilterBar.ID_ADD_BUTTON);
-        seleniumHandler.setMultiSelectComboBoxValue(FilterBar.ID_CHOICE_PREFIX + ActiveSprints.SPRINTS_PARAMETER, new String[]{activeSprintName});
+        seleniumHandler.setMultiSelectComboBoxValue(FilterBar.ID_CHOICE_PREFIX + SprintBoard.SPRINTS_PARAMETER, new String[]{activeSprintName});
         seleniumHandler.closePopover(FilterBar.ID_TEXT);
         seleniumHandler.waitForPageLoaded(200);
         takeActiveSprintsElementScreenshots(eTheme);
         aboutViewTester.login(activeSprintUserName, "password", null, testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
-        navigateTo(ActiveSprints.ROUTE);
+        navigateTo(SprintBoard.ROUTE);
         seleniumHandler.setHelpScreenshotTheme(eTheme);
-        seleniumHandler.takeScreenShot(folder + "/active-sprints.png");
+        seleniumHandler.takeScreenShot(folder + "/sprint-board.png");
         takeActiveSprintsDialogScreenshots(folder, eTheme);
         if (false) {
         }
         //-----------------
-        //UserListView
+        //PeopleUsers
         //-----------------
         aboutViewTester.login(ADMINISTRATOR_USER_NAME, "password", null, testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
-        userListViewTester.switchToUserListView(testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
+        peopleUsersTester.switchToPeopleUsers(testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
         takeUserElementScreenshots(eTheme);
-        seleniumHandler.takeScreenShot(folder + "/user-list-view.png");
+        seleniumHandler.takeScreenShot(folder + "/people-users.png");
         takeUserDialogScreenshots(folder);
         //-----------------
-        //AvailabilityListView
+        //Availability
         //-----------------
-        availabilityListViewTester.switchToAvailabilityListView(testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo), null);
-        seleniumHandler.takeScreenShot(folder + "/availability-list-view.png");
+        availabilityTester.openPersonalPage(testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo), null);
         takeAvailabilityDialogScreenshots(folder);
 
         //-----------------
-        //LocationListView
+        //Location
         //-----------------
-        locationListViewTester.switchToLocationListView(testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo), null);
-        seleniumHandler.takeScreenShot(folder + "/location-list-view.png");
+        locationTester.openPersonalPage(testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo), null);
         takeLocationDialogScreenshots(folder);
 
         //-----------------
-        //OffdayListView
+        //Offday
         //-----------------
-        offDayListViewTester.switchToOffDayListView(testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo), null);
-        seleniumHandler.takeScreenShot(folder + "/offday-list-view.png");
+        offDayTester.openPersonalPage(testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo), null);
         takeOffDayDialogScreenshots(folder);
 
         //-----------------
-        //UserWorkWeekListView
+        //Work week of a user
         //-----------------
-        userWorkWeekListViewTester.switchToUserWorkWeekListView(testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo), null);
-        seleniumHandler.takeScreenShot(folder + "/user-work-week-list-view.png");
+        userWorkWeekTester.openPersonalPage(testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo), null);
         takeUserWorkWeekDialogScreenshots(folder);
 
         //-----------------
-        //WorkWeekListView
+        //PeopleWorkWeeks
         //-----------------
-        workWeekListViewTester.switchToWorkWeekListView(testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
+        peopleWorkWeeksTester.switchToPeopleWorkWeeks(testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
         takeWorkWeekElementScreenshots(eTheme);
-        seleniumHandler.takeScreenShot(folder + "/work-week-list-view.png");
+        seleniumHandler.takeScreenShot(folder + "/people-work-weeks.png");
         takeWorkWeekDialogScreenshots(folder);
 
         takeAdministrationScreenshots(folder, eTheme);
@@ -1262,13 +1258,13 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
         for (ETheme theme : List.of(ETheme.light, ETheme.dark)) {
             seleniumHandler.setWindowSize(1600, 1000);
-            navigateTo(ProductListView.ROUTE);
+            navigateTo(Products.ROUTE);
             seleniumHandler.setHelpScreenshotTheme(theme);
-            seleniumHandler.prepareHelpScreenshots(ProductListView.PRODUCT_LIST_PAGE_TITLE);
-            seleniumHandler.takeHelpElementScreenshot(ProductListView.class, "page-layout");
+            seleniumHandler.prepareHelpScreenshots(Products.PRODUCT_LIST_PAGE_TITLE);
+            seleniumHandler.takeHelpElementScreenshot(Products.class, "page-layout");
             seleniumHandler.setWindowSize(480, 1000);
-            seleniumHandler.prepareHelpScreenshots(ProductListView.PRODUCT_LIST_PAGE_TITLE);
-            seleniumHandler.takeHelpElementScreenshot(ProductListView.class, "page-layout", "narrow");
+            seleniumHandler.prepareHelpScreenshots(Products.PRODUCT_LIST_PAGE_TITLE);
+            seleniumHandler.takeHelpElementScreenshot(Products.class, "page-layout", "narrow");
             seleniumHandler.setWindowSize(1600, 1000);
         }
 
@@ -1323,8 +1319,8 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
      * Closes the late sprint to show its result, and takes it back.
      */
     private void takeClosedSprintScreenshots(String folder, ETheme theme) throws IOException {
-        seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + QUALITY_BOARD_SPRINT_NAME_DELAYED);
-        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.cssSelector(".smart-header-title"), QUALITY_BOARD_SPRINT_NAME_DELAYED));
+        seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + OVERVIEW_SPRINT_NAME_DELAYED);
+        seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.cssSelector(".smart-header-title"), OVERVIEW_SPRINT_NAME_DELAYED));
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
         takeHelpElements(SprintOverview.class, "page-header", theme, SprintOverview.CLOSE_SPRINT_BUTTON_ID);
         seleniumHandler.click(SprintOverview.CLOSE_SPRINT_BUTTON_ID);
@@ -1333,7 +1329,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
                 CloseSprintDialog.TARGET_FIELD, CloseSprintDialog.CONFIRM_BUTTON, CloseSprintDialog.CANCEL_BUTTON);
         takeDialogScreenshot(CloseSprintDialog.CLOSE_SPRINT_DIALOG, folder + "/close-sprint-dialog.png");
         seleniumHandler.click(CloseSprintDialog.CONFIRM_BUTTON);
-        Sprint closed = peg.sprintApi.getAll().stream().filter(sprint -> QUALITY_BOARD_SPRINT_NAME_DELAYED.equals(sprint.getName())).findFirst().orElseThrow();
+        Sprint closed = peg.sprintApi.getAll().stream().filter(sprint -> OVERVIEW_SPRINT_NAME_DELAYED.equals(sprint.getName())).findFirst().orElseThrow();
         seleniumHandler.waitForElementToBeClickable(SprintOverview.REOPEN_SPRINT_BUTTON_ID);
         try {
             seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
@@ -1349,26 +1345,26 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
 
     private void takeSprintDialogScreenshots(String folder) throws IOException {
         // Create sprint dialog
-        seleniumHandler.click(SprintListView.CREATE_SPRINT_BUTTON);
+        seleniumHandler.click(AllSprintsList.CREATE_SPRINT_BUTTON);
         seleniumHandler.waitForElementToBeClickable(SprintDialog.CANCEL_BUTTON); // Wait for dialog
         takeDialogHelpElements(SprintDialog.class, SprintDialog.HELP_BUTTON_ID,
                 SprintDialog.CONFIRM_BUTTON, SprintDialog.CANCEL_BUTTON);
         seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(SprintDialog.SPRINT_DIALOG), SprintDialog.SPRINT_DIALOG, folder + "/sprint-create-dialog.png");
-        sprintListViewTester.closeDialog(SprintDialog.CANCEL_BUTTON);
+        allSprintsListTester.closeDialog(SprintDialog.CANCEL_BUTTON);
 
         // Edit sprint dialog - open action menu first, then edit
-        sprintListViewTester.clickInMenu(SprintListView.SPRINT_GRID_EDIT_BUTTON_PREFIX, SPRINT_OVERVIEW_NAME);
+        allSprintsListTester.clickInMenu(AllSprintsList.SPRINT_GRID_EDIT_BUTTON_PREFIX, SPRINT_OVERVIEW_NAME);
         seleniumHandler.waitForElementToBeClickable(SprintDialog.CANCEL_BUTTON); // Wait for dialog
         takeDialogHelpElements(SprintDialog.class, SprintDialog.HELP_BUTTON_ID,
                 SprintDialog.SPRINT_NAME_FIELD, SprintDialog.GENERATE_IMAGE_BUTTON);
         seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(SprintDialog.SPRINT_DIALOG), SprintDialog.SPRINT_DIALOG, folder + "/sprint-edit-dialog.png");
-        sprintListViewTester.closeDialog(SprintDialog.CANCEL_BUTTON);
+        allSprintsListTester.closeDialog(SprintDialog.CANCEL_BUTTON);
 
         // Delete sprint dialog - open action menu first, then delete
-        sprintListViewTester.clickInMenu(SprintListView.SPRINT_GRID_DELETE_BUTTON_PREFIX, SPRINT_OVERVIEW_NAME);
+        allSprintsListTester.clickInMenu(AllSprintsList.SPRINT_GRID_DELETE_BUTTON_PREFIX, SPRINT_OVERVIEW_NAME);
         seleniumHandler.waitForElementToBeClickable(ConfirmDialog.CANCEL_BUTTON); // Wait for dialog
         seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(ConfirmDialog.CONFIRM_DIALOG), ConfirmDialog.CONFIRM_DIALOG, folder + "/sprint-delete-dialog.png");
-        sprintListViewTester.closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
+        allSprintsListTester.closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
     }
 
     private void takeFilterWindowScreenshot(Class<?> view) throws IOException {
@@ -1404,13 +1400,13 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     }
 
     private void takeSprintElementScreenshots(ETheme theme) throws IOException {
-        takeHelpElements(SprintListView.class, SprintListView.SPRINT_LIST_PAGE_TITLE, theme,
-                SprintListView.CREATE_SPRINT_BUTTON, FilterBar.ID_BAR,
-                SprintListView.SPRINT_AI_PANEL_BUTTON, MainLayout.ID_ACTION_HISTORY_BUTTON);
-        seleniumHandler.takeHelpRowActionScreenshot(SprintListView.class, SprintListView.SPRINT_GRID_MENU_BUTTON_PREFIX);
-        takeFilterWindowScreenshot(SprintListView.class);
-        seleniumHandler.prepareHelpScreenshots(SprintListView.SPRINT_LIST_PAGE_TITLE);
-        takePageHelpScreenshot(SprintListView.class, SprintListView.HELP_BUTTON_ID);
+        takeHelpElements(AllSprintsList.class, AllSprintsList.SPRINT_LIST_PAGE_TITLE, theme,
+                AllSprintsList.CREATE_SPRINT_BUTTON, FilterBar.ID_BAR,
+                AllSprintsList.SPRINT_AI_PANEL_BUTTON, MainLayout.ID_ACTION_HISTORY_BUTTON);
+        seleniumHandler.takeHelpRowActionScreenshot(AllSprintsList.class, AllSprintsList.SPRINT_GRID_MENU_BUTTON_PREFIX);
+        takeFilterWindowScreenshot(AllSprintsList.class);
+        seleniumHandler.prepareHelpScreenshots(AllSprintsList.SPRINT_LIST_PAGE_TITLE);
+        takePageHelpScreenshot(AllSprintsList.class, AllSprintsList.HELP_BUTTON_ID);
     }
 
     /**
@@ -1420,7 +1416,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         // Create user dialog
         if (false) {
         }
-        seleniumHandler.click(UserListView.CREATE_USER_BUTTON);
+        seleniumHandler.click(PeopleUsers.CREATE_USER_BUTTON);
         seleniumHandler.waitForElementToBeClickable(UserDialog.CANCEL_BUTTON); // Wait for dialog
         takeDialogHelpElements(UserDialog.class, UserDialog.HELP_BUTTON_ID,
                 UserDialog.USER_EMAIL_FIELD, UserDialog.ROLES_FIELD_ID,
@@ -1428,34 +1424,34 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
                 UserDialog.USER_LOCATION_COUNTRY_COMBO, UserDialog.USER_LOCATION_STATE_COMBO, UserDialog.USER_WORK_WEEK_COMBO,
                 UserDialog.CONFIRM_BUTTON, UserDialog.CANCEL_BUTTON);
         seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(UserDialog.USER_DIALOG), UserDialog.USER_DIALOG, folder + "/user-create-dialog.png");
-        userListViewTester.closeDialog(UserDialog.CANCEL_BUTTON);
+        peopleUsersTester.closeDialog(UserDialog.CANCEL_BUTTON);
 
 
         // Edit user dialog - open action menu first, then edit
         // Get first user in the list
-        userListViewTester.clickInRowMenu(UserListView.USER_GRID_MENU_BUTTON_PREFIX, UserListView.USER_GRID_EDIT_BUTTON_PREFIX, userName);
+        peopleUsersTester.clickInRowMenu(PeopleUsers.USER_GRID_MENU_BUTTON_PREFIX, PeopleUsers.USER_GRID_EDIT_BUTTON_PREFIX, userName);
         seleniumHandler.waitForElementToBeClickable(UserDialog.CANCEL_BUTTON); // Wait for dialog
         takeDialogHelpElements(UserDialog.class, UserDialog.HELP_BUTTON_ID, UserDialog.USER_NAME_FIELD, UserDialog.GENERATE_IMAGE_BUTTON);
         takeImagePromptHelpScreenshots(UserDialog.GENERATE_IMAGE_BUTTON, false,
                 folder + "/user-image-prompt-dialog.png");
         seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(UserDialog.USER_DIALOG), UserDialog.USER_DIALOG, folder + "/user-edit-dialog.png");
-        userListViewTester.closeDialog(UserDialog.CANCEL_BUTTON);
+        peopleUsersTester.closeDialog(UserDialog.CANCEL_BUTTON);
 
         // Delete user dialog - open action menu first, then delete
-        userListViewTester.clickInRowMenu(UserListView.USER_GRID_MENU_BUTTON_PREFIX, UserListView.USER_GRID_DELETE_BUTTON_PREFIX, userName);
+        peopleUsersTester.clickInRowMenu(PeopleUsers.USER_GRID_MENU_BUTTON_PREFIX, PeopleUsers.USER_GRID_DELETE_BUTTON_PREFIX, userName);
         seleniumHandler.waitForElementToBeClickable(ConfirmDialog.CANCEL_BUTTON); // Wait for dialog
         seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(ConfirmDialog.CONFIRM_DIALOG), ConfirmDialog.CONFIRM_DIALOG, folder + "/user-delete-dialog.png");
-        userListViewTester.closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
+        peopleUsersTester.closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
     }
 
     private void takeUserElementScreenshots(ETheme theme) throws IOException {
-        takeHelpTableElements(UserListView.class, UserListView.USER_LIST_PAGE_TITLE, theme, UserListView.USER_GRID,
-                UserListView.CREATE_USER_BUTTON, UserListView.USER_GRID_MENU_BUTTON_PREFIX, UserListView.USER_AI_PANEL_BUTTON);
-        takePageHelpScreenshot(UserListView.class, UserListView.HELP_BUTTON_ID);
+        takeHelpTableElements(PeopleUsers.class, PeopleUsers.USER_LIST_PAGE_TITLE, theme, PeopleUsers.USER_GRID,
+                PeopleUsers.CREATE_USER_BUTTON, PeopleUsers.USER_GRID_MENU_BUTTON_PREFIX, PeopleUsers.USER_AI_PANEL_BUTTON);
+        takePageHelpScreenshot(PeopleUsers.class, PeopleUsers.HELP_BUTTON_ID);
     }
 
     /**
-     * Takes screenshots of the {@link UserGroupListView} and the UserGroup create, edit, and delete dialogs.
+     * Takes screenshots of the {@link PeopleGroups} and the UserGroup create, edit, and delete dialogs.
      * <p>
      * The edit screenshot uses the always-present "Team" group. The delete screenshot opens the confirm
      * dialog on the always-present "All" group and then cancels, leaving the data unchanged.
@@ -1465,7 +1461,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     private void takeUserGroupDialogScreenshots(String folder) throws IOException {
         // Create dialog
         {
-            seleniumHandler.click(UserGroupListView.CREATE_GROUP_BUTTON);
+            seleniumHandler.click(PeopleGroups.CREATE_GROUP_BUTTON);
             seleniumHandler.waitForElementToBeClickable(UserGroupDialog.CANCEL_BUTTON);
             takeDialogHelpElements(UserGroupDialog.class, UserGroupDialog.HELP_BUTTON_ID,
                     UserGroupDialog.GROUP_NAME_FIELD, UserGroupDialog.GROUP_DESCRIPTION_FIELD, UserGroupDialog.GROUP_MEMBERS_FIELD,
@@ -1474,36 +1470,36 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
                     seleniumHandler.findDialogOverlayElement(UserGroupDialog.GROUP_DIALOG),
                     UserGroupDialog.GROUP_DIALOG,
                     folder + "/user-group-create-dialog.png");
-            userGroupListViewTester.closeDialog(UserGroupDialog.CANCEL_BUTTON);
+            peopleGroupsTester.closeDialog(UserGroupDialog.CANCEL_BUTTON);
         }
 
         // Edit dialog – use the always-present "Team" group
         {
-            userGroupListViewTester.clickInRowMenu(UserGroupListView.GROUP_GRID_MENU_BUTTON_PREFIX, UserGroupListView.GROUP_GRID_EDIT_BUTTON_PREFIX, "Team");
+            peopleGroupsTester.clickInRowMenu(PeopleGroups.GROUP_GRID_MENU_BUTTON_PREFIX, PeopleGroups.GROUP_GRID_EDIT_BUTTON_PREFIX, "Team");
             seleniumHandler.waitForElementToBeClickable(UserGroupDialog.CANCEL_BUTTON);
             seleniumHandler.takeElementScreenShot(
                     seleniumHandler.findDialogOverlayElement(UserGroupDialog.GROUP_DIALOG),
                     UserGroupDialog.GROUP_DIALOG,
                     folder + "/user-group-edit-dialog.png");
-            userGroupListViewTester.closeDialog(UserGroupDialog.CANCEL_BUTTON);
+            peopleGroupsTester.closeDialog(UserGroupDialog.CANCEL_BUTTON);
         }
 
         // Delete dialog – use the always-present "All" group; cancel to leave it intact
         {
-            userGroupListViewTester.clickInRowMenu(UserGroupListView.GROUP_GRID_MENU_BUTTON_PREFIX, UserGroupListView.GROUP_GRID_DELETE_BUTTON_PREFIX, "All");
+            peopleGroupsTester.clickInRowMenu(PeopleGroups.GROUP_GRID_MENU_BUTTON_PREFIX, PeopleGroups.GROUP_GRID_DELETE_BUTTON_PREFIX, "All");
             seleniumHandler.waitForElementToBeClickable(ConfirmDialog.CANCEL_BUTTON);
             seleniumHandler.takeElementScreenShot(
                     seleniumHandler.findDialogOverlayElement(ConfirmDialog.CONFIRM_DIALOG),
                     ConfirmDialog.CONFIRM_DIALOG,
                     folder + "/user-group-delete-dialog.png");
-            userGroupListViewTester.closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
+            peopleGroupsTester.closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
         }
     }
 
     private void takeUserGroupElementScreenshots(ETheme theme) throws IOException {
-        takeHelpTableElements(UserGroupListView.class, UserGroupListView.GROUP_LIST_PAGE_TITLE, theme, UserGroupListView.GROUP_GRID,
-                UserGroupListView.CREATE_GROUP_BUTTON, UserGroupListView.GROUP_GRID_MENU_BUTTON_PREFIX);
-        takePageHelpScreenshot(UserGroupListView.class, UserGroupListView.HELP_BUTTON_ID);
+        takeHelpTableElements(PeopleGroups.class, PeopleGroups.GROUP_LIST_PAGE_TITLE, theme, PeopleGroups.GROUP_GRID,
+                PeopleGroups.CREATE_GROUP_BUTTON, PeopleGroups.GROUP_GRID_MENU_BUTTON_PREFIX);
+        takePageHelpScreenshot(PeopleGroups.class, PeopleGroups.HELP_BUTTON_ID);
     }
 
     /** Takes the pictures of the personal page, the profile dialog and the absences of the team, without the AI image generation. */
@@ -1511,7 +1507,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.click(MainLayout.ID_USER_MENU);
         seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
         seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
-        seleniumHandler.takeScreenShot(folder + "/user-profile-view.png");
+        seleniumHandler.takeScreenShot(folder + "/personal-page.png");
         takeHelpElements(PersonalPage.class, PersonalPage.PAGE_TITLE_ID, theme, PersonalPage.EDIT_PROFILE_BUTTON, PersonalPage.CREATE_OFFDAY_BUTTON,
                 PersonalPage.OFFDAY_LIST, PersonalPage.AVAILABILITY_LIST, PersonalPage.CREATE_AVAILABILITY_BUTTON, PersonalPage.WORK_WEEK_LIST,
                 PersonalPage.LOCATION_LIST);
@@ -1525,14 +1521,14 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(ProfileDialog.PROFILE_DIALOG), ProfileDialog.PROFILE_DIALOG, folder + "/profile-dialog.png");
         seleniumHandler.closeDialog(ProfileDialog.CANCEL_BUTTON);
 
-        navigateTo(TeamAbsences.ROUTE);
-        seleniumHandler.waitForElementToBeClickable(TeamAbsences.PAGE_TITLE_ID);
+        navigateTo(Absences.ROUTE);
+        seleniumHandler.waitForElementToBeClickable(Absences.PAGE_TITLE_ID);
         seleniumHandler.takeScreenShot(folder + "/absences.png");
         // A whole team does not fit into one picture
         seleniumHandler.executeJavaScript("document.querySelectorAll('.absences-row:nth-child(n+10)').forEach(row => row.style.display = 'none')");
-        takeHelpElements(TeamAbsences.class, TeamAbsences.PAGE_TITLE_ID, theme, TeamAbsences.SENTENCE_ID, TeamAbsences.TIMELINE_ID,
-                TeamAbsences.PRODUCT_FIELD, TeamAbsences.EARLIER_BUTTON, TeamAbsences.LATER_BUTTON, TeamAbsences.AWAY_BUTTON);
-        takePageHelpScreenshot(TeamAbsences.class, TeamAbsences.HELP_BUTTON_ID);
+        takeHelpElements(Absences.class, Absences.PAGE_TITLE_ID, theme, Absences.SENTENCE_ID, Absences.TIMELINE_ID,
+                Absences.PRODUCT_FIELD, Absences.EARLIER_BUTTON, Absences.LATER_BUTTON, Absences.AWAY_BUTTON);
+        takePageHelpScreenshot(Absences.class, Absences.HELP_BUTTON_ID);
     }
 
     /**
@@ -1547,26 +1543,26 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
                     UserWorkWeekDialog.WORK_WEEK_COMBO_FIELD, UserWorkWeekDialog.START_DATE_FIELD,
                     UserWorkWeekDialog.CONFIRM_BUTTON, UserWorkWeekDialog.CANCEL_BUTTON);
             seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(UserWorkWeekDialog.USER_WORK_WEEK_DIALOG), UserWorkWeekDialog.USER_WORK_WEEK_DIALOG, folder + "/user-work-week-create-dialog.png");
-            userWorkWeekListViewTester.closeDialog(UserWorkWeekDialog.CANCEL_BUTTON);
+            userWorkWeekTester.closeDialog(UserWorkWeekDialog.CANCEL_BUTTON);
         }
 
         // Edit dialog
         {
             String dateStr = lastUserWorkWeek.getStart().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
-            userWorkWeekListViewTester.clickInRowMenu(PersonalPage.WORK_WEEK_MENU_PREFIX, PersonalPage.WORK_WEEK_EDIT_PREFIX, dateStr);
+            userWorkWeekTester.clickInRowMenu(PersonalPage.WORK_WEEK_MENU_PREFIX, PersonalPage.WORK_WEEK_EDIT_PREFIX, dateStr);
             seleniumHandler.waitForElementToBeClickable(UserWorkWeekDialog.CANCEL_BUTTON);
             seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(UserWorkWeekDialog.USER_WORK_WEEK_DIALOG), UserWorkWeekDialog.USER_WORK_WEEK_DIALOG, folder + "/user-work-week-edit-dialog.png");
-            userWorkWeekListViewTester.closeDialog(UserWorkWeekDialog.CANCEL_BUTTON);
+            userWorkWeekTester.closeDialog(UserWorkWeekDialog.CANCEL_BUTTON);
         }
 
         // Delete dialog – create a temporary extra assignment so the delete button is enabled
         {
-            userWorkWeekListViewTester.createWorkWeekAssignmentConfirm(firstDay, DefaultEntitiesInitializer.WORK_WEEK_5X8);
+            userWorkWeekTester.createWorkWeekAssignmentConfirm(firstDay, DefaultEntitiesInitializer.WORK_WEEK_5X8);
             String dateStr = firstDay.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
-            userWorkWeekListViewTester.clickInRowMenu(PersonalPage.WORK_WEEK_MENU_PREFIX, PersonalPage.WORK_WEEK_DELETE_PREFIX, dateStr);
+            userWorkWeekTester.clickInRowMenu(PersonalPage.WORK_WEEK_MENU_PREFIX, PersonalPage.WORK_WEEK_DELETE_PREFIX, dateStr);
             seleniumHandler.waitForElementToBeClickable(ConfirmDialog.CANCEL_BUTTON);
             seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(ConfirmDialog.CONFIRM_DIALOG), ConfirmDialog.CONFIRM_DIALOG, folder + "/user-work-week-delete-dialog.png");
-            userWorkWeekListViewTester.closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
+            userWorkWeekTester.closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
         }
     }
 
@@ -1575,25 +1571,25 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
      */
     private void takeVersionDialogScreenshots(String folder) throws IOException {
         // Create version dialog
-        versionListViewTester.clickInRowMenu(ProductListView.PRODUCT_GRID_MENU_BUTTON_PREFIX, ProductListView.ADD_VERSION_BUTTON_PREFIX, productName);
+        versionTester.clickInRowMenu(Products.PRODUCT_GRID_MENU_BUTTON_PREFIX, Products.ADD_VERSION_BUTTON_PREFIX, productName);
         seleniumHandler.waitForElementToBeClickable(VersionDialog.CANCEL_BUTTON); // Wait for dialog
         takeDialogHelpElements(VersionDialog.class, VersionDialog.HELP_BUTTON_ID, VersionDialog.VERSION_NAME_FIELD,
                 VersionDialog.CONFIRM_BUTTON, VersionDialog.CANCEL_BUTTON);
         seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(VersionDialog.VERSION_DIALOG), VersionDialog.VERSION_DIALOG, folder + "/version-create-dialog.png");
-        versionListViewTester.closeDialog(VersionDialog.CANCEL_BUTTON);
+        versionTester.closeDialog(VersionDialog.CANCEL_BUTTON);
 
         // Edit version dialog - open action menu first, then edit
 
-        versionListViewTester.clickInRowMenu(ProductListView.VERSION_GRID_MENU_BUTTON_PREFIX, ProductListView.VERSION_GRID_EDIT_BUTTON_PREFIX, versionName);
+        versionTester.clickInRowMenu(Products.VERSION_GRID_MENU_BUTTON_PREFIX, Products.VERSION_GRID_EDIT_BUTTON_PREFIX, versionName);
         seleniumHandler.waitForElementToBeClickable(VersionDialog.CANCEL_BUTTON); // Wait for dialog
         seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(VersionDialog.VERSION_DIALOG), VersionDialog.VERSION_DIALOG, folder + "/version-edit-dialog.png");
-        versionListViewTester.closeDialog(VersionDialog.CANCEL_BUTTON);
+        versionTester.closeDialog(VersionDialog.CANCEL_BUTTON);
 
         // Delete version dialog - open action menu first, then delete
-        versionListViewTester.clickInRowMenu(ProductListView.VERSION_GRID_MENU_BUTTON_PREFIX, ProductListView.VERSION_GRID_DELETE_BUTTON_PREFIX, versionName);
+        versionTester.clickInRowMenu(Products.VERSION_GRID_MENU_BUTTON_PREFIX, Products.VERSION_GRID_DELETE_BUTTON_PREFIX, versionName);
         seleniumHandler.waitForElementToBeClickable(ConfirmDialog.CANCEL_BUTTON); // Wait for dialog
         seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(ConfirmDialog.CONFIRM_DIALOG), ConfirmDialog.CONFIRM_DIALOG, folder + "/version-delete-dialog.png");
-        versionListViewTester.closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
+        versionTester.closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
     }
 
     /**
@@ -1602,37 +1598,37 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
     private void takeWorkWeekDialogScreenshots(String folder) throws IOException {
         // Create dialog
         {
-            seleniumHandler.click(WorkWeekListView.CREATE_BUTTON);
+            seleniumHandler.click(PeopleWorkWeeks.CREATE_BUTTON);
             seleniumHandler.waitForElementToBeClickable(WorkWeekDialog.CANCEL_BUTTON);
             takeDialogHelpElements(WorkWeekDialog.class, WorkWeekDialog.HELP_BUTTON_ID,
                     WorkWeekDialog.NAME_FIELD, WorkWeekDialog.DESCRIPTION_FIELD,
                     WorkWeekDialog.DAY_ROW_ID_PREFIX + "monday", WorkWeekDialog.CONFIRM_BUTTON, WorkWeekDialog.CANCEL_BUTTON);
             seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(WorkWeekDialog.WORK_WEEK_DIALOG), WorkWeekDialog.WORK_WEEK_DIALOG, folder + "/work-week-create-dialog.png");
-            workWeekListViewTester.closeDialog(WorkWeekDialog.CANCEL_BUTTON);
+            peopleWorkWeeksTester.closeDialog(WorkWeekDialog.CANCEL_BUTTON);
         }
 
         // Edit dialog – use the always-present default work week
         {
-            workWeekListViewTester.clickInRowMenu(WorkWeekListView.GRID_MENU_BUTTON_PREFIX, WorkWeekListView.GRID_EDIT_BUTTON_PREFIX, DefaultEntitiesInitializer.WORK_WEEK_5X8);
+            peopleWorkWeeksTester.clickInRowMenu(PeopleWorkWeeks.GRID_MENU_BUTTON_PREFIX, PeopleWorkWeeks.GRID_EDIT_BUTTON_PREFIX, DefaultEntitiesInitializer.WORK_WEEK_5X8);
             seleniumHandler.waitForElementToBeClickable(WorkWeekDialog.CANCEL_BUTTON);
             seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(WorkWeekDialog.WORK_WEEK_DIALOG), WorkWeekDialog.WORK_WEEK_DIALOG, folder + "/work-week-edit-dialog.png");
-            workWeekListViewTester.closeDialog(WorkWeekDialog.CANCEL_BUTTON);
+            peopleWorkWeeksTester.closeDialog(WorkWeekDialog.CANCEL_BUTTON);
         }
 
         // Delete dialog – create a temporary work week first (WORK_WEEK_5X8 cannot be deleted)
         {
-            workWeekListViewTester.createWorkWeekConfirm("Islamic Sun-Wed 4x8", "Sunday–Wednesday 8-hour 4 day work week with a 1-hour lunch break");
-            workWeekListViewTester.clickInRowMenu(WorkWeekListView.GRID_MENU_BUTTON_PREFIX, WorkWeekListView.GRID_DELETE_BUTTON_PREFIX, "Islamic Sun-Wed 4x8");
+            peopleWorkWeeksTester.createWorkWeekConfirm("Islamic Sun-Wed 4x8", "Sunday–Wednesday 8-hour 4 day work week with a 1-hour lunch break");
+            peopleWorkWeeksTester.clickInRowMenu(PeopleWorkWeeks.GRID_MENU_BUTTON_PREFIX, PeopleWorkWeeks.GRID_DELETE_BUTTON_PREFIX, "Islamic Sun-Wed 4x8");
             seleniumHandler.waitForElementToBeClickable(ConfirmDialog.CANCEL_BUTTON);
             seleniumHandler.takeElementScreenShot(seleniumHandler.findDialogOverlayElement(ConfirmDialog.CONFIRM_DIALOG), ConfirmDialog.CONFIRM_DIALOG, folder + "/work-week-delete-dialog.png");
-            workWeekListViewTester.closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
+            peopleWorkWeeksTester.closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
         }
     }
 
     private void takeWorkWeekElementScreenshots(ETheme theme) throws IOException {
-        takeHelpTableElements(WorkWeekListView.class, WorkWeekListView.PAGE_TITLE, theme, WorkWeekListView.GRID,
-                WorkWeekListView.CREATE_BUTTON, WorkWeekListView.GRID_MENU_BUTTON_PREFIX);
-        takePageHelpScreenshot(WorkWeekListView.class, WorkWeekListView.HELP_BUTTON_ID);
+        takeHelpTableElements(PeopleWorkWeeks.class, PeopleWorkWeeks.PAGE_TITLE, theme, PeopleWorkWeeks.GRID,
+                PeopleWorkWeeks.CREATE_BUTTON, PeopleWorkWeeks.GRID_MENU_BUTTON_PREFIX);
+        takePageHelpScreenshot(PeopleWorkWeeks.class, PeopleWorkWeeks.HELP_BUTTON_ID);
     }
 
     private void takeWorklogHelpScreenshots() throws IOException {

@@ -213,19 +213,19 @@ The [wiki](https://github.com/abdallabushnaq/kassandra/wiki) shows all pages and
 
 ![My work: what to do first, and why](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/my-work.png)
 
-![Overview of a sprint](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/quality-board-delayed.png)
+![Overview of a sprint](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/sprint-overview-delayed.png)
 
-![Plan of a sprint](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/backlog.png)
+![Plan of a sprint](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/sprint-plan.png)
 
-![Board](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/active-sprints.png)
+![Board](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/sprint-board.png)
 
-![All sprints](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/all-sprints-view.png)
+![All sprints](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/all-sprints-timeline.png)
 
-![Products, versions, features and sprints](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/product-list-view.png)
+![Products, versions, features and sprints](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/products.png)
 
 ![Absences of the team](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/absences.png)
 
-![Personal page](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/user-profile-view.png)
+![Personal page](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/personal-page.png)
 
 ![Task](https://raw.githubusercontent.com/wiki/abdallabushnaq/kassandra/light-screenshots/task-dialog.png)
 
@@ -249,7 +249,7 @@ The [wiki](https://github.com/abdallabushnaq/kassandra/wiki) shows all pages and
    The CI-generated SVG is available in the `test-artifacts` workflow artifact.
 3. GenerateScreenshots is an integration test that takes screenshots of every screen and dialog both in light and dark
    mode. All screenshots are stored in github.wiki.
-   Example: [active sprints](https://github.com/kunterbunt2/project-hub/wiki/active-sprints).
+   Example: [active sprints](https://github.com/kunterbunt2/project-hub/wiki/sprint-board).
 4. The UI is tested using selenium,
 5. All [introduction videos](https://www.youtube.com/playlist?list=PL1FdjPuGzg7LDRGZeP6uQAPet1_fZePGs) are generated
    using selenium, chatterbox and ffmpeg. Audio output is captured and fed to the frame grabber.

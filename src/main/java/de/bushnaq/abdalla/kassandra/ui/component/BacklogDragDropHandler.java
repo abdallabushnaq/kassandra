@@ -26,7 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.*;
 
 /**
- * Centralized handler for drag-and-drop operations in the Backlog view.
+ * Centralized handler for drag-and-drop operations in the sprint plan.
  * Manages moving tasks between sprints and reordering tasks within sprints.
  */
 @Slf4j

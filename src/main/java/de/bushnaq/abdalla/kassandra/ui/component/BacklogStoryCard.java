@@ -37,7 +37,7 @@ import java.util.UUID;
 import java.util.Map;
 
 /**
- * A component representing a story with its child tasks in the Backlog view.
+ * A component representing a story with its child tasks in the sprint plan.
  * <p>
  * Displays a story header with key, name, status, and effort estimate.
  * Can be expanded to show child tasks which are indented 6px to the right.

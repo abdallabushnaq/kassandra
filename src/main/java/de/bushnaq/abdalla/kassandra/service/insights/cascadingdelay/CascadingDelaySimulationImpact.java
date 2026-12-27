@@ -33,10 +33,10 @@ import java.util.UUID;
  * Duration differences are original minus replay; task-day sums use only comparable completed tasks and can be
  * partial. These independent measurements should not be added to other scenario impacts.
  *
- * @param originalEffortDelay     original Quality Board effort delay
+ * @param originalEffortDelay     original sprint overview effort delay
  * @param isolatedEffortDelay     isolated replay effort delay
  * @param effortDelayDifference   original minus isolated effort delay
- * @param originalScheduleDelay   original Quality Board schedule delay
+ * @param originalScheduleDelay   original sprint overview schedule delay
  * @param isolatedScheduleDelay   isolated replay schedule delay
  * @param scheduleDelayDifference original minus isolated schedule delay
  * @param taskDelayDays           signed working-day finish shifts by task
@@ -54,10 +54,10 @@ public record CascadingDelaySimulationImpact(Duration originalEffortDelay, Durat
     /**
      * Copies the task shifts.
      *
-     * @param originalEffortDelay     original Quality Board effort delay
+     * @param originalEffortDelay     original sprint overview effort delay
      * @param isolatedEffortDelay     isolated replay effort delay
      * @param effortDelayDifference   original minus isolated effort delay
-     * @param originalScheduleDelay   original Quality Board schedule delay
+     * @param originalScheduleDelay   original sprint overview schedule delay
      * @param isolatedScheduleDelay   isolated replay schedule delay
      * @param scheduleDelayDifference original minus isolated schedule delay
      * @param taskDelayDays           signed working-day finish shifts by task

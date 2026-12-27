@@ -26,10 +26,10 @@ import de.bushnaq.abdalla.kassandra.ui.dialog.UserDialog;
 import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.UserListView;
+import de.bushnaq.abdalla.kassandra.ui.view.PeopleUsers;
 import de.bushnaq.abdalla.kassandra.ui.view.util.AboutViewTester;
-import de.bushnaq.abdalla.kassandra.ui.view.util.ProductListViewTester;
-import de.bushnaq.abdalla.kassandra.ui.view.util.UserListViewTester;
+import de.bushnaq.abdalla.kassandra.ui.view.util.ProductsTester;
+import de.bushnaq.abdalla.kassandra.ui.view.util.PeopleUsersTester;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
 import org.junit.jupiter.api.BeforeAll;
@@ -74,12 +74,12 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
     AboutViewTester aboutViewTester;
     private final String                   country  = "United States (US)";  // United States
     @Autowired
-    private       ProductListViewTester    productListViewTester;
+    private       ProductsTester    productsTester;
     @Autowired
     private       HumanizedSeleniumHandler seleniumHandler;
     private final String                   state    = "California (ca)";  // California
     @Autowired
-    private       UserListViewTester       userListViewTester;
+    private       PeopleUsersTester       peopleUsersTester;
     private final String                   workWeek = DefaultEntitiesInitializer.WORK_WEEK_5X8;
 
     @BeforeAll
@@ -117,20 +117,20 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
         seleniumHandler.setHighlightEnabled(true);//highlight elements starting now
         paul.narrateAsync(NORMAL, "I open People in the menu on the left. Only administrators can add and change people here.");
         seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "people");
-        seleniumHandler.waitForElementToBeClickable(UserListView.USER_LIST_PAGE_TITLE);
+        seleniumHandler.waitForElementToBeClickable(PeopleUsers.USER_LIST_PAGE_TITLE);
 
         //---------------------------------------------------------------------------------------
         // Explain User List Page Purpose
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(UserListView.USER_LIST_PAGE_TITLE);
+        seleniumHandler.highlight(PeopleUsers.USER_LIST_PAGE_TITLE);
         paul.narrate(NORMAL, "This list shows everybody who can use Kassandra.");
 
         //---------------------------------------------------------------------------------------
         // Explain Grid Columns
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(UserListView.USER_GRID);
+        seleniumHandler.highlight(PeopleUsers.USER_GRID);
         paul.narrate(NORMAL, "For each person, you see the email address, the location and the work week.");
 
         //---------------------------------------------------------------------------------------
@@ -152,7 +152,7 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
         //---------------------------------------------------------------------------------------
 
         paul.narrateAsync(NORMAL, "I select Create.");
-        seleniumHandler.click(UserListView.CREATE_USER_BUTTON);
+        seleniumHandler.click(PeopleUsers.CREATE_USER_BUTTON);
 
         //---------------------------------------------------------------------------------------
         // Fill User Name
@@ -211,7 +211,7 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.wait(1000);
-        seleniumHandler.ensureIsInList(UserListView.USER_GRID_NAME_PREFIX, userName);
+        seleniumHandler.ensureIsInList(PeopleUsers.USER_GRID_NAME_PREFIX, userName);
         var savedUser = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new AssertionError("Sarah's user record should be persisted"));
         assertAll("Saved user fields",
@@ -231,14 +231,14 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
                 () -> assertEquals(workWeek, savedWorkWeek.getWorkWeek().getName()),
                 () -> assertEquals(firstWorkingDay, savedWorkWeek.getStart()));
 
-        seleniumHandler.highlight(UserListView.USER_GRID_NAME_PREFIX + userName);
+        seleniumHandler.highlight(PeopleUsers.USER_GRID_NAME_PREFIX + userName);
         paul.narrate(NORMAL, "And there is Sarah. She can sign in now, and we can give her tasks.");
 
         //---------------------------------------------------------------------------------------
         // Explain Edit/Delete Capabilities
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(UserListView.USER_GRID_MENU_BUTTON_PREFIX + userName);
+        seleniumHandler.highlight(PeopleUsers.USER_GRID_MENU_BUTTON_PREFIX + userName);
         paul.narrate(NORMAL, "The menu at the end of the row changes or deletes a person. Be careful with deleting, if the person already worked on tasks.");
 
         //---------------------------------------------------------------------------------------

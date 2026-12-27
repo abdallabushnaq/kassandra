@@ -24,8 +24,8 @@ import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.ui.component.TaskGrid;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.Backlog;
-import de.bushnaq.abdalla.kassandra.ui.view.SprintListView;
+import de.bushnaq.abdalla.kassandra.ui.view.SprintPlan;
+import de.bushnaq.abdalla.kassandra.ui.view.AllSprintsList;
 import de.bushnaq.abdalla.kassandra.ui.view.util.*;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
@@ -72,16 +72,16 @@ public class V12StoryAndTaskRelationsIntroductionVideoIT extends AbstractIntrodu
     @Autowired
     AboutViewTester aboutViewTester;
     @Autowired
-    private FeatureListViewTester featureListViewTester;
+    private FeatureTester featureTester;
     private String                featureName;
     User graceMartin;
     @Autowired
-    private ProductListViewTester    productListViewTester;
+    private ProductsTester    productsTester;
     private String                   productName;
     @Autowired
     private HumanizedSeleniumHandler seleniumHandler;
     @Autowired
-    private SprintListViewTester     sprintListViewTester;
+    private AllSprintsListTester     allSprintsListTester;
     private String                   sprintName;
     Task startMilestone;
     private Task                  story1;
@@ -97,7 +97,7 @@ public class V12StoryAndTaskRelationsIntroductionVideoIT extends AbstractIntrodu
     private Task                  task32;
     private Task                  task33;
     @Autowired
-    private VersionListViewTester versionListViewTester;
+    private VersionTester versionTester;
     private String                versionName;
 
     @BeforeAll
@@ -125,14 +125,14 @@ public class V12StoryAndTaskRelationsIntroductionVideoIT extends AbstractIntrodu
         Narrator paul = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
         //seleniumHandler.getAndCheck("http://localhost:" + "8080" + "/ui/" + LoginView.ROUTE);
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
-        productListViewTester.switchToProductListView();
+        productsTester.switchToProducts();
 
         // navigate to the sprint's task list view
-        productListViewTester.selectProduct(productName);
-        versionListViewTester.selectVersion(versionName);
-        featureListViewTester.selectFeature(featureName);
-        sprintListViewTester.clickInMenu(SprintListView.SPRINT_GRID_CONFIG_BUTTON_PREFIX, sprintName);
-        seleniumHandler.waitForElementToBeClickable(Backlog.EDIT_BUTTON_ID);
+        productsTester.selectProduct(productName);
+        versionTester.selectVersion(versionName);
+        featureTester.selectFeature(featureName);
+        allSprintsListTester.clickInMenu(AllSprintsList.SPRINT_GRID_CONFIG_BUTTON_PREFIX, sprintName);
+        seleniumHandler.waitForElementToBeClickable(SprintPlan.EDIT_BUTTON_ID);
 
         HumanizedSeleniumHandler.setHumanize(true);
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);

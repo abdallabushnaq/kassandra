@@ -25,11 +25,11 @@ import lombok.ToString;
 import java.time.Duration;
 
 /**
- * Quality Board delay metrics for a sprint before and after a sickness-free worklog replay.
+ * Sprint overview delay metrics for a sprint before and after a sickness-free worklog replay.
  *
  * <p>Each contribution is calculated as the original delay with sick leave minus the replayed delay without sick leave.
  * A positive value therefore means sick leave increased the reported delay; a negative value means the counterfactual
- * replay produced a larger delay. Schedule values and their contribution may be {@code null} when the Quality Board
+ * replay produced a larger delay. Schedule values and their contribution may be {@code null} when the sprint overview
  * cannot calculate a schedule delay for the sprint.
  */
 @Getter

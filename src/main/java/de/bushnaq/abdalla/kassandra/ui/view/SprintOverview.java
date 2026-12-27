@@ -51,7 +51,7 @@ import de.bushnaq.abdalla.kassandra.ai.insights.SentenceWriter;
 import de.bushnaq.abdalla.kassandra.service.GanttBurndownChartService;
 import de.bushnaq.abdalla.kassandra.service.GanttBurndownExcelExportService;
 import de.bushnaq.abdalla.kassandra.service.SprintExportService;
-import de.bushnaq.abdalla.kassandra.service.insights.QualityBoardUtil;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintDetailsUtil;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintKeyNumbers;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintResult;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintSentence;
@@ -86,7 +86,6 @@ import java.util.function.Supplier;
  * numbers and the exports are in a part that is closed at first.
  */
 @Route(value = "sprint-overview", layout = MainLayout.class)
-@RouteAlias(value = "quality-board", layout = MainLayout.class) // the address of this page in old links
 @PageTitle("Sprint")
 @PermitAll // When security is enabled, allow all authenticated users
 @Slf4j
@@ -438,9 +437,9 @@ public class SprintOverview extends Main implements AfterNavigationObserver {
         Div message = new Div();
         message.addClassName("sprint-overview-empty");
         if (sprint == null) {
-            message.add(new Paragraph("There is no sprint to show."), new RouterLink("Go to all sprints", AllSprints.class));
+            message.add(new Paragraph("There is no sprint to show."), new RouterLink("Go to all sprints", AllSprintsTimeline.class));
         } else {
-            RouterLink plan = new RouterLink("Plan the sprint", Backlog.class);
+            RouterLink plan = new RouterLink("Plan the sprint", SprintPlan.class);
             plan.setQueryParameters(QueryParameters.of("sprint", sprintId.toString()));
             message.add(new Paragraph("This sprint has no dates yet. They come from its tasks."), plan);
         }
@@ -622,7 +621,7 @@ public class SprintOverview extends Main implements AfterNavigationObserver {
     }
 
     private Div createSprintDetailsLayout() {
-        QualityBoardUtil.SprintDetails details = QualityBoardUtil.calculateSprintDetails(sprint, now);
+        SprintDetailsUtil.SprintDetails details = SprintDetailsUtil.calculateSprintDetails(sprint, now);
 
         // Create a container with CSS Grid layout
         Div gridContainer = new Div();

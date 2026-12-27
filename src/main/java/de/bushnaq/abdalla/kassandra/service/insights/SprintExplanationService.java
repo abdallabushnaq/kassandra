@@ -49,12 +49,12 @@ public class SprintExplanationService {
      * Measures sick-leave, overrun and isolated-sprint impacts using independent worklog replays.
      *
      * @param sprint sprint whose impact should be simulated
-     * @param now    timestamp at which Quality Board delay metrics should be evaluated
+     * @param now    timestamp at which sprint overview delay metrics should be evaluated
      * @return original and counterfactual delay metrics and their signed differences
      */
     public SprintSimulationBrief explainWithSimulation(Sprint sprint, LocalDateTime now) {
         SickLeaveSimulationImpact      impact        = sickLeaveImpactContributor.evaluateWithSimulation(sprint, now);
-        QualityBoardUtil.SprintDetails sprintDetails = QualityBoardUtil.calculateSprintDetails(sprint, now);
+        SprintDetailsUtil.SprintDetails sprintDetails = SprintDetailsUtil.calculateSprintDetails(sprint, now);
         boolean missingMaximum = sprint.getTasks().stream().anyMatch(task -> task.isTask() && task.isImpactOnCost()
                 && (task.getMaxEstimate() == null || !task.getMaxEstimate().isPositive()));
         OverrunSummary overrunSummary;

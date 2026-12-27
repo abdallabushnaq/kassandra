@@ -339,10 +339,10 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     private void openSearchResult(SearchResult result) {
         UI ui = UI.getCurrent();
         switch (result.type()) {
-            case PRODUCT -> ui.navigate(ProductListView.class, QueryParameters.of("product", result.productId().toString()));
-            case VERSION -> ui.navigate(ProductListView.class, QueryParameters.simple(Map.of(
+            case PRODUCT -> ui.navigate(Products.class, QueryParameters.of("product", result.productId().toString()));
+            case VERSION -> ui.navigate(Products.class, QueryParameters.simple(Map.of(
                     "product", result.productId().toString(), "version", result.versionId().toString())));
-            case FEATURE -> ui.navigate(SprintListView.class, QueryParameters.simple(Map.of(
+            case FEATURE -> ui.navigate(AllSprintsList.class, QueryParameters.simple(Map.of(
                     "product", result.productId().toString(), "version", result.versionId().toString(),
                     "feature", result.featureId().toString())));
             case SPRINT -> ui.navigate(MenuSection.startPage(result.sprintStatus()),
@@ -474,7 +474,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     private void updateSprintLinks() {
         tabLinks.forEach((page, link) -> {
             if (MenuSection.isSprintPage(page.view())) {
-                String parameter = page.view() == ActiveSprints.class ? "sprints" : "sprint";
+                String parameter = page.view() == SprintBoard.class ? "sprints" : "sprint";
                 link.setQueryParameters(currentSprintId == null ? QueryParameters.empty()
                         : QueryParameters.of(parameter, currentSprintId.toString()));
             }
@@ -497,13 +497,13 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
                                Class<? extends Component> view, Map<String, String> parameters) {
         Map<String, String> params = new LinkedHashMap<>();
         breadcrumbs.clear();
-        breadcrumbs.addItem("Products (" + product.getName() + ")", ProductListView.class);
+        breadcrumbs.addItem("Products (" + product.getName() + ")", Products.class);
         params.put("product", product.getId().toString());
-        breadcrumbs.addItem("Versions (" + version.getName() + ")", ProductListView.class, Map.copyOf(params));
+        breadcrumbs.addItem("Versions (" + version.getName() + ")", Products.class, Map.copyOf(params));
         params.put("version", version.getId().toString());
-        breadcrumbs.addItem("Features (" + feature.getName() + ")", ProductListView.class, Map.copyOf(params));
+        breadcrumbs.addItem("Features (" + feature.getName() + ")", Products.class, Map.copyOf(params));
         params.put("feature", feature.getId().toString());
-        breadcrumbs.addItem("Sprints (" + sprint.getName() + ")", SprintListView.class, Map.copyOf(params));
+        breadcrumbs.addItem("Sprints (" + sprint.getName() + ")", AllSprintsList.class, Map.copyOf(params));
         breadcrumbs.addItem(page, view, parameters);
     }
 
@@ -683,19 +683,19 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     }
 
     private void navigateToProfile(String userEmail) {
-        getUI().ifPresent(ui -> ui.navigate("profile/" + userEmail));
+        getUI().ifPresent(ui -> ui.navigate("personal-page/" + userEmail));
     }
 
     private void navigateToUserGroups() {
-        getUI().ifPresent(ui -> ui.navigate("user-group-list"));
+        getUI().ifPresent(ui -> ui.navigate("people-groups"));
     }
 
     private void navigateToUsers() {
-        getUI().ifPresent(ui -> ui.navigate("user-list"));
+        getUI().ifPresent(ui -> ui.navigate("people-users"));
     }
 
     private void navigateToWorkWeeks() {
-        getUI().ifPresent(ui -> ui.navigate("work-week-list"));
+        getUI().ifPresent(ui -> ui.navigate("people-work-weeks"));
     }
 
     private void openHistoryDrawer() {

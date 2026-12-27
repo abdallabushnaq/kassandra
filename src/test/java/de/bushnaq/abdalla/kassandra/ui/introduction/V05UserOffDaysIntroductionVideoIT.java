@@ -70,28 +70,28 @@ public class V05UserOffDaysIntroductionVideoIT extends AbstractIntroductionVideo
     @Autowired
     AboutViewTester aboutViewTester;
     @Autowired
-    private AvailabilityListViewTester availabilityListViewTester;
+    private AvailabilityTester availabilityTester;
     @Autowired
-    private FeatureListViewTester      featureListViewTester;
+    private FeatureTester      featureTester;
     private String                     featureName;
     @Autowired
-    private LocationListViewTester     locationListViewTester;
+    private LocationTester     locationTester;
     @Autowired
-    private OffDayListViewTester       offDayListViewTester;
+    private OffDayTester       offDayTester;
     @Autowired
     private OffDayRepository           offDayRepository;
     @Autowired
-    private ProductListViewTester      productListViewTester;
+    private ProductsTester      productsTester;
     @Autowired
     private HumanizedSeleniumHandler   seleniumHandler;
     @Autowired
-    private SprintListViewTester       sprintListViewTester;
+    private AllSprintsListTester       allSprintsListTester;
     @Autowired
-    private TaskListViewTester         taskListViewTester;
+    private TaskTester         taskTester;
     @Autowired
-    private UserListViewTester         userListViewTester;
+    private PeopleUsersTester         peopleUsersTester;
     @Autowired
-    private VersionListViewTester      versionListViewTester;
+    private VersionTester      versionTester;
 
     @BeforeAll
     static void beforeAll() {
@@ -166,7 +166,7 @@ public class V05UserOffDaysIntroductionVideoIT extends AbstractIntroductionVideo
         seleniumHandler.setDatePickerValue(OffDayDialog.OFFDAY_END_DATE_FIELD, lastDay);
         assertEquals(lastDay, seleniumHandler.getDatePickerValue(OffDayDialog.OFFDAY_END_DATE_FIELD));
         paul.narrateAsync(NORMAL, "And I save.").pause();
-        offDayListViewTester.closeDialog(OffDayDialog.CONFIRM_BUTTON);
+        offDayTester.closeDialog(OffDayDialog.CONFIRM_BUTTON);
 
         var user = userRepository.findByEmail("christopher.paul@kassandra.org")
                 .orElseThrow(() -> new AssertionError("Christopher Paul's user record should exist"));

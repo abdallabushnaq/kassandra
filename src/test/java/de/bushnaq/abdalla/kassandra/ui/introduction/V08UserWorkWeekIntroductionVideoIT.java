@@ -29,11 +29,11 @@ import de.bushnaq.abdalla.kassandra.ui.dialog.WorkWeekDialog;
 import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.WorkWeekListView;
+import de.bushnaq.abdalla.kassandra.ui.view.PeopleWorkWeeks;
 import de.bushnaq.abdalla.kassandra.ui.view.util.AboutViewTester;
-import de.bushnaq.abdalla.kassandra.ui.view.util.ProductListViewTester;
-import de.bushnaq.abdalla.kassandra.ui.view.util.UserWorkWeekListViewTester;
-import de.bushnaq.abdalla.kassandra.ui.view.util.WorkWeekListViewTester;
+import de.bushnaq.abdalla.kassandra.ui.view.util.ProductsTester;
+import de.bushnaq.abdalla.kassandra.ui.view.util.UserWorkWeekTester;
+import de.bushnaq.abdalla.kassandra.ui.view.util.PeopleWorkWeeksTester;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
 import org.junit.jupiter.api.BeforeAll;
@@ -105,13 +105,13 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
     @Autowired
     AboutViewTester aboutViewTester;
     @Autowired
-    private ProductListViewTester      productListViewTester;
+    private ProductsTester      productsTester;
     @Autowired
-    private UserWorkWeekListViewTester userWorkWeekListViewTester;
+    private UserWorkWeekTester userWorkWeekTester;
     @Autowired
     private WorkWeekRepository         workWeekRepository;
     @Autowired
-    private WorkWeekListViewTester     workWeekListViewTester;
+    private PeopleWorkWeeksTester     peopleWorkWeeksTester;
 
     @BeforeAll
     static void beforeAll() {
@@ -164,18 +164,18 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
         seleniumHandler.setHighlightEnabled(true);
         paul.narrateAsync(NORMAL, "Let me start with People in the menu on the left. There, I open the tab Work weeks.");
         seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "people");
-        seleniumHandler.click(MainLayout.ID_TAB_BASE + WorkWeekListView.ROUTE);
+        seleniumHandler.click(MainLayout.ID_TAB_BASE + PeopleWorkWeeks.ROUTE);
 
         //---------------------------------------------------------------------------------------
         // Explain the Work Week catalog
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(WorkWeekListView.PAGE_TITLE);
+        seleniumHandler.highlight(PeopleWorkWeeks.PAGE_TITLE);
         paul.narrate(NORMAL, "This list shows all work weeks of our organization. Only administrators can change them.");
         paul.narrate(NORMAL, "Kassandra ships with three built-in schedules: the standard Western Monday-to-Friday, and two Sunday-to-Thursday variants used in Islamic and Jewish work cultures.");
         paul.narrate(NORMAL, "These definitions are shared across the whole organisation. Once an admin creates a work week here, any user can be assigned to it.");
 
-        seleniumHandler.highlight(WorkWeekListView.GRID);
+        seleniumHandler.highlight(PeopleWorkWeeks.GRID);
         paul.narrate(NORMAL, "Each row in the grid shows the schedule name, a description, which days are marked as working, and how many users are currently on that schedule.");
         paul.narrate(NORMAL, "The last column shows how many people use a work week. It helps admins understand the impact before modifying or deleting a work week.");
 
@@ -188,7 +188,7 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
         paul.narrate(NORMAL, "I've decided to switch to a 4-day Monday through Thursday work week starting June 1st. Before I can assign it to myself, I need to define it here in the catalog.");
 
         paul.narrateAsync(NORMAL, "Click the Create button.");
-        seleniumHandler.click(WorkWeekListView.CREATE_BUTTON);
+        seleniumHandler.click(PeopleWorkWeeks.CREATE_BUTTON);
 
         paul.narrate(NORMAL, "I'll give the schedule a clear name and description.");
         paul.narrateAsync(NORMAL, "Monday to Thursday 4 (8 hour) days per week.");
@@ -207,7 +207,7 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
         paul.narrate(NORMAL, "Friday, Saturday, and Sunday stay unchecked — those will be my new three-day weekend.");
 
         paul.narrateAsync(NORMAL, "Save the new work week.");
-        workWeekListViewTester.closeDialog(WorkWeekDialog.CONFIRM_BUTTON);
+        peopleWorkWeeksTester.closeDialog(WorkWeekDialog.CONFIRM_BUTTON);
 
         seleniumHandler.wait(500);
         var savedWorkWeek = workWeekRepository.findByName(WORK_WEEK_4X8_NAME)
@@ -221,7 +221,7 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
                 () -> assertFalse(savedWorkWeek.getFriday().isWorkingDay()),
                 () -> assertFalse(savedWorkWeek.getSaturday().isWorkingDay()),
                 () -> assertFalse(savedWorkWeek.getSunday().isWorkingDay()));
-        seleniumHandler.highlight(WorkWeekListView.GRID_NAME_PREFIX + WORK_WEEK_4X8_NAME);
+        seleniumHandler.highlight(PeopleWorkWeeks.GRID_NAME_PREFIX + WORK_WEEK_4X8_NAME);
         paul.narrate(NORMAL, "The Monday to Thursday 4 (8 hour) days per week schedule is now in the catalog. Notice the user count still shows zero — nobody is assigned to it yet. That's the next step.");
 
         //---------------------------------------------------------------------------------------
@@ -274,7 +274,7 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
         assertEquals(WORK_WEEK_4X8_NAME, seleniumHandler.getComboBoxValue(UserWorkWeekDialog.WORK_WEEK_COMBO_FIELD));
 
         paul.narrateAsync(NORMAL, "Save the assignment.");
-        userWorkWeekListViewTester.closeDialog(UserWorkWeekDialog.CONFIRM_BUTTON);
+        userWorkWeekTester.closeDialog(UserWorkWeekDialog.CONFIRM_BUTTON);
 
         seleniumHandler.wait(500);
         var savedUser = userRepository.findByEmail(userEmail)

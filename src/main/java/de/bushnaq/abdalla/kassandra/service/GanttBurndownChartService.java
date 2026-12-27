@@ -19,7 +19,7 @@ import de.bushnaq.abdalla.kassandra.rest.dto.gantt.GanttBurndownChartDto;
 import de.bushnaq.abdalla.kassandra.rest.dto.gantt.GanttChartDto;
 import de.bushnaq.abdalla.kassandra.rest.dto.theme.ThemeDto;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintDelay;
-import de.bushnaq.abdalla.kassandra.service.insights.SprintPlan;
+import de.bushnaq.abdalla.kassandra.service.insights.PlanGuides;
 import de.bushnaq.abdalla.util.Util;
 import de.bushnaq.abdalla.util.date.DateUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -526,7 +526,7 @@ public class GanttBurndownChartService {
             if (!task.isMilestone() && task.getChildTasks().isEmpty()) {
                 //only include tasks that have an impact on the cost, as otherwise they are also not included in the sprint (e.g. delivery buffers)
                 if (task.isImpactOnCost() || isWithBuffer) {
-                    SprintPlan.addWork(sprint, task, milestones.firstMilestone, burndownguide);
+                    PlanGuides.addWork(sprint, task, milestones.firstMilestone, burndownguide);
                 }
             }
         }

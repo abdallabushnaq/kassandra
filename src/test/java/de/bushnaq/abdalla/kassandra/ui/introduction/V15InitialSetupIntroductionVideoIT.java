@@ -34,11 +34,11 @@ import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.IntroductionVideoNarration;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractUiTestUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.SprintListView;
+import de.bushnaq.abdalla.kassandra.ui.view.AllSprintsList;
 import de.bushnaq.abdalla.kassandra.ui.view.LoginView;
 import de.bushnaq.abdalla.kassandra.ui.view.RecoveryView;
 import de.bushnaq.abdalla.kassandra.ui.view.SetupView;
-import de.bushnaq.abdalla.kassandra.ui.view.UserListView;
+import de.bushnaq.abdalla.kassandra.ui.view.PeopleUsers;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.*;
@@ -231,10 +231,10 @@ public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
     private void createExampleUser(Narrator narrator) throws Exception {
         seleniumHandler.click(MainLayout.ID_USER_MENU);
         seleniumHandler.click(MainLayout.ID_USER_MENU_MANAGE_USERS);
-        seleniumHandler.waitForElementToBeClickable(UserListView.CREATE_USER_BUTTON);
+        seleniumHandler.waitForElementToBeClickable(PeopleUsers.CREATE_USER_BUTTON);
         narrate(narrator,
                 "For this example, Grace Martin already exists in Keycloak. As an administrator, I will create Grace's Kassandra user record. The email address must match Grace's email address in Keycloak; it is how the first sign-in finds the intended user.");
-        seleniumHandler.click(UserListView.CREATE_USER_BUTTON);
+        seleniumHandler.click(PeopleUsers.CREATE_USER_BUTTON);
         seleniumHandler.setTextField(UserDialog.USER_NAME_FIELD, EXAMPLE_USER_NAME);
         seleniumHandler.setTextField(UserDialog.USER_EMAIL_FIELD, EXAMPLE_USER_EMAIL);
         seleniumHandler.setDatePickerValue(UserDialog.USER_FIRST_WORKING_DAY_PICKER, LocalDate.now());
@@ -242,7 +242,7 @@ public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
         seleniumHandler.setComboBoxValue(UserDialog.USER_LOCATION_STATE_COMBO, "California (ca)");
         seleniumHandler.setComboBoxValue(UserDialog.USER_WORK_WEEK_COMBO, "Western 5x8");
         seleniumHandler.click(UserDialog.CONFIRM_BUTTON);
-        seleniumHandler.ensureIsInList(UserListView.USER_GRID_NAME_PREFIX, EXAMPLE_USER_NAME);
+        seleniumHandler.ensureIsInList(PeopleUsers.USER_GRID_NAME_PREFIX, EXAMPLE_USER_NAME);
         narrate(narrator,
                 "Grace is now a Kassandra user with the standard User role. Creating this record alone does not grant a login session; Grace must complete her own normal provider sign-in.");
     }
@@ -357,7 +357,7 @@ public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
         waitForProviderValidation();
         narrate(narrator, "The provider is ready. The first successful browser sign-in claims the initial Kassandra administrator account.");
         loginWithKeycloak(TEST_USER_EMAIL, false);
-        seleniumHandler.waitForElementToBeClickable(SprintListView.SPRINT_LIST_PAGE_TITLE);
+        seleniumHandler.waitForElementToBeClickable(AllSprintsList.SPRINT_LIST_PAGE_TITLE);
 
         assertEquals(SecurityConfigurationDAO.SetupState.READY, securityConfigurationService.getConfiguration().getSetupState());
         narrate(narrator, "Setup is complete and the first administrator can now sign in. To onboard additional people, administrators create their Kassandra user records.");
@@ -374,7 +374,7 @@ public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
             grace.narrateAsync(NORMAL, "Hi, Grace Martin here. My Kassandra administrator has already created my user record, so I can now choose our identity provider and sign in with my own account.");
         }
         loginWithKeycloak(EXAMPLE_USER_EMAIL, true);
-        seleniumHandler.waitForElementToBeClickable(SprintListView.SPRINT_LIST_PAGE_TITLE);
+        seleniumHandler.waitForElementToBeClickable(AllSprintsList.SPRINT_LIST_PAGE_TITLE);
         assertEquals(2, oidcIdentityRepository.count());
         UserDAO administrator = userRepository.findByEmail(TEST_USER_EMAIL)
                 .orElseThrow(() -> new AssertionError("The initial administrator's Kassandra user record should exist"));

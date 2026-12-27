@@ -23,7 +23,7 @@ import java.time.Duration;
  * Privacy-preserving aggregate of a sprint's maximum-estimate counterfactual for insight consumers.
  *
  * <p>The replay caps observed and remaining effort at each task's maximum estimate and keeps the original calendars.
- * Delay differences are original minus replayed Quality Board durations; positive values mean the original metric
+ * Delay differences are original minus replayed sprint overview durations; positive values mean the original metric
  * was larger. Task-day sums measure signed finish-date shifts instead, so they are not interchangeable with sprint
  * durations. They include only completed comparable cost-impacting tasks and may be partial when tasks are unavailable.
  *
@@ -31,10 +31,10 @@ import java.time.Duration;
  * {@code null} and {@code unavailableReason} explains why; an unavailable schedule delay may also be {@code null}
  * even when the scenario ran. The summary intentionally omits task identities and replayed worklogs.
  *
- * @param effortDelayWithoutOverrun   replayed Quality Board effort delay
- * @param scheduleDelayWithoutOverrun replayed Quality Board schedule delay
- * @param overrunEffortDelay          signed Quality Board effort-delay difference
- * @param overrunScheduleDelay        signed Quality Board schedule-delay difference
+ * @param effortDelayWithoutOverrun   replayed sprint overview effort delay
+ * @param scheduleDelayWithoutOverrun replayed sprint overview schedule delay
+ * @param overrunEffortDelay          signed sprint overview effort-delay difference
+ * @param overrunScheduleDelay        signed sprint overview schedule-delay difference
  * @param taskEffortDelayDays         sum of comparable task finish shifts in working days
  * @param taskScheduleDelayDays       sum of comparable critical-task finish shifts in working days
  * @param unavailableTasks            tasks with no comparable completion dates

@@ -19,7 +19,7 @@ package de.bushnaq.abdalla.kassandra.service.insights.cascadingdelay;
 
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.service.insights.ContributorUtil;
-import de.bushnaq.abdalla.kassandra.service.insights.ContributorUtil.QualityBoardDelayMetrics;
+import de.bushnaq.abdalla.kassandra.service.insights.ContributorUtil.SprintDelayMetrics;
 import de.bushnaq.abdalla.kassandra.service.insights.TaskFinishShifts;
 import de.bushnaq.abdalla.kassandra.service.insights.simulator.AppliedReplay;
 import de.bushnaq.abdalla.kassandra.service.insights.simulator.ReplayResult;
@@ -39,7 +39,7 @@ public class CascadingDelayImpactContributor {
      * Replays the sprint without external capacity competition while retaining its calendars and workload.
      *
      * @param sprint sprint containing source worklogs and estimates
-     * @param now    exclusive replay cutoff and Quality Board reporting time
+     * @param now    exclusive replay cutoff and sprint overview reporting time
      * @return sprint metric differences, comparable task shifts and replay output
      * @throws IllegalArgumentException if the sprint lacks a start or end date
      * @throws IllegalStateException    if source worklogs are invalid
@@ -48,13 +48,13 @@ public class CascadingDelayImpactContributor {
         ContributorUtil.validateSprintForSimulation(sprint, now, "cascading delay");
         log.debug("Evaluating cascading-delay replay for sprint {} at {}", sprint.getId(), now);
         // Measure the observed state before replay removes modeled external capacity competition.
-        QualityBoardDelayMetrics original = ContributorUtil.calculateQualityBoardDelayMetrics(sprint, now);
+        SprintDelayMetrics original = ContributorUtil.calculateSprintDelayMetrics(sprint, now);
         ReplayResult             replay   = WorklogReplaySimulator.replayWithoutExternalContention(sprint, now);
         TaskFinishShifts         shifts   = TaskFinishShifts.calculate(sprint, replay);
         // Recalculate with the same formulas and restore the original sprint on leaving the scope.
-        QualityBoardDelayMetrics counterfactual;
+        SprintDelayMetrics counterfactual;
         try (AppliedReplay ignored = ContributorUtil.applyCascadingDelayReplayToSprint(sprint, replay, now)) {
-            counterfactual = ContributorUtil.calculateQualityBoardDelayMetrics(sprint, now);
+            counterfactual = ContributorUtil.calculateSprintDelayMetrics(sprint, now);
         }
         log.debug("Completed cascading-delay replay for sprint {}", sprint.getId());
         return new CascadingDelaySimulationImpact(original.effortDelay(), counterfactual.effortDelay(),

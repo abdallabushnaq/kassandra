@@ -20,11 +20,11 @@ Open a chapter for the task you need. **Expand all** opens every chapter; **Coll
 
 ## See who is away
 
-![Who is away](images/help/light/TeamAbsences/absences-sentence.png)
+![Who is away](images/help/light/Absences/absences-sentence.png)
 
 The first line names the people who are away today and who is next.
 
-![Absences of all people](images/help/light/TeamAbsences/absences-timeline.png)
+![Absences of all people](images/help/light/Absences/absences-timeline.png)
 
 Each row is one person. A bar in the color of the person is a
 planned absence. A bar with a border and the word **Unplanned** is one that the plan did
@@ -37,20 +37,20 @@ Point at a bar to read the days. Choose a name to open the page of this person.
 
 ## Choose the people and the time
 
-![Product](images/help/light/TeamAbsences/absences-product-field.png)
+![Product](images/help/light/Absences/absences-product-field.png)
 
 Choose a product to see only the people who work on it. These are all people with a task in
 a sprint of this product that is not closed.
 
-![Earlier](images/help/light/TeamAbsences/absences-earlier-button.png)
+![Earlier](images/help/light/Absences/absences-earlier-button.png)
 
-![Later](images/help/light/TeamAbsences/absences-later-button.png)
+![Later](images/help/light/Absences/absences-later-button.png)
 
 The page shows six weeks. **Earlier** and **Later** move by three weeks.
 
 ## Enter your own absence
 
-![I am away](images/help/light/TeamAbsences/absences-away-button.png)
+![I am away](images/help/light/Absences/absences-away-button.png)
 
 **I am away** adds an absence. To change it, open your personal page.
 
@@ -65,4 +65,4 @@ you and administrators see it.
 
 {{include-admin:main-menu-admin}}
 
-![Help of the absences](images/help/light/TeamAbsences/absences-help-button.png)
+![Help of the absences](images/help/light/Absences/absences-help-button.png)

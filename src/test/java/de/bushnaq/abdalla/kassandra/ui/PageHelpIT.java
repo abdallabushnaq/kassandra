@@ -38,9 +38,9 @@ import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.*;
 import de.bushnaq.abdalla.kassandra.ui.view.util.AboutViewTester;
-import de.bushnaq.abdalla.kassandra.ui.view.util.FeatureListViewTester;
-import de.bushnaq.abdalla.kassandra.ui.view.util.ProductListViewTester;
-import de.bushnaq.abdalla.kassandra.ui.view.util.VersionListViewTester;
+import de.bushnaq.abdalla.kassandra.ui.view.util.FeatureTester;
+import de.bushnaq.abdalla.kassandra.ui.view.util.ProductsTester;
+import de.bushnaq.abdalla.kassandra.ui.view.util.VersionTester;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -88,11 +88,11 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
     @Autowired
     private AboutViewTester          aboutViewTester;
     @Autowired
-    private FeatureListViewTester    featureListViewTester;
+    private FeatureTester    featureTester;
     @Autowired
     private ProductAclApi            productAclApi;
     @Autowired
-    private ProductListViewTester    productListViewTester;
+    private ProductsTester    productsTester;
     @Autowired
     private HumanizedSeleniumHandler seleniumHandler;
     @MockitoSpyBean
@@ -102,7 +102,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
     @Autowired
     private UndoRedoApi              undoRedoApi;
     @Autowired
-    private VersionListViewTester    versionListViewTester;
+    private VersionTester    versionTester;
 
     private void assertSmartHeaderGeometry(String context) {
         seleniumHandler.waitUntil(driver -> Boolean.TRUE.equals(seleniumHandler.executeJavaScript(
@@ -151,17 +151,17 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
 
     private static Stream<Arguments> dialogHelpCases() {
         return Stream.of(
-                Arguments.of(ProductListView.ROUTE, ProductListView.CREATE_PRODUCT_BUTTON, ProductDialog.PRODUCT_HELP_BUTTON,
+                Arguments.of(Products.ROUTE, Products.CREATE_PRODUCT_BUTTON, ProductDialog.PRODUCT_HELP_BUTTON,
                         ProductDialog.PRODUCT_DIALOG, ProductDialog.CANCEL_BUTTON),
-                Arguments.of(ProductListView.ROUTE, ProductListView.ADD_VERSION_BUTTON_PREFIX, VersionDialog.HELP_BUTTON_ID,
+                Arguments.of(Products.ROUTE, Products.ADD_VERSION_BUTTON_PREFIX, VersionDialog.HELP_BUTTON_ID,
                         VersionDialog.VERSION_DIALOG, VersionDialog.CANCEL_BUTTON),
-                Arguments.of(ProductListView.ROUTE, ProductListView.ADD_FEATURE_BUTTON_PREFIX, FeatureDialog.HELP_BUTTON_ID,
+                Arguments.of(Products.ROUTE, Products.ADD_FEATURE_BUTTON_PREFIX, FeatureDialog.HELP_BUTTON_ID,
                         FeatureDialog.FEATURE_DIALOG, FeatureDialog.CANCEL_BUTTON),
-                Arguments.of("sprint-list", SprintListView.CREATE_SPRINT_BUTTON, SprintDialog.HELP_BUTTON_ID,
+                Arguments.of("all-sprints-list", AllSprintsList.CREATE_SPRINT_BUTTON, SprintDialog.HELP_BUTTON_ID,
                         SprintDialog.SPRINT_DIALOG, SprintDialog.CANCEL_BUTTON),
-                Arguments.of(UserListView.ROUTE, UserListView.CREATE_USER_BUTTON, UserDialog.HELP_BUTTON_ID,
+                Arguments.of(PeopleUsers.ROUTE, PeopleUsers.CREATE_USER_BUTTON, UserDialog.HELP_BUTTON_ID,
                         UserDialog.USER_DIALOG, UserDialog.CANCEL_BUTTON),
-                Arguments.of(UserGroupListView.ROUTE, UserGroupListView.CREATE_GROUP_BUTTON, UserGroupDialog.HELP_BUTTON_ID,
+                Arguments.of(PeopleGroups.ROUTE, PeopleGroups.CREATE_GROUP_BUTTON, UserGroupDialog.HELP_BUTTON_ID,
                         UserGroupDialog.GROUP_DIALOG, UserGroupDialog.CANCEL_BUTTON),
                 Arguments.of(PersonalPage.ROUTE, PersonalPage.CREATE_AVAILABILITY_BUTTON, AvailabilityDialog.HELP_BUTTON_ID,
                         AvailabilityDialog.AVAILABILITY_DIALOG, AvailabilityDialog.CANCEL_BUTTON),
@@ -171,7 +171,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
                         OffDayDialog.OFFDAY_DIALOG, OffDayDialog.CANCEL_BUTTON),
                 Arguments.of(PersonalPage.ROUTE, PersonalPage.CREATE_WORK_WEEK_BUTTON, UserWorkWeekDialog.HELP_BUTTON_ID,
                         UserWorkWeekDialog.USER_WORK_WEEK_DIALOG, UserWorkWeekDialog.CANCEL_BUTTON),
-                Arguments.of(WorkWeekListView.ROUTE, WorkWeekListView.CREATE_BUTTON, WorkWeekDialog.HELP_BUTTON_ID,
+                Arguments.of(PeopleWorkWeeks.ROUTE, PeopleWorkWeeks.CREATE_BUTTON, WorkWeekDialog.HELP_BUTTON_ID,
                         WorkWeekDialog.WORK_WEEK_DIALOG, WorkWeekDialog.CANCEL_BUTTON));
     }
 
@@ -182,11 +182,11 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
     /** Clicks the button that creates an entry. Versions and features are added in the menu of the row above them. */
     private void openCreateDialog(String createId) {
         switch (createId) {
-            case ProductListView.ADD_VERSION_BUTTON_PREFIX ->
-                    productListViewTester.clickInRowMenu(ProductListView.PRODUCT_GRID_MENU_BUTTON_PREFIX, createId, "Dialog help product");
-            case ProductListView.ADD_FEATURE_BUTTON_PREFIX -> {
-                productListViewTester.selectProduct("Dialog help product");
-                productListViewTester.clickInRowMenu(ProductListView.VERSION_GRID_MENU_BUTTON_PREFIX, createId, "Dialog help version");
+            case Products.ADD_VERSION_BUTTON_PREFIX ->
+                    productsTester.clickInRowMenu(Products.PRODUCT_GRID_MENU_BUTTON_PREFIX, createId, "Dialog help product");
+            case Products.ADD_FEATURE_BUTTON_PREFIX -> {
+                productsTester.selectProduct("Dialog help product");
+                productsTester.clickInRowMenu(Products.VERSION_GRID_MENU_BUTTON_PREFIX, createId, "Dialog help version");
             }
             default -> seleniumHandler.click(createId);
         }
@@ -209,10 +209,10 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         sprint.setFeatureId(feature.getId());
         sprint.setStart(LocalDateTime.now());
         sprint = peg.sprintApi.persist(sprint);
-        productListViewTester.switchToProductListView();
-        productListViewTester.selectProduct(product.getName());
-        versionListViewTester.selectVersion(version.getName());
-        featureListViewTester.selectFeature(feature.getName());
+        productsTester.switchToProducts();
+        productsTester.selectProduct(product.getName());
+        versionTester.selectVersion(version.getName());
+        featureTester.selectFeature(feature.getName());
         return sprint;
     }
 
@@ -222,7 +222,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         Sinks.Many<String> response = Sinks.many().unicast().onBackpressureBuffer();
         doReturn(response.asFlux()).when(aiAssistantService).streamQuery(anyString(), anyString(), anyString(), any());
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
-        productListViewTester.switchToProductListView();
+        productsTester.switchToProducts();
         seleniumHandler.click(MainLayout.ID_AI_PANEL_BUTTON);
         seleniumHandler.setTextArea(ChatAgentPanel.AI_QUERY_INPUT, "Explain this sprint");
         seleniumHandler.click(ChatAgentPanel.AI_SUBMIT_BUTTON);
@@ -232,7 +232,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         By reply = By.id(ChatAgentPanel.AI_LAST_RESPONSE);
         seleniumHandler.waitUntil(ExpectedConditions.textToBePresentInElementLocated(reply, "Before navigation."));
         seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "sprints");
-        seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains(AllSprints.ROUTE));
+        seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains(AllSprintsTimeline.ROUTE));
         assertEquals(Sinks.EmitResult.OK, response.tryEmitNext("After navigation."));
         assertEquals(Sinks.EmitResult.OK, response.tryEmitComplete());
         seleniumHandler.waitUntil(ExpectedConditions.textToBePresentInElementLocated(reply, "After navigation."));
@@ -244,7 +244,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         Sinks.Many<String> response = Sinks.many().unicast().onBackpressureBuffer();
         doReturn(response.asFlux()).when(aiAssistantService).streamQuery(anyString(), anyString(), anyString(), any());
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
-        productListViewTester.switchToProductListView();
+        productsTester.switchToProducts();
         seleniumHandler.click(MainLayout.ID_AI_PANEL_BUTTON);
         seleniumHandler.setTextArea(ChatAgentPanel.AI_QUERY_INPUT, "Explain this sprint");
         seleniumHandler.click(ChatAgentPanel.AI_SUBMIT_BUTTON);
@@ -255,7 +255,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.waitUntil(ExpectedConditions.textToBePresentInElementLocated(markdown, "A -->"));
         assertTrue(driver.findElements(By.cssSelector("#" + ChatAgentPanel.AI_LAST_RESPONSE + " svg")).isEmpty());
         seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "sprints");
-        seleniumHandler.waitUntil(webDriver -> webDriver.getCurrentUrl().contains(AllSprints.ROUTE));
+        seleniumHandler.waitUntil(webDriver -> webDriver.getCurrentUrl().contains(AllSprintsTimeline.ROUTE));
         assertEquals(Sinks.EmitResult.OK, response.tryEmitNext("""
                  B
                 ```
@@ -354,7 +354,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
     @WithMockUser(username = "admin-user", roles = "ADMIN")
     void testSharedAssistantSurvivesNavigationToSettings() throws Exception {
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
-        productListViewTester.switchToProductListView();
+        productsTester.switchToProducts();
         seleniumHandler.click(MainLayout.ID_AI_PANEL_BUTTON);
         seleniumHandler.waitForElementToBeClickable(ChatAgentPanel.AI_QUERY_INPUT);
         seleniumHandler.executeJavaScript("""
@@ -419,7 +419,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         Feature feature = peg.featureApi.getById(sprint.getFeatureId());
         Version version = peg.versionApi.getById(feature.getVersionId());
         List<Class<? extends Component>> views = List.of(PersonalPage.class, ServerSettingsView.class,
-                OidcProviderManagementView.class, AboutView.class, TeamAbsences.class, WorkWeekListView.class,
+                OidcProviderManagementView.class, AboutView.class, Absences.class, PeopleWorkWeeks.class,
                 AuditLogView.class, MyWork.class);
         for (Class<? extends Component> view : views) {
             String route = view.getAnnotation(Route.class).value().split("/:")[0];
@@ -435,22 +435,19 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
             assertNotEquals("a", items.getFirst().getTagName(), route);
         }
 
-        navigateTo(SprintListView.class.getAnnotation(Route.class).value() + "?product=" + version.getProductId() + "&version=" + version.getId()
+        navigateTo(AllSprintsList.class.getAnnotation(Route.class).value() + "?product=" + version.getProductId() + "&version=" + version.getId()
                 + "&feature=" + feature.getId());
-        seleniumHandler.waitForElementToBeClickable(SprintListView.SPRINT_LIST_PAGE_TITLE);
+        seleniumHandler.waitForElementToBeClickable(AllSprintsList.SPRINT_LIST_PAGE_TITLE);
         WebElement breadcrumbs = seleniumHandler.findElement(By.id(MainLayout.ID_BREADCRUMBS));
         assertTrue(breadcrumbs.isDisplayed());
         assertEquals(3, breadcrumbs.findElements(By.tagName("a")).size());
         WebElement versions = breadcrumbs.findElements(By.tagName("a")).get(1);
         assertTrue(versions.getDomAttribute("href").contains("?product="));
         versions.click();
-        seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("/product-list?product="));
+        seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("/products?product="));
         // The product is open: its version is visible
-        seleniumHandler.waitForElementToBeClickable(ProductListView.VERSION_GRID_NAME_PREFIX + version.getName());
+        seleniumHandler.waitForElementToBeClickable(Products.VERSION_GRID_NAME_PREFIX + version.getName());
 
-        // The addresses of the former lists still work
-        navigateTo("feature-list?product=" + version.getProductId() + "&version=" + version.getId());
-        seleniumHandler.waitForElementToBeClickable(ProductListView.FEATURE_GRID_NAME_PREFIX + feature.getName());
 
         seleniumHandler.click(MainLayout.ID_USER_MENU);
         seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
@@ -491,12 +488,12 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         oidcIdentityService.linkIdentity(helpUser.getId(), provider.getRegistrationId(), getKeycloakUserSubject(userEmail));
 
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
-        productListViewTester.switchToProductListView();
-        productListViewTester.createProductConfirm(productName);
-        productListViewTester.selectProduct(productName);
-        versionListViewTester.createVersionConfirm(versionName);
-        versionListViewTester.selectVersion(versionName);
-        featureListViewTester.createFeatureConfirm("Help regression feature");
+        productsTester.switchToProducts();
+        productsTester.createProductConfirm(productName);
+        productsTester.selectProduct(productName);
+        versionTester.createVersionConfirm(versionName);
+        versionTester.selectVersion(versionName);
+        featureTester.createFeatureConfirm("Help regression feature");
         Product product = peg.productApi.getAll().stream()
                 .filter(candidate -> productName.equals(candidate.getName())).findFirst().orElseThrow();
         productAclApi.grantUserAccess(product.getId(), helpUser.getId());
@@ -507,12 +504,12 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         aboutViewTester.login(loginEmail, "password", null, null, null);
         assertTrue(seleniumHandler.findElement(By.id(MainLayout.ID_USER_MENU)).getAttribute("aria-label").contains(loginEmail));
         for (ETheme theme : List.of(ETheme.light, ETheme.dark)) {
-            productListViewTester.switchToProductListView();
-            productListViewTester.selectProduct(productName);
-            versionListViewTester.selectVersion(versionName);
+            productsTester.switchToProducts();
+            productsTester.selectProduct(productName);
+            versionTester.selectVersion(versionName);
             seleniumHandler.setHelpScreenshotTheme(theme);
             verifyMainLayoutHelp(admin);
-            verifyPageHelp(ProductListView.PRODUCT_HELP_BUTTON, admin);
+            verifyPageHelp(Products.PRODUCT_HELP_BUTTON, admin);
         }
     }
 
@@ -522,11 +519,11 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
         assertTrue(peg.productApi.getAll().stream()
                 .allMatch(product -> DefaultEntitiesInitializer.DEFAULT_NAME.equals(product.getName())));
-        navigateTo(ProductListView.ROUTE);
-        seleniumHandler.waitForElementToBeClickable(ProductListView.PRODUCT_LIST_PAGE_TITLE);
+        navigateTo(Products.ROUTE);
+        seleniumHandler.waitForElementToBeClickable(Products.PRODUCT_LIST_PAGE_TITLE);
         assertEquals("Products", seleniumHandler.findElement(By.id(MainLayout.ID_BREADCRUMBS)).getText());
-        assertTrue(seleniumHandler.getDriver().findElements(By.cssSelector("[id^='" + ProductListView.PRODUCT_GRID_NAME_PREFIX + "']")).isEmpty());
-        verifyPageHelp(ProductListView.PRODUCT_HELP_BUTTON, true);
+        assertTrue(seleniumHandler.getDriver().findElements(By.cssSelector("[id^='" + Products.PRODUCT_GRID_NAME_PREFIX + "']")).isEmpty());
+        verifyPageHelp(Products.PRODUCT_HELP_BUTTON, true);
 
         navigateTo(ServerSettingsView.ROUTE);
         seleniumHandler.waitForElementToBeClickable(ServerSettingsView.PAGE_TITLE_ID);
@@ -543,9 +540,9 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
         doReturn(true).when(stableDiffusionService).isAvailable();
         for (ETheme theme : List.of(ETheme.light, ETheme.dark)) {
-            productListViewTester.switchToProductListView();
+            productsTester.switchToProducts();
             seleniumHandler.setHelpScreenshotTheme(theme);
-            seleniumHandler.click(ProductListView.CREATE_PRODUCT_BUTTON);
+            seleniumHandler.click(Products.CREATE_PRODUCT_BUTTON);
             seleniumHandler.setTextField(ProductDialog.PRODUCT_NAME_FIELD, "Unsaved image help product");
             seleniumHandler.click(ProductDialog.GENERATE_IMAGE_BUTTON);
             verifyDialogHelp(ImagePromptDialog.HELP_BUTTON_ID, ImagePromptDialog.IMAGE_PROMPT_DIALOG);
@@ -567,8 +564,8 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         product.setName("Dialog help renamed");
         peg.productApi.update(product);
         var operation = undoRedoApi.history(product.getId()).getOperations().getFirst();
-        navigateTo(ProductListView.ROUTE);
-        seleniumHandler.waitForElementToBeClickable(ProductListView.PRODUCT_GRID_NAME_PREFIX + "Dialog help renamed");
+        navigateTo(Products.ROUTE);
+        seleniumHandler.waitForElementToBeClickable(Products.PRODUCT_GRID_NAME_PREFIX + "Dialog help renamed");
         seleniumHandler.setHelpScreenshotTheme(dark ? ETheme.dark : ETheme.light);
         seleniumHandler.click(MainLayout.ID_ACTION_HISTORY_BUTTON);
         seleniumHandler.click(UndoHistoryOperationDetails.SUMMARY_ID_PREFIX + operation.getId());
@@ -580,7 +577,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.click(UndoHistoryOperationDetails.ACTION_ID_PREFIX + operation.getId());
         seleniumHandler.click(UndoHistoryConfirmationDialog.CONFIRM_BUTTON);
         seleniumHandler.waitUntil(driver -> "Dialog help product".equals(peg.productApi.getById(product.getId()).getName()));
-        seleniumHandler.waitForElementToBeClickable(ProductListView.PRODUCT_GRID_NAME_PREFIX + "Dialog help product");
+        seleniumHandler.waitForElementToBeClickable(Products.PRODUCT_GRID_NAME_PREFIX + "Dialog help product");
         seleniumHandler.click(MainLayout.ID_ACTION_HISTORY_BUTTON);
         seleniumHandler.click(UndoHistoryOperationDetails.SUMMARY_ID_PREFIX + operation.getId());
         seleniumHandler.click(UndoHistoryOperationDetails.ACTION_ID_PREFIX + operation.getId());
@@ -597,9 +594,9 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         Sprint    sprint       = prepareDialogPlanningContext();
         Dimension originalSize = seleniumHandler.getDriver().manage().window().getSize();
         try {
-            for (String route : List.of("product-list", "backlog?sprint=" + sprint.getId(),
-                    "active-sprints?sprints=" + sprint.getId(), "sprint-overview?sprint=" + sprint.getId(),
-                    AboutView.ROUTE, "audit", "server-settings", "profile")) {
+            for (String route : List.of("products", "sprint-plan?sprint=" + sprint.getId(),
+                    "sprint-board?sprints=" + sprint.getId(), "sprint-overview?sprint=" + sprint.getId(),
+                    AboutView.ROUTE, "audit", "server-settings", "personal-page")) {
                 navigateTo(route);
                 seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".smart-header")));
                 for (ETheme theme : List.of(ETheme.light, ETheme.dark)) {
@@ -626,11 +623,11 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         String context = "?product=" + version.getProductId() + "&version=" + version.getId()
                 + "&feature=" + feature.getId() + "&sprint=" + sprint.getId();
         seleniumHandler.getDriver().manage().window().setSize(new Dimension(1600, 1000));
-        for (String route : List.of(AboutView.ROUTE, "product-list", "version-list", "feature-list", "all-sprints", "sprint-list",
-                "backlog", "active-sprints", "sprint-overview", "quality-board",
-                "user-list", "user-group-list", "availability", "location",
-                "offday", "work-week-list", "user-work-week", "profile", "server-settings",
-                "identity-providers", "audit", "kassandra", "insights")) {
+        for (String route : List.of(AboutView.ROUTE, "products", "all-sprints", "all-sprints-list",
+                "sprint-plan", "sprint-board", "sprint-overview",
+                "people-users", "people-groups",
+                "people-work-weeks", "personal-page", "server-settings",
+                "identity-providers", "audit")) {
             navigateTo(route + context);
             new WebDriverWait(seleniumHandler.getDriver(), Duration.ofSeconds(30))
                     .withMessage("Smart header not visible for route: " + route)
@@ -657,7 +654,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         sprint.setStatus(Status.STARTED);
         peg.sprintApi.update(sprint);
         for (ETheme theme : List.of(ETheme.light, ETheme.dark)) {
-            navigateTo(ActiveSprints.ROUTE + "?sprints=" + sprint.getId());
+            navigateTo(SprintBoard.ROUTE + "?sprints=" + sprint.getId());
             seleniumHandler.setHelpScreenshotTheme(theme);
             seleniumHandler.click(TaskCard.TASK_CARD_TITLE_ID_PREFIX + task.getKey());
             seleniumHandler.setTextField(TaskDialog.NAME_FIELD_ID, "Unsaved task help input");
@@ -672,14 +669,14 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
             assertEquals("Unsaved task help input", seleniumHandler.findElement(By.id(TaskDialog.NAME_FIELD_ID)).getDomProperty("value"));
             closeOwnerWithHelp(TaskDialog.HELP_BUTTON_ID, TaskDialog.TASK_DIALOG, TaskDialog.CANCEL_BUTTON);
 
-            navigateTo(Backlog.ROUTE + "?sprint=" + sprint.getId());
+            navigateTo(SprintPlan.ROUTE + "?sprint=" + sprint.getId());
             seleniumHandler.waitForChartRendered(ChartIds.GANTT_CHART);
-            seleniumHandler.click(Backlog.EDIT_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.EDIT_BUTTON_ID);
             seleniumHandler.waitForChartRendered(ChartIds.GANTT_CHART);
             seleniumHandler.click(TaskGrid.TASK_GRID_DEPENDENCY_PREFIX + task.getName());
             verifyDialogHelp(DependencyDialog.HELP_BUTTON_ID, DependencyDialog.DEPENDENCY_DIALOG);
             closeOwnerWithHelp(DependencyDialog.HELP_BUTTON_ID, DependencyDialog.DEPENDENCY_DIALOG, DependencyDialog.CANCEL_BUTTON);
-            seleniumHandler.click(Backlog.CANCEL_BUTTON_ID);
+            seleniumHandler.click(SprintPlan.CANCEL_BUTTON_ID);
         }
         assertEquals("Help task", peg.taskApi.getById(task.getId()).getName());
         assertTrue(peg.worklogApi.getAll(sprint.getId()).isEmpty());
@@ -713,8 +710,8 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
     }
 
     private void verifyMainLayoutHelp(boolean admin) {
-        seleniumHandler.click(ProductListView.PRODUCT_HELP_BUTTON);
-        String drawerId = ProductListView.PRODUCT_HELP_BUTTON + "-drawer";
+        seleniumHandler.click(Products.PRODUCT_HELP_BUTTON);
+        String drawerId = Products.PRODUCT_HELP_BUTTON + "-drawer";
         seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(By.id(drawerId)));
         seleniumHandler.waitUntil(driver -> !driver.findElements(By.cssSelector("#" + drawerId + " vaadin-details")).isEmpty());
         WebElement drawer = seleniumHandler.findElement(By.id(drawerId));

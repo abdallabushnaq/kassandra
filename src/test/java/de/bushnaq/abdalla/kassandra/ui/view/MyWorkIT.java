@@ -164,7 +164,7 @@ class MyWorkIT extends AbstractKeycloakUiTestUtil {
             seleniumHandler.click(MainLayout.ID_BOTTOM_PREFIX + "my_work");
             seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(By.id(MyWork.FIRST_TASK_ID)));
             seleniumHandler.click(bottomSprints);
-            seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("/ui/" + AllSprints.ROUTE));
+            seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("/ui/" + AllSprintsTimeline.ROUTE));
         } finally {
             seleniumHandler.setWindowSize(1600, 1000);
         }
@@ -174,7 +174,7 @@ class MyWorkIT extends AbstractKeycloakUiTestUtil {
         sprint.setStatus(Status.CLOSED);
         peg.sprintApi.update(sprint);
         seleniumHandler.getAndCheck("http://localhost:" + allocatedPort + "/ui/");
-        seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("/ui/" + AllSprints.ROUTE));
+        seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("/ui/" + AllSprintsTimeline.ROUTE));
         seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "my_work");
         seleniumHandler.waitUntil(ExpectedConditions.textToBePresentInElementLocated(By.cssSelector(".my-work-content"), "You have no open task in a running sprint."));
     }

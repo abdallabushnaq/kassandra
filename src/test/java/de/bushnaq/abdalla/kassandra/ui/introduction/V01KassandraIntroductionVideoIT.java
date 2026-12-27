@@ -93,9 +93,9 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
     @Autowired
     AboutViewTester aboutViewTester;
     @Autowired
-    private ProductListViewTester   productListViewTester;
+    private ProductsTester   productsTester;
     @Autowired
-    private UserListViewTester      userListViewTester;
+    private PeopleUsersTester      peopleUsersTester;
 
     /**
      * Configures the shared {@link InstructionVideo} metadata for this video before any test runs.
@@ -163,7 +163,7 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         //---------------------------------------------------------------------------------------
         paul.narrateAsync(NORMAL, "Now I want to know how all our projects are doing. For this, I open All sprints in the menu on the left.");
         seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "sprints");
-        seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("/ui/" + AllSprints.ROUTE));
+        seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("/ui/" + AllSprintsTimeline.ROUTE));
         paul.narrate(NORMAL, "A sprint is a piece of work with a start and an end. The timeline shows all of them: closed, running and in planning.").pause();
         paul.narrate(NORMAL, "Orange means that a sprint needs attention. The table below tells me why, for example because the sprint should have ended days ago.").pause();
         paul.narrate(NORMAL, "The menu on the left shows the same sprints on every page, so the sprints that need attention are always one click away.").pause();
@@ -183,14 +183,14 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         logHeader("Board");
         //---------------------------------------------------------------------------------------
         paul.narrateAsync(NORMAL, "Next to the Overview is the Board.");
-        seleniumHandler.click(ActiveSprints.MENU_ITEM_ID);
-        seleniumHandler.waitForElementToBeClickable(ActiveSprints.ID_GROUPING_MODE_SELECTOR);
+        seleniumHandler.click(SprintBoard.MENU_ITEM_ID);
+        seleniumHandler.waitForElementToBeClickable(SprintBoard.ID_GROUPING_MODE_SELECTOR);
         paul.narrate(NORMAL, "Here the team sees all tasks of the sprint as cards: to do, in progress and done. To move a task on, drag its card to the next column.").pause();
         //---------------------------------------------------------------------------------------
         logHeader("Plan");
         //---------------------------------------------------------------------------------------
         paul.narrateAsync(NORMAL, "The third tab is the Plan.");
-        seleniumHandler.click(Backlog.MENU_ITEM_ID);
+        seleniumHandler.click(SprintPlan.MENU_ITEM_ID);
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_CHART);
         paul.narrate(NORMAL, "This is where a sprint begins. We write down the tasks, group them into stories, and choose who does them.").pause();
         paul.narrate(NORMAL, "Every task has two estimates: the best case and the worst case. Nobody knows exactly how long a task takes, and with two numbers we can be honest about it.").pause();
@@ -200,7 +200,7 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         //---------------------------------------------------------------------------------------
         paul.narrateAsync(NORMAL, "But people are not always there. So the plan also has to know about vacations and holidays.");
         seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "absences");
-        seleniumHandler.waitForElementToBeClickable(TeamAbsences.PAGE_TITLE_ID);
+        seleniumHandler.waitForElementToBeClickable(Absences.PAGE_TITLE_ID);
         paul.narrate(NORMAL, "Absences shows who is away in the next weeks. The gray days are weekends and holidays, and they can be different for each person, because Kassandra knows where everybody works.").pause();
         paul.narrate(NORMAL, "When somebody is away without a plan, the team sees it here too. The reason stays private: only the person and administrators can see it.").pause();
         //---------------------------------------------------------------------------------------
@@ -215,7 +215,7 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         logHeader("Products");
         //---------------------------------------------------------------------------------------
         paul.narrateAsync(NORMAL, "Where do sprints come from? They belong to a product.");
-        productListViewTester.switchToProductListView();
+        productsTester.switchToProducts();
         paul.narrate(NORMAL, "A product is what we build, for example an app or an online service. It has versions, a version has features, and we build a feature in one or more sprints.").pause();
         paul.narrate(NORMAL, "A product also decides who has access. If a person may not see a product, they do not see its sprints either.").pause();
         //---------------------------------------------------------------------------------------
@@ -223,7 +223,7 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         //---------------------------------------------------------------------------------------
         paul.narrateAsync(NORMAL, "As an administrator, I add people and groups under People in the menu on the left.");
         seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "people");
-        seleniumHandler.waitForElementToBeClickable(UserListView.USER_LIST_PAGE_TITLE);
+        seleniumHandler.waitForElementToBeClickable(PeopleUsers.USER_LIST_PAGE_TITLE);
         long userCount = userRepository.count();
         assertEquals(userCount + " people",
                 seleniumHandler.findElement(By.id(FilterBar.ID_COUNT)).getText(),
@@ -233,9 +233,9 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         logHeader("Kassandra Agent");
         //---------------------------------------------------------------------------------------
         paul.narrateAsync(NORMAL, "And if you do not want to click at all, you can ask.");
-        seleniumHandler.click(ProductListView.MENU_ITEM_ID);
-        seleniumHandler.waitForElementToBeClickable(ProductListView.PRODUCT_LIST_PAGE_TITLE);
-        seleniumHandler.click(ProductListView.PRODUCT_AI_PANEL_BUTTON);
+        seleniumHandler.click(Products.MENU_ITEM_ID);
+        seleniumHandler.waitForElementToBeClickable(Products.PRODUCT_LIST_PAGE_TITLE);
+        seleniumHandler.click(Products.PRODUCT_AI_PANEL_BUTTON);
         paul.narrate(NORMAL, "The Kassandra agent answers questions and also does work for you, for example creating a product or a sprint. It can only see and change what you can see and change.").pause();
         if (HumanizedSeleniumHandler.isSeleniumHeadless()) {
             log.info("Skipping the AI question in headless mode because no AI service is expected.");

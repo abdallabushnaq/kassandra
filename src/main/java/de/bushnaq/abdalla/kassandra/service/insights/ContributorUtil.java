@@ -76,16 +76,16 @@ public final class ContributorUtil {
     /**
      * Calculates delay metrics from the sprint's current state.
      *
-     * <p>Original and replayed states use the same Quality Board schedule-delay calculation.
+     * <p>Original and replayed states use the same sprint overview schedule-delay calculation.
      *
      * @param sprint sprint state to measure; its derived totals are recalculated
      * @param now    reporting timestamp
      * @return effort and schedule delays; either delay can be {@code null}
      */
-    public static QualityBoardDelayMetrics calculateQualityBoardDelayMetrics(Sprint sprint, LocalDateTime now) {
+    public static SprintDelayMetrics calculateSprintDelayMetrics(Sprint sprint, LocalDateTime now) {
         sprint.recalculate(now);
         SprintDelay delay = SprintDelay.of(sprint, now);
-        return new QualityBoardDelayMetrics(delay.effort(), delay.schedule());
+        return new SprintDelayMetrics(delay.effort(), delay.schedule());
     }
 
     /**
@@ -123,6 +123,6 @@ public final class ContributorUtil {
      * @param effortDelay   effort delay calculated from the reporting state
      * @param scheduleDelay schedule delay, or {@code null} if it cannot be calculated
      */
-    public record QualityBoardDelayMetrics(Duration effortDelay, Duration scheduleDelay) {
+    public record SprintDelayMetrics(Duration effortDelay, Duration scheduleDelay) {
     }
 }
