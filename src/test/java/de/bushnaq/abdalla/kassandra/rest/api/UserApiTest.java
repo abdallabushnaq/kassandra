@@ -141,7 +141,11 @@ public class UserApiTest extends AbstractTestUtil {
             sprint.setStatus(states[i]);
             peg.sprintApi.update(sprint);
         }
-        peg.productAclApi.grantUserAccess(product.getId(), users.get(3).getId());
+        UUID withoutTask = users.get(3).getId();
+        // The person who creates a product has access already
+        if (peg.productAclApi.getAcl(product.getId()).stream().noneMatch(entry -> withoutTask.equals(entry.getUserId()))) {
+            peg.productAclApi.grantUserAccess(product.getId(), withoutTask);
+        }
         assertEquals(Set.of(users.get(0).getId(), users.get(1).getId()),
                 peg.userApi.getAllOfProduct(product.getId()).stream().map(User::getId).collect(Collectors.toSet()));
     }
