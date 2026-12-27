@@ -87,6 +87,23 @@ public class UserApi extends AbstractApi {
     }
 
     /**
+     * Get the people who can work on a product.
+     *
+     * @param productId the product
+     * @return everybody with access, directly or through a group
+     */
+    public List<User> getAllOfProduct(UUID productId) {
+        ResponseEntity<User[]> response = executeWithErrorHandling(() -> restTemplate.exchange(
+                getBaseUrl() + "/user/product/{productId}",
+                HttpMethod.GET,
+                createHttpEntity(),
+                User[].class,
+                productId
+        ));
+        return Arrays.asList(response.getBody());
+    }
+
+    /**
      * Get all avatar info (resized, original, and prompt) for a user.
      *
      * @param userId The user ID

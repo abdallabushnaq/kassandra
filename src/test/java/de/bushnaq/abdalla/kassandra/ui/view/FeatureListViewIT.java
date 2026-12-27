@@ -162,7 +162,7 @@ public class FeatureListViewIT extends AbstractKeycloakUiTestUtil {
                 ProductListView.PRODUCT_HELP_BUTTON + "-drawer")));
         String text = driver.findElement(drawer).getDomProperty("textContent").replaceAll("\\s+", " ");
         assertTrue(text.contains("belongs to the row where you added it"), text);
-        assertTrue(text.contains("Manage Availability"), text);
+        assertTrue(text.contains("Personal page"), text);
         assertTrue(text.contains("Manage Work Week"), text);
         assertTrue(text.contains("Undo history"), text);
         assertTrue(text.contains("Administer the server"), text);

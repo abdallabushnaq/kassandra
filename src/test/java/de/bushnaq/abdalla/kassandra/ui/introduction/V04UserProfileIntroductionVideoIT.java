@@ -17,13 +17,14 @@
 
 package de.bushnaq.abdalla.kassandra.ui.introduction;
 
+import de.bushnaq.abdalla.kassandra.ui.dialog.ProfileDialog;
+import de.bushnaq.abdalla.kassandra.ui.view.PersonalPage;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ImagePromptDialog;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.UserProfileView;
 import de.bushnaq.abdalla.kassandra.ui.view.util.AboutViewTester;
 import de.bushnaq.abdalla.kassandra.ui.view.util.ProductListViewTester;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
@@ -106,7 +107,7 @@ public class V04UserProfileIntroductionVideoIT extends AbstractIntroductionVideo
         var originalUser = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new AssertionError("Christopher Paul's user record should exist"));
         seleniumHandler.setHighlightEnabled(true);//highlight elements starting now
-        paul.narrateAsync(NORMAL, "Let's open the user menu and navigate to the User Profile page.");
+        paul.narrateAsync(NORMAL, "Let's open the user menu and open the personal page.");
         seleniumHandler.click(MainLayout.ID_USER_MENU);
         seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
 
@@ -114,19 +115,20 @@ public class V04UserProfileIntroductionVideoIT extends AbstractIntroductionVideo
         // Explain Profile Page Purpose
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(UserProfileView.PROFILE_PAGE_TITLE);
-        paul.narrate(NORMAL, "This is your personal profile page where you can edit your display name, personal color, and avatar icon.");
+        seleniumHandler.highlight(PersonalPage.PAGE_TITLE_ID);
+        paul.narrate(NORMAL, "This is your personal page. Edit profile lets you change your display name, personal color, and avatar icon.");
+        seleniumHandler.click(PersonalPage.EDIT_PROFILE_BUTTON);
 
         //---------------------------------------------------------------------------------------
         // Use Case - Name Change
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(UserProfileView.USER_NAME_FIELD);
+        seleniumHandler.highlight(ProfileDialog.USER_NAME_FIELD);
         paul.narrate(NORMAL, "Let's say I recently married and decided to change my last name to my wife's. I'll update my display name to reflect this change. This is the name that will appear in task assignments, reports, and calendars.");
-        assertEquals(originalUser.getName(), seleniumHandler.getTextField(UserProfileView.USER_NAME_FIELD),
+        assertEquals(originalUser.getName(), seleniumHandler.getTextField(ProfileDialog.USER_NAME_FIELD),
                 "The profile should initially display the current user's name");
-        seleniumHandler.setTextField(UserProfileView.USER_NAME_FIELD, "Christopher Wilson");
-        assertEquals("Christopher Wilson", seleniumHandler.getTextField(UserProfileView.USER_NAME_FIELD),
+        seleniumHandler.setTextField(ProfileDialog.USER_NAME_FIELD, "Christopher Wilson");
+        assertEquals("Christopher Wilson", seleniumHandler.getTextField(ProfileDialog.USER_NAME_FIELD),
                 "The name field should show the updated name");
 
         if (!headless) {
@@ -134,9 +136,9 @@ public class V04UserProfileIntroductionVideoIT extends AbstractIntroductionVideo
             // Generate Avatar - Open Dialog
             //---------------------------------------------------------------------------------------
 
-            seleniumHandler.highlight(UserProfileView.GENERATE_AVATAR_BUTTON);
-            paul.narrate(NORMAL, "Now let's create a custom avatar icon using Kassandra's AI image generation feature. I'll click the magic wand button next to my name field.");
-            seleniumHandler.click(UserProfileView.GENERATE_AVATAR_BUTTON);
+            seleniumHandler.highlight(ProfileDialog.GENERATE_AVATAR_BUTTON);
+            paul.narrate(NORMAL, "Now let's create a custom avatar icon using Kassandra's AI image generation feature. I'll choose Change picture.");
+            seleniumHandler.click(ProfileDialog.GENERATE_AVATAR_BUTTON);
             seleniumHandler.wait(1000);
 
             //---------------------------------------------------------------------------------------
@@ -250,9 +252,9 @@ public class V04UserProfileIntroductionVideoIT extends AbstractIntroductionVideo
         // Use Case - Color Change
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(UserProfileView.USER_COLOR_PICKER);
+        seleniumHandler.highlight(ProfileDialog.USER_COLOR_PICKER);
         paul.narrate(NORMAL, "I also want to change my color. I'm working with another developer who is already using red, so let me pick a different color to better distinguish my tasks from hers.");
-        seleniumHandler.setColorPickerValue(UserProfileView.USER_COLOR_PICKER, "#00FF00");
+        seleniumHandler.setColorPickerValue(ProfileDialog.USER_COLOR_PICKER, "#00FF00");
         seleniumHandler.wait(1000);
 
         //---------------------------------------------------------------------------------------
@@ -266,7 +268,7 @@ public class V04UserProfileIntroductionVideoIT extends AbstractIntroductionVideo
         //---------------------------------------------------------------------------------------
 
         paul.narrateAsync(NORMAL, "Now let's save all these changes - my new name, avatar, and color.");
-        seleniumHandler.click(UserProfileView.SAVE_PROFILE_BUTTON);
+        seleniumHandler.click(ProfileDialog.SAVE_PROFILE_BUTTON);
 
         //---------------------------------------------------------------------------------------
         // Verify Changes

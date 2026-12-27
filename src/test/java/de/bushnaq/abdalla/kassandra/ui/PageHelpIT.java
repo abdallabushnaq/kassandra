@@ -163,13 +163,13 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
                         UserDialog.USER_DIALOG, UserDialog.CANCEL_BUTTON),
                 Arguments.of(UserGroupListView.ROUTE, UserGroupListView.CREATE_GROUP_BUTTON, UserGroupDialog.HELP_BUTTON_ID,
                         UserGroupDialog.GROUP_DIALOG, UserGroupDialog.CANCEL_BUTTON),
-                Arguments.of(AvailabilityListView.ROUTE, AvailabilityListView.CREATE_AVAILABILITY_BUTTON, AvailabilityDialog.HELP_BUTTON_ID,
+                Arguments.of(PersonalPage.ROUTE, PersonalPage.CREATE_AVAILABILITY_BUTTON, AvailabilityDialog.HELP_BUTTON_ID,
                         AvailabilityDialog.AVAILABILITY_DIALOG, AvailabilityDialog.CANCEL_BUTTON),
-                Arguments.of(LocationListView.ROUTE, LocationListView.CREATE_LOCATION_BUTTON, LocationDialog.HELP_BUTTON_ID,
+                Arguments.of(PersonalPage.ROUTE, PersonalPage.CREATE_LOCATION_BUTTON, LocationDialog.HELP_BUTTON_ID,
                         LocationDialog.LOCATION_DIALOG, LocationDialog.CANCEL_BUTTON),
-                Arguments.of(OffDayListView.ROUTE, OffDayListView.CREATE_OFFDAY_BUTTON, OffDayDialog.HELP_BUTTON_ID,
+                Arguments.of(PersonalPage.ROUTE, PersonalPage.CREATE_OFFDAY_BUTTON, OffDayDialog.HELP_BUTTON_ID,
                         OffDayDialog.OFFDAY_DIALOG, OffDayDialog.CANCEL_BUTTON),
-                Arguments.of(UserWorkWeekListView.ROUTE, UserWorkWeekListView.CREATE_BUTTON, UserWorkWeekDialog.HELP_BUTTON_ID,
+                Arguments.of(PersonalPage.ROUTE, PersonalPage.CREATE_WORK_WEEK_BUTTON, UserWorkWeekDialog.HELP_BUTTON_ID,
                         UserWorkWeekDialog.USER_WORK_WEEK_DIALOG, UserWorkWeekDialog.CANCEL_BUTTON),
                 Arguments.of(WorkWeekListView.ROUTE, WorkWeekListView.CREATE_BUTTON, WorkWeekDialog.HELP_BUTTON_ID,
                         WorkWeekDialog.WORK_WEEK_DIALOG, WorkWeekDialog.CANCEL_BUTTON));
@@ -381,12 +381,8 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
         prepareDialogPlanningContext();
         Map<String, String> titles = Map.ofEntries(
-                Map.entry(MainLayout.ID_USER_MENU_AVAILABILITY, "User Availability"),
-                Map.entry(MainLayout.ID_USER_MENU_LOCATION, "User Location"),
-                Map.entry(MainLayout.ID_USER_MENU_OFF_DAYS, "User Off Days"),
-                Map.entry(MainLayout.ID_USER_MENU_WORK_WEEK, "User Work Week"),
-                Map.entry(MainLayout.ID_USER_MENU_VIEW_PROFILE, "User Profile"),
-                Map.entry(MainLayout.ID_USER_MENU_IDENTITY_PROVIDERS, "Identity Providers"),
+                Map.entry(MainLayout.ID_USER_MENU_VIEW_PROFILE, "Personal page"),
+                Map.entry(MainLayout.ID_USER_MENU_IDENTITY_PROVIDERS, "Login providers"),
                 Map.entry(MainLayout.ID_USER_MENU_MANAGE_USER_GROUPS, "Groups"),
                 Map.entry(MainLayout.ID_USER_MENU_MANAGE_USERS, "Users"),
                 Map.entry(MainLayout.ID_USER_MENU_MANAGE_WORK_WEEKS, "Work weeks"),
@@ -395,14 +391,14 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
                 Map.entry(MainLayout.ID_USER_MENU_AUDIT, "Audit"),
                 Map.entry(MainLayout.ID_USER_MENU_ABOUT, "About Kassandra"));
         seleniumHandler.click(MainLayout.ID_USER_MENU);
-        seleniumHandler.waitForElementToBeClickable(MainLayout.ID_USER_MENU_AVAILABILITY);
+        seleniumHandler.waitForElementToBeClickable(MainLayout.ID_USER_MENU_VIEW_PROFILE);
         List<String> menuIds = seleniumHandler.getDriver()
                 .findElements(By.cssSelector("[id^='main-layout-user-menu-']"))
                 .stream().map(element -> element.getDomAttribute("id"))
                 .filter(id -> !MainLayout.ID_USER_MENU_LOGOUT.equals(id)).toList();
         assertEquals(titles.keySet(), new HashSet<>(menuIds));
-        seleniumHandler.findElement(By.id(MainLayout.ID_USER_MENU_AVAILABILITY)).sendKeys(Keys.ESCAPE);
-        seleniumHandler.waitUntilGone(By.id(MainLayout.ID_USER_MENU_AVAILABILITY));
+        seleniumHandler.findElement(By.id(MainLayout.ID_USER_MENU_VIEW_PROFILE)).sendKeys(Keys.ESCAPE);
+        seleniumHandler.waitUntilGone(By.id(MainLayout.ID_USER_MENU_VIEW_PROFILE));
         for (String menuId : menuIds) {
             seleniumHandler.click(MainLayout.ID_USER_MENU);
             seleniumHandler.click(menuId);
@@ -423,10 +419,9 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         Sprint  sprint  = prepareDialogPlanningContext();
         Feature feature = peg.featureApi.getById(sprint.getFeatureId());
         Version version = peg.versionApi.getById(feature.getVersionId());
-        List<Class<? extends Component>> views = List.of(UserProfileView.class, ServerSettingsView.class,
-                OidcProviderManagementView.class, AboutView.class, AvailabilityListView.class,
-                LocationListView.class, OffDayListView.class, WorkWeekListView.class,
-                UserWorkWeekListView.class, AuditLogView.class, MyWork.class);
+        List<Class<? extends Component>> views = List.of(PersonalPage.class, ServerSettingsView.class,
+                OidcProviderManagementView.class, AboutView.class, TeamAbsences.class, WorkWeekListView.class,
+                AuditLogView.class, MyWork.class);
         for (Class<? extends Component> view : views) {
             String route = view.getAnnotation(Route.class).value().split("/:")[0];
             navigateTo(route);
@@ -460,8 +455,8 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
 
         seleniumHandler.click(MainLayout.ID_USER_MENU);
         seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
-        seleniumHandler.waitForElementToBeClickable(UserProfileView.PROFILE_PAGE_TITLE);
-        assertEquals("User Profile", seleniumHandler.findElement(By.id(MainLayout.ID_BREADCRUMBS)).getText());
+        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
+        assertEquals("Personal page", seleniumHandler.findElement(By.id(MainLayout.ID_BREADCRUMBS)).getText());
         seleniumHandler.click(MainLayout.ID_USER_MENU);
         seleniumHandler.click(MainLayout.ID_USER_MENU_ABOUT);
         seleniumHandler.waitForElementToBeClickable(AboutView.ABOUT_PAGE_TITLE);
@@ -724,9 +719,9 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(By.id(drawerId)));
         seleniumHandler.waitUntil(driver -> !driver.findElements(By.cssSelector("#" + drawerId + " vaadin-details")).isEmpty());
         WebElement drawer = seleniumHandler.findElement(By.id(drawerId));
-        seleniumHandler.waitUntil(driver -> drawer.getDomProperty("textContent").contains("Manage Availability"));
+        seleniumHandler.waitUntil(driver -> drawer.getDomProperty("textContent").contains("Personal page"));
         String text = drawer.getDomProperty("textContent");
-        assertTrue(text.contains("Manage Availability"));
+        assertTrue(text.contains("Personal page"));
         assertEquals(admin, text.contains("Administer the server"));
         assertEquals(admin, text.contains("Saved client secrets are not displayed"));
         assertFalse(drawer.getDomProperty("innerHTML").contains(admin ? "/MainLayout/user/" : "/MainLayout/admin/"));
@@ -747,7 +742,7 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
         WebElement drawer = driver.findElement(By.id(drawerId));
         drawer.findElement(By.xpath(".//vaadin-button[normalize-space(.)='Expand all']")).click();
         wait.until(webDriver -> driver.findElements(chapters).stream().allMatch(chapter -> chapter.getDomAttribute("opened") != null));
-        wait.until(webDriver -> drawer.getDomProperty("textContent").contains("Manage Availability"));
+        wait.until(webDriver -> drawer.getDomProperty("textContent").contains("Personal page"));
         String text = drawer.getDomProperty("textContent");
         assertTrue(text.contains("Use the main menu and header"), helpButtonId);
         assertEquals(admin, text.contains("Administer the server"), helpButtonId);

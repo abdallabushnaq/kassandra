@@ -17,13 +17,13 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view;
 
+import de.bushnaq.abdalla.kassandra.ui.component.EntryCard;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.HasSize;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.formlayout.FormLayout;
-import com.vaadin.flow.component.html.H1;
-import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.BeforeEnterEvent;
@@ -47,7 +47,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 @Route(SetupView.ROUTE)
 @PageTitle("Set up Kassandra")
 @AnonymousAllowed
-public class SetupView extends VerticalLayout implements BeforeEnterObserver {
+public class SetupView extends Div implements BeforeEnterObserver {
 
     /**
      * The public setup route.
@@ -107,9 +107,7 @@ public class SetupView extends VerticalLayout implements BeforeEnterObserver {
         this.securityConfigurationService = securityConfigurationService;
         this.oidcProviderApi = oidcProviderApi;
 
-        setSizeFull();
-        setAlignItems(Alignment.CENTER);
-        setJustifyContentMode(JustifyContentMode.CENTER);
+        addClassName("entry-page");
         showCurrentStep();
     }
 
@@ -160,9 +158,8 @@ public class SetupView extends VerticalLayout implements BeforeEnterObserver {
         });
         save.setId(VALIDATE_PROVIDER_BUTTON);
 
-        add(new H1("Configure sign-in"), new Paragraph(
-                "Enter the details of the first OpenID Connect provider. Kassandra validates the issuer discovery document before enabling it."),
-                form(displayName, issuerUri, clientId, clientSecret, scopes, save));
+        add(createCard("Step 2 of 2: sign-in", "Enter the OpenID Connect provider of your organization. Kassandra checks its address before saving it.",
+                save, displayName, issuerUri, clientId, clientSecret, scopes));
     }
 
     private void addRecoveryCredentialForm() {
@@ -186,15 +183,20 @@ public class SetupView extends VerticalLayout implements BeforeEnterObserver {
         });
         continueButton.setId(CLAIM_SETUP_BUTTON);
 
-        add(new H1("Set up Kassandra"), new Paragraph(
-                "Enter the deployment setup token and create a password for the restricted recovery account."),
-                form(setupToken, recoveryPassword, confirmation, continueButton));
+        add(createCard("Step 1 of 2: recovery account", "The setup token is in the configuration of the server. The recovery account helps if nobody can sign in any more.",
+                continueButton, setupToken, recoveryPassword, confirmation));
     }
 
-    private FormLayout form(Component... components) {
-        FormLayout formLayout = new FormLayout();
-        formLayout.add(components);
-        return formLayout;
+    private EntryCard createCard(String title, String text, Button button, HasSize... fields) {
+        EntryCard card = new EntryCard(title, text);
+        for (HasSize field : fields) {
+            field.setWidthFull();
+            card.add((Component) field);
+        }
+        button.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        button.setWidthFull();
+        card.add(button);
+        return card;
     }
 
     private OidcProviderCreateRequest createProviderRequest(String displayName, String issuerUri, String clientId,

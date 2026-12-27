@@ -294,6 +294,8 @@ public class GanttChartService {
             case "VACATION" -> "V";
             case "TRIP" -> "T";
             case "SICK" -> "S";
+            case "AWAY" -> "A";
+            case "AWAY_UNPLANNED" -> "U";
             default -> "H";
         };
     }

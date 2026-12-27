@@ -107,22 +107,18 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     public static final String             ID_USER_MENU                    = "main-layout-user-menu";
     public static final String             ID_USER_MENU_ABOUT              = "main-layout-user-menu-about";
     public static final String             ID_USER_MENU_AUDIT              = "main-layout-user-menu-audit";
-    public static final String             ID_USER_MENU_AVAILABILITY       = "main-layout-user-menu-availability";
     /**
      * Stable ID for the administrator's identity-provider menu entry.
      */
     public static final String             ID_USER_MENU_IDENTITY_PROVIDERS = "main-layout-user-menu-identity-providers";
     /** Stable ID for the administrator's assistant page. */
     public static final String             ID_USER_MENU_KASSANDRA          = "main-layout-user-menu-kassandra";
-    public static final String             ID_USER_MENU_LOCATION           = "main-layout-user-menu-location";
     public static final String             ID_USER_MENU_LOGOUT             = "main-layout-user-menu-logout";
     public static final String             ID_USER_MENU_MANAGE_SETTINGS    = "main-layout-user-menu-manage-settings";
     public static final String             ID_USER_MENU_MANAGE_USERS       = "main-layout-user-menu-manage-users";
     public static final String             ID_USER_MENU_MANAGE_USER_GROUPS = "main-layout-user-menu-manage-user-groups";
     public static final String             ID_USER_MENU_MANAGE_WORK_WEEKS  = "main-layout-user-menu-manage-work-weeks";
-    public static final String             ID_USER_MENU_OFF_DAYS           = "main-layout-user-menu-off-days";
     public static final String             ID_USER_MENU_VIEW_PROFILE       = "main-layout-user-menu-view-profile";
-    public static final String             ID_USER_MENU_WORK_WEEK          = "main-layout-user-menu-work-week";
     private static final String            OPEN_PANEL                      = "top-bar-open";
     private final       Collection<UUID>   activeProductIds                = new LinkedHashSet<>();
     private final       Map<UUID, Product> activeProducts                  = new HashMap<>();
@@ -163,13 +159,14 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     private final TaskDialogOpener            taskDialogOpener;
     private final Tabs                        tabs                      = new Tabs();
     private       List<MenuSection.Page>      tabPages                  = List.of();
-    private       String                      tabsUserEmail;
     private final ThemeSessionState           themeSessionState;
+    private       Registration                profileChangedRegistration;
     private       Registration                themeChangedRegistration;
     private       ThemeToggle                 themeToggle;
     private final UndoHistoryPanel            undoHistoryPanel;
     private final UserApi                     userApi;
     private       Image                       userAvatarImage;
+    private final Span                        userName                  = new Span();
     private final Map<String, Optional<User>> usersByEmail              = new HashMap<>();
     private       String                      viewContext;
 
@@ -208,7 +205,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         UI.getCurrent().getPage().addJavaScript("/js/tooltips.js");
         setPrimarySection(Section.DRAWER);
         addClassName("main-layout"); // scope CSS to this layout
-        sideMenu = new SideMenu(visibleSections(), SecurityUtils.getUserEmail());
+        sideMenu = new SideMenu(visibleSections());
         sideMenu.setId(ID_NAVIGATION);
         addToDrawer(createSideBar());
         addToNavbar(createTopBar());
@@ -257,7 +254,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         updateChatAgentContext();
         breadcrumbs.clear();
         breadcrumbs.addItem(title, view);
-        updateNavigation(view, event.getRouteParameters().get("user-email").orElse(email));
+        updateNavigation(view);
     }
 
     private void cacheUserAvatar(String email) {
@@ -380,6 +377,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         Div row = new Div(menuToggle, path, historyButton, helpSlot, chatButton);
         row.addClassName("top-bar-row");
         tabs.addClassName("top-bar-tabs");
+        tabs.setVisible(false); // the pages of the user menu have no tabs
         tabs.addThemeVariants(TabsVariant.LUMO_SMALL);
         Div topBar = new Div(row, tabs);
         topBar.addClassName("top-bar");
@@ -433,13 +431,13 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     /**
      * Shows the tabs of the section of a page and marks the page in the menu.
      */
-    private void updateNavigation(Class<? extends Component> view, String userEmail) {
+    private void updateNavigation(Class<? extends Component> view) {
         if (!MenuSection.isSprintPage(view)) {
             currentSprintId = null; // the pages of a sprint report it themselves
         }
         currentView    = view;
         currentSection = MenuSection.of(view).orElse(null);
-        updateTabs(userEmail);
+        updateTabs();
         bottomLinks.forEach((section, link) -> {
             if (section == currentSection) {
                 link.getElement().setAttribute("aria-current", "page");
@@ -453,12 +451,11 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     /**
      * A page that shows one sprint has the tabs of this sprint, all other pages have the tabs of their section.
      */
-    private void updateTabs(String userEmail) {
+    private void updateTabs() {
         List<MenuSection.Page> pages = currentSection == null ? List.of()
                 : currentSprintId != null ? MenuSection.SPRINT_PAGES : currentSection.getPages();
-        if (!pages.equals(tabPages) || !Objects.equals(userEmail, tabsUserEmail)) {
-            tabPages      = pages;
-            tabsUserEmail = userEmail;
+        if (!pages.equals(tabPages)) {
+            tabPages = pages;
             createTabs();
         }
         tabLinks.forEach((page, link) -> {
@@ -477,9 +474,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
             if (page.view() == InsightsView.class && !kassandraProperties.getUi().getLegacyPrototypePages().isEnabled()) {
                 continue;
             }
-            RouterLink link = currentSection == MenuSection.ABSENCES
-                    ? new RouterLink(page.title(), page.view(), new RouteParameters("user-email", tabsUserEmail))
-                    : new RouterLink(page.title(), page.view());
+            RouterLink link = new RouterLink(page.title(), page.view());
             link.setId(ID_TAB_BASE + page.route());
             tabLinks.put(page, link);
             tabs.add(new Tab(link));
@@ -529,7 +524,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
      */
     public void setCurrentSprint(UUID sprintId) {
         currentSprintId = sprintId;
-        updateTabs(tabsUserEmail);
+        updateTabs();
     }
 
     /**
@@ -619,25 +614,10 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         userMenu.getElement().setAttribute("aria-label", "User menu for " + userEmail);
         var userMenuItem = userMenu.addItem(avatarComponent);
         styleVisibleUserMenuItem(userMenuItem);
-        userMenuItem.add(user == null ? userEmail : user.getName());
+        userName.setText(user == null ? userEmail : user.getName());
+        userMenuItem.add(userName);
 
-        var availabilityItem = userMenuItem.getSubMenu().addItem("Manage Availability", e -> navigateToAvailability(userEmail));
-        styleVisibleUserMenuItem(availabilityItem);
-        availabilityItem.setId(ID_USER_MENU_AVAILABILITY);
-
-        var locationItem = userMenuItem.getSubMenu().addItem("Manage Location", e -> navigateToLocation(userEmail));
-        styleVisibleUserMenuItem(locationItem);
-        locationItem.setId(ID_USER_MENU_LOCATION);
-
-        var offDaysItem = userMenuItem.getSubMenu().addItem("Manage Off Days", e -> navigateToOffDays(userEmail));
-        styleVisibleUserMenuItem(offDaysItem);
-        offDaysItem.setId(ID_USER_MENU_OFF_DAYS);
-
-        var workWeekItem = userMenuItem.getSubMenu().addItem("Manage Work Week", e -> navigateToUserWorkWeek(userEmail));
-        styleVisibleUserMenuItem(workWeekItem);
-        workWeekItem.setId(ID_USER_MENU_WORK_WEEK);
-
-        var viewProfileItem = userMenuItem.getSubMenu().addItem("View Profile", e -> navigateToProfile(userEmail));
+        var viewProfileItem = userMenuItem.getSubMenu().addItem("Personal page", e -> navigateToProfile(userEmail));
         styleVisibleUserMenuItem(viewProfileItem);
         viewProfileItem.setId(ID_USER_MENU_VIEW_PROFILE);
 
@@ -645,7 +625,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         if (SecurityUtils.isAdmin()) {
             userMenuItem.getSubMenu().addSeparator();
 
-            var identityProvidersItem = userMenuItem.getSubMenu().addItem("Identity Providers",
+            var identityProvidersItem = userMenuItem.getSubMenu().addItem("Login providers",
                     e -> UI.getCurrent().navigate(OidcProviderManagementView.class));
             styleVisibleUserMenuItem(identityProvidersItem);
             identityProvidersItem.setId(ID_USER_MENU_IDENTITY_PROVIDERS);
@@ -716,28 +696,12 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         getUI().ifPresent(ui -> ui.getPage().setLocation("/logout"));
     }
 
-    private void navigateToAvailability(String userEmail) {
-        getUI().ifPresent(ui -> ui.navigate("availability/" + userEmail));
-    }
-
-    private void navigateToLocation(String userEmail) {
-        getUI().ifPresent(ui -> ui.navigate("location/" + userEmail));
-    }
-
-    private void navigateToOffDays(String userEmail) {
-        getUI().ifPresent(ui -> ui.navigate("offday/" + userEmail));
-    }
-
     private void navigateToProfile(String userEmail) {
         getUI().ifPresent(ui -> ui.navigate("profile/" + userEmail));
     }
 
     private void navigateToUserGroups() {
         getUI().ifPresent(ui -> ui.navigate("user-group-list"));
-    }
-
-    private void navigateToUserWorkWeek(String userEmail) {
-        getUI().ifPresent(ui -> ui.navigate("user-work-week/" + userEmail));
     }
 
     private void navigateToUsers() {
@@ -769,6 +733,7 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     @Override
     protected void onAttach(AttachEvent attachEvent) {
         super.onAttach(attachEvent);
+        profileChangedRegistration = ComponentUtil.addListener(attachEvent.getUI(), UserProfileChangedEvent.class, event -> updateUser());
         themeChangedRegistration = ComponentUtil.addListener(attachEvent.getUI(), ThemeChangedEvent.class, event -> {
             boolean dark = attachEvent.getUI().getElement().getThemeList().contains(Lumo.DARK);
             updateLogoBasedOnTheme(dark);
@@ -781,11 +746,25 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
 
     @Override
     protected void onDetach(DetachEvent detachEvent) {
+        if (profileChangedRegistration != null) {
+            profileChangedRegistration.remove();
+            profileChangedRegistration = null;
+        }
         if (themeChangedRegistration != null) {
             themeChangedRegistration.remove();
             themeChangedRegistration = null;
         }
         super.onDetach(detachEvent);
+    }
+
+    /** Shows the new name and picture after the profile was changed. */
+    private void updateUser() {
+        userApi.getByEmail(SecurityUtils.getUserEmail()).ifPresent(user -> {
+            userName.setText(user.getName());
+            if (userAvatarImage != null) {
+                userAvatarImage.setSrc(user.getAvatarUrl(UI.getCurrent().getElement().getThemeList().contains(Lumo.DARK)));
+            }
+        });
     }
 
     private String resolveProductAvatarUrl(UUID productId) {

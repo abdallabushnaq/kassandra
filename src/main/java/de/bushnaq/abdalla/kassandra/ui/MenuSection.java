@@ -47,10 +47,7 @@ public enum MenuSection {
             new Page("Groups", UserGroupListView.class),
             new Page("Work weeks", WorkWeekListView.class))),
     ABSENCES("Absences", VaadinIcon.CALENDAR_USER, List.of(
-            new Page("Off Days", OffDayListView.class),
-            new Page("Availability", AvailabilityListView.class),
-            new Page("Location", LocationListView.class),
-            new Page("Work Week", UserWorkWeekListView.class)));
+            new Page("Absences", TeamAbsences.class)));
 
     /** Tabs of a page that shows one sprint. They replace the tabs of the section. */
     public static final List<Page> SPRINT_PAGES = List.of(

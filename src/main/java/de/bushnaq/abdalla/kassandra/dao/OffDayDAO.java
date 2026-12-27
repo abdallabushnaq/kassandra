@@ -19,11 +19,13 @@ package de.bushnaq.abdalla.kassandra.dao;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import de.bushnaq.abdalla.kassandra.dto.OffDayType;
+import de.bushnaq.abdalla.kassandra.rest.OffDayTypeSerializer;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
+import tools.jackson.databind.annotation.JsonSerialize;
 
 import java.util.UUID;
 
@@ -42,6 +44,7 @@ public class OffDayDAO extends AbstractDateRangeDAO {
     @Column(name = "id")
     private UUID       id;
     @Column(nullable = false)
+    @JsonSerialize(using = OffDayTypeSerializer.class)
     private OffDayType type;
     @ManyToOne(fetch = FetchType.LAZY)
     @ToString.Exclude//help intellij debugger not to go into a loop

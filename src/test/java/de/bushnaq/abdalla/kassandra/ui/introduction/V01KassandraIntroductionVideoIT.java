@@ -241,7 +241,7 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         //---------------------------------------------------------------------------------------
         paul.narrateAsync(NORMAL, "Kassandra needs to understand each user's working capacity to generate realistic schedules. It tracks four data points. First: Availability.");
         seleniumHandler.click(MainLayout.ID_USER_MENU);
-        seleniumHandler.click(MainLayout.ID_USER_MENU_AVAILABILITY);
+        seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
 
         paul.narrate(NORMAL, "Availability defines what percentage of a user's working time is dedicated to project tasks during a given period. One hundred percent means fully committed to project work. Fifty percent means the person is splitting their time — perhaps doing support or administrative work alongside project tasks. This feeds directly into the scheduling engine.").pause();
 
@@ -250,7 +250,7 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         //---------------------------------------------------------------------------------------
         paul.narrateAsync(NORMAL, "Second: Location.");
         seleniumHandler.click(MainLayout.ID_USER_MENU);
-        seleniumHandler.click(MainLayout.ID_USER_MENU_LOCATION);
+        seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
 
         paul.narrate(NORMAL, "Location records where a user is based — country and region. Kassandra uses this to automatically apply the correct public holidays for that region. If you relocate, just add a new location record and the holidays update automatically from that date forward. No manual holiday maintenance needed.").pause();
 
@@ -259,8 +259,8 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         //---------------------------------------------------------------------------------------
         paul.narrateAsync(NORMAL, "Third: Work Week.");
         seleniumHandler.click(MainLayout.ID_USER_MENU);
-        seleniumHandler.click(MainLayout.ID_USER_MENU_WORK_WEEK);
-        seleniumHandler.waitForElementToBeClickable(UserWorkWeekListView.PAGE_TITLE);
+        seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
+        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
 
         paul.narrate(NORMAL, "Work Week defines how many hours per day a user works, and on which days of the week. Not everyone works a standard Monday to Friday eight-hour day. Part-time employees, people in different time zones, and those on compressed schedules are all handled here.").pause();
 
@@ -269,7 +269,7 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         //---------------------------------------------------------------------------------------
         paul.narrateAsync(NORMAL, "And fourth: Off Days.");
         seleniumHandler.click(MainLayout.ID_USER_MENU);
-        seleniumHandler.click(MainLayout.ID_USER_MENU_OFF_DAYS);
+        seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
 
         paul.narrate(NORMAL, "Off Days record personal absences — vacations, sick leave, and business trips. Together, availability, location, work week, and off days give Kassandra a complete picture of each person's true working capacity, so the schedule it generates is realistic — not just theoretical.").pause();
         //---------------------------------------------------------------------------------------

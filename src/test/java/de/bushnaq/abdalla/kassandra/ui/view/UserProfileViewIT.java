@@ -17,6 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view;
 
+import de.bushnaq.abdalla.kassandra.ui.dialog.ProfileDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.util.UserProfileViewTester;
@@ -99,9 +100,10 @@ public class UserProfileViewIT extends AbstractKeycloakUiTestUtil {
     @WithMockUser(username = "admin-user", roles = "ADMIN")
     public void testEmptyNameValidation() {
         // Get the current field values first
-        String originalName  = seleniumHandler.getTextField(UserProfileView.USER_NAME_FIELD);
-        String originalEmail = seleniumHandler.getTextField(UserProfileView.USER_EMAIL_FIELD);
-        String originalColor = seleniumHandler.getColorPickerValue(UserProfileView.USER_COLOR_PICKER);
+        UserProfileViewTester.openProfileDialog();
+        String originalName  = seleniumHandler.getTextField(ProfileDialog.USER_NAME_FIELD);
+        String originalEmail = seleniumHandler.getTextField(ProfileDialog.USER_EMAIL_FIELD);
+        String originalColor = seleniumHandler.getColorPickerValue(ProfileDialog.USER_COLOR_PICKER);
 
         UserProfileViewTester.testEmptyNameValidation(originalName, originalEmail, originalColor);
     }
@@ -122,7 +124,7 @@ public class UserProfileViewIT extends AbstractKeycloakUiTestUtil {
         UserProfileViewTester.navigateToProfileFromMenu();
 
         // Verify we're on the profile page by checking for the title
-        seleniumHandler.waitForElementToBeClickable(UserProfileView.PROFILE_PAGE_TITLE);
+        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
     }
 }
 

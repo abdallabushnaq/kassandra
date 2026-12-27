@@ -17,6 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.ui.introduction;
 
+import de.bushnaq.abdalla.kassandra.ui.view.PersonalPage;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
@@ -26,7 +27,6 @@ import de.bushnaq.abdalla.kassandra.ui.component.OffDaysCalendarComponent;
 import de.bushnaq.abdalla.kassandra.ui.dialog.LocationDialog;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.LocationListView;
 import de.bushnaq.abdalla.kassandra.ui.view.util.*;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
@@ -123,16 +123,16 @@ public class V06UserLocationsIntroductionVideoIT extends AbstractIntroductionVid
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.setHighlightEnabled(true);//highlight elements starting now
-        paul.narrateAsync(NORMAL, "Let's open the user menu and navigate to the User Location page.");
+        paul.narrateAsync(NORMAL, "Let's open the user menu and open the personal page.");
         seleniumHandler.click(MainLayout.ID_USER_MENU);
-        seleniumHandler.click(MainLayout.ID_USER_MENU_LOCATION);
+        seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
 
         //---------------------------------------------------------------------------------------
         // Explain Location Page Purpose
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(LocationListView.LOCATION_LIST_PAGE_TITLE);
-        paul.narrate(NORMAL, "This page shows your location history. Each location record defines where you were working during a specific time period.");
+        seleniumHandler.highlight(PersonalPage.PAGE_TITLE_ID);
+        paul.narrate(NORMAL, "This page also shows your location history. Each location record defines where you were working during a specific time period.");
         paul.narrate(NORMAL, "This is important because Kassandra uses this information to automatically populate the correct public holidays for your region when planning sprints and calculating availability.");
 
         //---------------------------------------------------------------------------------------
@@ -152,8 +152,8 @@ public class V06UserLocationsIntroductionVideoIT extends AbstractIntroductionVid
         // Explain Existing Records
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(LocationListView.LOCATION_GRID);
-        paul.narrate(NORMAL, "On the left, the location grid shows my location history.");
+        seleniumHandler.highlight(PersonalPage.LOCATION_LIST);
+        paul.narrate(NORMAL, "On the left, the section Location shows my location history.");
         paul.narrate(NORMAL, "I have one location record starting from my first working day, which is currently active.");
 
         //---------------------------------------------------------------------------------------
@@ -178,7 +178,7 @@ public class V06UserLocationsIntroductionVideoIT extends AbstractIntroductionVid
         //---------------------------------------------------------------------------------------
 
         paul.narrateAsync(NORMAL, "Click the create button.");
-        seleniumHandler.click(LocationListView.CREATE_LOCATION_BUTTON);
+        seleniumHandler.click(PersonalPage.CREATE_LOCATION_BUTTON);
 
         paul.narrate(NORMAL, "First, we select the start date - this is when the new location becomes effective.");
         paul.narrateAsync(NORMAL, "Let's set it to September first, twenty twenty-five.");
@@ -213,8 +213,8 @@ public class V06UserLocationsIntroductionVideoIT extends AbstractIntroductionVid
                 () -> assertEquals("US", californiaLocation.getCountry()),
                 () -> assertEquals("ca", californiaLocation.getState()),
                 () -> assertEquals(californiaStartDate, californiaLocation.getStart()));
-        seleniumHandler.highlight(LocationListView.LOCATION_GRID_START_DATE_PREFIX + "2025-09-01");
-        paul.narrate(NORMAL, "Perfect! The new location record is now visible in the grid.");
+        seleniumHandler.highlight(PersonalPage.LOCATION_START_PREFIX + "2025-09-01");
+        paul.narrate(NORMAL, "Perfect! The new location record is now visible in the list.");
         paul.narrate(NORMAL, "Starting September first, Kassandra will use California holidays instead of North Rhine-Westphalia holidays when calculating my availability and planning sprints.");
         paul.narrate(NORMAL, "My old location record automatically ends the day before the new one begins, ensuring there are no gaps or overlaps.");
 
@@ -228,7 +228,7 @@ public class V06UserLocationsIntroductionVideoIT extends AbstractIntroductionVid
         // Mention Minimum Location Requirement
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(LocationListView.LOCATION_GRID);
+        seleniumHandler.highlight(PersonalPage.LOCATION_LIST);
         paul.narrate(NORMAL, "However, you cannot delete your only location record - Kassandra requires at least one location to calculate holidays properly.");
 
         //---------------------------------------------------------------------------------------

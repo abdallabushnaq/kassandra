@@ -17,10 +17,10 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view;
 
-import com.vaadin.flow.component.html.H1;
-import com.vaadin.flow.component.html.Paragraph;
+import de.bushnaq.abdalla.kassandra.ui.component.EntryCard;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.login.LoginForm;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.login.LoginI18n;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.PageTitle;
@@ -34,7 +34,7 @@ import de.bushnaq.abdalla.kassandra.security.SetupRecoveryAuthenticationProvider
 @Route(RecoveryView.ROUTE)
 @PageTitle("Recover Kassandra access")
 @AnonymousAllowed
-public class RecoveryView extends VerticalLayout implements BeforeEnterObserver {
+public class RecoveryView extends Div implements BeforeEnterObserver {
     /**
      * Identifier of the recovery sign-in view.
      */
@@ -57,17 +57,16 @@ public class RecoveryView extends VerticalLayout implements BeforeEnterObserver 
      */
     public RecoveryView() {
         setId(VIEW_ID);
-        setSizeFull();
-        setAlignItems(Alignment.CENTER);
-        setJustifyContentMode(JustifyContentMode.CENTER);
+        addClassName("entry-page");
 
         recoveryForm = new LoginForm();
         recoveryForm.setId(FORM_ID);
         recoveryForm.setAction("/" + ROUTE + "/login");
         recoveryForm.setForgotPasswordButtonVisible(false);
-        add(new H1("Kassandra recovery"),
-                new Paragraph("Recovery account: " + SetupRecoveryAuthenticationProvider.USERNAME),
-                recoveryForm);
+        LoginI18n texts = LoginI18n.createDefault();
+        texts.getForm().setTitle(""); // the card has a title already
+        recoveryForm.setI18n(texts);
+        add(new EntryCard("Recovery", "Only for repairing the sign-in. The user name is " + SetupRecoveryAuthenticationProvider.USERNAME + ".", recoveryForm));
     }
 
     /**

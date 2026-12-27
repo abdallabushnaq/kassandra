@@ -17,9 +17,10 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view.util;
 
+import de.bushnaq.abdalla.kassandra.ui.dialog.ProfileDialog;
+import de.bushnaq.abdalla.kassandra.ui.view.PersonalPage;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.UserProfileView;
 import org.junit.jupiter.api.Assertions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -62,19 +63,20 @@ public class UserProfileViewTester extends AbstractViewTester {
      * @param newColor the new hex color code (with # prefix) for the user
      */
     public void editProfileNameAndColor(String newName, String newColor) {
+        openProfileDialog();
         // Get the current email (which is read-only and won't change)
-        String currentEmail = seleniumHandler.getTextField(UserProfileView.USER_EMAIL_FIELD);
+        String currentEmail = seleniumHandler.getTextField(ProfileDialog.USER_EMAIL_FIELD);
 
-        seleniumHandler.setTextField(UserProfileView.USER_NAME_FIELD, newName);
-        seleniumHandler.setColorPickerValue(UserProfileView.USER_COLOR_PICKER, newColor);
-        seleniumHandler.click(UserProfileView.SAVE_PROFILE_BUTTON);
+        seleniumHandler.setTextField(ProfileDialog.USER_NAME_FIELD, newName);
+        seleniumHandler.setColorPickerValue(ProfileDialog.USER_COLOR_PICKER, newColor);
+        seleniumHandler.click(ProfileDialog.SAVE_PROFILE_BUTTON);
 
         // Wait for success notification
         seleniumHandler.waitForNotification("success");
 
         // Reload the page to verify the changes were persisted
-        seleniumHandler.getAndCheck("http://localhost:" + port + "/ui/" + UserProfileView.ROUTE);
-        seleniumHandler.waitForElementToBeClickable(UserProfileView.PROFILE_PAGE_TITLE);
+        seleniumHandler.getAndCheck("http://localhost:" + port + "/ui/" + PersonalPage.ROUTE);
+        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
 
         // Verify both fields were saved using verifyProfileFields
         verifyProfileFields(newName, currentEmail, newColor);
@@ -94,7 +96,7 @@ public class UserProfileViewTester extends AbstractViewTester {
         seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
 
         // Wait for the profile page to load
-        seleniumHandler.waitForElementToBeClickable(UserProfileView.PROFILE_PAGE_TITLE);
+        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
     }
 
     /**
@@ -120,11 +122,11 @@ public class UserProfileViewTester extends AbstractViewTester {
 //            seleniumHandler.loginSubmit();
 //            seleniumHandler.waitForElementToBeClickable(ProductListView.PRODUCT_LIST_PAGE_TITLE);
 //        }
-//        seleniumHandler.getAndCheck("http://localhost:" + port + "/ui/" + UserProfileView.ROUTE);
-//        seleniumHandler.waitForElementToBeClickable(UserProfileView.PROFILE_PAGE_TITLE);
+//        seleniumHandler.getAndCheck("http://localhost:" + port + "/ui/" + PersonalPage.ROUTE);
+//        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
         seleniumHandler.click(MainLayout.ID_USER_MENU);
         seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
-        seleniumHandler.waitForElementToBeClickable(UserProfileView.PROFILE_PAGE_TITLE);
+        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
     }
 
     /**
@@ -139,15 +141,15 @@ public class UserProfileViewTester extends AbstractViewTester {
      */
     public void testEmptyNameValidation(String originalName, String originalEmail, String originalColor) {
         // Clear the name field
-        seleniumHandler.setTextField(UserProfileView.USER_NAME_FIELD, "");
-        seleniumHandler.click(UserProfileView.SAVE_PROFILE_BUTTON);
+        seleniumHandler.setTextField(ProfileDialog.USER_NAME_FIELD, "");
+        seleniumHandler.click(ProfileDialog.SAVE_PROFILE_BUTTON);
 
-        // Wait for error notification
-        seleniumHandler.waitForNotification("error");
+        // The dialog stays open and shows the message next to the field
+        Assertions.assertEquals("Enter a name", seleniumHandler.getFieldErrorMessage(ProfileDialog.USER_NAME_FIELD));
 
         // Reload and verify the name wasn't changed
-        seleniumHandler.getAndCheck("http://localhost:" + port + "/ui/" + UserProfileView.ROUTE);
-        seleniumHandler.waitForElementToBeClickable(UserProfileView.PROFILE_PAGE_TITLE);
+        seleniumHandler.getAndCheck("http://localhost:" + port + "/ui/" + PersonalPage.ROUTE);
+        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
 
         // Verify all fields remain unchanged using verifyProfileFields
         verifyProfileFields(originalName, originalEmail, originalColor);
@@ -165,12 +167,20 @@ public class UserProfileViewTester extends AbstractViewTester {
      * @param expectedColor the expected hex color code (with # prefix)
      */
     public void verifyProfileFields(String expectedName, String expectedEmail, String expectedColor) {
-        String actualName  = seleniumHandler.getTextField(UserProfileView.USER_NAME_FIELD);
-        String actualEmail = seleniumHandler.getTextField(UserProfileView.USER_EMAIL_FIELD);
-        String actualColor = seleniumHandler.getColorPickerValue(UserProfileView.USER_COLOR_PICKER);
+        openProfileDialog();
+        String actualName  = seleniumHandler.getTextField(ProfileDialog.USER_NAME_FIELD);
+        String actualEmail = seleniumHandler.getTextField(ProfileDialog.USER_EMAIL_FIELD);
+        String actualColor = seleniumHandler.getColorPickerValue(ProfileDialog.USER_COLOR_PICKER);
 
+        seleniumHandler.closeDialog(ProfileDialog.CANCEL_BUTTON);
         Assertions.assertEquals(expectedName, actualName, "Name mismatch");
         Assertions.assertEquals(expectedEmail, actualEmail, "Email mismatch");
         Assertions.assertEquals(expectedColor, actualColor, "Color mismatch");
+    }
+
+    /** Opens the dialog for name, picture and color. */
+    public void openProfileDialog() {
+        seleniumHandler.click(PersonalPage.EDIT_PROFILE_BUTTON);
+        seleniumHandler.waitForElementToBeClickable(ProfileDialog.SAVE_PROFILE_BUTTON);
     }
 }

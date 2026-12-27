@@ -1,6 +1,6 @@
 /*
  *
- * Copyright (C) 2025-2025 Abdalla Bushnaq
+ * Copyright (C) 2026-2026 Abdalla Bushnaq
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -17,374 +17,193 @@
 
 package de.bushnaq.abdalla.kassandra.ui.component;
 
-import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.theme.lumo.LumoUtility;
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
+import de.bushnaq.abdalla.kassandra.dto.Availability;
+import de.bushnaq.abdalla.kassandra.dto.Location;
 import de.bushnaq.abdalla.kassandra.dto.OffDayType;
 import de.bushnaq.abdalla.kassandra.dto.User;
+import de.bushnaq.abdalla.kassandra.dto.UserWorkWeek;
 import lombok.Getter;
 import lombok.Setter;
-import net.sf.mpxj.ProjectCalendar;
 import net.sf.mpxj.ProjectCalendarException;
 
 import java.time.LocalDate;
 import java.time.Month;
+import java.time.format.TextStyle;
+import java.util.*;
 import java.util.function.Consumer;
 
 /**
- * A component that displays a year calendar with user's off days
- * highlighted according to their type.
+ * The calendar of one person for a year: absences, holidays, days that are free in the work week, and the days on which the
+ * availability, the work week or the location changes.
  */
-public class OffDaysCalendarComponent extends VerticalLayout {
+public class OffDaysCalendarComponent extends Div {
+    public static final  String CALENDAR_NEXT_YEAR_BTN              = "calendar-next-year-btn";
+    public static final  String CALENDAR_PREV_YEAR_BTN              = "calendar-prev-year-btn";
+    /** Prefix of a day, followed by the date. */
+    public static final  String DAY_PREFIX                          = "calendar-day-";
+    public static final  String LEGEND_ITEM_ID_PREFIX_BUSINESS_TRIP = "calendar-legend-item-business-trip";
+    public static final  String LEGEND_ITEM_ID_PREFIX_HOLIDAY       = "calendar-legend-item-holiday";
+    public static final  String LEGEND_ITEM_ID_PREFIX_SICK_LEAVE    = "calendar-legend-item-sick-leave";
+    public static final  String LEGEND_ITEM_ID_PREFIX_VACATION      = "calendar-legend-item-vacation";
+    private static final String CLASS_HOLIDAY                       = "calendar-holiday-day";
+    private static final Map<String, String> CLASSES = Map.of(OffDayType.VACATION.name(), "calendar-vacation-day", OffDayType.SICK.name(), "calendar-sick-day",
+            OffDayType.TRIP.name(), "calendar-trip-day", OffDayType.HOLIDAY.name(), CLASS_HOLIDAY, OffDayType.AWAY.name(), "calendar-vacation-day", OffDayType.AWAY_UNPLANNED.name(), "calendar-sick-day");
 
-    public static final  String              CALENDAR_NEXT_YEAR_BTN              = "calendar-next-year-btn";
-    public static final  String              CALENDAR_PREV_YEAR_BTN              = "calendar-prev-year-btn";
-    private static final String              CLASS_FILLING_DAY                   = "calendar-filling-day";
-    private static final String              CLASS_HOLIDAY_DAY                   = "calendar-holiday-day";
-    private static final String              CLASS_MONTH_NAME                    = "calendar-month-name";
-    private static final String              CLASS_NORMAL_DAY                    = "calendar-normal-day";
-    private static final String              CLASS_SICK_DAY                      = "calendar-sick-day";
-    private static final String              CLASS_TODAY                         = "calendar-today";
-    private static final String              CLASS_TRIP_DAY                      = "calendar-trip-day";
-    private static final String              CLASS_VACATION_DAY                  = "calendar-vacation-day";
-    private static final String              CLASS_WEEKEND_DAY                   = "calendar-weekend-day";
-    private static final String              DAY_SIZE_PX                         = "36px"; // Increased from 24px (50% larger)
-    private static final String              LEGEND_ITEM_ID_PREFIX               = "calendar-legend-item-";
-    public static final  String              LEGEND_ITEM_ID_PREFIX_BUSINESS_TRIP = "calendar-legend-item-business-trip";
-    public static final  String              LEGEND_ITEM_ID_PREFIX_HOLIDAY       = "calendar-legend-item-holiday";
-    public static final  String              LEGEND_ITEM_ID_PREFIX_SICK_LEAVE    = "calendar-legend-item-sick-leave";
-    public static final  String              LEGEND_ITEM_ID_PREFIX_VACATION      = "calendar-legend-item-vacation";
-    private static final int                 MONTHS_PER_ROW                      = 4;
+    private final Consumer<LocalDate> onAbsenceClick;
+    private       User                user;
     @Getter
-    private              int                 currentYear;
-    private final        Consumer<LocalDate> dayClickHandler;
-    private              User                user;
-    /**
-     * -- SETTER --
-     * Sets the handler that will be called when the year changes.
-     *
-     * @param yearChangeHandler Consumer that handles year changes
-     */
+    private       int                 year;
+    /** Called after the user has chosen another year. */
     @Setter
-    private              Consumer<Integer>   yearChangeHandler;
+    private       Consumer<Integer>   yearChangeHandler;
 
     /**
-     * Creates a new year calendar component for the given user and year.
+     * Creates an empty calendar, {@link #show} fills it.
      *
-     * @param user            The user whose calendar should be displayed
-     * @param year            The year to display
-     * @param dayClickHandler Consumer that handles clicks on calendar days that have off days
+     * @param year           the first year to show
+     * @param onAbsenceClick called with the day of an absence that was clicked
      */
-    public OffDaysCalendarComponent(User user, int year, Consumer<LocalDate> dayClickHandler) {
-        this.user            = user;
-        this.currentYear     = year;
-        this.dayClickHandler = dayClickHandler;
-
-        addClassName("year-calendar"); // the page gives it its width
-        setWidth(null);
-        setHeight("auto");
-        setPadding(false);
-        setSpacing(false);
+    public OffDaysCalendarComponent(int year, Consumer<LocalDate> onAbsenceClick) {
+        this.year           = year;
+        this.onAbsenceClick = onAbsenceClick;
+        addClassName("year-calendar");
     }
 
-    /**
-     * Creates a component representing a single day in the calendar.
-     */
-    private Component createDayComponent(int day, LocalDate date, boolean isWeekend, boolean isFillingDay) {
-        return createDayComponent(day, date, isWeekend, isFillingDay, false);
-    }
-
-    /**
-     * Creates a component representing a single day in the calendar.
-     */
-    private Component createDayComponent(int day, LocalDate date, boolean isWeekend, boolean isFillingDay, boolean isToday) {
-        Div dayComponent = new Div();
-        dayComponent.setText(String.valueOf(day));
-
-        // Set common styles for all day components
-        dayComponent.getStyle()
-                .set("width", DAY_SIZE_PX)
-                .set("height", DAY_SIZE_PX)
-                .set("line-height", DAY_SIZE_PX)
-                .set("text-align", "center")
-                .set("cursor", "default")
-                .set("font-weight", "bold")
-                .set("font-size", "0.85rem")
-                .set("box-sizing", "border-box"); // Ensure padding is included in the element's dimensions
-
-        // Apply appropriate class based on day type
-        if (isFillingDay) {
-            dayComponent.addClassName(CLASS_FILLING_DAY);
-        } else {
-            // Use the user's calendar directly to determine the day type
-            ProjectCalendar calendar = user.getCalendar();
-
-            // Check if it's a weekend or special day
-            if (!isFillingDay) {
-                ProjectCalendarException exception = calendar.getException(date);
-
-                if (exception != null) {
-                    // This is a special day (vacation, sick, holiday, trip)
-                    String name = exception.getName();
-
-                    if (name.equals(OffDayType.VACATION.name())) {
-                        dayComponent.addClassName(CLASS_VACATION_DAY);
-                    } else if (name.equals(OffDayType.SICK.name())) {
-                        dayComponent.addClassName(CLASS_SICK_DAY);
-                    } else if (name.equals(OffDayType.TRIP.name())) {
-                        dayComponent.addClassName(CLASS_TRIP_DAY);
-                    } else {
-                        dayComponent.addClassName(CLASS_HOLIDAY_DAY);
-                    }
-
-                    // Make special days clickable for editing
-                    dayComponent.getStyle().set("cursor", "pointer");
-                    dayComponent.getElement().addEventListener("click", event -> {
-                        if (dayClickHandler != null) {
-                            dayClickHandler.accept(date);
-                        }
-                    });
-                } else if (!user.isWorkingDay(date)) {
-                    // Weekend based on the user's effective work-week definition for this date
-                    dayComponent.addClassName(CLASS_WEEKEND_DAY);
-                } else {
-                    // Normal working day
-                    dayComponent.addClassName(CLASS_NORMAL_DAY);
-                }
+    private Div createDay(LocalDate date, Map<LocalDate, String> changes) {
+        Div day = new Div(String.valueOf(date.getDayOfMonth()));
+        day.setId(DAY_PREFIX + date);
+        day.addClassName("calendar-day");
+        ProjectCalendarException exception = user.getCalendar().getException(date);
+        List<String>             hints     = new ArrayList<>();
+        if (exception != null) {
+            String  absence   = CLASSES.get(exception.getName());
+            boolean isAbsence = absence != null;
+            day.addClassName(isAbsence ? absence : CLASS_HOLIDAY);
+            hints.add(isAbsence ? describe(exception.getName()) : exception.getName().replaceFirst(" \\([^()]*/[^()]*\\)$", ""));
+            if (isAbsence) {
+                day.addClassName("calendar-absence");
+                day.addClickListener(event -> onAbsenceClick.accept(date));
             }
+        } else if (!user.isWorkingDay(date)) {
+            day.addClassName("calendar-weekend-day");
         }
-
-        // Mark today with a special highlight
-        if (isToday) {
-            dayComponent.addClassName(CLASS_TODAY);
+        if (changes.containsKey(date)) {
+            day.addClassName("calendar-change");
+            hints.add(changes.get(date));
         }
-
-        return dayComponent;
+        if (date.equals(ParameterOptions.getLocalNow().toLocalDate())) {
+            day.addClassName("calendar-today");
+            hints.addFirst("Today");
+        }
+        if (!hints.isEmpty()) {
+            day.setTitle(String.join(", ", hints));
+        }
+        return day;
     }
 
-    /**
-     * Creates a legend explaining the color coding in the calendar.
-     */
-    private Component createLegend() {
-        HorizontalLayout legend = new HorizontalLayout();
-        legend.setWidthFull();
-        legend.addClassNames(
-                LumoUtility.Padding.SMALL,
-                LumoUtility.Margin.Top.MEDIUM);
-
-        // Removed "Normal Day" and "Weekend" from the legend as requested
-        legend.add(createLegendItem("Vacation", CLASS_VACATION_DAY));
-        legend.add(createLegendItem("Sick Leave", CLASS_SICK_DAY));
-        legend.add(createLegendItem("Holiday", CLASS_HOLIDAY_DAY));
-        legend.add(createLegendItem("Business Trip", CLASS_TRIP_DAY));
-
+    private Div createLegend() {
+        Div legend = new Div();
+        legend.addClassName("calendar-legend");
+        boolean neutral = user.getOffDays().stream().anyMatch(offDay -> offDay.getType() == OffDayType.AWAY || offDay.getType() == OffDayType.AWAY_UNPLANNED);
+        if (neutral) {
+            legend.add(createLegendItem(LEGEND_ITEM_ID_PREFIX_VACATION, "Away", "calendar-vacation-day"),
+                    createLegendItem(LEGEND_ITEM_ID_PREFIX_SICK_LEAVE, "Away, unplanned", "calendar-sick-day"));
+        } else {
+            legend.add(createLegendItem(LEGEND_ITEM_ID_PREFIX_VACATION, "Vacation", "calendar-vacation-day"),
+                    createLegendItem(LEGEND_ITEM_ID_PREFIX_SICK_LEAVE, "Sick leave", "calendar-sick-day"),
+                    createLegendItem(LEGEND_ITEM_ID_PREFIX_BUSINESS_TRIP, "Business trip", "calendar-trip-day"));
+        }
+        legend.add(createLegendItem(LEGEND_ITEM_ID_PREFIX_HOLIDAY, "Holiday", CLASS_HOLIDAY), createLegendItem("calendar-legend-item-change", "Something changes", "calendar-change"));
         return legend;
     }
 
-    /**
-     * Creates a single legend item with a color box and label.
-     */
-    private Component createLegendItem(String label, String colorClass) {
-        HorizontalLayout item = new HorizontalLayout();
-        item.setId(LEGEND_ITEM_ID_PREFIX + label.toLowerCase().replace(" ", "-"));
-        item.setSpacing(true);
-        item.setAlignItems(FlexComponent.Alignment.CENTER);
-
-        // Color box
-        Div colorBox = new Div();
-        colorBox.addClassName(colorClass);
-        colorBox.getStyle()
-                .set("width", "16px")
-                .set("height", "16px");
-
-        // Label
-        Span labelSpan = new Span(label);
-
-        item.add(colorBox, labelSpan);
+    private static Div createLegendItem(String id, String text, String className) {
+        Span box = new Span();
+        box.addClassNames("calendar-legend-box", className);
+        Div item = new Div(box, new Span(text));
+        item.setId(id);
         return item;
     }
 
-    /**
-     * Creates a component representing a single month.
-     */
-    private Component createMonthComponent(Month month) {
-        Div monthComponent = new Div();
-        monthComponent.addClassNames(
-                LumoUtility.Padding.SMALL,
-                LumoUtility.Margin.SMALL);
-
-        // Use fixed width for consistent sizing across all containers
-        // With 4 months per row and total width of 1067px, each month gets ~266px
-        // Subtracting margin and padding
-        monthComponent.getStyle().set("width", "272px");
-        monthComponent.getStyle().set("box-sizing", "border-box");
-
-        // Month name header
-        Span monthName = new Span(month.toString());
-        monthName.addClassNames(
-                CLASS_MONTH_NAME,
-                LumoUtility.Display.BLOCK,
-                LumoUtility.FontWeight.BOLD,
-                LumoUtility.Padding.XSMALL);
-        monthComponent.add(monthName);
-
-        // Days of week header (Mon-Sun)
-        HorizontalLayout weekdaysHeader = new HorizontalLayout();
-        weekdaysHeader.setSpacing(false);
-        weekdaysHeader.setPadding(false);
-        weekdaysHeader.setWidthFull();
-        weekdaysHeader.getStyle().set("justify-content", "space-between");
-
-        String[] weekdays = {"M", "T", "W", "T", "F", "S", "S"};
-        for (String day : weekdays) {
-            Span dayLabel = new Span(day);
-            dayLabel.getStyle()
-                    .set("width", DAY_SIZE_PX)
-                    .set("height", DAY_SIZE_PX)
-                    .set("line-height", DAY_SIZE_PX)
-                    .set("text-align", "center")
-                    .set("font-weight", "bold")
-                    .set("font-size", "0.8rem");
-            weekdaysHeader.add(dayLabel);
+    private Div createMonth(Month month, Map<LocalDate, String> changes) {
+        Div days = new Div();
+        days.addClassName("calendar-days");
+        for (String name : List.of("M", "T", "W", "T", "F", "S", "S")) {
+            Span weekday = new Span(name);
+            weekday.addClassName("calendar-weekday");
+            days.add(weekday);
         }
-        monthComponent.add(weekdaysHeader);
+        LocalDate first = LocalDate.of(year, month, 1);
+        first.datesUntil(first.plusMonths(1)).forEach(date -> days.add(createDay(date, changes)));
+        // The first day starts in the column of its weekday
+        days.getComponentAt(7).getElement().getStyle().set("grid-column-start", String.valueOf(first.getDayOfWeek().getValue()));
+        return new Div(new H4(month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)), days);
+    }
 
-        // Calendar days grid
-        Div calendarGrid = new Div();
-        calendarGrid.getStyle()
-                .set("display", "grid")
-                .set("grid-template-columns", "repeat(7, 1fr)")
-                .set("gap", "1px")
-                .set("width", "100%");  // Enable this line to ensure full width
-
-        // Add some bottom margin to ensure space between month name and first row
-        calendarGrid.getStyle().set("margin-top", "4px");
-        LocalDate today = ParameterOptions.getLocalNow().toLocalDate();
-        // First day of month
-        LocalDate firstOfMonth = LocalDate.of(currentYear, month, 1);
-        // Determine first day of week for this month (0 = Monday, 6 = Sunday in our display)
-        int firstDayOfWeek = firstOfMonth.getDayOfWeek().getValue() - 1; // Monday is 1 in DayOfWeek, but we want 0
-        // Last day of month
-        int lastDay = firstOfMonth.lengthOfMonth();
-        // Add filling days from previous month
-        if (firstDayOfWeek > 0) {
-            // Get the previous month
-            LocalDate prevMonthDate    = firstOfMonth.minusMonths(1);
-            int       prevMonthLastDay = prevMonthDate.lengthOfMonth();
-            for (int i = 0; i < firstDayOfWeek; i++) {
-                int       day  = prevMonthLastDay - firstDayOfWeek + i + 1;
-                LocalDate date = LocalDate.of(month.getValue() == 1 ? currentYear - 1 : currentYear, month.getValue() == 1 ? 12 : month.getValue() - 1, day);
-                calendarGrid.add(createDayComponent(day, date, true, true));
+    private Button createYearButton(VaadinIcon icon, int newYear, String id) {
+        Button button = new Button(icon.create(), event -> {
+            year = newYear;
+            show(user);
+            if (yearChangeHandler != null) {
+                yearChangeHandler.accept(newYear);
             }
-        }
+        });
+        button.setId(id);
+        button.setAriaLabel(String.valueOf(newYear));
+        button.setTooltipText(String.valueOf(newYear));
+        button.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON);
+        return button;
+    }
 
-        // Add days for current month
-        for (int day = 1; day <= lastDay; day++) {
-            LocalDate date      = LocalDate.of(currentYear, month, day);
-            boolean   isWeekend = isWeekend(date);
-            // Check if it's today
-            boolean isToday = date.equals(today);
-            calendarGrid.add(createDayComponent(day, date, isWeekend, false, isToday));
-        }
+    private static String describe(String type) {
+        return switch (OffDayType.valueOf(type)) {
+            case VACATION -> "Vacation";
+            case SICK -> "Sick leave";
+            case TRIP -> "Business trip";
+            case HOLIDAY -> "Holiday";
+            case AWAY -> "Away";
+            case AWAY_UNPLANNED -> "Away, unplanned";
+        };
+    }
 
-        // Add filling days from next month
-        int fillingDaysNeeded = 7 - ((firstDayOfWeek + lastDay) % 7);
-        if (fillingDaysNeeded < 7) { // Skip if it's exactly 7 (full week)
-            for (int i = 1; i <= fillingDaysNeeded; i++) {
-                LocalDate date = LocalDate.of(month.getValue() == 12 ? currentYear + 1 : currentYear, month.getValue() == 12 ? 1 : month.getValue() + 1, i);
-                calendarGrid.add(createDayComponent(i, date, false, true));
-            }
-        }
+    /** Finds the days with a new availability, work week or location. The first entry of each kind is the start and no change. */
+    private Map<LocalDate, String> findChanges() {
+        Map<LocalDate, String> changes = new HashMap<>();
+        addChanges(changes, "New availability", user.getAvailabilities().stream().map(Availability::getStart).toList());
+        addChanges(changes, "New work week", user.getUserWorkWeeks().stream().map(UserWorkWeek::getStart).toList());
+        addChanges(changes, "New location", user.getLocations().stream().map(Location::getStart).toList());
+        return changes;
+    }
 
-        monthComponent.add(calendarGrid);
-        return monthComponent;
+    private static void addChanges(Map<LocalDate, String> changes, String text, List<LocalDate> starts) {
+        starts.stream().filter(Objects::nonNull).sorted().skip(1).forEach(day -> changes.merge(day, text, (one, two) -> one + ", " + two));
     }
 
     /**
-     * Creates the year header with navigation buttons.
-     */
-    private Component createYearHeader() {
-        HorizontalLayout header = new HorizontalLayout();
-        header.setWidthFull();
-        header.setAlignItems(FlexComponent.Alignment.CENTER);
-        header.setJustifyContentMode(FlexComponent.JustifyContentMode.CENTER);
-
-        Button prevYearBtn = new Button(new Icon(VaadinIcon.ANGLE_LEFT));
-        prevYearBtn.setId(CALENDAR_PREV_YEAR_BTN);
-        prevYearBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        prevYearBtn.addClickListener(e -> setYear(currentYear - 1));
-
-        H4 yearLabel = new H4(String.valueOf(currentYear));
-        yearLabel.addClassNames(LumoUtility.Margin.NONE);
-
-        Button nextYearBtn = new Button(new Icon(VaadinIcon.ANGLE_RIGHT));
-        nextYearBtn.setId(CALENDAR_NEXT_YEAR_BTN);
-        nextYearBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        nextYearBtn.addClickListener(e -> setYear(currentYear + 1));
-
-        header.add(prevYearBtn, yearLabel, nextYearBtn);
-        return header;
-    }
-
-
-    /**
-     * Checks if a date falls on a non-working day based on the user's effective work-week
-     * definition for that specific date. Ignores holiday and off-day exceptions.
+     * Shows a person.
      *
-     * @param date the date to check
-     * @return {@code true} if the day is structurally non-working for the user on that date
+     * @param person the person with a calendar
      */
-    private boolean isWeekend(LocalDate date) {
-        return !user.isWorkingDay(date);
-    }
-
-    /**
-     * Updates the calendar to display the specified year.
-     *
-     * @param year The year to display
-     */
-    public void setYear(int year) {
-        this.currentYear = year;
-        updateCalendar(user);
-        // Notify the year change handler
-        if (yearChangeHandler != null) {
-            yearChangeHandler.accept(year);
-        }
-    }
-
-    /**
-     * Updates the calendar display based on given user and current year.
-     *
-     * @param updatedUser The latest user data to use for rendering the calendar
-     */
-    public void updateCalendar(User updatedUser) {
-        // Update user reference to latest data
-        if (updatedUser != null) {
-            this.user = updatedUser;
-        }
-        // Clear previous content
+    public void show(User person) {
+        user = person;
         removeAll();
-        // Create year navigation header
-        add(createYearHeader());
-        // Create the calendar grid (3 rows x 4 months each)
-        Div calendarGrid = new Div();
-        calendarGrid.addClassNames(LumoUtility.Display.FLEX, LumoUtility.FlexWrap.WRAP, LumoUtility.Width.FULL);
-        // Add each month
-        for (int monthIndex = 0; monthIndex < 12; monthIndex++) {
-            calendarGrid.add(createMonthComponent(Month.of(monthIndex + 1)));
+        Div title = new Div(new H3(String.valueOf(year)), createYearButton(VaadinIcon.ANGLE_LEFT, year - 1, CALENDAR_PREV_YEAR_BTN),
+                createYearButton(VaadinIcon.ANGLE_RIGHT, year + 1, CALENDAR_NEXT_YEAR_BTN));
+        title.addClassName("calendar-title");
+        Map<LocalDate, String> changes = findChanges();
+        Div                    months  = new Div();
+        months.addClassName("calendar-months");
+        for (Month month : Month.values()) {
+            months.add(createMonth(month, changes));
         }
-        add(calendarGrid);
-        // Add legend
-        add(createLegend());
+        add(title, months, createLegend());
     }
 }

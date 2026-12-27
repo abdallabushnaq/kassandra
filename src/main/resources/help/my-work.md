@@ -66,7 +66,7 @@ if you worked on them.
 
 The list shows your next absences and the holidays of your location. **I am away**
 adds a vacation, a sick leave or a business trip. To change or delete an absence,
-choose **Absences** in the menu.
+open your personal page in the menu at your name.
 
 ## Work on a phone
 

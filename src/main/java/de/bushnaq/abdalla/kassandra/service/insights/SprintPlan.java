@@ -153,7 +153,7 @@ public record SprintPlan(LocalDate firstDay, BurnDownGuide lower, BurnDownGuide 
         for (ProjectCalendarException exception : user.getCalendar().getCalendarExceptions()) {
             LocalDate end = exception.getToDate() == null ? exception.getFromDate() : exception.getToDate();
             if (!day.isBefore(exception.getFromDate()) && !day.isAfter(end)) {
-                if (!OffDayType.SICK.name().equals(exception.getName()))
+                if (!OffDayType.SICK.name().equals(exception.getName()) && !OffDayType.AWAY_UNPLANNED.name().equals(exception.getName()))
                     return false;
                 sick = true;
             }

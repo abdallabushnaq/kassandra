@@ -136,7 +136,7 @@ The **half-light, half-dark circle** at the lower left, beside your name, switch
 light and dark themes. Its tooltip describes the theme you can switch to.
 The preference is remembered in this browser; help screenshots follow the theme.
 
-### Manage your account and working time
+### Open your account menu
 
 ![Account menu button](images/help/light/MainLayout/{{audience}}/main-layout-user-menu.png)
 
@@ -146,42 +146,11 @@ The screenshots use demonstration accounts; your name, email and avatar can diff
 
 ![Expanded account menu](images/help/light/MainLayout/{{audience}}/main-layout-user-menu-popup.png)
 
-#### Manage Availability
+#### Personal page
 
-![Manage Availability menu entry](images/help/light/MainLayout/main-layout-user-menu-availability.png)
+![Personal page menu entry](images/help/light/MainLayout/main-layout-user-menu-view-profile.png)
 
-Record how much of your working time is available for planning and when that
-availability changes. This contributes to capacity; it is not a list of tasks
-assigned to you.
-
-#### Manage Location
-
-![Manage Location menu entry](images/help/light/MainLayout/main-layout-user-menu-location.png)
-
-Maintain your country and region over time. Location determines which regional
-public holidays apply to your working calendar.
-
-#### Manage Off Days
-
-![Manage Off Days menu entry](images/help/light/MainLayout/main-layout-user-menu-off-days.png)
-
-Record absences such as vacation with their start/end dates and type.
-Use this for personal time off rather than changing the reusable work-week definition.
-
-#### Manage Work Week
-
-![Manage Work Week menu entry](images/help/light/MainLayout/main-layout-user-menu-work-week.png)
-
-Choose an existing work week and the date from which it applies to you.
-Assignments let your schedule change over time; they do not edit the shared
-definition used by other people.
-
-#### View Profile
-
-![View Profile menu entry](images/help/light/MainLayout/main-layout-user-menu-view-profile.png)
-
-Review your user profile and its planning information. This is your own profile,
-not the list of all server users.
+Opens the page with your profile, absences, availability, work week and location.
 
 #### About
 

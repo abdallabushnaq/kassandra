@@ -17,6 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.rest.controller;
 
+import de.bushnaq.abdalla.kassandra.service.ProductAclService;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
 import de.bushnaq.abdalla.kassandra.dao.UserAvatarDAO;
 import de.bushnaq.abdalla.kassandra.dao.UserAvatarGenerationDataDAO;
@@ -56,6 +57,8 @@ public class UserController {
 
     @Autowired
     private LocationRepository                 locationRepository;
+    @Autowired
+    private ProductAclService                  productAclService;
     @Autowired
     private UserAvatarGenerationDataRepository userAvatarGenerationDataRepository;
     @Autowired
@@ -108,6 +111,18 @@ public class UserController {
     @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
     public List<UserDAO> getAll(@PathVariable UUID sprintId) {
         return userRepository.findBySprintId(sprintId);
+    }
+
+    /**
+     * Lists the people who can work on a product.
+     *
+     * @param productId the product
+     * @return everybody with access, directly or through a group
+     */
+    @GetMapping("/product/{productId}")
+    @PreAuthorize("@aclSecurityService.hasProductAccess(#productId) or hasRole('ADMIN')")
+    public List<UserDAO> getAllOfProduct(@PathVariable UUID productId) {
+        return userRepository.findAll().stream().filter(user -> productAclService.hasUserAccess(productId, user.getId())).toList();
     }
 
     @GetMapping

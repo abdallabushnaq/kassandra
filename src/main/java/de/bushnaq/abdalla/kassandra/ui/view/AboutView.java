@@ -22,9 +22,6 @@ import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.DetachEvent;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.html.*;
-import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.AfterNavigationEvent;
 import com.vaadin.flow.router.AfterNavigationObserver;
 import com.vaadin.flow.router.PageTitle;
@@ -86,59 +83,31 @@ public class AboutView extends Main {
         this.aboutBoxService = aboutBoxService;
         setId(ABOUT_VIEW);
 
-        // Full-height centred column
-        setSizeFull();
-        getStyle()
-                .set("display", "flex")
-                .set("flex-direction", "column")
-                .set("overflow", "auto")
-                .set("min-height", "0");
-
-        VerticalLayout center = new VerticalLayout();
-        center.setPadding(true);
-        center.setSpacing(true);
-        center.setAlignItems(FlexComponent.Alignment.CENTER);
-        center.setJustifyContentMode(FlexComponent.JustifyContentMode.CENTER);
-        center.setWidth("100%");
-        center.getStyle().set("flex-grow", "1");
-
-        // Loading placeholder
-        loadingText.getStyle()
-                .set("color", "var(--lumo-secondary-text-color)")
-                .set("font-size", "var(--lumo-font-size-s)");
-
-        // Banner image – max 1024 px wide, hidden until the background thread delivers the bytes
-        bannerImage.setMaxWidth("1024px");
-        bannerImage.setWidth("100%");
-        bannerImage.getStyle()
-                .set("height", "auto")
-                .set("border-radius", "var(--lumo-border-radius-m)")
-                .set("object-fit", "contain");
+        addClassNames("list-page", "about-page");
+        loadingText.addClassName("personal-soft");
+        // Hidden until the background thread delivers the picture
+        bannerImage.addClassName("about-picture");
+        bannerImage.setAlt("");
         bannerImage.setVisible(false);
 
-        Span versionSpan = new Span("Version " + aboutBoxService.getVersion());
-        versionSpan.getStyle().set("color", "var(--lumo-secondary-text-color)");
-
-        int startYear = 2025;
-        int endYear   = Year.now().getValue();
-        String copyrightText = (startYear == endYear)
-                ? "© " + startYear + " Abdalla Bushnaq"
-                : "© " + startYear + "–" + endYear + " Abdalla Bushnaq";
-        Span copyright = new Span(copyrightText);
-        copyright.getStyle().set("color", "var(--lumo-secondary-text-color)");
-
+        int    startYear = 2025;
+        int    endYear   = Year.now().getValue();
+        Span   version   = new Span("Version " + aboutBoxService.getVersion());
+        Span   copyright = new Span("© " + startYear + (startYear == endYear ? "" : "–" + endYear) + " Abdalla Bushnaq");
         Anchor licenseLink = new Anchor("https://www.apache.org/licenses/LICENSE-2.0", "Apache License 2.0");
         licenseLink.setId(LICENSE_LINK_ID);
         licenseLink.setTarget("_blank");
-
         Anchor githubLink = new Anchor("https://github.com/abdallabushnaq/kassandra", "GitHub");
         githubLink.setId(GITHUB_LINK_ID);
         githubLink.setTarget("_blank");
+        Div facts = new Div(version, copyright, licenseLink, githubLink);
+        facts.addClassName("about-facts");
+        Div center = new Div(loadingText, bannerImage, facts);
+        center.addClassName("about-content");
 
         HelpDrawer helpDrawer = new HelpDrawer("About", "help/about.md", true);
-        SmartHeader header = new SmartHeader("Kassandra", ABOUT_PAGE_TITLE, VaadinIcon.INFO_CIRCLE.create());
+        SmartHeader header = new SmartHeader("Kassandra", ABOUT_PAGE_TITLE, null);
         header.setHelpButton(helpDrawer.createToggleButton(HELP_BUTTON_ID));
-        center.add(loadingText, bannerImage, versionSpan, copyright, licenseLink, githubLink);
         add(header, center, helpDrawer);
     }
 

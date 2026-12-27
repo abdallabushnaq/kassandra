@@ -18,9 +18,9 @@ limitations under the License.
 Your account menu includes the following administration entries. These affect
 server configuration, people or shared planning rules, not just the current page.
 
-#### Identity Providers
+#### Login providers
 
-![Identity Providers menu entry](images/help/light/MainLayout/main-layout-user-menu-identity-providers.png)
+![Login providers menu entry](images/help/light/MainLayout/main-layout-user-menu-identity-providers.png)
 
 Configure the OIDC providers offered on the sign-in page: their display name,
 issuer, client ID, client secret and scopes. You can add, enable/disable or
@@ -53,7 +53,7 @@ people who should manage the server; the last administrator's role is protected.
 
 Define reusable weekly schedules, including working days and hours.
 The list shows how many users reference each definition. To apply a schedule
-to a person, use that person's **Manage Work Week** assignments with an effective
+to a person, open the page of this person and change the **Work week** with an effective
 start date. Editing a shared definition affects its users; a definition that
 still has user assignments cannot be deleted.
 

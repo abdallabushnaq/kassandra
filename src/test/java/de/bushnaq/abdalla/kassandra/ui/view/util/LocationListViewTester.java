@@ -17,17 +17,19 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view.util;
 
+import de.bushnaq.abdalla.kassandra.ui.view.PersonalPage;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.LocationDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.LocationListView;
 import org.junit.jupiter.api.Assertions;
+import org.openqa.selenium.By;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -59,12 +61,12 @@ public class LocationListViewTester extends AbstractViewTester {
     }
 
     public void closeConfirmDialog(String button) {
-        closeConfirmDialog(button, LocationListView.LOCATION_LIST_PAGE_TITLE);
+        closeConfirmDialog(button, PersonalPage.PAGE_TITLE_ID);
     }
 
     public void closeDialog(String confirmButton) {
         seleniumHandler.closeDialog(confirmButton);
-        seleniumHandler.waitForElementToBeClickable(LocationListView.LOCATION_LIST_PAGE_TITLE);
+        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
     }
 
     /**
@@ -82,7 +84,7 @@ public class LocationListViewTester extends AbstractViewTester {
         String existingDateStr = existingStartDate.format(dateFormatter);
 
         // Try to create a duplicate record
-        seleniumHandler.click(LocationListView.CREATE_LOCATION_BUTTON);
+        seleniumHandler.click(PersonalPage.CREATE_LOCATION_BUTTON);
         seleniumHandler.setDatePickerValue(LocationDialog.LOCATION_START_DATE_FIELD, existingStartDate);
         seleniumHandler.setComboBoxValue(LocationDialog.LOCATION_COUNTRY_FIELD, country);
         seleniumHandler.setComboBoxValue(LocationDialog.LOCATION_STATE_FIELD, state);
@@ -106,7 +108,7 @@ public class LocationListViewTester extends AbstractViewTester {
      * @param state     the state/region code for the location
      */
     public void createLocationCancel(LocalDate startDate, String country, String state) {
-        seleniumHandler.click(LocationListView.CREATE_LOCATION_BUTTON);
+        seleniumHandler.click(PersonalPage.CREATE_LOCATION_BUTTON);
         seleniumHandler.setDatePickerValue(LocationDialog.LOCATION_START_DATE_FIELD, startDate);
         seleniumHandler.setComboBoxValue(LocationDialog.LOCATION_COUNTRY_FIELD, country);
         seleniumHandler.setComboBoxValue(LocationDialog.LOCATION_STATE_FIELD, state);
@@ -114,7 +116,7 @@ public class LocationListViewTester extends AbstractViewTester {
 
         // Verify the record doesn't appear in the list
         String startDateStr = startDate.format(dateFormatter);
-        seleniumHandler.ensureIsNotInList(LocationListView.LOCATION_GRID_START_DATE_PREFIX, startDateStr);
+        seleniumHandler.ensureIsNotInList(PersonalPage.LOCATION_START_PREFIX, startDateStr);
     }
 
     /**
@@ -129,7 +131,7 @@ public class LocationListViewTester extends AbstractViewTester {
      * @param state     the state/region code for the location
      */
     public void createLocationConfirm(LocalDate startDate, String country, String state) {
-        seleniumHandler.click(LocationListView.CREATE_LOCATION_BUTTON);
+        seleniumHandler.click(PersonalPage.CREATE_LOCATION_BUTTON);
         seleniumHandler.setDatePickerValue(LocationDialog.LOCATION_START_DATE_FIELD, startDate);
         seleniumHandler.setComboBoxValue(LocationDialog.LOCATION_COUNTRY_FIELD, country);
         seleniumHandler.setComboBoxValue(LocationDialog.LOCATION_STATE_FIELD, state);
@@ -137,11 +139,11 @@ public class LocationListViewTester extends AbstractViewTester {
 
         // Verify the record appears in the list
         String startDateStr = startDate.format(dateFormatter);
-        seleniumHandler.ensureIsInList(LocationListView.LOCATION_GRID_START_DATE_PREFIX, startDateStr);
+        seleniumHandler.ensureIsInList(PersonalPage.LOCATION_START_PREFIX, startDateStr);
 
-        // Verify the country and state are displayed correctly
-        seleniumHandler.ensureIsInList(LocationListView.LOCATION_GRID_COUNTRY_PREFIX, country);
-        seleniumHandler.ensureIsInList(LocationListView.LOCATION_GRID_STATE_PREFIX, state);
+        // Verify the country and state are displayed correctly, without their codes
+        assertEquals(country.replaceFirst(" \\(.*", "") + ", " + state.replaceFirst(" \\(.*", ""),
+                seleniumHandler.findElement(By.id(PersonalPage.LOCATION_VALUE_PREFIX + startDateStr)).getText());
     }
 
     /**
@@ -154,9 +156,9 @@ public class LocationListViewTester extends AbstractViewTester {
      */
     public void deleteLocationCancel(LocalDate startDate) {
         String startDateStr = startDate.format(dateFormatter);
-        clickInRowMenu(LocationListView.LOCATION_GRID_MENU_BUTTON_PREFIX, LocationListView.LOCATION_GRID_DELETE_BUTTON_PREFIX, startDateStr);
+        clickInRowMenu(PersonalPage.LOCATION_MENU_PREFIX, PersonalPage.LOCATION_DELETE_PREFIX, startDateStr);
         closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
-        seleniumHandler.ensureIsInList(LocationListView.LOCATION_GRID_START_DATE_PREFIX, startDateStr);
+        seleniumHandler.ensureIsInList(PersonalPage.LOCATION_START_PREFIX, startDateStr);
     }
 
     /**
@@ -170,9 +172,9 @@ public class LocationListViewTester extends AbstractViewTester {
      */
     public void deleteLocationConfirm(LocalDate startDate) {
         String startDateStr = startDate.format(dateFormatter);
-        clickInRowMenu(LocationListView.LOCATION_GRID_MENU_BUTTON_PREFIX, LocationListView.LOCATION_GRID_DELETE_BUTTON_PREFIX, startDateStr);
+        clickInRowMenu(PersonalPage.LOCATION_MENU_PREFIX, PersonalPage.LOCATION_DELETE_PREFIX, startDateStr);
         closeConfirmDialog(ConfirmDialog.CONFIRM_BUTTON);
-        seleniumHandler.ensureIsNotInList(LocationListView.LOCATION_GRID_START_DATE_PREFIX, startDateStr);
+        seleniumHandler.ensureIsNotInList(PersonalPage.LOCATION_START_PREFIX, startDateStr);
     }
 
     /**
@@ -198,17 +200,17 @@ public class LocationListViewTester extends AbstractViewTester {
         verifyLocationValues(originalDateStr, originalCountry, originalState);
 
         // Edit the record but cancel
-        clickInRowMenu(LocationListView.LOCATION_GRID_MENU_BUTTON_PREFIX, LocationListView.LOCATION_GRID_EDIT_BUTTON_PREFIX, originalDateStr);
+        clickInRowMenu(PersonalPage.LOCATION_MENU_PREFIX, PersonalPage.LOCATION_EDIT_PREFIX, originalDateStr);
         seleniumHandler.setDatePickerValue(LocationDialog.LOCATION_START_DATE_FIELD, newStartDate);
         seleniumHandler.setComboBoxValue(LocationDialog.LOCATION_COUNTRY_FIELD, newCountry);
         seleniumHandler.setComboBoxValue(LocationDialog.LOCATION_STATE_FIELD, newState);
         closeDialog(LocationDialog.CANCEL_BUTTON);
 
         // Verify original record still exists and new one doesn't
-        seleniumHandler.ensureIsInList(LocationListView.LOCATION_GRID_START_DATE_PREFIX, originalDateStr);
+        seleniumHandler.ensureIsInList(PersonalPage.LOCATION_START_PREFIX, originalDateStr);
         if (!originalStartDate.equals(newStartDate)) {
             String newDateStr = newStartDate.format(dateFormatter);
-            seleniumHandler.ensureIsNotInList(LocationListView.LOCATION_GRID_START_DATE_PREFIX, newDateStr);
+            seleniumHandler.ensureIsNotInList(PersonalPage.LOCATION_START_PREFIX, newDateStr);
         }
 
         // Verify the values didn't change
@@ -231,7 +233,7 @@ public class LocationListViewTester extends AbstractViewTester {
         String originalDateStr = originalStartDate.format(dateFormatter);
 
         // Edit the record and confirm
-        clickInRowMenu(LocationListView.LOCATION_GRID_MENU_BUTTON_PREFIX, LocationListView.LOCATION_GRID_EDIT_BUTTON_PREFIX, originalDateStr);
+        clickInRowMenu(PersonalPage.LOCATION_MENU_PREFIX, PersonalPage.LOCATION_EDIT_PREFIX, originalDateStr);
         seleniumHandler.setDatePickerValue(LocationDialog.LOCATION_START_DATE_FIELD, newStartDate);
         seleniumHandler.setComboBoxValue(LocationDialog.LOCATION_COUNTRY_FIELD, newCountry);
         seleniumHandler.setComboBoxValue(LocationDialog.LOCATION_STATE_FIELD, newState);
@@ -240,9 +242,9 @@ public class LocationListViewTester extends AbstractViewTester {
         String newDateStr = newStartDate.format(dateFormatter);
 
         // Verify the new record exists and the old one is gone (if dates are different)
-        seleniumHandler.ensureIsInList(LocationListView.LOCATION_GRID_START_DATE_PREFIX, newDateStr);
+        seleniumHandler.ensureIsInList(PersonalPage.LOCATION_START_PREFIX, newDateStr);
         if (!originalStartDate.equals(newStartDate)) {
-            seleniumHandler.ensureIsNotInList(LocationListView.LOCATION_GRID_START_DATE_PREFIX, originalDateStr);
+            seleniumHandler.ensureIsNotInList(PersonalPage.LOCATION_START_PREFIX, originalDateStr);
         }
 
         // Verify the updated values
@@ -272,16 +274,16 @@ public class LocationListViewTester extends AbstractViewTester {
         }
 
         // Navigate to the location view for the specific user or current user
-//        String url = "http://localhost:" + port + "/ui/" + LocationListView.ROUTE;
+//        String url = "http://localhost:" + port + "/ui/" + PersonalPage.ROUTE;
 //        if (username != null) {
 //            url += "/" + username;
 //        }
 //
 //        seleniumHandler.getAndCheck(url);
-//        seleniumHandler.waitForElementToBeClickable(LocationListView.LOCATION_LIST_PAGE_TITLE);
+//        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
         seleniumHandler.click(MainLayout.ID_USER_MENU);
-        seleniumHandler.click(MainLayout.ID_USER_MENU_LOCATION);
-        seleniumHandler.waitForElementToBeClickable(LocationListView.LOCATION_LIST_PAGE_TITLE);
+        seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
+        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
     }
 
     /**
@@ -292,7 +294,7 @@ public class LocationListViewTester extends AbstractViewTester {
      * @param startDate the start date of the only location record
      */
     public void verifyCannotDeleteOnlyLocation(LocalDate startDate) {
-        verifyCannotDelete(LocationListView.LOCATION_GRID_MENU_BUTTON_PREFIX, LocationListView.LOCATION_GRID_DELETE_BUTTON_PREFIX, startDate.format(dateFormatter));
+        verifyCannotDelete(PersonalPage.LOCATION_MENU_PREFIX, PersonalPage.LOCATION_DELETE_PREFIX, startDate.format(dateFormatter));
     }
 
     /**
@@ -307,7 +309,7 @@ public class LocationListViewTester extends AbstractViewTester {
      * @param expectedState   the expected state/region code
      */
     private void verifyLocationValues(String startDateStr, String expectedCountry, String expectedState) {
-        clickInRowMenu(LocationListView.LOCATION_GRID_MENU_BUTTON_PREFIX, LocationListView.LOCATION_GRID_EDIT_BUTTON_PREFIX, startDateStr);
+        clickInRowMenu(PersonalPage.LOCATION_MENU_PREFIX, PersonalPage.LOCATION_EDIT_PREFIX, startDateStr);
         String actualCountry = seleniumHandler.getComboBoxValue(LocationDialog.LOCATION_COUNTRY_FIELD);
         String actualState   = seleniumHandler.getComboBoxValue(LocationDialog.LOCATION_STATE_FIELD);
         closeDialog(LocationDialog.CANCEL_BUTTON);

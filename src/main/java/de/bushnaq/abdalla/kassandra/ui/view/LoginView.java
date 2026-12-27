@@ -17,25 +17,22 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view;
 
+import de.bushnaq.abdalla.kassandra.ui.component.EntryCard;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
-import com.vaadin.flow.theme.lumo.LumoUtility.Margin;
 import de.bushnaq.abdalla.kassandra.dao.OidcProviderDAO;
 import de.bushnaq.abdalla.kassandra.service.OidcProviderService;
 import de.bushnaq.abdalla.kassandra.service.SecurityConfigurationService;
 
 import java.util.List;
 
-import static de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil.DIALOG_DEFAULT_WIDTH;
 
 /**
  * Login view that lets users choose from the currently enabled OIDC providers.
@@ -43,7 +40,7 @@ import static de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil.DIALOG_DEFAULT_WID
 @Route(LoginView.ROUTE)
 @PageTitle("Login | Kassandra")
 @AnonymousAllowed
-public class LoginView extends VerticalLayout implements BeforeEnterObserver {
+public class LoginView extends Div implements BeforeEnterObserver {
 
     /**
      * Identifier of the login view root component.
@@ -76,22 +73,11 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
      * @param oidcProviderService provider configuration service
      */
     public LoginView(OidcProviderService oidcProviderService, SecurityConfigurationService securityConfigurationService) {
-        setSizeFull();
-        setAlignItems(Alignment.CENTER);
-        setJustifyContentMode(JustifyContentMode.CENTER);
-
-        VerticalLayout centeringLayout = new VerticalLayout();
-        centeringLayout.setId(LOGIN_VIEW);
-        centeringLayout.setWidth(DIALOG_DEFAULT_WIDTH);
-        centeringLayout.setPadding(false);
-        centeringLayout.setSpacing(true);
-        centeringLayout.setAlignSelf(Alignment.CENTER);
-        centeringLayout.setAlignItems(Alignment.CENTER);
-
-        H1 title = new H1("Kassandra");
-        title.addClassNames(Margin.Bottom.MEDIUM);
-        centeringLayout.add(title, createProviderButtons(oidcProviderService, securityConfigurationService));
-        add(centeringLayout);
+        addClassName("entry-page");
+        EntryCard card = new EntryCard("Sign in", "Use the account of your organization.");
+        card.setId(LOGIN_VIEW);
+        addProviders(card, oidcProviderService, securityConfigurationService);
+        add(card);
     }
 
     @Override
@@ -104,23 +90,12 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
                 "Sign in with " + provider.getDisplayName());
         loginButton.setRouterIgnore(true);
         loginButton.setId(OIDC_LOGIN_BUTTON);
-        loginButton.getStyle()
-                .set("background-color", "var(--k-brand)")
-                .set("color", "var(--k-on-brand)")
-                .set("padding", "var(--lumo-space-m) var(--lumo-space-l)")
-                .set("border-radius", "var(--lumo-border-radius-m)")
-                .set("cursor", "pointer")
-                .set("text-decoration", "none")
-                .set("display", "inline-block")
-                .set("text-align", "center")
-                .set("font-weight", "600")
-                .set("font-size", "var(--lumo-font-size-m)")
-                .set("min-width", "250px");
+        loginButton.addClassName("entry-card-button");
         return loginButton;
     }
 
-    private void addProviderSelection(VerticalLayout container, List<OidcProviderDAO> providers) {
-        ComboBox<OidcProviderDAO> providerSelector = new ComboBox<>("Identity provider");
+    private void addProviderSelection(EntryCard container, List<OidcProviderDAO> providers) {
+        ComboBox<OidcProviderDAO> providerSelector = new ComboBox<>("Login provider");
         providerSelector.setId(OIDC_PROVIDER_SELECTOR);
         providerSelector.setItems(providers);
         providerSelector.setItemLabelGenerator(OidcProviderDAO::getDisplayName);
@@ -131,48 +106,17 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         signIn.setRouterIgnore(true);
         signIn.setId(OIDC_PROVIDER_SIGN_IN_BUTTON);
         signIn.getElement().setAttribute("aria-disabled", "true");
-        signIn.getStyle()
-                .set("background-color", "var(--k-brand)")
-                .set("color", "var(--k-on-brand)")
-                .set("padding", "var(--lumo-space-m) var(--lumo-space-l)")
-                .set("border-radius", "var(--lumo-border-radius-m)")
-                .set("cursor", "not-allowed")
-                .set("opacity", "0.5")
-                .set("pointer-events", "none")
-                .set("text-decoration", "none")
-                .set("display", "inline-block")
-                .set("text-align", "center")
-                .set("font-weight", "600")
-                .set("font-size", "var(--lumo-font-size-m)")
-                .set("min-width", "250px");
+        signIn.addClassName("entry-card-button");
         providerSelector.addValueChangeListener(event -> {
             OidcProviderDAO provider = event.getValue();
             boolean selected = provider != null;
             signIn.setHref(selected ? "/oauth2/authorization/" + provider.getRegistrationId() : null);
             signIn.getElement().setAttribute("aria-disabled", Boolean.toString(!selected));
-            signIn.getStyle()
-                    .set("cursor", selected ? "pointer" : "not-allowed")
-                    .set("opacity", selected ? "1" : "0.5")
-                    .set("pointer-events", selected ? "auto" : "none");
         });
         container.add(providerSelector, signIn);
     }
 
-    private Div createProviderButtons(OidcProviderService oidcProviderService,
-                                      SecurityConfigurationService securityConfigurationService) {
-        VerticalLayout container = new VerticalLayout();
-        container.setMaxWidth("400px");
-        container.setAlignItems(Alignment.CENTER);
-        container.setPadding(true);
-        container.setSpacing(true);
-
-        Paragraph instructions = new Paragraph("Please sign in with your organizational account");
-        instructions.getStyle()
-                .set("text-align", "center")
-                .set("color", "var(--lumo-secondary-text-color)")
-                .set("margin-bottom", "var(--lumo-space-m)");
-        container.add(instructions);
-
+    private void addProviders(EntryCard container, OidcProviderService oidcProviderService, SecurityConfigurationService securityConfigurationService) {
         List<OidcProviderDAO> providers = oidcProviderService.getProviders().stream()
                 .filter(OidcProviderDAO::isEnabled)
                 .toList();
@@ -181,7 +125,7 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         } else if (providers.size() > 1) {
             addProviderSelection(container, providers);
         }
-        if (container.getComponentCount() == 1) {
+        if (providers.isEmpty()) {
             Anchor setupLink = new Anchor("/ui/" + SetupView.ROUTE, "Set up Kassandra");
             setupLink.setRouterIgnore(true);
             setupLink.setId(SETUP_LINK);
@@ -192,13 +136,5 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
             recoveryLink.setRouterIgnore(true);
             container.add(recoveryLink);
         }
-
-        Div wrapper = new Div(container);
-        wrapper.getStyle()
-                .set("background-color", "var(--lumo-base-color)")
-                .set("border-radius", "var(--lumo-border-radius-l)")
-                .set("box-shadow", "0 2px 10px var(--lumo-shade-20pct)")
-                .set("padding", "var(--lumo-space-l)");
-        return wrapper;
     }
 }

@@ -19,58 +19,28 @@ providers. This controls authentication, not product access or application roles
 Open a chapter for the task you need. **Expand all** opens every chapter;
 **Collapse all** returns to the overview.
 
-## Add a sign-in provider
+## Add a login provider
 
-![Provider name](images/help/light/OidcProviderManagementView/identity-provider-name.png)
+![Add a provider](images/help/light/OidcProviderManagementView/identity-provider-add-button.png)
 
-Choose a recognizable display name for users choosing how to sign in.
+Choose **Provider** and fill in the dialog. Its help explains the fields. Kassandra
+checks the address before it saves the provider.
 
-![Issuer](images/help/light/OidcProviderManagementView/identity-provider-issuer.png)
+## Disable or delete a provider
 
-Enter the provider's **Issuer URI**, not its sign-in screen URL. Use the issuer
-advertised by its OIDC configuration.
+![Login providers](images/help/light/OidcProviderManagementView/identity-providers-grid.png)
 
-![Client ID](images/help/light/OidcProviderManagementView/identity-provider-client-id.png)
+![Menu of a provider](images/help/light/OidcProviderManagementView/identity-provider-menu-.png)
 
-Enter the client ID registered for Kassandra at that provider.
+The menu with the three dots at the end of a row has two entries:
 
-![Client secret](images/help/light/OidcProviderManagementView/identity-provider-client-secret.png)
+- **Disable** removes the provider from the sign-in page, but keeps its data. **Enable**
+  brings it back.
+- **Delete** removes it completely, after a question.
 
-Enter the client secret required by that client registration. Stored client
-secrets are encrypted and are never displayed again.
-
-![Scopes](images/help/light/OidcProviderManagementView/identity-provider-scopes.png)
-
-Scopes are comma-separated; the form starts with **openid,profile,email**.
-Check the provider's client and redirect configuration as well as these fields.
-
-![Add provider](images/help/light/OidcProviderManagementView/identity-provider-add-button.png)
-
-**Add provider** saves the configuration and refreshes the list. Inspect any
-validation or discovery error before retrying. This page's current form adds
-providers; it does not load existing rows into an edit form.
-
-## Enable, disable or remove a provider
-
-![Configured providers](images/help/light/OidcProviderManagementView/identity-providers-grid.png)
-
-Check Name, Issuer and Status before acting on a row.
-
-![Provider state](images/help/light/OidcProviderManagementView/identity-provider-state-.png)
-
-**Disable** removes that provider from the enabled sign-in choices without
-deleting its configuration. **Enable** makes it available again. The action
-saves immediately.
-
-![Delete provider](images/help/light/OidcProviderManagementView/identity-provider-delete-.png)
-
-**Delete acts immediately; there is no confirmation dialog here.** Removing a
-provider can disrupt sign-in for users linked to it. Verify an alternative
-administrative sign-in/recovery path before disabling or deleting providers.
-
-Provider changes are not recoverable through planning history. Do not delete
-and recreate a provider simply to troubleshoot a user's product permissions;
-application users, provider identities and product grants are separate concepts.
+People who use this provider can then not sign in any more. Check first that you still
+have another way to sign in as an administrator. The undo history does not contain
+these changes.
 
 ## Use the main menu and header
 

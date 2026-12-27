@@ -93,28 +93,75 @@
     font-weight: 400;
 }
 
-/* Table next to the calendar of a year */
-.list-with-calendar {
-    width: 100%;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: var(--lumo-space-l);
-}
-
-.list-with-calendar > .grid-panel-wrapper {
-    flex: 1 1 480px;
-    width: auto;
-    min-width: 0;
-    max-width: 100%;
-}
-
-.list-with-calendar > .year-calendar {
-    flex: 2 1 640px;
-    min-width: 0;
-    max-width: 100%;
-}
-
 .list-table::part(soft) {
     color: var(--k-soft);
+}
+
+/* Audit log */
+.audit-page {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow-y: auto;
+}
+
+.audit-page > :not(.smart-header) {
+    flex-shrink: 0;
+    margin: 0 var(--lumo-space-m) var(--lumo-space-m);
+}
+
+.audit-page > vaadin-grid {
+    width: calc(100% - 2 * var(--lumo-space-m));
+}
+
+/* Without this, the cell starts two pixels too far right and the table gets a horizontal scroll bar */
+.audit-log-grid::part(details-cell) {
+    inset-inline-start: 0;
+}
+
+.audit-filters > vaadin-date-time-picker {
+    width: 250px;
+}
+
+.audit-filters > :not(vaadin-date-time-picker) {
+    width: 150px;
+}
+
+.audit-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-s);
+}
+
+.audit-details {
+    box-sizing: border-box;
+    padding: 4px 8px 12px;
+    color: var(--k-soft);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+/* Page numbers below a long list */
+.page-navigation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 4px;
+}
+
+.page-navigation vaadin-button {
+    min-width: 32px;
+}
+
+.page-navigation-current {
+    background: var(--k-brand);
+    color: var(--k-base);
+    font-weight: 600;
+}
+
+.page-navigation vaadin-integer-field {
+    width: 6em;
+    margin-left: var(--lumo-space-m);
 }

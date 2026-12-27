@@ -105,6 +105,16 @@ of London are demo data. The other sprints, the maximum estimates, the access ri
 
 ![Work weeks with days and hours](look-and-feel/screen-people-weeks.png)
 
+### Personal page and absences
+
+![Personal page with absences, availability, work week, location and the calendar of the year](look-and-feel/screen-personal.png)
+
+![The personal page in dark](look-and-feel/screen-personal-dark.png)
+
+![Dialog to edit the profile](look-and-feel/screen-profile.png)
+
+![Absences of the team](look-and-feel/screen-absences.png)
+
 ### Dialog, search and panels
 
 ![Task dialog](look-and-feel/screen-task-dialog.png)
@@ -128,9 +138,9 @@ of London are demo data. The other sprints, the maximum estimates, the access ri
 | Sprints | All sprints |
 | Products, Versions, Features | Products, one page with levels |
 | Users, Groups, Work weeks | People |
-| Availability, Off-days | Absences |
+| Profile, Off-days, Availability, Location, own work week | Personal page, opened from the name at the bottom left |
 | Insights, Kassandra | Removed, the agent answers these questions |
-| New | My work |
+| New | My work, Absences of the team |
 
 ## Colors, fonts and spacing
 
@@ -246,8 +256,6 @@ Decided when the search and filter bar was built:
   four kinds of entries.
 - "Access" shows what was chosen for the product. A group counts as one, because its members can change.
 - People has the tabs Users, Groups and Work weeks. A click on a row opens its dialog.
-- The absence pages show the table next to the calendar. An entry that must stay, for example the only location, has a
-  disabled "Delete" that tells the reason.
 - A section with one page has no tabs.
 
 ## Dialogs
@@ -279,6 +287,28 @@ Decided when the search and filter bar was built:
 - A sprint is running when it is started and its planned start has passed. The menu uses the same rule.
 - Not part of this step: a lead enters an absence for somebody else. Who may do this depends on
   [#24](https://github.com/abdallabushnaq/kassandra/issues/24). Administrators can already do it.
+
+## Personal page and absences
+
+- One page has everything about a person. The addresses of the five former pages open it, too.
+- Availability, work week and location have a history. "Change" adds an entry with its first day, so earlier sprints stay
+  correct. An entry that must stay, for example the only location, has a disabled "Delete" that tells the reason.
+- An absence is one row, although it is stored without the weekends and holidays in it. Editing and deleting work on the
+  whole absence.
+- "Absences" in the menu shows six weeks of the team. The sentence at the top names unplanned absences first, because the
+  plan did not know them and the team has to catch up.
+- Only the person and administrators see the reason of an absence. All others see "Away" or "Away, unplanned". The server
+  removes the reason, so it is in no answer, chart or plan.
+- Today only sick leave counts as unplanned, so colleagues can guess the reason. Better rules, and who else may see the
+  reason, are part of [#24](https://github.com/abdallabushnaq/kassandra/issues/24).
+
+## Admin pages
+
+- Login, first setup and recovery share one card with the logo.
+- The filters of the audit log work at once. Below the list are at most ten page numbers. With more pages, a field jumps
+  to any of them.
+- For a changed password or key, the audit log says "Secret changed". The values are never stored in the history.
+- A login provider is added in a dialog. Deleting one asks first.
 
 ## Steps
 

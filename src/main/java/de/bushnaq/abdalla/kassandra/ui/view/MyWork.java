@@ -309,7 +309,7 @@ public class MyWork extends Main implements AfterNavigationObserver {
         if (!dayOff.lastDay().equals(dayOff.firstDay())) {
             days += " to " + SprintKeyNumbers.formatDay(dayOff.lastDay().atStartOfDay(), now);
         }
-        return days + ", " + (dayOff.type() == null ? dayOff.holiday() : OffDayListView.describeType(dayOff.type()));
+        return days + ", " + (dayOff.type() == null ? dayOff.holiday() : PersonalPage.describeType(dayOff.type()));
     }
 
     private Button createAwayButton(String id) {

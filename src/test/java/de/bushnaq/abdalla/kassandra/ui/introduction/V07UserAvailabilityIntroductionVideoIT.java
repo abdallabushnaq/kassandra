@@ -17,15 +17,14 @@
 
 package de.bushnaq.abdalla.kassandra.ui.introduction;
 
+import de.bushnaq.abdalla.kassandra.ui.view.PersonalPage;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
-import de.bushnaq.abdalla.kassandra.ui.component.AvailabilityCalendarComponent;
 import de.bushnaq.abdalla.kassandra.ui.dialog.AvailabilityDialog;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.AvailabilityListView;
 import de.bushnaq.abdalla.kassandra.ui.view.util.*;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
@@ -121,17 +120,17 @@ public class V07UserAvailabilityIntroductionVideoIT extends AbstractIntroduction
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.setHighlightEnabled(true);//highlight elements starting now
-        paul.narrateAsync(NORMAL, "Let's open the user menu and navigate to the User Availability page.");
+        paul.narrateAsync(NORMAL, "Let's open the user menu and open the personal page.");
         seleniumHandler.click(MainLayout.ID_USER_MENU);
-        seleniumHandler.click(MainLayout.ID_USER_MENU_AVAILABILITY);
+        seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
 
         //---------------------------------------------------------------------------------------
         // Explain Availability Page Purpose
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(AvailabilityListView.AVAILABILITY_LIST_PAGE_TITLE);
-        paul.narrate(NORMAL, "This page shows your availability history. Each availability record defines what percentage of your working time is dedicated to project tasks during a specific time period.");
-        seleniumHandler.highlight(AvailabilityListView.AVAILABILITY_GRID);
+        seleniumHandler.highlight(PersonalPage.PAGE_TITLE_ID);
+        paul.narrate(NORMAL, "This page also shows your availability history. Each availability record defines what percentage of your working time is dedicated to project tasks during a specific time period.");
+        seleniumHandler.highlight(PersonalPage.AVAILABILITY_LIST);
         paul.narrate(NORMAL, "For example, one hundred percent means you're fully available, fifty percent means you're working half time, and values over one hundred percent represent overtime work.");
 
         //---------------------------------------------------------------------------------------
@@ -145,8 +144,8 @@ public class V07UserAvailabilityIntroductionVideoIT extends AbstractIntroduction
         //---------------------------------------------------------------------------------------
 
         paul.narrate(NORMAL, "On the right side, you can see a calendar with every day of the current year.");
-        seleniumHandler.highlight(AvailabilityCalendarComponent.LEGEND_ITEM_ID_100_PERCENT, AvailabilityCalendarComponent.LEGEND_ITEM_ID_80_PERCENT, AvailabilityCalendarComponent.LEGEND_ITEM_ID_60_PERCENT, AvailabilityCalendarComponent.LEGEND_ITEM_ID_40_PERCENT, AvailabilityCalendarComponent.LEGEND_ITEM_ID_20_PERCENT, AvailabilityCalendarComponent.LEGEND_ITEM_ID_0_PERCENT);
-        paul.narrate(NORMAL, "The legend at the bottom shows the different availability levels and their colors. Each day is filled from the bottom up to represent your availability percentage.");
+        seleniumHandler.highlight("calendar-legend-item-change");
+        paul.narrate(NORMAL, "A small line below a day marks that something changes on this day, for example my availability.");
 
         //---------------------------------------------------------------------------------------
         // Why Multiple Availability Records
@@ -174,7 +173,7 @@ public class V07UserAvailabilityIntroductionVideoIT extends AbstractIntroduction
         //---------------------------------------------------------------------------------------
 
         paul.narrateAsync(NORMAL, "Click the create button.");
-        seleniumHandler.click(AvailabilityListView.CREATE_AVAILABILITY_BUTTON);
+        seleniumHandler.click(PersonalPage.CREATE_AVAILABILITY_BUTTON);
 
         paul.narrate(NORMAL, "First, we select the start date - this is when the new availability becomes effective. Let's set it to June first, twenty twenty-five.");
         final LocalDate newAvailabilityStartDate = LocalDate.of(2025, 6, 1);
@@ -202,8 +201,8 @@ public class V07UserAvailabilityIntroductionVideoIT extends AbstractIntroduction
         assertAll("Saved availability",
                 () -> assertEquals(0.8f, newAvailability.getFirst().getAvailability(), 0.001f),
                 () -> assertEquals(newAvailabilityStartDate, newAvailability.getFirst().getStart()));
-        seleniumHandler.highlight(AvailabilityListView.AVAILABILITY_GRID_START_DATE_PREFIX + "2025-06-01");
-        paul.narrate(NORMAL, "Perfect! The new availability record is now visible in the grid and the calendar view.");
+        seleniumHandler.highlight(PersonalPage.AVAILABILITY_START_PREFIX + "2025-06-01");
+        paul.narrate(NORMAL, "Perfect! The new availability record is now visible in the list, and the calendar marks its first day.");
         paul.narrate(NORMAL, "Starting June first, Kassandra will use this new availability to calculate the number of days I need to finish my estimated tasks.");
         paul.narrate(NORMAL, "For example, a task that would take me ten days at one hundred percent availability will now take twelve and a half days.");
         paul.narrate(NORMAL, "My old availability record automatically ends the day before the new one begins, ensuring accurate capacity tracking throughout the year.");
@@ -218,7 +217,7 @@ public class V07UserAvailabilityIntroductionVideoIT extends AbstractIntroduction
         // Mention Minimum Availability Requirement
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(AvailabilityListView.AVAILABILITY_GRID);
+        seleniumHandler.highlight(PersonalPage.AVAILABILITY_LIST);
         paul.narrate(NORMAL, "However, you cannot delete your only availability record - Kassandra requires at least one availability record to calculate capacity properly.");
 
         //---------------------------------------------------------------------------------------
