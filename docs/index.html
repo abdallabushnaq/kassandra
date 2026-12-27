@@ -6,7 +6,7 @@
     <title>Kassandra: find out why a sprint is late</title>
     <meta name="description" content="Kassandra is an open source project server that plans sprints, forecasts the release date and explains why a sprint is late.">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23d92c66'/%3E%3Cpath d='M9 6h4.500v8.500L21 6h5.500l-8.500 9.500L27 26h-5.700l-7.800-9.300V26H9z' fill='%23fff'/%3E%3C/svg%3E">
-    <link rel="stylesheet" href="presentation/style.css">
+    <link rel="stylesheet" href="presentation-2026-12/style.css">
 </head>
 <body>
 <header class="bar">
@@ -68,7 +68,7 @@
             <div><dt><i class="k-above"></i>Above the upper line</dt><dd>The buffer is gone. The sprint is at risk, even if the forecast still looks good.</dd></div>
         </dl>
         <figure class="estimates">
-            <img src="presentation/media/estimates.webp" width="2322" height="374" loading="lazy" alt="Backlog of the sprint Tokyo. Each task has a minimum and a maximum estimate. The last row is the delivery buffer of 2 days.">
+            <img src="presentation-2026-12/media/estimates.webp" width="2322" height="374" loading="lazy" alt="Backlog of the sprint Tokyo. Each task has a minimum and a maximum estimate. The last row is the delivery buffer of 2 days.">
             <figcaption>The delivery buffer is the difference between maximum and minimum for the tasks on the critical path. In this sprint it is 2 days.</figcaption>
         </figure>
     </section>
@@ -86,7 +86,7 @@
             <p>You choose the model: a local one with LM Studio or Unsloth, or Claude Code.</p>
         </div>
         <figure class="phone">
-            <video src="presentation/media/agent-why.mp4" poster="presentation/media/agent-why.webp" width="606" height="1040" muted loop playsinline controls preload="none" aria-label="The agent simulates the sprint Rome and explains its delay with a table, a list of reasons and a bar chart"></video>
+            <video src="presentation-2026-12/media/agent-why.mp4" poster="presentation-2026-12/media/agent-why.webp" width="606" height="1040" muted loop playsinline controls preload="none" aria-label="The agent simulates the sprint Rome and explains its delay with a table, a list of reasons and a bar chart"></video>
             <figcaption>Recorded in Kassandra, waiting times shortened.</figcaption>
         </figure>
     </section>
@@ -116,7 +116,7 @@
             <p class="lead">Ask it to create, rename or delete products, versions, features, sprints and users. It works with your permissions, so it can only do what you may do. The page updates by itself.</p>
         </div>
         <figure>
-            <video src="presentation/media/agent-create.mp4" poster="presentation/media/agent-create.webp" width="1734" height="1100" muted loop playsinline controls preload="none" aria-label="The agent creates three products and gives a group access to them"></video>
+            <video src="presentation-2026-12/media/agent-create.mp4" poster="presentation-2026-12/media/agent-create.webp" width="1734" height="1100" muted loop playsinline controls preload="none" aria-label="The agent creates three products and gives a group access to them"></video>
         </figure>
     </section>
 
@@ -139,7 +139,7 @@
             <h2>The plan knows who is away</h2>
             <p class="lead">Kassandra adds public holidays from each person's location. Vacation, sick leave, part-time work and work weeks count too, for the plan and for the forecast.</p>
         </div>
-        <figure><img src="presentation/media/off-days.webp" width="2400" height="1420" loading="lazy" alt="Year calendar of one person with sick leave in February and March and public holidays"></figure>
+        <figure><img src="presentation-2026-12/media/off-days.webp" width="2400" height="1420" loading="lazy" alt="Year calendar of one person with sick leave in February and March and public holidays"></figure>
     </section>
 
     <section id="daily" data-chapter="Daily work" class="split wide">
@@ -148,7 +148,7 @@
             <p class="lead">Drag a task to In Progress, enter the hours and save. Kassandra works out the remaining time, and the forecast changes with it.</p>
         </div>
         <figure>
-            <video src="presentation/media/log-work.mp4" poster="presentation/media/log-work.webp" width="1180" height="900" muted loop playsinline controls preload="none" aria-label="A task is dragged to In Progress and one hour of work is logged"></video>
+            <video src="presentation-2026-12/media/log-work.mp4" poster="presentation-2026-12/media/log-work.webp" width="1180" height="900" muted loop playsinline controls preload="none" aria-label="A task is dragged to In Progress and one hour of work is logged"></video>
         </figure>
     </section>
 
@@ -157,9 +157,9 @@
             <h2>See who changed the plan, and undo it</h2>
             <p class="lead">The history of a product lists its latest planning changes. Undo the last one, or redo it. It works the same for changes you make and changes the agent makes for you.</p>
         </div>
-        <figure><img src="presentation/media/history.webp" width="1734" height="560" loading="lazy" alt="Product list with the history panel, which shows a renamed product and an undo button"></figure>
+        <figure><img src="presentation-2026-12/media/history.webp" width="1734" height="560" loading="lazy" alt="Product list with the history panel, which shows a renamed product and an undo button"></figure>
         <div class="split wide audit">
-            <figure><img src="presentation/media/audit.webp" width="2400" height="1500" loading="lazy" alt="Audit page listing changes with time, user, action and type"></figure>
+            <figure><img src="presentation-2026-12/media/audit.webp" width="2400" height="1500" loading="lazy" alt="Audit page listing changes with time, user, action and type"></figure>
             <div>
                 <h3>The audit log is for administrators</h3>
                 <p>It shows who changed what, and when. Search it by person, action and date.</p>
@@ -189,8 +189,8 @@ docker compose -f docker-compose.demo.yml up</pre>
     </section>
 </main>
 
-<script src="presentation/data.js"></script>
-<script src="presentation/chart.js"></script>
-<script src="presentation/main.js"></script>
+<script src="presentation-2026-12/data.js"></script>
+<script src="presentation-2026-12/chart.js"></script>
+<script src="presentation-2026-12/main.js"></script>
 </body>
 </html>

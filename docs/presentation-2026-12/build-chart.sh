@@ -3,4 +3,4 @@
 cd "$(dirname "$0")/../.." || exit 1
 printf "import './src/main/frontend/js/burndown/gantt-burndown-bundle.ts';\nimport './src/main/frontend/js/sprints-overview/sprints-overview-bundle.ts';\n" |
     npx esbuild --bundle --format=iife --minify --target=es2020 --log-level=warning \
-        --loader=ts --outfile=docs/presentation/chart.js || exit 1
+        --loader=ts --outfile=docs/presentation-2026-12/chart.js || exit 1
