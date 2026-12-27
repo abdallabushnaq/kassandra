@@ -76,12 +76,3 @@ user, action and date range, then use **Apply**; timestamps are displayed in UTC
 and the end of the range is exclusive. Expand an update to inspect its changed
 fields, and use pagination for older records. The audit log is for inspection;
 use **Undo history** to reverse or reapply supported planning changes.
-
-#### Kassandra assistant page
-
-![Kassandra menu entry](images/help/light/MainLayout/main-layout-user-menu-kassandra.png)
-
-The **Kassandra** entry opens the administrator's standalone AI assistant. It
-requires configured, available AI services. Unlike the assistant beside a
-planning page, it is not tied to the version you are currently viewing;
-state the intended product, version and work explicitly in requests.

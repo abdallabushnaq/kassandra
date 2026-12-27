@@ -42,18 +42,15 @@ import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.QueryParameters;
-import com.vaadin.flow.router.RouteParameters;
 import com.vaadin.flow.router.RouterLink;
 import com.vaadin.flow.shared.Registration;
 import com.vaadin.flow.theme.lumo.Lumo;
 import de.bushnaq.abdalla.kassandra.ai.mcp.AiAssistantService;
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
-import de.bushnaq.abdalla.kassandra.config.KassandraProperties;
 import de.bushnaq.abdalla.kassandra.dto.Product;
 import de.bushnaq.abdalla.kassandra.dto.SearchResult;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
-import de.bushnaq.abdalla.kassandra.dto.Status;
 import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.rest.api.ProductApi;
 import de.bushnaq.abdalla.kassandra.rest.api.SearchApi;
@@ -112,7 +109,6 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
      */
     public static final String             ID_USER_MENU_IDENTITY_PROVIDERS = "main-layout-user-menu-identity-providers";
     /** Stable ID for the administrator's assistant page. */
-    public static final String             ID_USER_MENU_KASSANDRA          = "main-layout-user-menu-kassandra";
     public static final String             ID_USER_MENU_LOGOUT             = "main-layout-user-menu-logout";
     public static final String             ID_USER_MENU_MANAGE_SETTINGS    = "main-layout-user-menu-manage-settings";
     public static final String             ID_USER_MENU_MANAGE_USERS       = "main-layout-user-menu-manage-users";
@@ -145,7 +141,6 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     private final Div                         historyPane;
     private       boolean                     historyPaneOpen;
     private final Collection<UUID>            historyProductIds         = new LinkedHashSet<>();
-    private final KassandraProperties         kassandraProperties;
     private       Image                       logoImage;
     private final ProductApi                  productApi;
     private       String                      routeContext;
@@ -171,7 +166,6 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
     private       String                      viewContext;
 
     MainLayout(ProductApi productApi, SprintApi sprintApi, SprintTimeService sprintTimeService, UserApi userApi, ThemeSessionState themeSessionState, UndoRedoApi undoRedoApi,
-               KassandraProperties kassandraProperties,
                ServerSettingsService serverSettingsService, AiAssistantService aiAssistantService,
                ChatPanelSessionState chatSessionState, SearchApi searchApi, TaskDialogOpener taskDialogOpener) {
         this.searchApi             = searchApi;
@@ -180,7 +174,6 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         this.sprintApi             = sprintApi;
         this.sprintTimeService     = sprintTimeService;
         this.userApi               = userApi;
-        this.kassandraProperties   = kassandraProperties;
         this.themeSessionState     = themeSessionState;
         this.undoHistoryPanel      = new UndoHistoryPanel(undoRedoApi, () -> historyProductIds,
                 Integer.parseInt(serverSettingsService.value(Keys.UNDO_REDO_HISTORY_LIMIT)),
@@ -471,9 +464,6 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         tabs.removeAll();
         tabs.setVisible(tabPages.size() > 1); // one tab offers no choice
         for (MenuSection.Page page : tabPages) {
-            if (page.view() == InsightsView.class && !kassandraProperties.getUi().getLegacyPrototypePages().isEnabled()) {
-                continue;
-            }
             RouterLink link = new RouterLink(page.title(), page.view());
             link.setId(ID_TAB_BASE + page.route());
             tabLinks.put(page, link);
@@ -645,10 +635,6 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
             var manageSettingsItem = userMenuItem.getSubMenu().addItem("Manage Settings", e -> UI.getCurrent().navigate(ServerSettingsView.class));
             styleVisibleUserMenuItem(manageSettingsItem);
             manageSettingsItem.setId(ID_USER_MENU_MANAGE_SETTINGS);
-
-            var kassandraItem = userMenuItem.getSubMenu().addItem("Kassandra", e -> UI.getCurrent().navigate(Kassandra.class));
-            styleVisibleUserMenuItem(kassandraItem);
-            kassandraItem.setId(ID_USER_MENU_KASSANDRA);
 
             var auditItem = userMenuItem.getSubMenu().addItem("Audit", e -> UI.getCurrent().navigate(AuditLogView.class));
             styleVisibleUserMenuItem(auditItem);

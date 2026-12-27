@@ -74,6 +74,13 @@ Optional prototype pages can also appear when enabled by your administrator.
 The **speech bubble** at the upper right opens the assistant on any page. Its
 conversation continues as you navigate; the current page can supply additional context.
 
+- Name the product, version or sprint you mean. Similar names can exist more than once.
+- **Enter** sends the text, **Ctrl+Enter** starts a new line.
+- The assistant can change data with your permissions, and does not always ask first.
+  Check the result on the page. After an error, look at the data before you repeat a request.
+- **Clear** starts a new conversation. It does not undo changes.
+- Do not write passwords or keys into the chat.
+
 **Products** shows all products with their versions, features and sprints, and who
 may use them. Add new work there in the menu of the row it belongs to.
 

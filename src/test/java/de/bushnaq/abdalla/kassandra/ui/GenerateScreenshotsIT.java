@@ -73,6 +73,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Set;
 import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -99,6 +100,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @Slf4j
 public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
+    /** The help shows these settings as examples; pictures of the others are not used. */
+    private static final Set<String> SETTINGS_IN_HELP = Set.of("kassandra.undo-redo.history-limit", "kassandra.lm-studio.api-url", "kassandra.openai.api-key");
     private static final String                          ACTIVE_SPRINT_NAME                = "Madrid";//manually picked after data generation
     private static final String                          ACTIVE_SPRINT_USER_NAME           = "mark.moen@kassandra.org";
     private static final String                          ADMINISTRATOR_USER_NAME           = "christopher.paul@kassandra.org";
@@ -724,13 +727,6 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         }
     }
 
-    private void takeKassandraElementScreenshots(ETheme theme) throws IOException {
-        navigateTo("kassandra");
-        takeHelpElements(Kassandra.class, Kassandra.AI_VIEW_TITLE, theme,
-                Kassandra.AI_QUERY_INPUT, Kassandra.AI_SUBMIT_BUTTON, Kassandra.AI_CLEAR_BUTTON, Kassandra.AI_RESPONSE_AREA);
-        takePageHelpScreenshot(Kassandra.class, Kassandra.HELP_BUTTON_ID);
-    }
-
     /**
      * Takes screenshots of Location create, edit and delete dialogs
      */
@@ -804,7 +800,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.takeHelpMenuScreenshot(MainLayout.class, MainLayout.ID_USER_MENU, audience);
         List<String> adminItems = List.of(MainLayout.ID_USER_MENU_IDENTITY_PROVIDERS, MainLayout.ID_USER_MENU_MANAGE_USER_GROUPS,
                 MainLayout.ID_USER_MENU_MANAGE_USERS, MainLayout.ID_USER_MENU_MANAGE_WORK_WEEKS,
-                MainLayout.ID_USER_MENU_MANAGE_SETTINGS, MainLayout.ID_USER_MENU_KASSANDRA, MainLayout.ID_USER_MENU_AUDIT);
+                MainLayout.ID_USER_MENU_MANAGE_SETTINGS, MainLayout.ID_USER_MENU_AUDIT);
         if (admin) {
             for (String id : List.of(MainLayout.ID_USER_MENU_VIEW_PROFILE, MainLayout.ID_USER_MENU_ABOUT, MainLayout.ID_USER_MENU_LOGOUT)) {
                 seleniumHandler.takeHelpElementScreenshot(MainLayout.class, id);
@@ -1194,7 +1190,6 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         takeWorkWeekDialogScreenshots(folder);
 
         takeAdministrationScreenshots(folder, eTheme);
-        takeKassandraElementScreenshots(eTheme);
         //aboutViewTester.logout();
         takeAuthenticationScreenshots(folder, eTheme);
     }
@@ -1267,7 +1262,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         if (definition.isCategoryAllowDisable()) {
             seleniumHandler.takeHelpElementScreenshot(ServerSettingsView.class, ServerSettingsView.CATEGORY_ENABLED_PREFIX + category);
         }
-        for (ServerSetting setting : settings.stream().filter(candidate -> category.equals(candidate.getCategoryKey())).toList()) {
+        for (ServerSetting setting : settings.stream().filter(candidate -> category.equals(candidate.getCategoryKey()) && SETTINGS_IN_HELP.contains(candidate.getKey())).toList()) {
             seleniumHandler.takeHelpElementScreenshot(ServerSettingsView.class, ServerSettingsView.SETTING_FIELD_PREFIX + setting.getKey());
             seleniumHandler.takeHelpElementScreenshot(ServerSettingsView.class, ServerSettingsView.SAVE_BUTTON_PREFIX + setting.getKey());
             if (setting.isTestable()) {

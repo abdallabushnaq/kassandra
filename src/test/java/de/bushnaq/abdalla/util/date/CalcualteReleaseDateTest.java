@@ -24,7 +24,6 @@ import de.bushnaq.abdalla.kassandra.dto.Task;
 import de.bushnaq.abdalla.kassandra.dto.Version;
 import de.bushnaq.abdalla.kassandra.dto.Worklog;
 import de.bushnaq.abdalla.kassandra.service.insights.QualityBoardUtil;
-import de.bushnaq.abdalla.kassandra.ui.view.SprintStatistics;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -34,6 +33,7 @@ import java.time.format.DateTimeFormatter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -161,8 +161,8 @@ public class CalcualteReleaseDateTest {
     }
 
     @Test
-    void sprintStatisticsUseActualOrForecastReleaseDate() {
-        Sprint sprint = new Sprint();
+    void sprintDetailsUseActualOrForecastReleaseDate() {
+        Sprint sprint = qualityBoardSprint();
         sprint.setName("Berlin");
         sprint.setStart(LocalDateTime.parse("2026-02-02T08:00"));
         sprint.setEnd(LocalDateTime.parse("2026-02-24T10:13:54"));
@@ -171,27 +171,27 @@ public class CalcualteReleaseDateTest {
         sprint.setOriginalEstimation(Duration.ofHours(74));
         sprint.setReleaseDate(LocalDateTime.parse("2026-02-24T08:00"));
 
-        SprintStatistics completed = new SprintStatistics(sprint, LocalDateTime.parse("2026-03-23T08:00"));
-        assertEquals("NA", completed.getExtrapolatedScheduleDelayDisplay());
-        assertEquals("0m", completed.getCurrentScheduleDelay());
-        assertEquals("GOOD", completed.getReleaseDateStatus());
-        assertEquals("2026.02.24", completed.getExtrapolatedReleaseDate());
+        var completed = QualityBoardUtil.calculateSprintDetails(sprint, LocalDateTime.parse("2026-03-23T08:00"));
+        assertEquals("NA", completed.extrapolatedScheduleDelay());
+        assertEquals("0m", completed.currentScheduleDelay());
+        assertEquals("GOOD", completed.releaseDateStatus());
+        assertEquals("2026.02.24", completed.releaseDate());
 
         sprint.setReleaseDate(LocalDateTime.parse("2026-02-25T08:00"));
-        SprintStatistics completedLate = new SprintStatistics(sprint, LocalDateTime.parse("2026-03-23T08:00"));
-        assertNull(completedLate.getExtrapolatedDelayFraction());
-        assertEquals(DateUtil.createDurationString(Duration.ofMinutes(450), false, true, false), completedLate.getCurrentScheduleDelay());
-        assertEquals("2026.02.25", completedLate.getExtrapolatedReleaseDate());
+        var completedLate = QualityBoardUtil.calculateSprintDetails(sprint, LocalDateTime.parse("2026-03-23T08:00"));
+        assertEquals("NA", completedLate.extrapolatedScheduleDelay());
+        assertEquals(DateUtil.createDurationString(Duration.ofMinutes(450), false, true, false), completedLate.currentScheduleDelay());
+        assertEquals("2026.02.25", completedLate.releaseDate());
 
         sprint.setRemaining(Duration.ofHours(10));
         sprint.setReleaseDate(LocalDateTime.parse("2026-03-02T08:00"));
-        SprintStatistics active = new SprintStatistics(sprint, LocalDateTime.parse("2026-02-20T08:00"));
-        assertEquals(4.0 / 17, active.getExtrapolatedDelayFraction());
-        assertEquals("CRITICAL", active.getExtrapolatedStatus());
+        var active = QualityBoardUtil.calculateSprintDetails(sprint, LocalDateTime.parse("2026-02-20T08:00"));
+        assertTrue(active.extrapolatedScheduleDelay().endsWith("(24%)"), active.extrapolatedScheduleDelay());
+        assertEquals("CRITICAL", active.extrapolatedStatus());
 
         sprint.setReleaseDate(null);
-        SprintStatistics unavailable = new SprintStatistics(sprint, LocalDateTime.parse("2026-02-20T08:00"));
-        assertEquals("NA", unavailable.getExtrapolatedScheduleDelayDisplay());
+        var unavailable = QualityBoardUtil.calculateSprintDetails(sprint, LocalDateTime.parse("2026-02-20T08:00"));
+        assertEquals("NA", unavailable.extrapolatedScheduleDelay());
     }
 
     @Test
@@ -247,15 +247,11 @@ public class CalcualteReleaseDateTest {
         sprint.setStatus(Status.CLOSED);
         sprint.setRemaining(Duration.ofHours(10));
         var closed = QualityBoardUtil.calculateSprintDetails(sprint, now);
-        var closedStatistics = new SprintStatistics(sprint, now);
         assertEquals(lateDisplay, closed.currentScheduleDelay());
-        assertEquals(lateDisplay, closedStatistics.getCurrentScheduleDelay());
         assertEquals("NA", closed.extrapolatedScheduleDelay());
-        assertEquals("NA", closedStatistics.getExtrapolatedScheduleDelayDisplay());
         assertEquals("Actual Sprint Release Date", closed.releaseDateLabel());
         assertEquals("CRITICAL", closed.scheduleStatus());
         assertEquals("CRITICAL", closed.releaseDateStatus());
-        assertEquals("CRITICAL", closedStatistics.getReleaseDateStatus());
 
         sprint.setStatus(Status.STARTED);
         sprint.setRemaining(Duration.ZERO);
@@ -273,7 +269,6 @@ public class CalcualteReleaseDateTest {
         assertEquals("NA", missing.currentScheduleDelay());
         assertEquals("NA", missing.extrapolatedScheduleDelay());
         assertEquals("NORMAL", missing.scheduleStatus());
-        assertEquals("NA", new SprintStatistics(sprint, now).getCurrentScheduleDelay());
     }
 
     @Test
@@ -284,18 +279,15 @@ public class CalcualteReleaseDateTest {
         LocalDateTime now = LocalDateTime.parse("2026-02-10T08:00");
 
         var details = QualityBoardUtil.calculateSprintDetails(sprint, now);
-        var statistics = new SprintStatistics(sprint, now);
         assertEquals("Extrapolated Sprint Release Date", details.releaseDateLabel());
         assertEquals(ReportUtil.calculateReleaseScheduleDelayString(sprint.getStart(), sprint.getEnd(), sprint.getReleaseDate())
                         + " (173%)", details.extrapolatedScheduleDelay());
-        assertEquals(details.extrapolatedScheduleDelay(), statistics.getExtrapolatedScheduleDelayDisplay());
         assertEquals(DateUtil.createDurationString(ReportUtil.calculateWorkDaysMillisecondsDelay(sprint.getStart(), now,
                 sprint.getEnd(), sprint.getWorked(), sprint.getOriginalEstimation(), sprint.getWorked().plus(sprint.getRemaining()),
                 sprint.getRemaining(), sprint.isClosed(), sprint.getReleaseDate()), false, true, false), details.currentScheduleDelay());
 
         sprint.setReleaseDate(null);
         assertEquals("NA", QualityBoardUtil.calculateSprintDetails(sprint, now).extrapolatedScheduleDelay());
-        assertEquals("NA", new SprintStatistics(sprint, now).getExtrapolatedScheduleDelayDisplay());
     }
 
     @Test
@@ -310,13 +302,9 @@ public class CalcualteReleaseDateTest {
         LocalDateTime now = LocalDateTime.parse("2026-03-23T08:00");
 
         var details = QualityBoardUtil.calculateSprintDetails(sprint, now);
-        var statistics = new SprintStatistics(sprint, now);
         String elapsed = DateUtil.createDurationString(Duration.ofMinutes(9 * 450), false, true, false);
         assertEquals(elapsed, details.currentScheduleDelay());
-        assertEquals(elapsed, statistics.getCurrentScheduleDelay());
         assertEquals("CRITICAL", details.scheduleStatus());
-        assertEquals(details.scheduleStatus(), statistics.getCurrentScheduleStatus());
-        assertEquals(details.extrapolatedScheduleDelay(), statistics.getExtrapolatedScheduleDelayDisplay());
     }
 
     @Test
@@ -374,11 +362,8 @@ public class CalcualteReleaseDateTest {
         sprint.setWorked(Duration.ZERO);
         sprint.setRemaining(Duration.ZERO);
         var details = QualityBoardUtil.calculateSprintDetails(sprint, sprint.getEnd());
-        var statistics = new SprintStatistics(sprint, sprint.getEnd());
         assertEquals("NA", details.currentEffortDelay());
         assertEquals("NORMAL", details.status());
-        assertEquals("NA", statistics.getCurrentEffortDelayDisplay());
-        assertEquals("NORMAL", statistics.getStatus());
     }
 
     private Sprint qualityBoardSprint() {

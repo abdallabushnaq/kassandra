@@ -71,7 +71,7 @@ class PageHelpResourcesTest {
         Pattern includes = Pattern.compile("\\{\\{include(?:-admin)?:([a-z0-9-]+)}}");
         Pattern images   = Pattern.compile("!\\[[^]]*]\\((images/help/light/[^)]+)\\)");
         for (String page : List.of("about", "absences", "active-sprints", "audit-log", "backlog",
-                "kassandra", "my-work", "oidc-provider-management",
+                "my-work", "oidc-provider-management",
                 "product-list", "server-settings", "sprint-list", "sprint-overview", "user-group-list",
                 "user-list", "personal-page", "work-week-list")) {
             String markdown = readBundledHelp("help/" + page + ".md");

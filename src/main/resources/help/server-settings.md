@@ -34,20 +34,17 @@ not by itself make an unavailable service reachable.
 
 Select **openai** or **unsloth** under **AI / Models → Chat provider**. The
 existing OpenAI-compatible connection remains the default. For Unsloth, enter
-the server root URL and API key under **AI / Unsloth**, set the assistant,
-Insights and filter model identifiers to models available from that server,
+the server root URL and API key under **AI / Unsloth**, set the assistant
+and filter model identifiers to models available from that server,
 and restart Kassandra. Enter the root URL without `/v1`; Kassandra adds it.
 Unsloth manages its own loaded models; Kassandra does not use LM Studio's
 model-loading API when Unsloth is selected. Save the API key before using
 **Test connection**, which checks Unsloth's authenticated model-list endpoint.
 
-The **Insights reasoning effort**, **Filter reasoning effort**, and
-**Assistant reasoning effort** fields accept the exact reasoning-effort string
+The **Filter reasoning effort** and **Assistant reasoning effort** fields accept the exact reasoning-effort string
 supported by each selected model and server (for example, `off`, `low`, `high`,
 or another model-specific value). Configure each independently. Leave a field
 blank to omit the parameter and use that model's default.
-When the LM Studio category is enabled, Insights loads its selected model using
-the configured context and load options; this can unload another model.
 
 ## Save one setting at a time
 

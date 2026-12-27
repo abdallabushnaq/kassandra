@@ -124,24 +124,10 @@ public class ServerSettingsCatalogue {
                 .build());
 
         // Per-request AI model options.
-        add(result, text(Keys.AI_PROVIDER, AI_MODELS, "Chat provider", "Connection used by AI chat, Insights and filters. Changing it requires a restart.")
+        add(result, text(Keys.AI_PROVIDER, AI_MODELS, "Chat provider", "Connection used by AI chat and filters. Changing it requires a restart.")
                 .defaultValue("lm-studio")
                 .options("lm-studio", "unsloth", "claude-code")
                 .restartRequired()
-                .build());
-        add(result, text(Keys.AI_INSIGHTS_MODEL, AI_MODELS, "Insights model", "Model identifier used to generate sprint insights.")
-//                .defaultValue("qwen/qwen3.5-9b")
-//                .defaultValue("essentialai/rnj-1")
-//                .defaultValue("google/gemma-4-12b-qat")
-//                .defaultValue("qwen/qwen3.8-27b")
-                .defaultValue("unsloth/Qwen4-35B-A3B-GGUF")
-//                .defaultValue("unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS")
-                .maximumLength(200)
-                .build());
-        add(result, text(Keys.AI_INSIGHTS_REASONING_EFFORT, AI_MODELS, "Insights reasoning effort",
-                "Optional reasoning-effort value sent to the Insights model. Leave blank to use the model's default.")
-                .defaultValue("")
-                .maximumLength(100)
                 .build());
         add(result, text(Keys.AI_FILTER_MODEL, AI_MODELS, "Filter model", "Model identifier used to generate AI filters.")
 //                .defaultValue("qwen3.5-4b@q8_0")
@@ -209,7 +195,7 @@ public class ServerSettingsCatalogue {
 
         // Claude Code CLI, using the subscription signed in on this computer.
         add(result, text(Keys.CLAUDE_CODE_MODEL, CLAUDE_CODE, "Model",
-                "Model used for chat, Insights and filters when Claude Code is the chat provider: haiku, sonnet, opus or a full model name. Applies to the next request.")
+                "Model used for chat and filters when Claude Code is the chat provider: haiku, sonnet, opus or a full model name. Applies to the next request.")
                 .defaultValue("sonnet")
                 .maximumLength(200)
                 .build());
@@ -642,14 +628,6 @@ public class ServerSettingsCatalogue {
          * Optional reasoning effort for AI filter generation.
          */
         public static final String AI_FILTER_REASONING_EFFORT                     = "kassandra.ai.filter-reasoning-effort";
-        /**
-         * Sprint insights model identifier.
-         */
-        public static final String AI_INSIGHTS_MODEL                              = "kassandra.ai.insights-model";
-        /**
-         * Optional reasoning effort for sprint insights.
-         */
-        public static final String AI_INSIGHTS_REASONING_EFFORT                   = "kassandra.ai.insights-reasoning-effort";
         /**
          * AI request token limit.
          */

@@ -110,9 +110,6 @@ class SideMenuIT extends AbstractKeycloakUiTestUtil {
             waitForRoute(section.getPages().getFirst().route());
             for (MenuSection.Page page : section.getPages()) {
                 String tabId = MainLayout.ID_TAB_BASE + page.route();
-                if (page.view() == InsightsView.class && seleniumHandler.getDriver().findElements(By.id(tabId)).isEmpty()) {
-                    continue; // an optional prototype page
-                }
                 if (section.getPages().size() == 1) {
                     seleniumHandler.waitUntil(ExpectedConditions.invisibilityOfElementLocated(By.id(tabId))); // no choice, no tabs
                 } else {
@@ -123,9 +120,6 @@ class SideMenuIT extends AbstractKeycloakUiTestUtil {
                 }
                 assertEquals(1, seleniumHandler.getDriver().findElements(By.cssSelector(".side-menu [aria-current='page']")).size(),
                         "One marked entry in the menu for " + page.title());
-                if (page.view() == InsightsView.class) {
-                    continue; // the prototype page has no help
-                }
                 assertEquals(1, seleniumHandler.getDriver().findElements(By.cssSelector(".top-bar-row vaadin-button[aria-label^='Help: ']")).size(),
                         "One help button in the top bar of " + page.title());
             }

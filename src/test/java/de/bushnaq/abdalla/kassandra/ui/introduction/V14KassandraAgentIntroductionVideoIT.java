@@ -26,13 +26,12 @@ import de.bushnaq.abdalla.kassandra.dto.Feature;
 import de.bushnaq.abdalla.kassandra.dto.Product;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Version;
+import de.bushnaq.abdalla.kassandra.ui.component.ChatAgentPanel;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.Kassandra;
-import de.bushnaq.abdalla.kassandra.ui.view.SprintOverview;
 import de.bushnaq.abdalla.kassandra.ui.view.util.*;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
@@ -376,7 +375,7 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
      */
     private void showInLastAnswer(String cssSelector, String text) {
         new WebDriverWait(seleniumHandler.getDriver(), Duration.ofSeconds(30)).until(driver -> Boolean.TRUE.equals(seleniumHandler.executeJavaScript(
-                "var answers = document.querySelectorAll('#" + Kassandra.AI_LAST_RESPONSE + "');"
+                "var answers = document.querySelectorAll('#" + ChatAgentPanel.AI_LAST_RESPONSE + "');"
                         + "if (answers.length === 0) { return false; }"
                         + "var element = Array.from(answers[answers.length - 1].querySelectorAll('" + cssSelector + "'))"
                         + ".find(function(e) { return e.textContent.toLowerCase().includes('" + text + "'); });"
