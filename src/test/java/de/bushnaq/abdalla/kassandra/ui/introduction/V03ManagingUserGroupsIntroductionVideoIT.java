@@ -126,7 +126,7 @@ public class V03ManagingUserGroupsIntroductionVideoIT extends AbstractIntroducti
         seleniumHandler.wait(3000);
         paul.narrateAsync(NORMAL, "Hi everyone, Christopher Paul here from kassandra.org. In this video, we create a group. With groups, you decide who can see which product.");
         seleniumHandler.hideOverlay();
-        aboutViewTester.login("christopher.paul@kassandra.org", "password", "../kassandra.wiki/screenshots/user-groups-login-view.png", testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
+        aboutViewTester.login("christopher.paul@kassandra.org", "password", null, testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
 
         //---------------------------------------------------------------------------------------
         // Navigate to User Groups Page

@@ -152,7 +152,7 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
         assertFalse(productRepository.existsByName(productName), "Jupiter should not exist before the test creates it");
 
         paul.narrateAsync(NORMAL, "Hi, Christopher Paul here. In this video, we start a new project. We create a product with a version, a feature and its first sprint.");
-        aboutViewTester.login("christopher.paul@kassandra.org", "password", "../kassandra.wiki/screenshots/login-view.png", testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
+        aboutViewTester.login("christopher.paul@kassandra.org", "password", null, testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
         productsTester.switchToProducts();
         startRecording();
 

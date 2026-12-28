@@ -21,6 +21,7 @@ import dasniko.testcontainers.keycloak.KeycloakContainer;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
 import de.bushnaq.abdalla.kassandra.dao.OidcProviderDAO;
+import de.bushnaq.abdalla.kassandra.dao.SecurityConfigurationDAO;
 import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.report.dao.ETheme;
 import de.bushnaq.abdalla.kassandra.repository.SecurityConfigurationRepository;
@@ -416,10 +417,11 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         sprintBoardTester.closeDialog(TaskDialog.CANCEL_BUTTON);
     }
 
-    private void takeActiveSprintsElementScreenshots(ETheme theme) throws IOException {
+    private void takeActiveSprintsElementScreenshots(String folder, ETheme theme) throws IOException {
         takeHelpElements(SprintBoard.class, "page-header", theme, FilterBar.ID_BAR, SprintBoard.ID_GROUPING_MODE_SELECTOR);
-        takeFilterWindowScreenshot(SprintBoard.class);
-        takeSearchScreenshots();
+        takeFilterWindowScreenshot(SprintBoard.class, folder + "/filter-window-board.png");
+        takeSearchScreenshots(folder);
+        takeAgentScreenshot(folder);
         seleniumHandler.takeHelpVisibleElementScreenshot(SprintBoard.class, SprintBoard.BOARD_ID);
         seleniumHandler.takeHelpRowActionScreenshot(SprintBoard.class, TaskCard.TASK_CARD_TITLE_ID_PREFIX);
         seleniumHandler.prepareHelpScreenshots("page-header");
@@ -455,7 +457,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.waitForElementToBeClickable(OidcProviderManagementView.PAGE_TITLE_ID);
         seleniumHandler.waitForElementToBeClickable(OidcProviderManagementView.ADD_BUTTON_ID);
         seleniumHandler.takeScreenShot(folder + "/identity-providers-view.png");
-        takeOidcProviderElementScreenshots(theme);
+        takeOidcProviderElementScreenshots(folder, theme);
 
         seleniumHandler.click(MainLayout.ID_USER_MENU);
         seleniumHandler.click(MainLayout.ID_USER_MENU_MANAGE_SETTINGS);
@@ -489,9 +491,23 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         }
     }
 
+    /**
+     * Shows the agent next to a page, with a question that is not sent: an answer needs a language model.
+     */
+    private void takeAgentScreenshot(String folder) {
+        seleniumHandler.click(MainLayout.ID_AI_PANEL_BUTTON);
+        seleniumHandler.waitForElementToBeClickable(ChatAgentPanel.AI_SUBMIT_BUTTON);
+        seleniumHandler.setTextArea(ChatAgentPanel.AI_QUERY_INPUT, "Which sprints are late?");
+        seleniumHandler.takeScreenShot(folder + "/agent-panel.png");
+        seleniumHandler.setTextArea(ChatAgentPanel.AI_QUERY_INPUT, "");
+        seleniumHandler.click(MainLayout.ID_AI_PANEL_BUTTON);
+        seleniumHandler.waitForPageLoaded(200);
+    }
+
     private void takeAuthenticationScreenshots(String folder, ETheme theme) throws IOException {
         var                   configuration        = securityConfigurationService.getConfiguration();
         String                originalRecoveryHash = configuration.getRecoveryPasswordHash();
+        var                   originalSetupState   = configuration.getSetupState();
         List<OidcProviderDAO> enabledProviders     = oidcProviderService.getProviders().stream().filter(OidcProviderDAO::isEnabled).toList();
         OidcProviderDAO       primary              = enabledProviders.getFirst();
         OidcProviderDAO       additional           = null;
@@ -522,6 +538,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
             seleniumHandler.takeScreenShot(folder + "/recovery-view.png");
             seleniumHandler.prepareHelpScreenshots(RecoveryView.VIEW_ID);
             seleniumHandler.takeHelpElementScreenshot(RecoveryView.class, RecoveryView.FORM_ID);
+            takeSetupScreenshots(folder, theme);
         } finally {
             try {
                 for (OidcProviderDAO provider : enabledProviders) {
@@ -535,6 +552,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
                 } finally {
                     var current = securityConfigurationService.getConfiguration();
                     current.setRecoveryPasswordHash(originalRecoveryHash);
+                    current.setSetupState(originalSetupState);
                     securityConfigurationRepository.saveAndFlush(current);
                 }
             }
@@ -933,7 +951,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         }
     }
 
-    private void takeOidcProviderElementScreenshots(ETheme theme) throws IOException {
+    private void takeOidcProviderElementScreenshots(String folder, ETheme theme) throws IOException {
         takeHelpElements(OidcProviderManagementView.class, OidcProviderManagementView.PAGE_TITLE_ID, theme, OidcProviderManagementView.ADD_BUTTON_ID);
         seleniumHandler.takeHelpGridScreenshot(OidcProviderManagementView.class, OidcProviderManagementView.GRID_ID);
         seleniumHandler.takeHelpRowActionScreenshot(OidcProviderManagementView.class, OidcProviderManagementView.MENU_BUTTON_PREFIX);
@@ -942,7 +960,14 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         takeDialogHelpElements(OidcProviderDialog.class, OidcProviderDialog.HELP_BUTTON_ID, OidcProviderDialog.NAME_FIELD_ID, OidcProviderDialog.ISSUER_FIELD_ID,
                 OidcProviderDialog.CLIENT_ID_FIELD_ID, OidcProviderDialog.CLIENT_SECRET_FIELD_ID, OidcProviderDialog.SCOPES_FIELD_ID,
                 OidcProviderDialog.CONFIRM_BUTTON, OidcProviderDialog.CANCEL_BUTTON);
+        takeDialogScreenshot(OidcProviderDialog.PROVIDER_DIALOG, folder + "/identity-provider-create-dialog.png");
         seleniumHandler.closeDialog(OidcProviderDialog.CANCEL_BUTTON);
+        String providerId = String.valueOf(oidcProviderService.getProviders().getFirst().getId());
+        seleniumHandler.click(OidcProviderManagementView.MENU_BUTTON_PREFIX + providerId);
+        seleniumHandler.click(OidcProviderManagementView.DELETE_BUTTON_PREFIX + providerId);
+        seleniumHandler.waitForElementToBeClickable(ConfirmDialog.CANCEL_BUTTON);
+        takeDialogScreenshot(ConfirmDialog.CONFIRM_DIALOG, folder + "/identity-provider-delete-dialog.png");
+        seleniumHandler.closeDialog(ConfirmDialog.CANCEL_BUTTON);
         seleniumHandler.prepareHelpScreenshots(OidcProviderManagementView.PAGE_TITLE_ID);
         takePageHelpScreenshot(OidcProviderManagementView.class, OidcProviderManagementView.HELP_BUTTON_ID);
     }
@@ -1111,7 +1136,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         //AllSprintsList
         //-----------------
         seleniumHandler.waitForElementToBeClickable(AllSprintsList.SPRINT_LIST_PAGE_TITLE);
-        takeSprintElementScreenshots(eTheme);
+        takeSprintElementScreenshots(folder, eTheme);
         seleniumHandler.takeScreenShot(folder + "/all-sprints-list.png");
         // Remove the filter for one feature, so that all sprints are in the list
         seleniumHandler.click(FilterBar.ID_CLEAR_BUTTON);
@@ -1172,7 +1197,7 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.setMultiSelectComboBoxValue(FilterBar.ID_CHOICE_PREFIX + SprintBoard.SPRINTS_PARAMETER, new String[]{activeSprintName});
         seleniumHandler.closePopover(FilterBar.ID_TEXT);
         seleniumHandler.waitForPageLoaded(200);
-        takeActiveSprintsElementScreenshots(eTheme);
+        takeActiveSprintsElementScreenshots(folder, eTheme);
         aboutViewTester.login(activeSprintUserName, "password", null, testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
         navigateTo(SprintBoard.ROUTE);
         seleniumHandler.setHelpScreenshotTheme(eTheme);
@@ -1337,10 +1362,39 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
                     SprintOverview.ESTIMATES_ID, SprintOverview.MOVED_TASKS_ID);
             scrollToTop();
             seleniumHandler.takeScreenShot(folder + "/closed-sprint.png");
+            seleniumHandler.click(SprintOverview.REOPEN_SPRINT_BUTTON_ID);
+            seleniumHandler.waitForElementToBeClickable(ConfirmDialog.CANCEL_BUTTON);
+            takeDialogScreenshot(ConfirmDialog.CONFIRM_DIALOG, folder + "/reopen-sprint-dialog.png");
+            seleniumHandler.closeDialog(ConfirmDialog.CANCEL_BUTTON);
         } finally {
             undoRedoApi.undo(peg.versionApi.getById(peg.featureApi.getById(closed.getFeatureId()).getVersionId()).getProductId());
         }
         assertEquals(Status.STARTED, peg.sprintApi.getById(closed.getId()).getStatus());
+    }
+
+    /**
+     * Shows the two steps of the first setup. The caller restores the configuration.
+     */
+    private void takeSetupScreenshots(String folder, ETheme theme) {
+        var configuration = securityConfigurationService.getConfiguration();
+        String recoveryHash = configuration.getRecoveryPasswordHash();
+        configuration.setSetupState(SecurityConfigurationDAO.SetupState.SETUP_REQUIRED);
+        configuration.setRecoveryPasswordHash(null);
+        securityConfigurationRepository.saveAndFlush(configuration);
+        takeSetupScreenshot(folder + "/setup-recovery-account.png", theme, SetupView.CLAIM_SETUP_BUTTON);
+
+        // The second step is shown when there is a recovery password
+        configuration = securityConfigurationService.getConfiguration();
+        configuration.setRecoveryPasswordHash(recoveryHash);
+        securityConfigurationRepository.saveAndFlush(configuration);
+        takeSetupScreenshot(folder + "/setup-login-provider.png", theme, SetupView.VALIDATE_PROVIDER_BUTTON);
+    }
+
+    private void takeSetupScreenshot(String fileName, ETheme theme, String readyId) {
+        navigateTo(SetupView.ROUTE);
+        seleniumHandler.waitForElementToBeClickable(readyId);
+        applyLoginTheme(theme);
+        seleniumHandler.takeScreenShot(fileName);
     }
 
     private void takeSprintDialogScreenshots(String folder) throws IOException {
@@ -1367,21 +1421,23 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         allSprintsListTester.closeConfirmDialog(ConfirmDialog.CANCEL_BUTTON);
     }
 
-    private void takeFilterWindowScreenshot(Class<?> view) throws IOException {
+    private void takeFilterWindowScreenshot(Class<?> view, String fileName) throws IOException {
         seleniumHandler.click(FilterBar.ID_ADD_BUTTON);
         seleniumHandler.takeHelpElementScreenshot(view, FilterBar.ID_WINDOW);
+        seleniumHandler.takeElementScreenShot(seleniumHandler.findElement(By.id(FilterBar.ID_WINDOW)), FilterBar.ID_WINDOW, fileName);
         seleniumHandler.closePopover(FilterBar.ID_TEXT);
     }
 
     /**
      * Shows the search on a page that can be filtered, so that all three groups are visible.
      */
-    private void takeSearchScreenshots() throws IOException {
+    private void takeSearchScreenshots(String folder) throws IOException {
         seleniumHandler.takeHelpElementScreenshot(MainLayout.class, MainLayout.ID_SEARCH_BUTTON);
         seleniumHandler.click(MainLayout.ID_SEARCH_BUTTON);
         seleniumHandler.setTextField(SearchDialog.ID_FIELD, "design");
         seleniumHandler.waitForElementToBeClickable(SearchDialog.ID_ROW_ASK);
         seleniumHandler.takeHelpElementScreenshot(MainLayout.class, SearchDialog.ID_CONTENT);
+        seleniumHandler.takeElementScreenShot(seleniumHandler.findElement(By.id(SearchDialog.ID_CONTENT)), SearchDialog.ID_CONTENT, folder + "/search-dialog.png");
         seleniumHandler.closePopover(SearchDialog.ID_FIELD);
     }
 
@@ -1399,12 +1455,12 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.executeJavaScript("document.getElementById('page-header').scrollIntoView()");
     }
 
-    private void takeSprintElementScreenshots(ETheme theme) throws IOException {
+    private void takeSprintElementScreenshots(String folder, ETheme theme) throws IOException {
         takeHelpElements(AllSprintsList.class, AllSprintsList.SPRINT_LIST_PAGE_TITLE, theme,
                 AllSprintsList.CREATE_SPRINT_BUTTON, FilterBar.ID_BAR,
                 AllSprintsList.SPRINT_AI_PANEL_BUTTON, MainLayout.ID_ACTION_HISTORY_BUTTON);
         seleniumHandler.takeHelpRowActionScreenshot(AllSprintsList.class, AllSprintsList.SPRINT_GRID_MENU_BUTTON_PREFIX);
-        takeFilterWindowScreenshot(AllSprintsList.class);
+        takeFilterWindowScreenshot(AllSprintsList.class, folder + "/filter-window-sprints.png");
         seleniumHandler.prepareHelpScreenshots(AllSprintsList.SPRINT_LIST_PAGE_TITLE);
         takePageHelpScreenshot(AllSprintsList.class, AllSprintsList.HELP_BUTTON_ID);
     }
