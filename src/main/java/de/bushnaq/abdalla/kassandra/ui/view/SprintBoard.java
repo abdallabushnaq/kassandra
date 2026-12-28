@@ -17,6 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view;
 
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.combobox.ComboBoxVariant;
 import com.vaadin.flow.component.html.*;
@@ -28,6 +29,7 @@ import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.rest.api.*;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
+import de.bushnaq.abdalla.kassandra.ui.component.EmptyState;
 import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
 import de.bushnaq.abdalla.kassandra.ui.component.FilterablePage;
 import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
@@ -182,13 +184,8 @@ public class SprintBoard extends Main implements AfterNavigationObserver, Filter
             shownSprintIds = getSelectedSprints().stream().map(Sprint::getId).toList();
 
             if (allSprints.isEmpty()) {
-                Div emptyMessage = new Div();
-                emptyMessage.setText("No sprint is running. A sprint appears here when it is started.");
-                emptyMessage.getStyle()
-                        .set("padding", "var(--lumo-space-l)")
-                        .set("text-align", "center")
-                        .set("color", "var(--lumo-secondary-text-color)");
-                contentLayout.add(emptyMessage);
+                contentLayout.add(new EmptyState("No sprint is running", "A sprint appears here when you start it in its plan.")
+                        .addAction("Go to all sprints", () -> UI.getCurrent().navigate(AllSprintsTimeline.class)));
                 return;
             }
 

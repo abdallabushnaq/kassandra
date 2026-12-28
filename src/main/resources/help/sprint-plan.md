@@ -68,6 +68,9 @@ the chart in its own window. A click on the arrow of a story opens or closes onl
 
 ## Add and arrange work
 
+A plan without tasks explains how to begin. Add a **story** first, then its tasks. The chart
+and the dates appear with the first one.
+
 ![Add a task, a story or a milestone](images/help/light/SprintPlan/add-button.png)
 
 **Add** offers three kinds of work. The new one is added at the end and is saved at once.
@@ -106,6 +109,8 @@ product counts its own tasks. **Undo** brings the old key back.
 ![Edit all tasks](images/help/light/SprintPlan/edit-tasks-button.png)
 
 **Edit all** lets you change names, estimates, people and dates directly in the table.
+Write an estimate with weeks, days, hours and minutes, for example **8h** or **1d 4h**. A day
+has 7.5 hours, and a week has 5 days.
 
 ![Save the changes](images/help/light/SprintPlan/save-tasks-button.png)
 

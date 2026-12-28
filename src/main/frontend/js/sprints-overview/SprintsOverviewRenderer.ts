@@ -200,8 +200,9 @@ export class SprintsOverviewRenderer extends AbstractRenderer {
 
         this.lanes.forEach((lane, laneIndex) => {
             const laneY = this.diagram.y + laneIndex * LANE_H;
+            const sprints = (lane.sprints || []).filter(sprint => sprint.start && sprint.end); // sorted by start
 
-            (lane.sprints || []).forEach((sprint) => {
+            sprints.forEach((sprint, index) => {
                 if (!sprint.start || !sprint.end) return;
                 // const startIdx = this.calculateDayIndex(sprint.start);
                 // const endIdx = this.calculateDayIndex(sprint.end);
@@ -243,7 +244,23 @@ export class SprintsOverviewRenderer extends AbstractRenderer {
                         'clip-path': `url(#${clipId})`, 'pointer-events': 'none',
                     }));
                 };
-                text(sprintX + PADDING, laneY + (showStart || showEnd ? 14 : 20), sprintName, colors.text, SprintsOverviewRenderer.nameFont, 'start');
+                const next = sprints[index + 1];
+                const nameWidth = this.nameFontMetrics.stringWidth(sprintName);
+                const nameX = sprintX + sprintW + PADDING;
+                const fits = nameWidth + 2 * PADDING <= sprintW;
+                // A longer name is written next to its sprint, if no other sprint is there
+                const outside = !fits && (!next?.start || nameX + nameWidth + PADDING <= this.calculateDayX(next.start));
+                if (!outside) {
+                    const name = this.shortenName(sprintName, sprintW - 2 * PADDING);
+                    text(sprintX + PADDING, laneY + (showStart || showEnd ? 14 : 20), name, colors.text, SprintsOverviewRenderer.nameFont, 'start');
+                } else {
+                    // The name next to a short sprint also opens it
+                    g.appendChild(SvgUtils.createText(nameX, laneY + SPRINT_H / 2 + 4, sprintName, {
+                        class: 'sprint-name-outside', style: 'cursor:pointer', 'data-sprint-id': String(sprint.id),
+                        fill: ColorUtils.intToHex(colors.text), ...SvgUtils.createFontSpecAttribute(SprintsOverviewRenderer.nameFont), 'text-anchor': 'start',
+                    }));
+                    this.sprintHitAreas.push({sprint, x: nameX, y: laneY, width: nameWidth, height: SPRINT_H});
+                }
                 const detailColor = this.theme.sprintOverviewTheme.sprintDateTextColor;
                 if (showStatus)
                     text(sprintX + sprintW - PADDING, laneY + 14, status, detailColor, SprintsOverviewRenderer.detailFont, 'end');
@@ -254,6 +271,14 @@ export class SprintsOverviewRenderer extends AbstractRenderer {
             });
         });
         svg.appendChild(g);
+    }
+
+    /** Ends a name with three dots if it is too long. The tooltip has the full name. */
+    private shortenName(name: string, width: number): string {
+        if (this.nameFontMetrics.stringWidth(name) <= width) return name;
+        let length = name.length - 1;
+        while (length > 0 && this.nameFontMetrics.stringWidth(name.substring(0, length) + '…') > width) length--;
+        return length > 0 ? name.substring(0, length).trimEnd() + '…' : '';
     }
 
     /** Only a sprint that needs attention has a color. */

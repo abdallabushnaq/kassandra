@@ -17,6 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view;
 
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.*;
@@ -28,6 +29,7 @@ import de.bushnaq.abdalla.kassandra.rest.api.*;
 import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
 import de.bushnaq.abdalla.kassandra.service.insights.*;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
+import de.bushnaq.abdalla.kassandra.ui.component.EmptyState;
 import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
 import de.bushnaq.abdalla.kassandra.ui.component.SmartHeader;
 import de.bushnaq.abdalla.kassandra.ui.component.TaskDialogOpener;
@@ -172,7 +174,8 @@ public class MyWork extends Main implements AfterNavigationObserver {
         if (!tasks.isEmpty()) {
             main.add(new H3("Do this first"), createFirstTask(tasks.getFirst()));
         } else if (failed == 0) {
-            main.add(new Paragraph("You have no open task in a running sprint."), new RouterLink("Go to all sprints", AllSprintsTimeline.class));
+            main.add(new EmptyState("You have no open task in a running sprint", "A task appears here when it is given to you and its sprint has started.")
+                    .addAction("Go to all sprints", () -> UI.getCurrent().navigate(AllSprintsTimeline.class)));
         }
         main.add(createToday());
         if (tasks.size() > 1) {

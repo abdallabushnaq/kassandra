@@ -24,6 +24,7 @@ import org.slf4j.LoggerFactory;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -148,5 +149,15 @@ class DateUtilTest {
             logger.error(e.getMessage(), e);
             return LocalDateTime.MIN;
         }
+    }
+
+    /** An estimate uses few units, and reading the text again gives the same estimate. */
+    @Test
+    public void estimateStringTest() {
+        for (String text : new String[]{"8h", "1d", "2d", "1w", "1d 4h", "30m", "40h", "2w 3d"}) {
+            assertEquals(text, DateUtil.createEstimateString(DateUtil.parseWorkDayDurationString(text)));
+        }
+        assertEquals("1d", DateUtil.createEstimateString(Duration.ofMinutes(450)));
+        assertEquals("0m", DateUtil.createEstimateString(Duration.ZERO));
     }
 }

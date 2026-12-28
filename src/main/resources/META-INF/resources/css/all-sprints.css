@@ -27,6 +27,12 @@
     overflow-x: auto;
 }
 
+.sprints-undated {
+    margin: var(--lumo-space-s) 0 0;
+    color: var(--k-soft);
+    font-size: var(--lumo-font-size-s);
+}
+
 .sprints-attention {
     width: 100%;
 }

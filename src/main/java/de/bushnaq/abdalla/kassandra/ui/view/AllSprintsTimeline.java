@@ -24,6 +24,7 @@ import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.QueryParameters;
@@ -70,6 +71,8 @@ public class AllSprintsTimeline extends AbstractSprintsPage {
     /** Identifier of the container of the timeline. */
     public static final String                 OVERVIEW_CONTAINER_ID = "sprints-overview-chart-container";
     public static final String                 ROUTE                 = "all-sprints";
+    /** Names the sprints that are not in the timeline. */
+    public static final String                 UNDATED_ID            = "sprints-undated";
     private final       Div                    attention             = new Div();
     private final       Div                    chart                 = new Div();
     private final       JsonMapper             jsonMapper;
@@ -82,6 +85,8 @@ public class AllSprintsTimeline extends AbstractSprintsPage {
     private             List<Sprint>           shownSprints          = List.of();
     private final       SprintsOverviewService sprintsOverviewService;
     private             Registration           themeRegistration;
+    /** The sprints without dates. */
+    private final       Paragraph              undated               = new Paragraph();
 
     public AllSprintsTimeline(Clock clock, JsonMapper jsonMapper, SprintsOverviewService sprintsOverviewService) {
         super(clock, "the timeline of all sprints");
@@ -92,7 +97,9 @@ public class AllSprintsTimeline extends AbstractSprintsPage {
         attention.addClassName("sprints-attention");
         attention.add(new H3("Needs attention"), getGridPanelWrapper());
         sentence.setWidthFull();
-        add(sentence, chart, attention);
+        undated.setId(UNDATED_ID);
+        undated.addClassName("sprints-undated");
+        add(sentence, chart, undated, attention);
     }
 
     /**
@@ -134,7 +141,11 @@ public class AllSprintsTimeline extends AbstractSprintsPage {
     @Override
     protected void onAttach(AttachEvent event) {
         super.onAttach(event);
-        themeRegistration = ComponentUtil.addListener(event.getUI(), ThemeChangedEvent.class, change -> drawTimeline());
+        themeRegistration = ComponentUtil.addListener(event.getUI(), ThemeChangedEvent.class, change -> {
+            if (chart.isVisible()) {
+                drawTimeline();
+            }
+        });
     }
 
     @Override
@@ -149,6 +160,10 @@ public class AllSprintsTimeline extends AbstractSprintsPage {
     @Override
     protected void showSprints(List<Sprint> sprints) {
         shownSprints = sprints;
+        List<Sprint> withoutDates = sprints.stream().filter(sprint -> sprint.getStart() == null && sprint.getEnd() == null).toList();
+        showUndated(withoutDates);
+        // The calendar alone does not help
+        chart.setVisible(!getAllSprints().isEmpty() && (sprints.isEmpty() || withoutDates.size() < sprints.size()));
         List<SprintAttention> late = SprintAttention.of(sprints, ParameterOptions.getLocalNow());
         reasons.clear();
         late.forEach(entry -> reasons.put(entry.sprint().getId(), entry.reason()));
@@ -159,6 +174,25 @@ public class AllSprintsTimeline extends AbstractSprintsPage {
         sentence.removeAll();
         SprintSentence.ofAll(sprints, ParameterOptions.getLocalNow()).ifPresent(fact -> sentence.add(
                 new SentencePanel(fact, late.isEmpty() ? "" : late.getFirst().sprint().getName(), List.of(), sentenceWriter)));
-        drawTimeline();
+        if (chart.isVisible()) {
+            drawTimeline();
+        }
+    }
+
+    /**
+     * Names the sprints that the timeline cannot show, with links to their plans.
+     */
+    private void showUndated(List<Sprint> sprints) {
+        undated.removeAll();
+        undated.setVisible(!sprints.isEmpty());
+        undated.add(sprints.size() == 1 ? "This sprint has no dates yet, they come from its tasks: " : "These sprints have no dates yet, they come from their tasks: ");
+        for (Sprint sprint : sprints) {
+            if (sprint != sprints.getFirst()) {
+                undated.add(", ");
+            }
+            RouterLink link = new RouterLink(sprint.getName(), SprintPlan.class);
+            link.setQueryParameters(QueryParameters.of("sprint", sprint.getId().toString()));
+            undated.add(link);
+        }
     }
 }

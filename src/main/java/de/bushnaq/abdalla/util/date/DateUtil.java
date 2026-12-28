@@ -699,6 +699,19 @@ public class DateUtil {
     }
 
     /**
+     * Writes an estimate as people do: with as few units as possible. A day has 7.5 hours, so 8 hours stay
+     * {@code 8h} and do not become {@code 1d 30m}.
+     *
+     * @param estimate the estimate
+     * @return for example {@code 2d}, {@code 1d 4h} or {@code 8h}
+     */
+    public static String createEstimateString(Duration estimate) {
+        String days  = createWorkDayDurationString(estimate);
+        String hours = createHoursString(estimate);
+        return hours.split(" ").length < days.split(" ").length ? hours : days;
+    }
+
+    /**
      * Writes a duration in hours and minutes. A day has not the same hours for everybody, so days are not used.
      *
      * @param duration the duration, or {@code null}

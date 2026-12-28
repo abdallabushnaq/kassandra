@@ -41,6 +41,9 @@ the bottom of a sprint shows how much of the work is done.
 - Click it with the **right mouse button** to choose the page.
 - Drag the timeline to move it, and zoom with **Alt + mouse wheel**.
 
+The name of a short sprint is next to its bar. A sprint without tasks has no dates. Its
+name is below the timeline, with a link to its plan.
+
 ![Sprints that need attention](images/help/light/AllSprintsTimeline/attention-table.png)
 
 The table below the timeline says **why** a sprint needs attention. Without such a
@@ -84,6 +87,9 @@ The **three dots** at the end of a row open its menu:
   stays. Read the question carefully before you confirm it.
 
 ## Create a sprint
+
+A sprint needs a product with a version and a feature. While something is missing, the page
+tells what to do first.
 
 ![Create sprint](images/help/light/AllSprintsList/create-sprint-button.png)
 

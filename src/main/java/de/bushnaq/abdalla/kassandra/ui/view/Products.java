@@ -119,6 +119,9 @@ public class Products extends Main implements AfterNavigationObserver, Filterabl
     private final        Map<UUID, String>      access                            = new HashMap<>();
     @Autowired
     private              AvatarService          avatarService;
+    private final        Button                 createButton                      = new Button("Product", VaadinIcon.PLUS.create(), event -> openProductDialog(null));
+    /** Offers the next step until there is a sprint. */
+    private final        Div                    emptyState                        = new Div();
     @Autowired
     private              FeatureApi             featureApi;
     private final        PageFilter<Row>        filter                            = new PageFilter<>("entry", "entries", this::getSearchText);
@@ -165,15 +168,14 @@ public class Products extends Main implements AfterNavigationObserver, Filterabl
         });
         header.setSearch(filterBar);
 
-        Button add = new Button("Product", VaadinIcon.PLUS.create(), event -> openProductDialog(null));
-        add.setId(CREATE_PRODUCT_BUTTON);
-        add.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SMALL);
-        header.addActions(add);
+        createButton.setId(CREATE_PRODUCT_BUTTON);
+        createButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SMALL);
+        header.addActions(createButton);
 
         HelpDrawer helpDrawer = new HelpDrawer("Products", "help/products.md", true);
         header.setHelpButton(helpDrawer.createToggleButton(PRODUCT_HELP_BUTTON));
         initGrid();
-        add(header, grid, helpDrawer);
+        add(header, grid, emptyState, helpDrawer);
     }
 
     private void addMenu(ButtonMenu menu, Row row) {
@@ -233,6 +235,31 @@ public class Products extends Main implements AfterNavigationObserver, Filterabl
 
     private static String count(int count, String singular) {
         return count + " " + singular + (count == 1 ? "" : "s");
+    }
+
+    /**
+     * Leads a new user from the first product to the first sprint.
+     */
+    private EmptyState createEmptyState() {
+        if (tree.getProducts().isEmpty()) {
+            return new EmptyState("Create your first product", "A product is what you work on, for example an app or a machine. "
+                    + "It has versions, a version has features, and you plan the work of a feature in sprints. "
+                    + "You only see the products that you have access to.")
+                    .addAction("Create a product", () -> openProductDialog(null));
+        }
+        // The entry with the shortest way to a sprint
+        Row next = tree.stream().max(Comparator.comparing(Row::getKind)).orElseThrow();
+        return switch (next.getKind()) {
+            case PRODUCT -> new EmptyState("Next, add a version to " + next.getName(), "A version is a release of the product, for example 1.0.0. "
+                    + "It contains the features that you want to deliver together.")
+                    .addAction("Add a version", () -> openVersionDialog(null, next));
+            case VERSION -> new EmptyState("Next, add a feature to " + next.getName(), "A feature is something that the version can do for its users. "
+                    + "You plan its work in sprints.")
+                    .addAction("Add a feature", () -> openFeatureDialog(null, next));
+            default -> new EmptyState("Next, add a sprint to " + next.getName(), "A sprint contains the stories and tasks of the feature. "
+                    + "Its plan opens next, so that you can add them.")
+                    .addAction("Add a sprint", () -> openSprintDialog(null, next));
+        };
     }
 
     private static Div createName(Row row) {
@@ -463,6 +490,17 @@ public class Products extends Main implements AfterNavigationObserver, Filterabl
         getUI().ifPresent(UI::push);
     }
 
+    private void showEmptyState() {
+        boolean noSprint = tree.getProducts().stream().allMatch(row -> row.getSprints().isEmpty());
+        emptyState.removeAll();
+        emptyState.setVisible(noSprint);
+        if (noSprint) {
+            emptyState.add(createEmptyState());
+        }
+        grid.setVisible(!tree.getProducts().isEmpty());
+        createButton.setThemeVariant(ButtonVariant.LUMO_PRIMARY, !noSprint); // only one button has the strong color
+    }
+
     /**
      * Shows the rows that match the filter.
      *
@@ -470,6 +508,7 @@ public class Products extends Main implements AfterNavigationObserver, Filterabl
      */
     private void showRows(boolean openMatches) {
         filterBar.refresh();
+        showEmptyState();
         Set<Row>      visible = new HashSet<>(filter.isActive() ? tree.findVisible(filter) : tree.stream().toList());
         TreeData<Row> data    = grid.getTreeData();
         data.clear();

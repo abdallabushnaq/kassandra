@@ -26,9 +26,9 @@ import de.bushnaq.abdalla.kassandra.repository.ProductRepository;
 import de.bushnaq.abdalla.kassandra.repository.SprintRepository;
 import de.bushnaq.abdalla.kassandra.repository.UserGroupRepository;
 import de.bushnaq.abdalla.kassandra.repository.VersionRepository;
+import de.bushnaq.abdalla.kassandra.ui.component.EmptyState;
 import de.bushnaq.abdalla.kassandra.ui.dialog.*;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
-import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.Products;
 import de.bushnaq.abdalla.kassandra.ui.view.AllSprintsList;
@@ -314,7 +314,7 @@ public class V09ProductsVersionsFeaturesAndSprintsIntroductionVideoIT extends Ab
         logHeader(" Tasks Page");
         //---------------------------------------------------------------------------------------
         paul.narrate(NORMAL, "This is the plan of our sprint. Here we add stories and tasks, and Kassandra calculates the dates. The next video shows how.").pause();
-        seleniumHandler.waitForChartRendered(ChartIds.GANTT_CHART);
+        seleniumHandler.waitForElementToBeClickable(EmptyState.ID_ACTION_PREFIX + 1);
 
         paul.pauseIfDisabled(5000);
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.COPYLEFT_SUBTITLE);

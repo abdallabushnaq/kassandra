@@ -58,6 +58,7 @@ import de.bushnaq.abdalla.kassandra.service.insights.SprintSentence;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.ChartScript;
 import de.bushnaq.abdalla.kassandra.ui.component.CloseSprintDialogOpener;
+import de.bushnaq.abdalla.kassandra.ui.component.EmptyState;
 import de.bushnaq.abdalla.kassandra.ui.component.HelpDrawer;
 import de.bushnaq.abdalla.kassandra.ui.component.SentencePanel;
 import de.bushnaq.abdalla.kassandra.ui.component.SmartHeader;
@@ -269,7 +270,8 @@ public class SprintOverview extends Main implements AfterNavigationObserver {
         sprintDates.setText("");
         closeButton.setVisible(sprint != null && sprint.getStatus() == Status.STARTED);
         reopenButton.setVisible(sprint != null && sprint.isClosed());
-        if (sprint == null || sprint.getStart() == null || sprint.getEnd() == null) {
+        // The chart gives a sprint without tasks a start and an end today
+        if (sprint == null || sprint.getStart() == null || sprint.getEnd() == null || !sprint.isClosed() && sprint.getTasks().isEmpty()) {
             createEmptyContent();
             return;
         }
@@ -432,16 +434,11 @@ public class SprintOverview extends Main implements AfterNavigationObserver {
     }
 
     private void createEmptyContent() {
-        Div message = new Div();
-        message.addClassName("sprint-overview-empty");
-        if (sprint == null) {
-            message.add(new Paragraph("There is no sprint to show."), new RouterLink("Go to all sprints", AllSprintsTimeline.class));
-        } else {
-            RouterLink plan = new RouterLink("Plan the sprint", SprintPlan.class);
-            plan.setQueryParameters(QueryParameters.of("sprint", sprintId.toString()));
-            message.add(new Paragraph("This sprint has no dates yet. They come from its tasks."), plan);
-        }
-        pageContent.add(message);
+        pageContent.add(sprint == null
+                ? new EmptyState("There is no sprint to show", "Create a sprint first. You only see the sprints of products that you have access to.")
+                .addAction("Go to all sprints", () -> UI.getCurrent().navigate(AllSprintsTimeline.class))
+                : new EmptyState("This sprint has no dates yet", "They come from its tasks. Add tasks with an estimate and a person to the plan.")
+                .addAction("Plan the sprint", () -> UI.getCurrent().navigate(SprintPlan.class, QueryParameters.of("sprint", sprintId.toString()))));
     }
 
     private void createKeyNumbers() {

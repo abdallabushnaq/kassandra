@@ -136,6 +136,7 @@ public class AllSprintsList extends AbstractSprintsPage {
 
     @Override
     protected void showSprints(List<Sprint> sprints) {
+        getGridPanelWrapper().setVisible(!getAllSprints().isEmpty());
         getDataProvider().getItems().clear();
         getDataProvider().getItems().addAll(sprints);
         getDataProvider().refreshAll();

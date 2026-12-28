@@ -25,12 +25,20 @@ import org.springframework.stereotype.Service;
 import java.awt.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.List;
 
 @Service
 @Slf4j
 public class SprintsOverviewService {
+
+    /** Pixels of a day in the timeline, before the user changes the zoom. */
+    private static final int DAY_WIDTH            = 8;
+    /** Usual pixels of a character in the name of a sprint. */
+    private static final int NAME_CHARACTER_WIDTH = 7;
+    /** Pixels around the name of a sprint. */
+    private static final int NAME_PADDING         = 16;
 
     private final DarkTheme        darkTheme;
     private final KassandraProperties properties;
@@ -60,6 +68,15 @@ public class SprintsOverviewService {
         return list;
     }
 
+    /**
+     * Finds the time until which a sprint needs its lane. The timeline writes the name next to a short sprint, so no
+     * other sprint may be there. The days are right for the usual zoom.
+     */
+    private static LocalDateTime findNameEnd(String name, LocalDateTime start, LocalDateTime end) {
+        long nameDays = name == null ? 0 : (name.length() * NAME_CHARACTER_WIDTH + NAME_PADDING) / DAY_WIDTH + 1;
+        return ChronoUnit.DAYS.between(start.toLocalDate(), end.toLocalDate()) + 1 >= nameDays ? end : end.plusDays(nameDays);
+    }
+
     private int findFirstFreeLane(Map<Integer, List<SprintDAO>> projectScheduleList, SprintDAO o) {
         LocalDateTime os = o.getStart();
         LocalDateTime of = o.getEnd();
@@ -70,7 +87,7 @@ public class SprintsOverviewService {
                     LocalDateTime ps = p.getStart();
                     LocalDateTime pf = p.getEnd();
                     if (ps != null && pf != null) {
-                        overlapping = DateUtil.isOverlapping(os, of, overlapping, ps, pf);
+                        overlapping = DateUtil.isOverlapping(os, of, overlapping, ps, findNameEnd(p.getName(), ps, pf));
                     }
                 }
                 if (!overlapping) return laneId;

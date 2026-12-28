@@ -61,6 +61,11 @@ the entry or of anything below it.
 
 ## Create, edit and delete entries
 
+### Follow the first steps
+
+As long as there is no sprint, the page explains the next step below the table and offers a
+button for it: first the product, then a version, a feature and a sprint.
+
 ### Start a new product
 
 ![Create product button](images/help/light/Products/create-product-button.png)

@@ -18,11 +18,13 @@
 package de.bushnaq.abdalla.kassandra.ui.component;
 
 import java.util.UUID;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.router.QueryParameters;
 import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.rest.api.TaskApi;
 import de.bushnaq.abdalla.kassandra.rest.api.WorklogApi;
@@ -30,6 +32,7 @@ import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
 import de.bushnaq.abdalla.kassandra.ui.dialog.TaskDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.WorklogDialog;
 import de.bushnaq.abdalla.kassandra.ui.view.GroupingMode;
+import de.bushnaq.abdalla.kassandra.ui.view.SprintPlan;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.*;
@@ -274,23 +277,16 @@ public class MergedScrumBoard extends VerticalLayout {
     }
 
     private void showEmptyState() {
-        Div emptyState = new Div();
-        emptyState.addClassName("empty-state");
-
-        Span message = new Span(allTasks.stream().anyMatch(task -> task.getParentTaskId() != null) ? "No tasks match the filters" : "There are no tasks yet");
-        message.getStyle()
-                .set("font-size", "var(--lumo-font-size-l)")
-                .set("color", "var(--lumo-secondary-text-color)")
-                .set("text-align", "center")
-                .set("padding", "var(--lumo-space-xl)");
-
-        emptyState.add(message);
-        emptyState.getStyle()
-                .set("display", "flex")
-                .set("justify-content", "center")
-                .set("align-items", "center")
-                .set("min-height", "200px");
-
+        EmptyState emptyState;
+        if (allTasks.stream().anyMatch(task -> task.getParentTaskId() != null)) {
+            emptyState = new EmptyState("No tasks match the filters", "Remove a filter to see more tasks.");
+        } else {
+            emptyState = new EmptyState("There are no tasks yet", "The board shows the tasks of stories. Add them in the plan of the sprint.");
+            if (sprints.size() == 1) {
+                emptyState.addAction("Go to the plan", () -> UI.getCurrent().navigate(SprintPlan.class,
+                        QueryParameters.of("sprint", sprints.getFirst().getId().toString())));
+            }
+        }
         contentLayout.add(emptyState);
     }
 
