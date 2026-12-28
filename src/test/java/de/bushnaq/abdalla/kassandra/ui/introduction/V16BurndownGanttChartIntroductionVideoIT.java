@@ -97,7 +97,7 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
     @BeforeAll
     static void beforeAll() {
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
-        video.setVersion(3);
+        video.setVersion(4);
         video.setTitle("16 Burndown Gantt Chart");
         video.setDescription(
                 "How to read the Gantt and burndown chart on the overview of a sprint in Kassandra: remaining work, guardrails, "
@@ -132,6 +132,7 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
         logHeader("Opening and login");
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);
         startRecording();
+        narrator.pause(3000);
         narrator.narrateAsync(NORMAL,
                 "Hi everyone, Christopher Paul here from kassandra.org. Today we're going to learn how to read the Gantt and burndown chart. "
                         + "It answers the two questions that come up in every sprint: are we on track, and when will we be done?");

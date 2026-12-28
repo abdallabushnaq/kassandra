@@ -25,6 +25,7 @@ import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
 import de.bushnaq.abdalla.kassandra.dao.SecurityConfigurationDAO;
 import de.bushnaq.abdalla.kassandra.dao.UserDAO;
 import de.bushnaq.abdalla.kassandra.repository.OidcIdentityRepository;
+import de.bushnaq.abdalla.kassandra.repository.UserAvatarRepository;
 import de.bushnaq.abdalla.kassandra.repository.UserRepository;
 import de.bushnaq.abdalla.kassandra.security.SetupRecoveryAuthenticationProvider;
 import de.bushnaq.abdalla.kassandra.service.SecurityConfigurationService;
@@ -118,6 +119,8 @@ public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
     @Autowired
     private              HumanizedSeleniumHandler     seleniumHandler;
     @Autowired
+    private              UserAvatarRepository        userAvatarRepository;
+    @Autowired
     private              UserRepository              userRepository;
 
 //    private void addKeycloakListValue(String fieldLabel, String buttonText, String value) {
@@ -187,7 +190,7 @@ public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
      */
     @BeforeAll
     static void configureVideo() {
-        VIDEO.setVersion(3);
+        VIDEO.setVersion(4);
         VIDEO.setTitle("15 Initial Kassandra Setup");
         VIDEO.setDescription(
                 "A guided first-run setup of Kassandra: protecting the installation with a deployment token, "
@@ -312,6 +315,7 @@ public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
             HumanizedSeleniumHandler.setHumanize(true);
             seleniumHandler.showOverlay(VIDEO.getTitle(), InstructionVideo.VIDEO_SUBTITLE);
             startRecording();
+            narrator.pause(3000);
             narrator.narrateAsync(NORMAL, "Welcome to Kassandra. On a new installation, no one can sign in until an administrator completes this protected setup.");
             seleniumHandler.hideOverlay();
         }
@@ -379,9 +383,12 @@ public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
         UserDAO administrator = userRepository.findByEmail(TEST_USER_EMAIL)
                 .orElseThrow(() -> new AssertionError("The initial administrator's Kassandra user record should exist"));
         assertEquals(1, oidcIdentityRepository.findByUser(administrator).size());
+        assertTrue(userAvatarRepository.findByUserId(administrator.getId()).isPresent(), "The initial administrator should have a default picture");
         assertEquals(1, oidcIdentityRepository.findByUser(graceUser).size());
         narrate(grace, "I now have access to Kassandra. On this first sign-in, Kassandra matched my email address to my pre-created user record and securely stored my identity provider account.");
         narrate(grace, "From now on, Kassandra recognises me by my identity provider's immutable subject, even if my display name changes. An identity with no matching Kassandra user remains denied.");
+        seleniumHandler.showOverlay(VIDEO.getTitle(), InstructionVideo.COPYLEFT_SUBTITLE);
+        seleniumHandler.waitUntilBrowserClosed(5000);
     }
 
     private String issuerUri() {
