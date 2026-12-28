@@ -583,17 +583,18 @@ public class PersistingEntityGenerator {
 
     private String createAvatarPrompt(String name, Color color, int userIndex) {
         String prompt = AvatarPrompt.getDefaultAvatarPrompt(name);
-        prompt += ", depicting a person of " + generateEthnicity(userIndex) + " ethnicity, with " +
-                generateHairStyle(userIndex) + " and " + generateEyeColor(userIndex) + " eyes";
+        prompt += ", depicting a " + generateAge(userIndex) + " " + nameGenerator.describePerson(name) + " of " + generateEthnicity(userIndex) + " ethnicity, with " +
+                generateHairStyle(userIndex);
         String additionalAttributes = generateAdditionalAttributes(userIndex);
         if (!additionalAttributes.isEmpty()) {
             prompt += ", " + additionalAttributes;
         }
         String colorDescription = userColorToString(color);
-        if (colorDescription.isEmpty()) {
-            return prompt;
+        if (!colorDescription.isEmpty()) {
+            prompt += ", wearing " + colorDescription + " clothes";
         }
-        return prompt + ", wearing " + colorDescription + " accented clothes.";
+        // Without a description of the light, the portraits look like advertising, and dark skin is too light.
+        return prompt + ", looking at the camera, dim soft light from the side, natural skin texture";
     }
 
     public Task createDeliveryBufferTask(Sprint sprint, Duration minWork) {
@@ -695,13 +696,15 @@ public class PersistingEntityGenerator {
         return String.join(", ", attributes.subList(0, attributeCount));
     }
 
-    private String generateEthnicity(int userIndex) {
-        return randomChoice(userIndex, 0, "East Asian", "South Asian", "Southeast Asian", "Middle Eastern",
-                "North African", "Sub-Saharan African", "European", "Indigenous American", "Pacific Islander", "Latino");
+    private String generateAge(int userIndex) {
+        return randomChoice(userIndex, 2_000_033, "30-year-old", "45-year-old", "58-year-old");
     }
 
-    private String generateEyeColor(int userIndex) {
-        return randomChoice(userIndex, 2_000_033, "brown", "dark brown", "hazel", "green", "blue", "gray", "amber");
+    private String generateEthnicity(int userIndex) {
+        // In turn and not at random, so that a small team is mixed as well.
+        String[] ethnicities = {"East Asian", "South Asian", "Southeast Asian", "Middle Eastern",
+                "North African", "Sub-Saharan African", "European", "Indigenous American", "Pacific Islander", "Latino"};
+        return ethnicities[userIndex % ethnicities.length];
     }
 
     private String generateHairStyle(int userIndex) {
@@ -1264,7 +1267,7 @@ public class PersistingEntityGenerator {
                                                 hsb[0] < 0.54f ? "teal" :
                                                         hsb[0] < 0.70f ? "blue" :
                                                                 hsb[0] < 0.83f ? "purple" : "pink";
-        String shade = hsb[2] < 0.35f ? "dark" : hsb[2] > 0.85f ? "light" : hsb[1] < 0.4f ? "muted" : "vivid";
+        String shade = hsb[2] < 0.35f ? "dark" : hsb[2] > 0.85f ? "light" : "muted";
         return shade + " " + hue;
     }
 

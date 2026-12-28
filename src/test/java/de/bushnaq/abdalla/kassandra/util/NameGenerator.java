@@ -17,6 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.util;
 
+import org.ajbrown.namemachine.Gender;
 import org.ajbrown.namemachine.Name;
 import org.ajbrown.namemachine.NameGeneratorOptions;
 
@@ -138,6 +139,17 @@ public class NameGenerator {
 
     public String generateUserName(int userIndex) {
         return userNames.get(userIndex).getFirstName() + " " + userNames.get(userIndex).getLastName();
+    }
+
+    /**
+     * Tells how a portrait describes a generated user, so that it fits the first name. Real users have no gender.
+     *
+     * @param name first and last name
+     * @return "man" or "woman", or "person" for a name that was not generated
+     */
+    public String describePerson(String name) {
+        return userNames.stream().filter(user -> name.equals(user.getFirstName() + " " + user.getLastName())).findFirst()
+                .map(user -> user.getGender() == Gender.MALE ? "man" : "woman").orElse("person");
     }
 
     public String generateVersionName(int index) {
