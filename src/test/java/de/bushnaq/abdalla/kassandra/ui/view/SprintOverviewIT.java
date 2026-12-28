@@ -81,15 +81,15 @@ public class SprintOverviewIT extends AbstractKeycloakUiTestUtil {
     @Autowired
     AboutViewTester aboutViewTester;
     @Autowired
-    private FeatureListViewTester    featureListViewTester;
+    private FeatureTester    featureTester;
     @Autowired
-    private ProductListViewTester    productListViewTester;
+    private ProductsTester    productsTester;
     @Autowired
     private HumanizedSeleniumHandler seleniumHandler;
     @Autowired
-    private SprintListViewTester     sprintListViewTester;
+    private AllSprintsListTester     allSprintsListTester;
     @Autowired
-    private VersionListViewTester    versionListViewTester;
+    private VersionTester    versionTester;
 
     private static String generateFeatureName(int t) {
         return String.format("Feature-%d", t);
@@ -237,11 +237,11 @@ public class SprintOverviewIT extends AbstractKeycloakUiTestUtil {
                 testInfo.getTestClass().get().getSimpleName(),
                 generateTestCaseName(testInfo)
         );
-        productListViewTester.switchToProductListView();
-        productListViewTester.selectProduct(peg.nameGenerator.generateProductName(0));
-        versionListViewTester.selectVersion(peg.nameGenerator.generateVersionName(0));
-        featureListViewTester.selectFeature(peg.nameGenerator.generateFeatureName(0));
-        sprintListViewTester.selectSprint(peg.nameGenerator.generateSprintName(0));
+        productsTester.switchToProducts();
+        productsTester.selectProduct(peg.nameGenerator.generateProductName(0));
+        versionTester.selectVersion(peg.nameGenerator.generateVersionName(0));
+        featureTester.selectFeature(peg.nameGenerator.generateFeatureName(0));
+        allSprintsListTester.selectSprint(peg.nameGenerator.generateSprintName(0));
         seleniumHandler.waitUntil(ExpectedConditions.visibilityOfElementLocated(By.id(SprintOverview.GANTT_BURNDOWN_CONTAINER_ID)));
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
         seleniumHandler.waitForChartRendered(ChartIds.BURNDOWN_CHART);

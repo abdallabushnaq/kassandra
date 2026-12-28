@@ -55,7 +55,7 @@ public class SprintTimeService {
     private final WorklogRepository worklogRepository;
 
     /**
-     * Replaces the saved times of the started sprints by the logged times, like the Quality Board does. The saved
+     * Replaces the saved times of the started sprints by the logged times, like the sprint overview does. The saved
      * times can be old, because they are not updated when somebody logs work. Also sets how far the running sprints
      * are behind their plan.
      *

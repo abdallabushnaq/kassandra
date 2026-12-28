@@ -23,7 +23,7 @@ import de.bushnaq.abdalla.kassandra.dto.Status;
 import de.bushnaq.abdalla.kassandra.dto.Task;
 import de.bushnaq.abdalla.kassandra.dto.Version;
 import de.bushnaq.abdalla.kassandra.dto.Worklog;
-import de.bushnaq.abdalla.kassandra.service.insights.QualityBoardUtil;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintDetailsUtil;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -162,7 +162,7 @@ public class CalcualteReleaseDateTest {
 
     @Test
     void sprintDetailsUseActualOrForecastReleaseDate() {
-        Sprint sprint = qualityBoardSprint();
+        Sprint sprint = overviewSprint();
         sprint.setName("Berlin");
         sprint.setStart(LocalDateTime.parse("2026-02-02T08:00"));
         sprint.setEnd(LocalDateTime.parse("2026-02-24T10:13:54"));
@@ -171,26 +171,26 @@ public class CalcualteReleaseDateTest {
         sprint.setOriginalEstimation(Duration.ofHours(74));
         sprint.setReleaseDate(LocalDateTime.parse("2026-02-24T08:00"));
 
-        var completed = QualityBoardUtil.calculateSprintDetails(sprint, LocalDateTime.parse("2026-03-23T08:00"));
+        var completed = SprintDetailsUtil.calculateSprintDetails(sprint, LocalDateTime.parse("2026-03-23T08:00"));
         assertEquals("NA", completed.extrapolatedScheduleDelay());
         assertEquals("0m", completed.currentScheduleDelay());
         assertEquals("GOOD", completed.releaseDateStatus());
         assertEquals("2026.02.24", completed.releaseDate());
 
         sprint.setReleaseDate(LocalDateTime.parse("2026-02-25T08:00"));
-        var completedLate = QualityBoardUtil.calculateSprintDetails(sprint, LocalDateTime.parse("2026-03-23T08:00"));
+        var completedLate = SprintDetailsUtil.calculateSprintDetails(sprint, LocalDateTime.parse("2026-03-23T08:00"));
         assertEquals("NA", completedLate.extrapolatedScheduleDelay());
         assertEquals(DateUtil.createDurationString(Duration.ofMinutes(450), false, true, false), completedLate.currentScheduleDelay());
         assertEquals("2026.02.25", completedLate.releaseDate());
 
         sprint.setRemaining(Duration.ofHours(10));
         sprint.setReleaseDate(LocalDateTime.parse("2026-03-02T08:00"));
-        var active = QualityBoardUtil.calculateSprintDetails(sprint, LocalDateTime.parse("2026-02-20T08:00"));
+        var active = SprintDetailsUtil.calculateSprintDetails(sprint, LocalDateTime.parse("2026-02-20T08:00"));
         assertTrue(active.extrapolatedScheduleDelay().endsWith("(24%)"), active.extrapolatedScheduleDelay());
         assertEquals("CRITICAL", active.extrapolatedStatus());
 
         sprint.setReleaseDate(null);
-        var unavailable = QualityBoardUtil.calculateSprintDetails(sprint, LocalDateTime.parse("2026-02-20T08:00"));
+        var unavailable = SprintDetailsUtil.calculateSprintDetails(sprint, LocalDateTime.parse("2026-02-20T08:00"));
         assertEquals("NA", unavailable.extrapolatedScheduleDelay());
     }
 
@@ -238,15 +238,15 @@ public class CalcualteReleaseDateTest {
     }
 
     @Test
-    void qualityBoardUsesActualDelayForClosedAndCompletedSprints() {
-        Sprint sprint = qualityBoardSprint();
+    void overviewUsesActualDelayForClosedAndCompletedSprints() {
+        Sprint sprint = overviewSprint();
         LocalDateTime now = LocalDateTime.parse("2026-03-23T08:00");
         Duration late = Duration.ofMinutes(19 * 450);
         String lateDisplay = DateUtil.createDurationString(late, false, true, false);
 
         sprint.setStatus(Status.CLOSED);
         sprint.setRemaining(Duration.ofHours(10));
-        var closed = QualityBoardUtil.calculateSprintDetails(sprint, now);
+        var closed = SprintDetailsUtil.calculateSprintDetails(sprint, now);
         assertEquals(lateDisplay, closed.currentScheduleDelay());
         assertEquals("NA", closed.extrapolatedScheduleDelay());
         assertEquals("Actual Sprint Release Date", closed.releaseDateLabel());
@@ -255,30 +255,30 @@ public class CalcualteReleaseDateTest {
 
         sprint.setStatus(Status.STARTED);
         sprint.setRemaining(Duration.ZERO);
-        var completed = QualityBoardUtil.calculateSprintDetails(sprint, now.plusYears(1));
+        var completed = SprintDetailsUtil.calculateSprintDetails(sprint, now.plusYears(1));
         assertEquals(lateDisplay, completed.currentScheduleDelay());
         assertEquals("NA", completed.extrapolatedScheduleDelay());
         assertEquals("0m (0%)", completed.currentEffortDelay());
 
         sprint.setReleaseDate(sprint.getEnd().minusDays(1));
-        assertEquals("0m", QualityBoardUtil.calculateSprintDetails(sprint, now).currentScheduleDelay());
+        assertEquals("0m", SprintDetailsUtil.calculateSprintDetails(sprint, now).currentScheduleDelay());
         sprint.setReleaseDate(sprint.getEnd());
-        assertEquals("0m", QualityBoardUtil.calculateSprintDetails(sprint, now).currentScheduleDelay());
+        assertEquals("0m", SprintDetailsUtil.calculateSprintDetails(sprint, now).currentScheduleDelay());
         sprint.setReleaseDate(null);
-        var missing = QualityBoardUtil.calculateSprintDetails(sprint, now);
+        var missing = SprintDetailsUtil.calculateSprintDetails(sprint, now);
         assertEquals("NA", missing.currentScheduleDelay());
         assertEquals("NA", missing.extrapolatedScheduleDelay());
         assertEquals("NORMAL", missing.scheduleStatus());
     }
 
     @Test
-    void qualityBoardKeepsForecastsForOngoingSprints() {
-        Sprint sprint = qualityBoardSprint();
+    void overviewKeepsForecastsForOngoingSprints() {
+        Sprint sprint = overviewSprint();
         sprint.setStatus(Status.STARTED);
         sprint.setRemaining(Duration.ofHours(10));
         LocalDateTime now = LocalDateTime.parse("2026-02-10T08:00");
 
-        var details = QualityBoardUtil.calculateSprintDetails(sprint, now);
+        var details = SprintDetailsUtil.calculateSprintDetails(sprint, now);
         assertEquals("Extrapolated Sprint Release Date", details.releaseDateLabel());
         assertEquals(ReportUtil.calculateReleaseScheduleDelayString(sprint.getStart(), sprint.getEnd(), sprint.getReleaseDate())
                         + " (173%)", details.extrapolatedScheduleDelay());
@@ -287,12 +287,12 @@ public class CalcualteReleaseDateTest {
                 sprint.getRemaining(), sprint.isClosed(), sprint.getReleaseDate()), false, true, false), details.currentScheduleDelay());
 
         sprint.setReleaseDate(null);
-        assertEquals("NA", QualityBoardUtil.calculateSprintDetails(sprint, now).extrapolatedScheduleDelay());
+        assertEquals("NA", SprintDetailsUtil.calculateSprintDetails(sprint, now).extrapolatedScheduleDelay());
     }
 
     @Test
-    void qualityBoardShowsAccruedOverdueDaysSeparatelyFromForecast() {
-        Sprint sprint = qualityBoardSprint();
+    void overviewShowsAccruedOverdueDaysSeparatelyFromForecast() {
+        Sprint sprint = overviewSprint();
         sprint.setName("Budapest");
         sprint.setStatus(Status.STARTED);
         sprint.setStart(LocalDateTime.parse("2026-02-13T08:00"));
@@ -301,7 +301,7 @@ public class CalcualteReleaseDateTest {
         sprint.setRemaining(Duration.ofSeconds(64574));
         LocalDateTime now = LocalDateTime.parse("2026-03-23T08:00");
 
-        var details = QualityBoardUtil.calculateSprintDetails(sprint, now);
+        var details = SprintDetailsUtil.calculateSprintDetails(sprint, now);
         String elapsed = DateUtil.createDurationString(Duration.ofMinutes(9 * 450), false, true, false);
         assertEquals(elapsed, details.currentScheduleDelay());
         assertEquals("CRITICAL", details.scheduleStatus());
@@ -327,7 +327,7 @@ public class CalcualteReleaseDateTest {
 
     @Test
     void recalculatingClosedSprintUsesLastWorklogEvenWithRemainingEffort() {
-        Sprint sprint = qualityBoardSprint();
+        Sprint sprint = overviewSprint();
         sprint.setStatus(Status.CLOSED);
         Task task = mock(Task.class);
         when(task.isImpactOnCost()).thenReturn(true);
@@ -357,16 +357,16 @@ public class CalcualteReleaseDateTest {
     }
 
     @Test
-    void qualityBoardShowsUnavailableEffortDelayForZeroEstimate() {
-        Sprint sprint = qualityBoardSprint();
+    void overviewShowsUnavailableEffortDelayForZeroEstimate() {
+        Sprint sprint = overviewSprint();
         sprint.setWorked(Duration.ZERO);
         sprint.setRemaining(Duration.ZERO);
-        var details = QualityBoardUtil.calculateSprintDetails(sprint, sprint.getEnd());
+        var details = SprintDetailsUtil.calculateSprintDetails(sprint, sprint.getEnd());
         assertEquals("NA", details.currentEffortDelay());
         assertEquals("NORMAL", details.status());
     }
 
-    private Sprint qualityBoardSprint() {
+    private Sprint overviewSprint() {
         Sprint sprint = new Sprint();
         sprint.setName("Berlin");
         sprint.setStart(LocalDateTime.parse("2026-02-02T08:00"));

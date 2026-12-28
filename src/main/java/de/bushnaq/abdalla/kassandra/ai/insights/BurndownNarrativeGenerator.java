@@ -17,7 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.ai.insights;
 
-import de.bushnaq.abdalla.kassandra.service.insights.QualityBoardUtil;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintDetailsUtil;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintSimulationBrief;
 import de.bushnaq.abdalla.util.date.DateUtil;
 import org.springframework.ai.chat.messages.SystemMessage;
@@ -56,7 +56,7 @@ public class BurndownNarrativeGenerator {
     /**
      * Formats simulation results and interpretation guidance for a conversational tool response.
      *
-     * @param simulationBrief Quality Board sprint details and server-computed simulation metrics
+     * @param simulationBrief sprint overview details and server-computed simulation metrics
      * @return instructions and evidence for the assistant to explain
      * @throws NullPointerException if the simulation brief is null
      */
@@ -67,7 +67,7 @@ public class BurndownNarrativeGenerator {
     /**
      * Generates a narrative from the supplied sickness-free sprint simulation result.
      *
-     * @param simulationBrief Quality Board sprint details and server-computed simulation metrics
+     * @param simulationBrief sprint overview details and server-computed simulation metrics
      * @return model-generated narrative based only on the supplied simulation metrics
      * @throws IllegalStateException if the model response is absent or empty
      */
@@ -82,10 +82,10 @@ public class BurndownNarrativeGenerator {
     }
 
     private static String toSimulationEvidence(SprintSimulationBrief brief) {
-        QualityBoardUtil.SprintDetails details   = brief.sprintDetails();
+        SprintDetailsUtil.SprintDetails details   = brief.sprintDetails();
         var                            sickLeave = brief.sickLeaveImpact();
         String evidence = """
-                Quality Board sprint details:
+                sprint overview details:
                 - Sprint name: %s
                 - Sprint start date: %s
                 - Total work days: %s

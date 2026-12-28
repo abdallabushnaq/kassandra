@@ -92,11 +92,11 @@ may use them. Add new work there in the menu of the row it belongs to.
 
 **Timeline** shows when the sprints run, and which of them need attention.
 
-![List tab](images/help/light/MainLayout/main-layout-tab-sprint-list.png)
+![List tab](images/help/light/MainLayout/main-layout-tab-all-sprints-list.png)
 
 **List** is a table to compare, edit and delete sprints.
 
-![Board tab](images/help/light/MainLayout/main-layout-tab-active-sprints.png)
+![Board tab](images/help/light/MainLayout/main-layout-tab-sprint-board.png)
 
 **Board** shows the tasks of all running sprints. Use its filters and **Group by** to
 choose the work you see.
@@ -115,7 +115,7 @@ menu to switch to another top-level page.
 
 Below the tabs, each page uses the same header layout.
 
-![Shared page header](images/help/light/ProductListView/page-layout.png)
+![Shared page header](images/help/light/Products/page-layout.png)
 
 The **avatar or page icon and title** appear first. Search comes next, followed
 by any other filters and the matching row count.
@@ -127,7 +127,7 @@ On a narrow screen, filters wrap below the title and actions remain
 right-aligned. Buttons that belong to a particular form, setting, or chart stay
 with that content.
 
-![Page header on a narrow screen](images/help/light/ProductListView/narrow/page-layout.png)
+![Page header on a narrow screen](images/help/light/Products/narrow/page-layout.png)
 
 ### Review history or change the theme
 

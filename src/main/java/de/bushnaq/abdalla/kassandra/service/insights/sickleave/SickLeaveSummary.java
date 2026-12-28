@@ -20,7 +20,7 @@ package de.bushnaq.abdalla.kassandra.service.insights.sickleave;
 import java.time.Duration;
 
 /**
- * Aggregate Quality Board delay metrics before and after replaying work without sick leave.
+ * Aggregate sprint overview delay metrics before and after replaying work without sick leave.
  *
  * <p>The replay preserves observed work and normal task dependencies while replacing sick-day calendars.
  * Contributions are signed original-minus-replay durations, not sums of task-days. This compact form omits task

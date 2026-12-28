@@ -25,9 +25,9 @@ import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.RouterLink;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.ui.MenuSection;
-import de.bushnaq.abdalla.kassandra.ui.view.Backlog;
+import de.bushnaq.abdalla.kassandra.ui.view.SprintPlan;
 import de.bushnaq.abdalla.kassandra.ui.view.SprintOverview;
-import de.bushnaq.abdalla.kassandra.ui.view.SprintListView;
+import de.bushnaq.abdalla.kassandra.ui.view.AllSprintsList;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -120,7 +120,7 @@ public class SideMenu extends Nav {
             sprints.add(title);
             members.stream().limit(MAX_SPRINTS).forEach(sprint -> sprints.add(createSprintLink(sprint, group)));
             if (members.size() > MAX_SPRINTS) {
-                RouterLink more = new RouterLink("", SprintListView.class);
+                RouterLink more = new RouterLink("", AllSprintsList.class);
                 more.addClassNames("side-menu-link", "side-menu-more");
                 more.add(label(members.size() - MAX_SPRINTS + " more"));
                 sprints.add(more);
@@ -131,7 +131,7 @@ public class SideMenu extends Nav {
 
     private RouterLink createSprintLink(Sprint sprint, SprintMenuGroup group) {
         boolean    planning = group == SprintMenuGroup.PLANNING;
-        RouterLink link     = new RouterLink("", planning ? Backlog.class : SprintOverview.class);
+        RouterLink link     = new RouterLink("", planning ? SprintPlan.class : SprintOverview.class);
         link.setQueryParameters(QueryParameters.of("sprint", sprint.getId().toString()));
         link.setId(ID_SPRINT_PREFIX + sprint.getName());
         link.addClassName("side-menu-link");

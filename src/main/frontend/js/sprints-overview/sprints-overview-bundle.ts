@@ -65,7 +65,7 @@ function createChart(
     return interactiveChart;
 }
 
-// ── Public mount API (called by AllSprints via Vaadin executeJs) ────────
+// ── Public mount API (called by AllSprintsTimeline via Vaadin executeJs) ────────
 
 function mountSprintsOverviewChart(
     containerId: string,

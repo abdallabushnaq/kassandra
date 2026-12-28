@@ -136,7 +136,7 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
                 }
             }
             DelayMetrics originalMetrics = delayMetrics(original, now);
-            assertEquals(originalMetrics.effortDelay(), simulationImpact.effortDelayWithSickLeave(), "Original effort delay should use the Quality Board calculation for sprint " + sprintName);
+            assertEquals(originalMetrics.effortDelay(), simulationImpact.effortDelayWithSickLeave(), "Original effort delay should use the sprint overview calculation for sprint " + sprintName);
             assertEquals(originalMetrics.scheduleDelay(), simulationImpact.scheduleDelayWithSickLeave(), "Original schedule delay should use the active or completed sprint calculation for sprint " + sprintName);
             if ("Berlin".equals(sprintName)) {
                 assertEquals(Duration.ZERO, simulationImpact.sickLeaveEffortDelay(),
@@ -154,9 +154,9 @@ public class SickLeaveSimulationIT extends AbstractKeycloakUiTestUtil {
                     original, simulationImpact.replayResult(), now)) {
                 DelayMetrics replayMetrics = delayMetrics(original, now);
                 assertEquals(simulationImpact.effortDelayWithoutSickLeave(), replayMetrics.effortDelay(),
-                        "Replayed effort delay should use the Quality Board calculation for sprint " + sprintName);
+                        "Replayed effort delay should use the sprint overview calculation for sprint " + sprintName);
                 assertEquals(simulationImpact.scheduleDelayWithoutSickLeave(), replayMetrics.scheduleDelay(),
-                        "Replayed schedule delay should use the Quality Board calculation for sprint " + sprintName);
+                        "Replayed schedule delay should use the sprint overview calculation for sprint " + sprintName);
                 assertEquals(referenceMetrics.effortDelay(), replayMetrics.effortDelay(),
                         "Sickness-free replay should match reference effort delay for sprint " + sprintName);
                 assertEquals(referenceMetrics.scheduleDelay(), replayMetrics.scheduleDelay(),

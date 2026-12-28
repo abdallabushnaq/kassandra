@@ -70,10 +70,10 @@ class PageHelpResourcesTest {
     void testBundledPageHelpResources() throws IOException {
         Pattern includes = Pattern.compile("\\{\\{include(?:-admin)?:([a-z0-9-]+)}}");
         Pattern images   = Pattern.compile("!\\[[^]]*]\\((images/help/light/[^)]+)\\)");
-        for (String page : List.of("about", "absences", "active-sprints", "audit-log", "backlog",
+        for (String page : List.of("about", "absences", "sprint-board", "audit-log", "sprint-plan",
                 "my-work", "oidc-provider-management",
-                "product-list", "server-settings", "sprint-list", "sprint-overview", "user-group-list",
-                "user-list", "personal-page", "work-week-list")) {
+                "products", "server-settings", "all-sprints-list", "sprint-overview", "people-groups",
+                "people-users", "personal-page", "people-work-weeks")) {
             String markdown = readBundledHelp("help/" + page + ".md");
             assertTrue(markdown.contains("## "), page);
             assertTrue(markdown.contains("{{include:main-menu}}"), page);

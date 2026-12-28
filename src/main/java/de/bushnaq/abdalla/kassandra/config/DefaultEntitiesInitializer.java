@@ -38,7 +38,7 @@ import java.util.List;
 /**
  * Initializes default entities on application startup.
  * Creates a default Product, Version, Feature, Backlog sprint, and "All" user group if they don't exist.
- * The Backlog sprint is a global sprint where new tasks are created from the Backlog view.
+ * The Backlog sprint is a global sprint where new tasks are created from the sprint plan.
  * The "All" group contains all users and has access to the Default product.
  */
 @Component

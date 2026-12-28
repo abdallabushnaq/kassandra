@@ -24,8 +24,8 @@ import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.ui.component.TaskGrid;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.Backlog;
-import de.bushnaq.abdalla.kassandra.ui.view.SprintListView;
+import de.bushnaq.abdalla.kassandra.ui.view.SprintPlan;
+import de.bushnaq.abdalla.kassandra.ui.view.AllSprintsList;
 import de.bushnaq.abdalla.kassandra.ui.view.util.*;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
@@ -72,15 +72,15 @@ public class V11RearrangeStoriesAndTasksIntroductionVideoIT extends AbstractIntr
     @Autowired
     AboutViewTester aboutViewTester;
     @Autowired
-    private FeatureListViewTester    featureListViewTester;
+    private FeatureTester    featureTester;
     private String                   featureName;
     @Autowired
-    private ProductListViewTester    productListViewTester;
+    private ProductsTester    productsTester;
     private String                   productName;
     @Autowired
     private HumanizedSeleniumHandler seleniumHandler;
     @Autowired
-    private SprintListViewTester     sprintListViewTester;
+    private AllSprintsListTester     allSprintsListTester;
     private String                   sprintName;
     private Task                     story1;
     private Task                     story2;
@@ -91,7 +91,7 @@ public class V11RearrangeStoriesAndTasksIntroductionVideoIT extends AbstractIntr
     private Task                     task22;
     private Task                     task23;
     @Autowired
-    private VersionListViewTester    versionListViewTester;
+    private VersionTester    versionTester;
     private String                   versionName;
 
     @BeforeAll
@@ -120,13 +120,13 @@ public class V11RearrangeStoriesAndTasksIntroductionVideoIT extends AbstractIntr
         Narrator grace = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName(), "grace");
         //seleniumHandler.getAndCheck("http://localhost:" + "8080" + "/ui/" + LoginView.ROUTE);
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
-        productListViewTester.switchToProductListView();
+        productsTester.switchToProducts();
         // navigate to the sprint's task list view
-        productListViewTester.selectProduct(productName);
-        versionListViewTester.selectVersion(versionName);
-        featureListViewTester.selectFeature(featureName);
-        sprintListViewTester.clickInMenu(SprintListView.SPRINT_GRID_CONFIG_BUTTON_PREFIX, sprintName);
-        seleniumHandler.waitForElementToBeClickable(Backlog.EDIT_BUTTON_ID);
+        productsTester.selectProduct(productName);
+        versionTester.selectVersion(versionName);
+        featureTester.selectFeature(featureName);
+        allSprintsListTester.clickInMenu(AllSprintsList.SPRINT_GRID_CONFIG_BUTTON_PREFIX, sprintName);
+        seleniumHandler.waitForElementToBeClickable(SprintPlan.EDIT_BUTTON_ID);
 
         HumanizedSeleniumHandler.setHumanize(true);
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);
@@ -181,7 +181,7 @@ public class V11RearrangeStoriesAndTasksIntroductionVideoIT extends AbstractIntr
 
         paul.narrate(NORMAL, "First, I'll select the first story, Config API implementation, by clicking on it.");
         paul.pauseIfDisabled(500);
-        seleniumHandler.selectGridRow(TaskGrid.TASK_GRID_NAME_PREFIX, Backlog.class, story1.getName());
+        seleniumHandler.selectGridRow(TaskGrid.TASK_GRID_NAME_PREFIX, SprintPlan.class, story1.getName());
 
         paul.pause(500);
 
@@ -213,7 +213,7 @@ public class V11RearrangeStoriesAndTasksIntroductionVideoIT extends AbstractIntr
         String copiedTask13Name = "api error handling (copy)";
 
         paul.narrate(NORMAL, "First, we'll enter edit mode to modify the copied items.");
-        seleniumHandler.click(Backlog.EDIT_BUTTON_ID);
+        seleniumHandler.click(SprintPlan.EDIT_BUTTON_ID);
         paul.pauseIfDisabled(500);
         seleniumHandler.waitForPageLoaded();
 
@@ -227,7 +227,7 @@ public class V11RearrangeStoriesAndTasksIntroductionVideoIT extends AbstractIntr
 
         seleniumHandler.setTextField(TaskGrid.TASK_GRID_NAME_PREFIX + copiedTask13Name, "security audit");
 
-        seleniumHandler.click(Backlog.SAVE_BUTTON_ID);
+        seleniumHandler.click(SprintPlan.SAVE_BUTTON_ID);
 
         // Update the names to the new values
         copiedStory1Name = "Config security implementation";
@@ -241,7 +241,7 @@ public class V11RearrangeStoriesAndTasksIntroductionVideoIT extends AbstractIntr
         grace.narrate(NORMAL, "Sure, Christopher! Let me update the estimates.").pause();
         grace.narrate(NORMAL, "Let's go to edit mode.");
 
-        seleniumHandler.click(Backlog.EDIT_BUTTON_ID);
+        seleniumHandler.click(SprintPlan.EDIT_BUTTON_ID);
         seleniumHandler.waitForPageLoaded();
         grace.pause(500);
         grace.pauseIfDisabled(500);
@@ -258,9 +258,9 @@ public class V11RearrangeStoriesAndTasksIntroductionVideoIT extends AbstractIntr
         seleniumHandler.setTextField(TaskGrid.TASK_GRID_MIN_EST_PREFIX + copiedTask13Name, "8h");
         seleniumHandler.setTextField(TaskGrid.TASK_GRID_MAX_EST_PREFIX + copiedTask13Name, "10h");
 
-        seleniumHandler.click(Backlog.SAVE_BUTTON_ID);
+        seleniumHandler.click(SprintPlan.SAVE_BUTTON_ID);
 
-        seleniumHandler.waitForElementToBeClickable(Backlog.EDIT_BUTTON_ID);
+        seleniumHandler.waitForElementToBeClickable(SprintPlan.EDIT_BUTTON_ID);
         List<Task> savedTasks = peg.taskApi.getAll(sprint.getId());
         assertEquals(13, savedTasks.size(), "Copying a story should add one story and its three child tasks");
 

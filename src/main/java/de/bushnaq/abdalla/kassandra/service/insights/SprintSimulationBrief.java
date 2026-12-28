@@ -22,16 +22,16 @@ import de.bushnaq.abdalla.kassandra.service.insights.overrun.OverrunSummary;
 import de.bushnaq.abdalla.kassandra.service.insights.sickleave.SickLeaveSummary;
 
 /**
- * Quality Board sprint details combined with privacy-preserving aggregate simulation summaries.
+ * Sprint overview details combined with privacy-preserving aggregate simulation summaries.
  *
  * <p>Each summary compares the same observed sprint against a different counterfactual; their differences can
  * overlap. The cascading-delay scenario is an isolated-sprint comparison, not proof of another sprint's responsibility.
  *
- * @param sprintDetails        formatted values displayed in the Quality Board sprint details layout
+ * @param sprintDetails        formatted values displayed in the sprint overview details layout
  * @param sickLeaveImpact      aggregate sick-leave simulation metrics
  * @param overrunImpact        aggregate overrun-free simulation metrics
  * @param cascadingDelayImpact aggregate isolated-sprint simulation metrics
  */
-public record SprintSimulationBrief(QualityBoardUtil.SprintDetails sprintDetails, SickLeaveSummary sickLeaveImpact,
+public record SprintSimulationBrief(SprintDetailsUtil.SprintDetails sprintDetails, SickLeaveSummary sickLeaveImpact,
                                     OverrunSummary overrunImpact, CascadingDelaySummary cascadingDelayImpact) {
 }

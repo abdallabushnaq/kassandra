@@ -20,10 +20,6 @@ package de.bushnaq.abdalla.kassandra.ui.introduction;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
-import de.bushnaq.abdalla.kassandra.dto.Feature;
-import de.bushnaq.abdalla.kassandra.dto.Product;
-import de.bushnaq.abdalla.kassandra.dto.Sprint;
-import de.bushnaq.abdalla.kassandra.dto.Version;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
 import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
@@ -59,18 +55,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Overview introduction video for Kassandra.
  * <p>
- * Provides a dense, guided tour of every major area of the application, suitable for
- * viewers with no prior Kassandra or project management experience. Topics covered:
+ * Follows a normal working day for viewers who do not know Kassandra yet:
  * <ul>
- *   <li>OAuth 2 / OIDC authentication</li>
- *   <li>What project management is and why it matters</li>
- *   <li>Product → Version → Feature → Sprint data hierarchy</li>
- *   <li>User management and User Groups / access control</li>
- *   <li>User capacity data: Availability, Location, Work Week, Off Days</li>
- *   <li>Sprint planning in the Backlog page (tasks, estimates, stories, dependencies, Gantt chart)</li>
- *   <li>Progress reporting on the Active Sprints page</li>
- *   <li>Sprint monitoring on the Sprint Quality Board (Gantt + Burn Down chart)</li>
- *   <li>Kassandra AI agent</li>
+ *   <li>My work: the next task and logging work</li>
+ *   <li>All sprints: what needs attention</li>
+ *   <li>One sprint: Overview, Board and Plan</li>
+ *   <li>Absences and the personal page</li>
+ *   <li>Products and people, for administrators</li>
+ *   <li>The Kassandra agent and the dark colors</li>
  * </ul>
  */
 @Tag("IntroductionVideo")
@@ -100,26 +92,10 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
     public static final NarratorAttribute NORMAL  = new NarratorAttribute().withExaggeration(.5f).withCfgWeight(.5f).withTemperature(1f);
     @Autowired
     AboutViewTester aboutViewTester;
-    private Feature                 feature;
     @Autowired
-    private FeatureListViewTester   featureListViewTester;
-    private String                  featureName;
-    private Product                 product;
+    private ProductsTester   productsTester;
     @Autowired
-    private ProductListViewTester   productListViewTester;
-    private String                  productName;
-    private Sprint                  sprint;
-    @Autowired
-    private SprintListViewTester    sprintListViewTester;
-    private String                  sprintName;
-    @Autowired
-    private UserGroupListViewTester userGroupListViewTester;
-    @Autowired
-    private UserListViewTester      userListViewTester;
-    private Version                 version;
-    @Autowired
-    private VersionListViewTester   versionListViewTester;
-    private String                  versionName;
+    private PeopleUsersTester      peopleUsersTester;
 
     /**
      * Configures the shared {@link InstructionVideo} metadata for this video before any test runs.
@@ -132,11 +108,11 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
     @BeforeAll
     static void beforeAll() {
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
-        video.setVersion(3);
+        video.setVersion(4);
         video.setTitle("01 Welcome to Kassandra");
         video.setDescription(
-                "A complete overview of Kassandra — the open-source self-hosted project management server. "
-                        + "Covering products, users, sprint planning, progress tracking, monitoring, and the AI agent.");
+                "A tour of Kassandra, the open-source project management server that runs on your own machine. "
+                        + "See a normal working day: your next task, all sprints, the overview, board and plan of a sprint, absences, and the AI agent.");
     }
 
     /**
@@ -158,18 +134,6 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
         generateProductsIfNeeded(testInfo, randomCase);
 
-        product     = peg.productApi.getAll().get(1);
-        productName = product.getName();
-        version     = peg.versionApi.getAll(product.getId()).getFirst();
-        versionName = version.getName();
-        feature     = peg.featureApi.getAll(version.getId()).getFirst();
-        featureName = feature.getName();
-        sprint      = peg.sprintApi.getAll(feature.getId()).stream()
-                .filter(s -> !s.getName().equals("Backlog"))
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("No non-Backlog sprint found for feature: " + featureName));
-        sprintName  = sprint.getName();
-
         Narrator paul = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
         HumanizedSeleniumHandler.setHumanize(true);
 
@@ -180,7 +144,7 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         startRecording();
         seleniumHandler.wait(3000);
 
-        paul.narrateAsync(NORMAL, "Hi everyone, Christopher Paul here from kassandra.org. Welcome to Kassandra — the open-source, self-hosted project management server. In the next few minutes I will take you on a tour of everything Kassandra has to offer.");
+        paul.narrateAsync(NORMAL, "Hi everyone, Christopher Paul here from kassandra.org. Welcome to Kassandra — the open-source project management server. In the next few minutes, I will show you around.");
         seleniumHandler.hideOverlay();
         aboutViewTester.login(
                 "christopher.paul@kassandra.org", "password",
@@ -188,194 +152,113 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
                 testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
         seleniumHandler.setHighlightEnabled(true);
         //---------------------------------------------------------------------------------------
-        logHeader("What is Project Management");
+        logHeader("My work");
         //---------------------------------------------------------------------------------------
-        paul.narrate(NORMAL, "Kassandra is secured using OAuth 2 and OpenID Connect. You just saw the standard login page of your organisation's identity provider. No separate passwords, no extra user database to maintain.").pause();
-        paul.narrate(NORMAL, "So — what is project management? At its core it is about planning a project and then monitoring its execution from three perspectives: cost, schedule, and quality.").pause();
-        paul.narrate(NORMAL, "You need to know: what needs to be done, who will do it, how long it will take, and whether the team is on track to deliver on time. Kassandra helps you answer all of those questions.").pause();
-
+        paul.narrate(NORMAL, "I signed in with the account of my organization, so Kassandra needs no password of its own.").pause();
+        paul.narrate(NORMAL, "Every project has the same questions. What needs to be done? Who does it? And will we be done in time? Let us see how Kassandra answers them during a normal working day.").pause();
+        paul.narrate(NORMAL, "My day starts here, on My work. At the top is the task I should do next, and the reason why. Below it are my other tasks.").pause();
+        paul.narrate(NORMAL, "This is also where I log my work: how many hours I worked, and how many are left. That is all Kassandra needs to follow the progress.").pause();
         //---------------------------------------------------------------------------------------
-        logHeader("Products, Versions, Features, Sprints hierarchy");
+        logHeader("All sprints");
         //---------------------------------------------------------------------------------------
-        productListViewTester.switchToProductListView();
-        paul.narrate(NORMAL, "The first page you see after logging in is the Products list. A Product is whatever your team is building — a software service, a firmware release, a mobile application.").pause();
-        paul.narrate(NORMAL, "Let us navigate into one of our products.");
-        productListViewTester.selectProduct(productName);
-
-        paul.narrate(NORMAL, "Each product can have one or more Versions — representing specific release milestones such as one-dot-zero or two-dot-zero.").pause();
-        versionListViewTester.selectVersion(versionName);
-
-        paul.narrate(NORMAL, "Each version is divided into Features — the major areas of work you want to plan and deliver. Think of a feature as a significant piece of functionality: a configuration API, a login system, or a reporting dashboard.").pause();
-        featureListViewTester.selectFeature(featureName);
-
-        paul.narrate(NORMAL, "And each feature is broken into one or more Sprints — focused, time-boxed chunks of work. This four-level hierarchy — Product, Version, Feature, Sprint — keeps even large projects organised and easy to navigate.").pause();
-
+        paul.narrateAsync(NORMAL, "Now I want to know how all our projects are doing. For this, I open All sprints in the menu on the left.");
+        seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "sprints");
+        seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("/ui/" + AllSprintsTimeline.ROUTE));
+        paul.narrate(NORMAL, "A sprint is a piece of work with a start and an end. The timeline shows all of them: closed, running and in planning.").pause();
+        paul.narrate(NORMAL, "Orange means that a sprint needs attention. The table below tells me why, for example because the sprint should have ended days ago.").pause();
+        paul.narrate(NORMAL, "The menu on the left shows the same sprints on every page, so the sprints that need attention are always one click away.").pause();
         //---------------------------------------------------------------------------------------
-        logHeader("Users");
+        logHeader("Sprint overview");
         //---------------------------------------------------------------------------------------
-        paul.narrateAsync(NORMAL, "To execute work you need people. Let us look at how Kassandra manages team members. I will open the user menu in the top right corner and navigate to the Users page. This section is only visible to administrators.");
-        userListViewTester.switchToUserListView(
-                testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo),
-                "christopher.paul@kassandra.org", "password");
-        long userCount = userRepository.count();
-        assertEquals(userCount + " people",
-                seleniumHandler.findElement(By.id(FilterBar.ID_COUNT)).getText(),
-                "The user row counter should match the number of users");
-
-        paul.narrate(NORMAL, "This is the Users page. Every team member who needs to log in to Kassandra or be assigned to tasks must have a user record here.").pause();
-        paul.narrate(NORMAL, "The most important field is the email address — it must exactly match the user's identity in your OIDC provider. Kassandra uses it to link the login session to the right person. You also record each user's first and last working day so the system knows their active employment period.").pause();
-
-        //---------------------------------------------------------------------------------------
-        logHeader("User Groups");
-        //---------------------------------------------------------------------------------------
-        paul.narrateAsync(NORMAL, "Now let us look at User Groups — the feature that controls who can access which products.");
-        userGroupListViewTester.switchToUserGroupListView(
-                testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo),
-                "christopher.paul@kassandra.org", "password");
-
-        paul.narrate(NORMAL, "User Groups let you organise team members and control which products they can access. Instead of granting access to each product for every individual user, you assign a group to a product once — through the access control field in the product dialog.").pause();
-        paul.narrate(NORMAL, "All members of that group automatically inherit access to the product and all its versions, features, and sprints. When a new developer joins, just add them to the group and they instantly get access to everything.").pause();
-
-        //---------------------------------------------------------------------------------------
-        logHeader("User Availability");
-        //---------------------------------------------------------------------------------------
-        paul.narrateAsync(NORMAL, "Kassandra needs to understand each user's working capacity to generate realistic schedules. It tracks four data points. First: Availability.");
-        seleniumHandler.click(MainLayout.ID_USER_MENU);
-        seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
-        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
-
-        paul.narrate(NORMAL, "Availability defines what percentage of a user's working time is dedicated to project tasks during a given period. One hundred percent means fully committed to project work. Fifty percent means the person is splitting their time — perhaps doing support or administrative work alongside project tasks. This feeds directly into the scheduling engine.").pause();
-
-        //---------------------------------------------------------------------------------------
-        logHeader("User Location");
-        //---------------------------------------------------------------------------------------
-        paul.narrateAsync(NORMAL, "Second: Location.");
-        seleniumHandler.click(MainLayout.ID_USER_MENU);
-        seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
-        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
-
-        paul.narrate(NORMAL, "Location records where a user is based — country and region. Kassandra uses this to automatically apply the correct public holidays for that region. If you relocate, just add a new location record and the holidays update automatically from that date forward. No manual holiday maintenance needed.").pause();
-
-        //---------------------------------------------------------------------------------------
-        logHeader("Work Week");
-        //---------------------------------------------------------------------------------------
-        paul.narrateAsync(NORMAL, "Third: Work Week.");
-        seleniumHandler.click(MainLayout.ID_USER_MENU);
-        seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
-        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
-
-        paul.narrate(NORMAL, "Work Week defines how many hours per day a user works, and on which days of the week. Not everyone works a standard Monday to Friday eight-hour day. Part-time employees, people in different time zones, and those on compressed schedules are all handled here.").pause();
-
-        //---------------------------------------------------------------------------------------
-        logHeader("Off Days");
-        //---------------------------------------------------------------------------------------
-        paul.narrateAsync(NORMAL, "And fourth: Off Days.");
-        seleniumHandler.click(MainLayout.ID_USER_MENU);
-        seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
-        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
-
-        paul.narrate(NORMAL, "Off Days record personal absences — vacations, sick leave, and business trips. Together, availability, location, work week, and off days give Kassandra a complete picture of each person's true working capacity, so the schedule it generates is realistic — not just theoretical.").pause();
-        //---------------------------------------------------------------------------------------
-        logHeader("Backlog — Sprint Planning");
-        //---------------------------------------------------------------------------------------
-        paul.narrateAsync(NORMAL, "Now for the heart of project planning: the Backlog page.");
-        seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + "London");
-        seleniumHandler.click(Backlog.MENU_ITEM_ID);
-        seleniumHandler.waitForChartRendered(ChartIds.GANTT_CHART);
-
-        paul.narrate(NORMAL, "Sprint planning is done here in the Backlog page. This is where you define and estimate all the work for a sprint.").pause();
-        paul.narrate(NORMAL, "Every unit of work is a Task. For each task you provide two effort estimates: a minimum — the optimistic case where everything goes smoothly — and a maximum, which accounts for every risk, uncertainty, and unexpected complication that might arise.").pause();
-        paul.narrate(NORMAL, "This range is fundamental to Kassandra's approach. Rather than pretending you can predict exactly how long something takes, you acknowledge the uncertainty up front. This is how you produce honest, defensible project plans.").pause();
-        paul.narrate(NORMAL, "Tasks can be grouped into Stories — logical collections of related work. You can also define dependencies between tasks: for example, you can only build the roof after the walls are finished. Kassandra uses these dependencies to schedule work in the correct order.").pause();
-        paul.narrate(NORMAL, "Look at the Gantt chart here. Kassandra generates this automatically. It shows each task's planned start time, duration, and dependencies as a timeline. The scheduling engine also ensures no user is overloaded — it distributes work intelligently based on each person's real capacity.").pause();
-
-        //---------------------------------------------------------------------------------------
-        logHeader("Active Sprints — Progress Reporting");
-        //---------------------------------------------------------------------------------------
-        paul.narrateAsync(NORMAL, "Once a sprint is started, team members report their progress here in the Active Sprints view.");
-        seleniumHandler.click(ActiveSprints.MENU_ITEM_ID);
-        seleniumHandler.waitForElementToBeClickable(ActiveSprints.ID_GROUPING_MODE_SELECTOR);
-
-        paul.narrate(NORMAL, "Each task appears as a card in one of three lanes: 'To Do', 'In-Progress', and 'Done'. Developers move tasks between lanes by dragging them as they work.").pause();
-        paul.narrate(NORMAL, "By clicking a task card, you open the Worklog dialog. There you record the time spent and update how much work remains. This keeps the entire team informed about real progress — not just what was planned.").pause();
-        paul.narrate(NORMAL, "The board can be filtered by user and by sprint, and organised by feature or story — so each team member sees exactly the tasks relevant to them.").pause();
-
-        //---------------------------------------------------------------------------------------
-        logHeader("Dark Mode");
-        //---------------------------------------------------------------------------------------
-        paul.narrateAsync(NORMAL, "One small but welcome detail: Kassandra fully supports dark mode. One click on the theme toggle in the top navigation bar switches the entire interface.");
-        seleniumHandler.click(MainLayout.ID_THEME_TOGGLE);
-        paul.narrate(NORMAL, "Every view, chart, and component adapts instantly. Click again to return to light mode.").pause();
-        seleniumHandler.click(MainLayout.ID_THEME_TOGGLE);
-        seleniumHandler.wait(1000);
-
-        //---------------------------------------------------------------------------------------
-        logHeader("Sprint Overview — Monitoring");
-        //---------------------------------------------------------------------------------------
-        paul.narrateAsync(NORMAL, "The Overview of a sprint is where managers and product owners monitor the health of a sprint in real time.");
+        paul.narrateAsync(NORMAL, "London is one of them. Let us open it.");
         seleniumHandler.click(SideMenu.ID_SPRINT_PREFIX + "London");
         seleniumHandler.waitForElementToBeClickable(SprintOverview.HELP_BUTTON_ID);
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
         assertEquals("London", seleniumHandler.findElement(By.cssSelector(".smart-header-title")).getText(),
                 "The overview should display the London sprint");
-
-        paul.narrate(NORMAL, "At the top, you see the four most important numbers: the delay, the work that is left, how much is done, and the planned end.").pause();
-        paul.narrate(NORMAL, "The Gantt chart shows the planned schedule with current progress overlaid. You can see at a glance whether tasks are running on time or slipping.").pause();
-        paul.narrate(NORMAL, "And then the Burn Down Chart. This is one of the most powerful monitoring tools in Kassandra. The shaded band represents the range between the total minimum and maximum effort estimates for the sprint.").pause();
-        paul.narrate(NORMAL, "As the team logs work each day, the actual line drops through this band. If it stays inside — the sprint is on track. If it rises above the band — the team is slower than the worst case and the sprint is in serious trouble. If it drops below — they are burning through work faster than the best case. This gives you an early warning signal while there is still time to act.").pause();
-
+        paul.narrate(NORMAL, "The Overview starts with the most important fact in one sentence. Below it are four numbers: how far we are behind the plan, how much work is left, how much is done, and when we planned to end.").pause();
+        paul.narrate(NORMAL, "The chart shows the plan and the progress together. The upper half is the burndown chart. The line shows how much work is left, and it should stay between the best case and the worst case.").pause();
+        paul.narrate(NORMAL, "The lower half is the Gantt chart. It shows who works on which task, and when. There is a video about this chart, if you want to know more.").pause();
+        //---------------------------------------------------------------------------------------
+        logHeader("Board");
+        //---------------------------------------------------------------------------------------
+        paul.narrateAsync(NORMAL, "Next to the Overview is the Board.");
+        seleniumHandler.click(SprintBoard.MENU_ITEM_ID);
+        seleniumHandler.waitForElementToBeClickable(SprintBoard.ID_GROUPING_MODE_SELECTOR);
+        paul.narrate(NORMAL, "Here the team sees all tasks of the sprint as cards: to do, in progress and done. To move a task on, drag its card to the next column.").pause();
+        //---------------------------------------------------------------------------------------
+        logHeader("Plan");
+        //---------------------------------------------------------------------------------------
+        paul.narrateAsync(NORMAL, "The third tab is the Plan.");
+        seleniumHandler.click(SprintPlan.MENU_ITEM_ID);
+        seleniumHandler.waitForChartRendered(ChartIds.GANTT_CHART);
+        paul.narrate(NORMAL, "This is where a sprint begins. We write down the tasks, group them into stories, and choose who does them.").pause();
+        paul.narrate(NORMAL, "Every task has two estimates: the best case and the worst case. Nobody knows exactly how long a task takes, and with two numbers we can be honest about it.").pause();
+        paul.narrate(NORMAL, "Kassandra calculates the dates. It knows which task has to wait for another one, and it never plans two tasks for the same person at the same time.").pause();
+        //---------------------------------------------------------------------------------------
+        logHeader("Absences");
+        //---------------------------------------------------------------------------------------
+        paul.narrateAsync(NORMAL, "But people are not always there. So the plan also has to know about vacations and holidays.");
+        seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "absences");
+        seleniumHandler.waitForElementToBeClickable(Absences.PAGE_TITLE_ID);
+        paul.narrate(NORMAL, "Absences shows who is away in the next weeks. The gray days are weekends and holidays, and they can be different for each person, because Kassandra knows where everybody works.").pause();
+        paul.narrate(NORMAL, "When somebody is away without a plan, the team sees it here too. The reason stays private: only the person and administrators can see it.").pause();
+        //---------------------------------------------------------------------------------------
+        logHeader("Personal page");
+        //---------------------------------------------------------------------------------------
+        paul.narrateAsync(NORMAL, "Everybody enters these things on their own personal page.");
+        seleniumHandler.click(MainLayout.ID_USER_MENU);
+        seleniumHandler.click(MainLayout.ID_USER_MENU_VIEW_PROFILE);
+        seleniumHandler.waitForElementToBeClickable(PersonalPage.PAGE_TITLE_ID);
+        paul.narrate(NORMAL, "Here are my absences, my work week, my location, and my availability. I only have half of my time for sprints, and Kassandra plans my tasks with that.").pause();
+        //---------------------------------------------------------------------------------------
+        logHeader("Products");
+        //---------------------------------------------------------------------------------------
+        paul.narrateAsync(NORMAL, "Where do sprints come from? They belong to a product.");
+        productsTester.switchToProducts();
+        paul.narrate(NORMAL, "A product is what we build, for example an app or an online service. It has versions, a version has features, and we build a feature in one or more sprints.").pause();
+        paul.narrate(NORMAL, "A product also decides who has access. If a person may not see a product, they do not see its sprints either.").pause();
+        //---------------------------------------------------------------------------------------
+        logHeader("People");
+        //---------------------------------------------------------------------------------------
+        paul.narrateAsync(NORMAL, "As an administrator, I add people and groups under People in the menu on the left.");
+        seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "people");
+        seleniumHandler.waitForElementToBeClickable(PeopleUsers.USER_LIST_PAGE_TITLE);
+        long userCount = userRepository.count();
+        assertEquals(userCount + " people",
+                seleniumHandler.findElement(By.id(FilterBar.ID_COUNT)).getText(),
+                "The user row counter should match the number of users");
+        paul.narrate(NORMAL, "When a new colleague joins, I add them to a group, and they can open all products of that group.").pause();
         //---------------------------------------------------------------------------------------
         logHeader("Kassandra Agent");
         //---------------------------------------------------------------------------------------
-        paul.narrateAsync(NORMAL, "One more thing before we close. Kassandra includes a built-in AI agent.");
-        seleniumHandler.click(ProductListView.MENU_ITEM_ID);
-        seleniumHandler.waitForElementToBeClickable(ProductListView.PRODUCT_LIST_PAGE_TITLE);
-        seleniumHandler.click(ProductListView.PRODUCT_AI_PANEL_BUTTON);
-
-        paul.narrate(NORMAL, "The agent understands natural language and can perform most management tasks on your behalf — directly in the context of the page you are currently on.").pause();
+        paul.narrateAsync(NORMAL, "And if you do not want to click at all, you can ask.");
+        seleniumHandler.click(Products.MENU_ITEM_ID);
+        seleniumHandler.waitForElementToBeClickable(Products.PRODUCT_LIST_PAGE_TITLE);
+        seleniumHandler.click(Products.PRODUCT_AI_PANEL_BUTTON);
+        paul.narrate(NORMAL, "The Kassandra agent answers questions and also does work for you, for example creating a product or a sprint. It can only see and change what you can see and change.").pause();
         if (HumanizedSeleniumHandler.isSeleniumHeadless()) {
             log.info("Skipping the AI question in headless mode because no AI service is expected.");
         } else {
             String agentResponse = processQueryAndWaitForAnswer("Briefly summarise what you can do for me in two sentences.");
             assertTrue(agentResponse != null && !agentResponse.isBlank(), "The Kassandra Agent should return a response");
         }
-        paul.narrate(NORMAL, "The agent acts using your security context — it can only see and modify what you are permitted to access. Create products, manage users, add sprints, query reports — all through a conversation. There is a dedicated video for the Kassandra Agent if you want to explore all its capabilities in depth.").pause();
-
+        //---------------------------------------------------------------------------------------
+        logHeader("Dark mode");
+        //---------------------------------------------------------------------------------------
+        paul.narrateAsync(NORMAL, "One last thing: if you prefer dark colors, one click is enough.");
+        seleniumHandler.click(MainLayout.ID_THEME_TOGGLE);
+        seleniumHandler.wait(2000);
+        seleniumHandler.click(MainLayout.ID_THEME_TOGGLE);
+        seleniumHandler.wait(1000);
         //---------------------------------------------------------------------------------------
         logHeader("Closing");
         //---------------------------------------------------------------------------------------
-        paul.narrate(NORMAL, "That is Kassandra — plan with confidence, deliver with clarity. An open-source, self-hosted project management server that guides you from the first task estimate all the way to delivery, with full transparency on schedule, cost, and quality.").pause();
-        paul.narrate(NORMAL, "Check the other videos in this series for deep dives into each topic. Thanks for watching!");
+        paul.narrate(NORMAL, "That was Kassandra: you plan with honest estimates, and you see early when something goes wrong. It is open source, and it runs on your own server.").pause();
+        paul.narrate(NORMAL, "The other videos of this series show each part in detail. Thanks for watching!");
         paul.pauseIfDisabled(3000);
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.COPYLEFT_SUBTITLE);
         seleniumHandler.waitUntilBrowserClosed(5000);
     }
 
-//    protected static List<RandomCase> listRandomCases() {
-//        RandomCase[] randomCases = new RandomCase[]{//
-//                RandomCase.builder()
-//                        .testCaseIndex(1)
-//                        .now(OffsetDateTime.parse("2025-08-11T08:00:00+01:00"))
-//                        .startDate(LocalDate.parse("2025-08-04"))
-//                        .numberOfProducts(2, 2)
-//                        .numberOfVersions(2, 2)
-//                        .numberOfFeatures(2, 2)
-//                        .numberOfSprints(1, 5)
-//                        .taskDurationPerDay(1, 5)
-//                        .numberOfStories(1, 8)
-//                        .numberOfUsers(8, 8).
-//                        numberOfUsersPerSprint(1, 4)
-//                        .numberOfTasks(1, 6)
-//                        .seed(13)
-//                        .build()//
-//        };
-//        return Arrays.stream(randomCases).toList();
-//    }
-
-
-//    /**
-//     * Provides the single deterministic {@link RandomCase} used to drive the overview video.
-//     *
-//     * @return list containing exactly one {@link RandomCase}
-//     */
 }

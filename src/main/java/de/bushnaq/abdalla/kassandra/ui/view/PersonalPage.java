@@ -55,11 +55,7 @@ import java.util.function.Function;
  * Everything about one person: profile, absences, availability, work week and location, next to one calendar of the year.
  * The address names the person, otherwise it is the user that is logged in.
  */
-@Route(value = "profile/:user-email?", layout = MainLayout.class)
-@RouteAlias(value = "offday/:user-email?", layout = MainLayout.class)
-@RouteAlias(value = "availability/:user-email?", layout = MainLayout.class)
-@RouteAlias(value = "location/:user-email?", layout = MainLayout.class)
-@RouteAlias(value = "user-work-week/:user-email?", layout = MainLayout.class)
+@Route(value = "personal-page/:user-email?", layout = MainLayout.class)
 @PageTitle("Personal page")
 @PermitAll
 public class PersonalPage extends Main implements BeforeEnterObserver, AfterNavigationObserver {
@@ -76,7 +72,7 @@ public class PersonalPage extends Main implements BeforeEnterObserver, AfterNavi
     public static final String CREATE_WORK_WEEK_BUTTON    = "create-user-work-week-button";
     public static final String EDIT_PROFILE_BUTTON        = "edit-profile-button";
     /** Identifier of the page help button. */
-    public static final String HELP_BUTTON_ID             = "profile-help-button";
+    public static final String HELP_BUTTON_ID             = "personal-page-help-button";
     public static final String LOCATION_DELETE_PREFIX     = "location-delete-button-";
     public static final String LOCATION_EDIT_PREFIX       = "location-edit-button-";
     public static final String LOCATION_LIST              = "location-grid";
@@ -89,8 +85,8 @@ public class PersonalPage extends Main implements BeforeEnterObserver, AfterNavi
     public static final String OFFDAY_MENU_PREFIX         = "offday-menu-button-";
     public static final String OFFDAY_START_PREFIX        = "offday-start-";
     public static final String OFFDAY_TYPE_PREFIX         = "offday-type-";
-    public static final String PAGE_TITLE_ID              = "profile-page-title";
-    public static final String ROUTE                      = "profile";
+    public static final String PAGE_TITLE_ID              = "personal-page-page-title";
+    public static final String ROUTE                      = "personal-page";
     public static final String WORK_WEEK_DELETE_PREFIX    = "user-work-week-delete-button-";
     public static final String WORK_WEEK_EDIT_PREFIX      = "user-work-week-edit-button-";
     public static final String WORK_WEEK_LIST             = "user-work-week-grid";

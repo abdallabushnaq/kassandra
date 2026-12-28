@@ -32,6 +32,7 @@ import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
+import de.bushnaq.abdalla.kassandra.ui.view.PeopleUsers;
 import de.bushnaq.abdalla.kassandra.ui.view.util.*;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
@@ -88,33 +89,33 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
     @Autowired
     private AiModelLifecycleService aiModelLifecycleService;
     //    @Autowired
-//    private             AvailabilityListViewTester availabilityListViewTester;
+//    private             AvailabilityTester availabilityTester;
     private Feature               feature;
     @Autowired
-    private FeatureListViewTester featureListViewTester;
+    private FeatureTester featureTester;
     private String                featureName;
     //    @Autowired
-//    private             LocationListViewTester     locationListViewTester;
+//    private             LocationTester     locationTester;
 //    @Autowired
-//    private             OffDayListViewTester       offDayListViewTester;
+//    private             OffDayTester       offDayTester;
     private Product               product;
     @Autowired
-    private ProductListViewTester productListViewTester;
+    private ProductsTester productsTester;
     private String                productName;
     private Sprint                sprint;
     //    @Autowired
-//    private             SprintListViewTester       sprintListViewTester;
+//    private             AllSprintsListTester       allSprintsListTester;
     private String                sprintName;
     //    @Autowired
-//    private             TaskListViewTester         taskListViewTester;
+//    private             TaskTester         taskTester;
 //    private             String                     taskName;
 //    private final       OffDayType                 typeRecord1 = OffDayType.VACATION;
     @Autowired
-    private UserListViewTester    userListViewTester;
+    private PeopleUsersTester    peopleUsersTester;
     //    private             String                     userName;
     private Version               version;
     @Autowired
-    private VersionListViewTester versionListViewTester;
+    private VersionTester versionTester;
     private String                versionName;
 
     @DynamicPropertySource
@@ -125,7 +126,7 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
     @BeforeAll
     static void beforeAll() {
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
-        video.setVersion(3);
+        video.setVersion(4);
         video.setTitle("14 Kassandra Agent");
         video.setDescription("Today I will be demonstrating the AI capability of the latest alpha version of the Kassandra project server to you today.");
     }
@@ -166,7 +167,7 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
 //        taskName    = nameGenerator.generateSprintName(0);
 
 
-        paul.narrateAsync(NORMAL, "Good morning, my name is Christopher Paul. I am the product manager of Kassandra and I will be demonstrating the Kassandra Agent, the built in AI agent of the Kassandra project server, to you today.");
+        paul.narrateAsync(NORMAL, "Hi everyone, Christopher Paul here from kassandra.org. Today, I show you the Kassandra agent. You can ask it questions, and it can do work for you.");
         aboutViewTester.login("christopher.paul@kassandra.org", "password", "../kassandra.wiki/screenshots/login-view.png", testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
         seleniumHandler.setEnabled(true);
         showDelayedSprint(paul);
@@ -182,8 +183,8 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
         //---------------------------------------------------------------------------------------
         logHeader("Product Agent");
         //---------------------------------------------------------------------------------------
-        paul.narrateAsync(NORMAL, "That was a difficult question. Now lets go to the Products page and take a look what else the agent can do.");
-        productListViewTester.switchToProductListView();
+        paul.narrateAsync(NORMAL, "That was a difficult question. Now I open Products, and we look at what else the agent can do.");
+        productsTester.switchToProducts();
         if (agentEnabled) {
             processQueryAndWaitForAnswer("Hi, give me a brief idea what you can do.");
         }
@@ -241,7 +242,7 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
 
 
         paul.narrate(NORMAL, "Lets open our product...");
-        productListViewTester.selectProduct(productName);
+        productsTester.selectProduct(productName);
         //---------------------------------------------------------------------------------------
         logHeader("Version AI");
         //---------------------------------------------------------------------------------------
@@ -254,7 +255,7 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
             assertTrue(peg.versionApi.getByName(product.getId(), "2.0.0").isPresent()); //test
         }
         paul.narrate(NORMAL, "Lets open the version.");
-        versionListViewTester.selectVersion(versionName);
+        versionTester.selectVersion(versionName);
         //---------------------------------------------------------------------------------------
 
         //---------------------------------------------------------------------------------------
@@ -268,8 +269,8 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
             assertTrue(peg.featureApi.getByName(version.getId(), "Game Dashboard").isPresent()); //test
         }
         paul.narrate(NORMAL, "Again, the agent knows where we are.");
-        paul.narrate(NORMAL, "Lets visit the Sprints page...");
-        featureListViewTester.selectFeature(agentEnabled ? "Game Dashboard" : featureName);
+        paul.narrate(NORMAL, "Now I open the sprints of this feature.");
+        featureTester.selectFeature(agentEnabled ? "Game Dashboard" : featureName);
         //---------------------------------------------------------------------------------------
 
         //---------------------------------------------------------------------------------------
@@ -286,9 +287,10 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
         //---------------------------------------------------------------------------------------
         logHeader("User AI");
         //---------------------------------------------------------------------------------------
-        paul.narrateAsync(NORMAL, "Lets open the user menu and switch to the Users page. This menu item is only visible to administrators.");
+        paul.narrateAsync(NORMAL, "Next, I open People in the menu on the left.");
         if (agentEnabled && seleniumHandler.isEnabled()) {
-            userListViewTester.switchToUserListView(testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo), "christopher.paul@kassandra.org", "password");
+            seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "people");
+        seleniumHandler.waitForElementToBeClickable(PeopleUsers.USER_LIST_PAGE_TITLE);
             processQueryAndWaitForAnswer("please add the users Ahmet Mustafa, ahmet.mustafa@kassandra.org and Elke Mueller, elke.mueller@kassandra.org and add them to the Team group.");
             assertTrue(peg.userApi.getByEmail("ahmet.mustafa@kassandra.org").isPresent(), "User ahmet.mustafa@kassandra.org should exist");
             assertEquals("Ahmet Mustafa", peg.userApi.getByEmail("ahmet.mustafa@kassandra.org").get().getName(), "User ahmet.mustafa@kassandra.org should have name = Ahmet Mustafa");
@@ -358,7 +360,7 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
         assertTrue(lowerCaseResponse.contains("overrun"), "The answer should mention the overrun: " + response);
 
         showInLastAnswer("h1, h2, h3, p", "");
-        paul.narrate(NORMAL, "First we get the status. The sprint should be almost finished, but only about half of the work is done.").pause();
+        paul.narrate(NORMAL, "First we get the status: how much is done, and how far the sprint is behind its plan.").pause();
         showInLastAnswer("h1, h2, h3, h4, p", "reason");
         paul.narrate(NORMAL, "Then we get the reasons. People were sick, tasks took longer than estimated, "
                 + "and other sprints may have kept the same people busy. These reasons overlap, so we cannot simply add them up.").pause();

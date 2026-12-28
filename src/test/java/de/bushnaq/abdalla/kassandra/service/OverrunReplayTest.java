@@ -21,7 +21,7 @@ import de.bushnaq.abdalla.kassandra.ai.mcp.AiAssistantService;
 import de.bushnaq.abdalla.kassandra.ai.mcp.api.sprint.SprintTools;
 import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.rest.api.*;
-import de.bushnaq.abdalla.kassandra.service.insights.QualityBoardUtil;
+import de.bushnaq.abdalla.kassandra.service.insights.SprintDetailsUtil;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintDataLoader;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintExplanationService;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintSimulationBrief;
@@ -143,7 +143,7 @@ class OverrunReplayTest extends AbstractTestUtil {
         when(loader.load(eq(id), any(LocalDateTime.class))).thenReturn(sprint);
         when(featureApi.getById(featureId)).thenReturn(feature);
         when(versionApi.getById(versionId)).thenReturn(version);
-        var brief = new SprintSimulationBrief(mock(QualityBoardUtil.SprintDetails.class),
+        var brief = new SprintSimulationBrief(mock(SprintDetailsUtil.SprintDetails.class),
                 new SickLeaveSummary(DAY, Duration.ZERO, DAY, DAY, Duration.ZERO, DAY),
                 new OverrunSummary(null, null, null, null, null, null, null, "Missing maximum"), null);
         when(service.explainWithSimulation(eq(sprint), any(LocalDateTime.class))).thenReturn(brief);
@@ -215,10 +215,10 @@ class OverrunReplayTest extends AbstractTestUtil {
         when(sickLeave.evaluateWithSimulation(sprint, now)).thenReturn(sickImpact);
         when(overrun.evaluateWithSimulation(sprint, now)).thenReturn(overrunImpact);
         when(cascadingDelay.evaluateWithSimulation(sprint, now)).thenReturn(cascadingDelayImpact);
-        var details = mock(QualityBoardUtil.SprintDetails.class);
+        var details = mock(SprintDetailsUtil.SprintDetails.class);
 
-        try (MockedStatic<QualityBoardUtil> qualityBoard = mockStatic(QualityBoardUtil.class)) {
-            qualityBoard.when(() -> QualityBoardUtil.calculateSprintDetails(sprint, now)).thenReturn(details);
+        try (MockedStatic<SprintDetailsUtil> detailsUtil = mockStatic(SprintDetailsUtil.class)) {
+            detailsUtil.when(() -> SprintDetailsUtil.calculateSprintDetails(sprint, now)).thenReturn(details);
             var result = service.explainWithSimulation(sprint, now);
             assertSame(details, result.sprintDetails());
             assertEquals(DAY, result.sickLeaveImpact().sickLeaveEffortDelay());

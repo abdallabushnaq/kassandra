@@ -27,9 +27,9 @@ import de.bushnaq.abdalla.kassandra.service.ServerSettingsService;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.util.AboutViewTester;
-import de.bushnaq.abdalla.kassandra.ui.view.util.FeatureListViewTester;
-import de.bushnaq.abdalla.kassandra.ui.view.util.ProductListViewTester;
-import de.bushnaq.abdalla.kassandra.ui.view.util.VersionListViewTester;
+import de.bushnaq.abdalla.kassandra.ui.view.util.FeatureTester;
+import de.bushnaq.abdalla.kassandra.ui.view.util.ProductsTester;
+import de.bushnaq.abdalla.kassandra.ui.view.util.VersionTester;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -86,9 +86,9 @@ public class Demo extends AbstractKeycloakUiTestUtil {
     @Autowired
     private AiProvider               aiProvider;
     @Autowired
-    private FeatureListViewTester    featureListViewTester;
+    private FeatureTester    featureTester;
     @Autowired
-    private ProductListViewTester    productListViewTester;
+    private ProductsTester    productsTester;
     @Autowired
     private HumanizedSeleniumHandler seleniumHandler;
     @Autowired
@@ -96,7 +96,7 @@ public class Demo extends AbstractKeycloakUiTestUtil {
     @Autowired
     private ServerSettingsService    serverSettingsService;
     @Autowired
-    private VersionListViewTester    versionListViewTester;
+    private VersionTester    versionTester;
 
     @AfterAll
     static void cleanupOllama() {
@@ -193,17 +193,17 @@ public class Demo extends AbstractKeycloakUiTestUtil {
         Sprint        firstSprint  = sprints.getFirst();
 
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
-//        productListViewTester.switchToProductListViewWithOidc("jennifer.holleman@kassandra.org", "password", null, testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
-//        productListViewTester.switchToProductListView(testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
-//        seleniumHandler.getAndCheck("http://localhost:" + productListViewTester.getPort() + "/ui/" + "grid-row-reordering");
+//        productsTester.switchToProductsWithOidc("jennifer.holleman@kassandra.org", "password", null, testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
+//        productsTester.switchToProducts(testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
+//        seleniumHandler.getAndCheck("http://localhost:" + productsTester.getPort() + "/ui/" + "grid-row-reordering");
 
 //        // Demo the natural language search capabilities
 //        demonstrateNaturalLanguageSearch();
-//        productListViewTester.selectProduct(firstProduct.getName());
-//        versionListViewTester.selectVersion(firstVersion.getName());
-//        featureListViewTester.selectFeature(firstFeature.getName());
+//        productsTester.selectProduct(firstProduct.getName());
+//        versionTester.selectVersion(firstVersion.getName());
+//        featureTester.selectFeature(firstFeature.getName());
 
-//        seleniumHandler.click(SprintListView.SPRINT_GRID_CONFIG_BUTTON_PREFIX + firstSprint.getName());
+//        seleniumHandler.click(AllSprintsList.SPRINT_GRID_CONFIG_BUTTON_PREFIX + firstSprint.getName());
 
         seleniumHandler.waitUntilBrowserClosed(0);
     }

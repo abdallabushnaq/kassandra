@@ -97,4 +97,4 @@ Choose a person in **Absences** to open their page. Only administrators can chan
 
 {{include-admin:main-menu-admin}}
 
-![Help of the personal page](images/help/light/PersonalPage/profile-help-button.png)
+![Help of the personal page](images/help/light/PersonalPage/personal-page-help-button.png)

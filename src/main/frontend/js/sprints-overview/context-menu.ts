@@ -39,7 +39,7 @@ import {SprintMenuItem} from './dto/SprintMenuItem.js';
 /** Opens the plan of a planned sprint and the overview of all others. A click on a link does not load the page again. */
 export function openSprint(sprint: SprintMenuItem): void {
     const link = document.createElement('a');
-    link.href = `/ui/${sprint.status === 'CREATED' ? 'backlog' : 'sprint-overview'}?sprint=${sprint.id}`;
+    link.href = `/ui/${sprint.status === 'CREATED' ? 'sprint-plan' : 'sprint-overview'}?sprint=${sprint.id}`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -58,8 +58,8 @@ export function showContextMenuForSprint(clientX: number, clientY: number, sprin
 
     const items = [
         { label: 'Overview', href: `/ui/sprint-overview?sprint=${sprint.id}` },
-        { label: 'Board',    href: `/ui/active-sprints?sprints=${sprint.id}` },
-        { label: 'Plan',     href: `/ui/backlog?sprint=${sprint.id}` },
+        { label: 'Board',    href: `/ui/sprint-board?sprints=${sprint.id}` },
+        { label: 'Plan',     href: `/ui/sprint-plan?sprint=${sprint.id}` },
     ];
     for (const item of items) {
         const row = document.createElement('a');

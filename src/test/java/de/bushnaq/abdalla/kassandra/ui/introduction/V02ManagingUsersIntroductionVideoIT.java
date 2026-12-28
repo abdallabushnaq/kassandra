@@ -23,12 +23,13 @@ import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
 import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
 import de.bushnaq.abdalla.kassandra.ui.dialog.UserDialog;
+import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
-import de.bushnaq.abdalla.kassandra.ui.view.UserListView;
+import de.bushnaq.abdalla.kassandra.ui.view.PeopleUsers;
 import de.bushnaq.abdalla.kassandra.ui.view.util.AboutViewTester;
-import de.bushnaq.abdalla.kassandra.ui.view.util.ProductListViewTester;
-import de.bushnaq.abdalla.kassandra.ui.view.util.UserListViewTester;
+import de.bushnaq.abdalla.kassandra.ui.view.util.ProductsTester;
+import de.bushnaq.abdalla.kassandra.ui.view.util.PeopleUsersTester;
 import de.bushnaq.abdalla.kassandra.util.RandomCase;
 import de.bushnaq.abdalla.kassandra.util.TestInfoUtil;
 import org.junit.jupiter.api.BeforeAll;
@@ -73,17 +74,17 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
     AboutViewTester aboutViewTester;
     private final String                   country  = "United States (US)";  // United States
     @Autowired
-    private       ProductListViewTester    productListViewTester;
+    private       ProductsTester    productsTester;
     @Autowired
     private       HumanizedSeleniumHandler seleniumHandler;
     private final String                   state    = "California (ca)";  // California
     @Autowired
-    private       UserListViewTester       userListViewTester;
+    private       PeopleUsersTester       peopleUsersTester;
     private final String                   workWeek = DefaultEntitiesInitializer.WORK_WEEK_5X8;
 
     @BeforeAll
     static void beforeAll() {
-        video.setVersion(3);
+        video.setVersion(4);
         video.setTitle("02 Managing Users in Kassandra");
         video.setDescription("Today we're going to learn about User Management in Kassandra. As an administrator, the Users page is where you add team members to the system so they can access Kassandra and be assigned to projects.");
     }
@@ -105,7 +106,7 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);
         startRecording();
         seleniumHandler.wait(3000);
-        paul.narrateAsync(NORMAL, "Hi everyone, Christopher Paul here from kassandra.org. Today we're going to learn about User Management in Kassandra. As an administrator, the Users page is where you add team members to the system so they can access Kassandra and be assigned to projects.");
+        paul.narrateAsync(NORMAL, "Hi everyone, Christopher Paul here from kassandra.org. In this video, we add a new colleague to Kassandra, so that they can sign in and work on tasks.");
         seleniumHandler.hideOverlay();
         aboutViewTester.login("christopher.paul@kassandra.org", "password", "../kassandra.wiki/screenshots/login-view.png", testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
 
@@ -114,22 +115,23 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.setHighlightEnabled(true);//highlight elements starting now
-        paul.narrateAsync(NORMAL, "Lets open the user menu and switch to the Users page. This menu item is only visible to administrators.");
-        userListViewTester.switchToUserListView(testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo), "christopher.paul@kassandra.org", "password");
+        paul.narrateAsync(NORMAL, "I open People in the menu on the left. Only administrators can add and change people here.");
+        seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "people");
+        seleniumHandler.waitForElementToBeClickable(PeopleUsers.USER_LIST_PAGE_TITLE);
 
         //---------------------------------------------------------------------------------------
         // Explain User List Page Purpose
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(UserListView.USER_LIST_PAGE_TITLE);
-        paul.narrate(NORMAL, "This is the Users page. Here you can see all team members who have access to Kassandra.");
+        seleniumHandler.highlight(PeopleUsers.USER_LIST_PAGE_TITLE);
+        paul.narrate(NORMAL, "This list shows everybody who can use Kassandra.");
 
         //---------------------------------------------------------------------------------------
         // Explain Grid Columns
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(UserListView.USER_GRID);
-        paul.narrate(NORMAL, "The grid shows use information.");
+        seleniumHandler.highlight(PeopleUsers.USER_GRID);
+        paul.narrate(NORMAL, "For each person, you see the email address, the location and the work week.");
 
         //---------------------------------------------------------------------------------------
         // Explain Employment Dates
@@ -139,7 +141,7 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
         // Create New User - Scenario Introduction
         //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "Let me show you how to add a new team member. We just hired a new developer named Sarah Johnson who needs access to Kassandra.");
+        paul.narrate(NORMAL, "We have a new developer, Sarah Johnson. Let us add her.");
         final String userName = "Sarah Johnson";
         final String userEmail = "sarah.johnson@kassandra.org";
         final LocalDate firstWorkingDay = LocalDate.of(2025, 7, 1);
@@ -149,14 +151,14 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
         // Open Create User Dialog
         //---------------------------------------------------------------------------------------
 
-        paul.narrateAsync(NORMAL, "Let's click the Create button to open the user dialog.");
-        seleniumHandler.click(UserListView.CREATE_USER_BUTTON);
+        paul.narrateAsync(NORMAL, "I select Create.");
+        seleniumHandler.click(PeopleUsers.CREATE_USER_BUTTON);
 
         //---------------------------------------------------------------------------------------
         // Fill User Name
         //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "First, we enter the user's full name. This is how they'll appear in task assignments and reports throughout Kassandra.");
+        paul.narrate(NORMAL, "First, her full name.");
         seleniumHandler.setTextField(UserDialog.USER_NAME_FIELD, userName);
         assertEquals(userName, seleniumHandler.getTextField(UserDialog.USER_NAME_FIELD), "Name field should contain Sarah's name");
 
@@ -164,7 +166,7 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
         // Fill User Email
         //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "Next, their email address. This is the most important field - it's the unique identifier Sarah will use to log into Kassandra. Make sure it matches their authentication email exactly.");
+        paul.narrate(NORMAL, "Next, her email address. It is the most important field, because Sarah signs in with it. It must be the same address as in the account of your organization.");
         seleniumHandler.setTextField(UserDialog.USER_EMAIL_FIELD, userEmail);
         assertEquals(userEmail, seleniumHandler.getTextField(UserDialog.USER_EMAIL_FIELD), "Email field should contain Sarah's email");
 
@@ -172,7 +174,7 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
         // Set First Working Day
         //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "The First Working Day is the date when Sarah will start working and can be assigned tasks. Let's set it to July first, twenty twenty-five.");
+        paul.narrate(NORMAL, "From the first working day, Kassandra can plan tasks for her. Sarah starts on July first, twenty twenty-five.");
         seleniumHandler.setDatePickerValue(UserDialog.USER_FIRST_WORKING_DAY_PICKER, firstWorkingDay);
         assertEquals(firstWorkingDay, seleniumHandler.getDatePickerValue(UserDialog.USER_FIRST_WORKING_DAY_PICKER),
                 "First working day should match the date entered");
@@ -182,17 +184,17 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.highlight(UserDialog.USER_LAST_WORKING_DAY_PICKER);
-        paul.narrate(NORMAL, "The Last Working Day is optional and only used when someone leaves the company. We'll leave it empty for Sarah.");
+        paul.narrate(NORMAL, "The last working day stays empty until somebody leaves the company.");
         assertNull(seleniumHandler.getDatePickerValue(UserDialog.USER_LAST_WORKING_DAY_PICKER), "Last working day should remain empty");
 
 
-        paul.narrate(NORMAL, "We also need to define Sara's location. This includes the country and state. These control the automatically populated vacation days for Sara's calendar.").pause();
-        paul.narrate(NORMAL, "Our new colleague Sara's is located in California, USA.");
+        paul.narrate(NORMAL, "Then we choose where she works. The location decides which holidays Sarah has.").pause();
+        paul.narrate(NORMAL, "Sarah works in California, in the United States.");
         seleniumHandler.setComboBoxValue(UserDialog.USER_LOCATION_COUNTRY_COMBO, country);
         assertEquals(country, seleniumHandler.getComboBoxValue(UserDialog.USER_LOCATION_COUNTRY_COMBO), "Country should be set to the United States");
         seleniumHandler.setComboBoxValue(UserDialog.USER_LOCATION_STATE_COMBO, state);
         assertEquals(state, seleniumHandler.getComboBoxValue(UserDialog.USER_LOCATION_STATE_COMBO), "State should be set to California");
-        paul.narrate(NORMAL, "We also need to define her worling week. This defines a users expected working hours and weekends.");
+        paul.narrate(NORMAL, "The work week says on which days she works, and how many hours.");
         seleniumHandler.setComboBoxValue(UserDialog.USER_WORK_WEEK_COMBO, workWeek);
         assertEquals(workWeek, seleniumHandler.getComboBoxValue(UserDialog.USER_WORK_WEEK_COMBO), "Work week should match the selected schedule");
 
@@ -201,7 +203,7 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
         // Save User
         //---------------------------------------------------------------------------------------
 
-        paul.narrateAsync(NORMAL, "Now let's save to create Sarah's user account.");
+        paul.narrateAsync(NORMAL, "Now I save.");
         seleniumHandler.click(UserDialog.CONFIRM_BUTTON);
 
         //---------------------------------------------------------------------------------------
@@ -209,7 +211,7 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.wait(1000);
-        seleniumHandler.ensureIsInList(UserListView.USER_GRID_NAME_PREFIX, userName);
+        seleniumHandler.ensureIsInList(PeopleUsers.USER_GRID_NAME_PREFIX, userName);
         var savedUser = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new AssertionError("Sarah's user record should be persisted"));
         assertAll("Saved user fields",
@@ -229,15 +231,15 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
                 () -> assertEquals(workWeek, savedWorkWeek.getWorkWeek().getName()),
                 () -> assertEquals(firstWorkingDay, savedWorkWeek.getStart()));
 
-        seleniumHandler.highlight(UserListView.USER_GRID_NAME_PREFIX + userName);
-        paul.narrate(NORMAL, "Perfect! Sarah Johnson now appears in our user list. She can now log into Kassandra using her email address and be assigned to project tasks.");
+        seleniumHandler.highlight(PeopleUsers.USER_GRID_NAME_PREFIX + userName);
+        paul.narrate(NORMAL, "And there is Sarah. She can sign in now, and we can give her tasks.");
 
         //---------------------------------------------------------------------------------------
         // Explain Edit/Delete Capabilities
         //---------------------------------------------------------------------------------------
 
-        seleniumHandler.highlight(UserListView.USER_GRID_MENU_BUTTON_PREFIX + userName);
-        paul.narrate(NORMAL, "The three dots at the end of the row open a menu. There you can edit any user's information, or remove them from the system. However, be careful when deleting users who have been assigned tasks, as this may affect your project history and reporting.");
+        seleniumHandler.highlight(PeopleUsers.USER_GRID_MENU_BUTTON_PREFIX + userName);
+        paul.narrate(NORMAL, "The menu at the end of the row changes or deletes a person. Be careful with deleting, if the person already worked on tasks.");
 
         //---------------------------------------------------------------------------------------
         // Explain Row Counter
@@ -248,20 +250,20 @@ public class V02ManagingUsersIntroductionVideoIT extends AbstractIntroductionVid
                 seleniumHandler.findElement(By.id(FilterBar.ID_COUNT)).getText(),
                 "Row counter should show every user currently in the system");
         seleniumHandler.highlight(FilterBar.ID_COUNT);
-        paul.narrate(NORMAL, "The counter at the top shows you how many users currently have access to the system.");
+        paul.narrate(NORMAL, "At the top, you see how many people there are.");
 
         //---------------------------------------------------------------------------------------
         // Explain Global Filter
         //---------------------------------------------------------------------------------------
 
         seleniumHandler.highlight(FilterBar.ID_ADD_BUTTON);
-        paul.narrate(NORMAL, "As your team grows, you can use the filter to quickly find specific users by their name, email address, role, country or work week.");
+        paul.narrate(NORMAL, "With many people, the filter helps you to find somebody, for example by name, country or work week.");
 
         //---------------------------------------------------------------------------------------
         // Closing
         //---------------------------------------------------------------------------------------
 
-        paul.narrate(NORMAL, "That's all there is to managing users in Kassandra. Remember, add new team members before they need to log in, and make sure to use their correct authentication email address. Thanks for watching!");
+        paul.narrate(NORMAL, "That is all. Add new colleagues before their first day, and check the email address twice. Thanks for watching!");
 
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.COPYLEFT_SUBTITLE);
         seleniumHandler.waitUntilBrowserClosed(5000);

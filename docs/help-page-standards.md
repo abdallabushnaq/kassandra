@@ -17,7 +17,7 @@ limitations under the License.
 
 ## Scope and architecture
 
-The pilot covers the Products page (`ProductListView`) and its Create/Edit Product
+The pilot covers the Products page (`Products`) and its Create/Edit Product
 dialog (`ProductDialog`). Other views and dialogs can opt in without
 changing their shared base class or the main navigation.
 
@@ -57,7 +57,7 @@ Create `help\<route>.md`, then attach a drawer to the view and add its toggle to
 existing smart header:
 
 ```java
-HelpDrawer helpDrawer = new HelpDrawer("Products", "help/product-list.md");
+HelpDrawer helpDrawer = new HelpDrawer("Products", "help/products.md");
 
 getSmartHeader().setHelpButton(helpDrawer.createToggleButton(PRODUCT_HELP_BUTTON));
 
@@ -149,7 +149,7 @@ images and fenced Mermaid. Avoid custom HTML and scripts.
 
 ### Collapsible chapters: Features pilot
 
-Products opts in using `new HelpDrawer("Products", "help/product-list.md", true)`.
+Products opts in using `new HelpDrawer("Products", "help/products.md", true)`.
 The existing two-argument constructor keeps other pages and dialog help unchanged.
 `HelpMarkdown` composes native Vaadin `Details` components containing native
 Markdown; no custom HTML or additional dependency is needed.
@@ -230,7 +230,7 @@ mvn -Pproduction test -Dtest="GenerateScreenshotsIT#takeScreenshots" -Dselenium.
 ```
 
 Generated files belong to the application, not the wiki:
-`src\main\resources\META-INF\resources\ui\images\help\<theme>\ProductListView\`.
+`src\main\resources\META-INF\resources\ui\images\help\<theme>\Products\`.
 Folder names match view class names; filenames use DOM ID values, such as
 `create-product-button.png`. Do not introduce a second set of screenshot names.
 Dynamic row actions use their DOM ID prefix without the entity-specific suffix,
@@ -294,7 +294,7 @@ same named assets, leaving Markdown references and other controls unaffected.
 The full wiki capture also refreshes these element images when it visits Features.
 
 ```markdown
-![Create product button](images/help/light/ProductListView/create-product-button.png)
+![Create product button](images/help/light/Products/create-product-button.png)
 
 Use **Create (+)** at the upper right to add a feature.
 ```
@@ -469,7 +469,7 @@ and remote fonts are not supported. The loader also denies external resources.
 Invalid diagrams show an error instead of their source. Keep visual meaning
 available in text and do not rely on color alone.
 
-The Quality Board example uses source-editable Vega-Lite parameters and
+the sprint overview example uses source-editable Vega-Lite parameters and
 calculated fields. It assumes positive elapsed and planned working days, and
 positive spent effort no greater than the estimate, with the observation within
 the sprint. Its normalized actual-work points should start at zero and end at one.

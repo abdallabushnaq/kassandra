@@ -18,7 +18,7 @@
 package de.bushnaq.abdalla.kassandra.ui.view;
 
 /**
- * Enum representing the grouping modes available in the ActiveSprints view.
+ * Enum representing the grouping modes available in the SprintBoard view.
  * <p>
  * <ul>
  *     <li>STORIES - Groups tasks by their parent stories (traditional view)</li>
