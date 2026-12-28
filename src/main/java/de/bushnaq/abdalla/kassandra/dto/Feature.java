@@ -18,7 +18,7 @@
 package de.bushnaq.abdalla.kassandra.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import de.bushnaq.abdalla.kassandra.dto.util.HeaderPrompt;
+import de.bushnaq.abdalla.kassandra.dto.util.IconPrompt;
 import de.bushnaq.abdalla.kassandra.report.gantt.GanttContext;
 import lombok.*;
 
@@ -32,12 +32,10 @@ import java.util.UUID;
 @NoArgsConstructor
 @ToString(callSuper = true)
 @EqualsAndHashCode(of = {"id"}, callSuper = false)
-public class Feature extends AbstractTimeAware implements Comparable<Feature>, HeaderPrompt {
+public class Feature extends AbstractTimeAware implements Comparable<Feature>, IconPrompt {
     private String darkAvatarHash;
-    private String darkHeaderHash;
     private UUID   id;
     private String lightAvatarHash;
-    private String lightHeaderHash;
     private String name;
 
     @JsonIgnore
@@ -76,24 +74,6 @@ public class Feature extends AbstractTimeAware implements Comparable<Feature>, H
         String url = "/frontend/avatar-proxy/feature/" + id;
         if (lightAvatarHash != null && !lightAvatarHash.isEmpty()) {
             url += "?h=" + lightAvatarHash;
-        }
-        return url;
-    }
-
-    /**
-     * Get the header URL for the given theme variant.
-     *
-     * @param dark {@code true} to request the dark-background header variant
-     * @return The header URL with hash parameter for cache-busting
-     */
-    @JsonIgnore
-    public String getHeaderUrl(boolean dark) {
-        if (dark && darkHeaderHash != null && !darkHeaderHash.isEmpty()) {
-            return "/frontend/dark-avatar-proxy/feature-header/" + id + "?h=" + darkHeaderHash;
-        }
-        String url = "/frontend/avatar-proxy/feature-header/" + id;
-        if (lightHeaderHash != null && !lightHeaderHash.isEmpty()) {
-            url += "?h=" + lightHeaderHash;
         }
         return url;
     }

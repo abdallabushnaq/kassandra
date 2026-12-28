@@ -384,7 +384,7 @@ public class UserDialog extends FormDialog {
         }
 
         ImagePromptDialog imageDialog = new ImagePromptDialog(
-                avatarService, stableDiffusionService, values, nameField.getValue(), "user", false, this::handleGeneratedImage);
+                avatarService, stableDiffusionService, values, nameField.getValue(), "user", this::handleGeneratedImage);
         imageDialog.open();
     }
 

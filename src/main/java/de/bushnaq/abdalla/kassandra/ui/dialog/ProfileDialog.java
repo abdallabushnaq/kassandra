@@ -129,7 +129,7 @@ public class ProfileDialog extends FormDialog {
         if (values.getNegativePrompt() == null) {
             values.setNegativePrompt(AvatarPrompt.getDefaultAvatarNegativePrompt());
         }
-        new ImagePromptDialog(avatarService, stableDiffusionService, values, nameField.getValue(), "user", false, this::showPicture).open();
+        new ImagePromptDialog(avatarService, stableDiffusionService, values, nameField.getValue(), "user", this::showPicture).open();
     }
 
     private void save() {

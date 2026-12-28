@@ -747,24 +747,20 @@ public class GenerateScreenshotsIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.prepareHelpScreenshots(titleId);
     }
 
-    private void takeImagePromptHelpScreenshots(String buttonId, boolean headers) throws IOException {
-        takeImagePromptHelpScreenshots(buttonId, headers, null);
+    private void takeImagePromptHelpScreenshots(String buttonId, boolean helpPictures) throws IOException {
+        takeImagePromptHelpScreenshots(buttonId, helpPictures, null);
     }
 
-    private void takeImagePromptHelpScreenshots(String buttonId, boolean headers, String screenshotFile) throws IOException {
+    private void takeImagePromptHelpScreenshots(String buttonId, boolean helpPictures, String screenshotFile) throws IOException {
         seleniumHandler.click(buttonId);
         try {
             seleniumHandler.waitForElementToBeClickable(ImagePromptDialog.ID_CANCEL_BUTTON);
-            if (headers) {
+            if (helpPictures) {
                 takeDialogHelpElements(ImagePromptDialog.class, ImagePromptDialog.HELP_BUTTON_ID,
                         ImagePromptDialog.ID_AVATAR_PROMPT_FIELD, ImagePromptDialog.ID_NEGATIVE_PROMPT_FIELD,
-                        ImagePromptDialog.ID_HEADER_PROMPT_FIELD, ImagePromptDialog.ID_STYLE_SELECT,
-                        ImagePromptDialog.ID_RANDOM_STYLE_BUTTON, "light-column", "dark-column",
-                        "light-header-column", "dark-header-column", ImagePromptDialog.ID_GENERATE_BUTTON,
+                        "light-column", "dark-column", ImagePromptDialog.ID_GENERATE_BUTTON,
                         ImagePromptDialog.ID_ACCEPT_BUTTON, ImagePromptDialog.ID_CANCEL_BUTTON);
             } else {
-                // Avatar-only forms use the same controls but have no header editors.
-                assertTrue(seleniumHandler.getDriver().findElements(By.id(ImagePromptDialog.ID_HEADER_PROMPT_FIELD)).isEmpty());
                 assertTrue(seleniumHandler.findElement(By.id(ImagePromptDialog.HELP_BUTTON_ID)).isDisplayed());
             }
             if (screenshotFile != null) {

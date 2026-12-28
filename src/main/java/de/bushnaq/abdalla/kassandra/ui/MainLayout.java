@@ -374,7 +374,6 @@ public final class MainLayout extends AppLayout implements BeforeEnterObserver {
         tabs.addThemeVariants(TabsVariant.LUMO_SMALL);
         Div topBar = new Div(row, tabs);
         topBar.addClassName("top-bar");
-        topBar.getElement().setAttribute("data-page-header", "true");
         return topBar;
     }
 

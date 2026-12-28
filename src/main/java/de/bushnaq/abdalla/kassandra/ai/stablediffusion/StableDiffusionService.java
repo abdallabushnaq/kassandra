@@ -18,7 +18,6 @@
 package de.bushnaq.abdalla.kassandra.ai.stablediffusion;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.ResourcePatternResolver;
 import org.springframework.stereotype.Service;
@@ -34,7 +33,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.Base64;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -60,7 +58,7 @@ public class StableDiffusionService {
         // Configure WebClient with increased buffer size for large image responses
         // Stable Diffusion returns base64-encoded images which can be large (several MB)
         ExchangeStrategies strategies = ExchangeStrategies.builder()
-                .codecs(configurer -> configurer.defaultCodecs().maxInMemorySize(32 * 1024 * 1024)) // Wide tiled headers include base64 overhead.
+                .codecs(configurer -> configurer.defaultCodecs().maxInMemorySize(32 * 1024 * 1024)) // Images come as base64 text.
                 .build();
 
         this.webClient = WebClient.builder()
@@ -289,41 +287,6 @@ public class StableDiffusionService {
             }
         }
         return generateDefaultAvatarInternal(pngImageBytes, true, backgroundColor);
-    }
-
-    /**
-     * Generate a default-size fallback header image with the entity icon.
-     *
-     * @param iconName Optional icon name (without the {@code .png} extension)
-     * @param dark     {@code true} to use the configured dark background
-     * @return A header image result whose original and resized images are both 4096x256
-     */
-    public GeneratedImageResult generateDefaultHeader(String iconName, boolean dark) {
-        try {
-            BufferedImage header   = new BufferedImage(AvatarService.HEADER_WIDTH, AvatarService.HEADER_HEIGHT, BufferedImage.TYPE_INT_ARGB);
-            Graphics2D    graphics = header.createGraphics();
-            graphics.setColor(Color.decode(dark ? config.getAvatarDarkBackgroundColor() : config.getAvatarLightBackgroundColor()));
-            graphics.fillRect(0, 0, AvatarService.HEADER_WIDTH, AvatarService.HEADER_HEIGHT);
-            if (iconName != null && !iconName.trim().isEmpty()) {
-                byte[] iconBytes = loadPngResource("META-INF/resources/ui/icons/" + iconName + ".png");
-                if (iconBytes != null) {
-                    BufferedImage icon = ImageIO.read(new ByteArrayInputStream(iconBytes));
-                    if (icon != null) {
-                        graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-                        int iconSize = AvatarService.HEADER_HEIGHT * 2 / 3;
-                        int margin   = (AvatarService.HEADER_HEIGHT - iconSize) / 2;
-                        graphics.drawImage(icon, margin, margin, iconSize, iconSize, null);
-                    }
-                }
-            }
-            graphics.dispose();
-            ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-            ImageIO.write(header, "PNG", outputStream);
-            byte[] headerBytes = outputStream.toByteArray();
-            return new GeneratedImageResult(headerBytes, dark ? "Default Dark Header" : "Default Header", headerBytes);
-        } catch (IOException e) {
-            throw new IllegalStateException("Failed to generate default header", e);
-        }
     }
 
     /**
@@ -629,91 +592,6 @@ public class StableDiffusionService {
     }
 
     /**
-     * Generates an image with optional Tiled Diffusion settings.
-     * With size overwrite enabled, the extension's canvas dimensions replace the
-     * base request dimensions and the returned image is retained without cropping.
-     *
-     * @param prompt           positive prompt
-     * @param negativePrompt   negative prompt, or null for the default
-     * @param outputWidth      base request width
-     * @param outputHeight     base request height
-     * @param progressCallback optional progress callback
-     * @param seed             generation seed, or -1 for a random seed
-     * @param cfgScale         classifier-free guidance scale
-     * @param tiledDiffusion   optional extension settings; null leaves existing behavior unchanged
-     * @return original and resized image bytes with generation metadata
-     * @throws StableDiffusionException if the extension is unavailable or generation fails
-     */
-    public GeneratedImageResult text2ImgWithOriginal(String prompt, String negativePrompt, int outputWidth, int outputHeight,
-                                                     ProgressCallback progressCallback, long seed, double cfgScale,
-                                                     TiledDiffusionOptions tiledDiffusion) throws StableDiffusionException {
-        log.trace("Generating image with prompt '{}' at {}x{}", prompt, outputWidth, outputHeight);
-        try {
-            boolean tiled = tiledDiffusion != null && tiledDiffusion.isEnabled();
-            if (tiled) {
-                validateTiledDiffusionParameters(tiledDiffusion);
-                validateTiledDiffusionOption();
-            }
-            int targetWidth  = tiled && tiledDiffusion.isOverwriteImageSize() ? tiledDiffusion.getImageWidth() : outputWidth;
-            int targetHeight = tiled && tiledDiffusion.isOverwriteImageSize() ? tiledDiffusion.getImageHeight() : outputHeight;
-            selectModel(config.getModelName());
-            String resolvedNegativePrompt = (negativePrompt != null && !negativePrompt.isBlank()) ? negativePrompt : NEGATIVE_PROMPT;
-            ImageGenerationRequest request = ImageGenerationRequest.builder()
-                    .prompt(prompt)
-                    .negativePrompt(resolvedNegativePrompt)
-                    .steps(config.getDefaultSteps())
-                    .samplerName(config.getDefaultSampler())
-                    .cfgScale(cfgScale)
-                    .width(outputWidth)
-                    .height(outputHeight)
-                    .batchSize(1)
-                    .seed(seed)
-                    .alwaysonScripts(tiled ? tiledDiffusionScripts(tiledDiffusion) : null)
-                    .build();
-
-            Thread progressThread = null;
-            if (progressCallback != null) {
-                progressThread = new Thread(() -> pollProgress(progressCallback));
-                progressThread.setDaemon(true);
-                progressThread.start();
-            }
-            try {
-                ImageGenerationResponse response = webClient.post()
-                        .uri("/sdapi/v1/txt2img")
-                        .bodyValue(request)
-                        .retrieve()
-                        .bodyToMono(ImageGenerationResponse.class)
-                        .timeout(Duration.ofSeconds(config.getTimeoutSeconds()))
-                        .block();
-                if (response == null || response.getImages() == null || response.getImages().isEmpty()) {
-                    throw new StableDiffusionException("No image returned from Stable Diffusion API");
-                }
-                byte[] originalImage = Base64.getDecoder().decode(response.getImages().getFirst());
-                if (tiled) {
-                    BufferedImage image = ImageIO.read(new ByteArrayInputStream(originalImage));
-                    if (image == null || image.getWidth() != targetWidth || image.getHeight() != targetHeight) {
-                        throw new StableDiffusionException("Tiled Diffusion did not return the requested " + targetWidth + "x" + targetHeight + " canvas");
-                    }
-                }
-                byte[] resizedImage = tiled ? originalImage : resizeImage(originalImage, outputWidth, outputHeight);
-
-                GeneratedImageResult result = new GeneratedImageResult(originalImage, prompt, resizedImage, parseSeedFromInfo(response.getInfo()));
-                result.setNegativePrompt(resolvedNegativePrompt);
-                return result;
-            } finally {
-                if (progressThread != null) {
-                    progressThread.interrupt();
-                }
-            }
-        } catch (StableDiffusionException e) {
-            throw e;
-        } catch (IOException | RuntimeException e) {
-            log.error("Error generating image with Stable Diffusion: {}", e.getMessage());
-            throw new StableDiffusionException("Failed to generate image: " + e.getMessage(), e);
-        }
-    }
-
-    /**
      * Generate an image from a text prompt with both original and resized versions.
      *
      * @param prompt The text description of the image to generate
@@ -814,52 +692,6 @@ public class StableDiffusionService {
         } catch (Exception e) {
             log.error("Error generating image with Stable Diffusion", e);
             throw new StableDiffusionException("Failed to generate image: " + e.getMessage(), e);
-        }
-    }
-
-    private Map<String, Map<String, List<Object>>> tiledDiffusionScripts(TiledDiffusionOptions options) {
-        // A1111 uses the positional UI arguments, including hidden img2img controls.
-        List<Object> args = List.of(true, "MultiDiffusion", options.isOverwriteImageSize(), true,
-                options.getImageWidth(), options.getImageHeight(), options.getLatentTileWidth(),
-                options.getLatentTileHeight(), options.getLatentTileOverlap(), options.getLatentTileBatchSize(),
-                "None", 1.0, false, 10, 1.0, 1.0, 64, false, false, false, false);
-        return Map.of("Tiled Diffusion", Map.of("args", args));
-    }
-
-    /**
-     * Validate Tiled Diffusion option via api.
-     *
-     * @throws StableDiffusionException if validation fails
-     */
-    private void validateTiledDiffusionOption() throws StableDiffusionException {
-        Map<String, List<String>> scripts = webClient.get().uri("/sdapi/v1/scripts").retrieve()
-                .bodyToMono(new ParameterizedTypeReference<Map<String, List<String>>>() {
-                })
-                .timeout(Duration.ofSeconds(config.getTimeoutSeconds())).block();
-        if (scripts == null || scripts.get("txt2img") == null
-                || scripts.get("txt2img").stream().noneMatch("Tiled Diffusion"::equalsIgnoreCase)) {
-            throw new StableDiffusionException("Tiled Diffusion is not loaded. Install multidiffusion-upscaler-for-automatic1111 and restart WebUI");
-        }
-    }
-
-    /**
-     * Validate Tiled Diffusion parameters.
-     *
-     * @param options TiledDiffusionOptions to validate
-     * @throws StableDiffusionException if validation fails
-     */
-    private void validateTiledDiffusionParameters(TiledDiffusionOptions options) throws StableDiffusionException {
-        if (options.isOverwriteImageSize()
-                && (options.getImageWidth() < 256 || options.getImageWidth() > 16384 || options.getImageWidth() % 16 != 0
-                || options.getImageHeight() < 256 || options.getImageHeight() > 16384 || options.getImageHeight() % 16 != 0)) {
-            throw new StableDiffusionException("Tiled Diffusion canvas dimensions must be multiples of 16 between 256 and 16384");
-        }
-        if (options.getLatentTileWidth() < 16 || options.getLatentTileWidth() > 256 || options.getLatentTileWidth() % 16 != 0
-                || options.getLatentTileHeight() < 16 || options.getLatentTileHeight() > 256 || options.getLatentTileHeight() % 16 != 0
-                || options.getLatentTileOverlap() < 0 || options.getLatentTileOverlap() % 4 != 0
-                || options.getLatentTileOverlap() >= options.getLatentTileWidth()
-                || options.getLatentTileBatchSize() < 1 || options.getLatentTileBatchSize() > 8) {
-            throw new StableDiffusionException("Invalid Tiled Diffusion latent tile dimensions, overlap, or batch size");
         }
     }
 

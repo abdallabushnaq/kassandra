@@ -20,7 +20,7 @@ package de.bushnaq.abdalla.kassandra.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
-import de.bushnaq.abdalla.kassandra.dto.util.HeaderPrompt;
+import de.bushnaq.abdalla.kassandra.dto.util.IconPrompt;
 import de.bushnaq.abdalla.kassandra.report.dao.WorklogRemaining;
 import de.bushnaq.abdalla.kassandra.report.gantt.GanttContext;
 import de.bushnaq.abdalla.util.DurationDeserializer;
@@ -45,7 +45,7 @@ import java.util.*;
 @Setter
 @ToString(callSuper = true)
 @EqualsAndHashCode(of = {"id"}, callSuper = false)
-public class Sprint extends AbstractTimeAware implements Comparable<Sprint>, HeaderPrompt {
+public class Sprint extends AbstractTimeAware implements Comparable<Sprint>, IconPrompt {
 
     @JsonIgnore
     private       ProjectCalendar calendar;
@@ -54,7 +54,6 @@ public class Sprint extends AbstractTimeAware implements Comparable<Sprint>, Hea
     /** One sentence about the result, written when the sprint is closed. */
     private       String          closingResult;
     private       String          darkAvatarHash;
-    private       String          darkHeaderHash;
     private       LocalDateTime   end;
     @JsonIgnore
     public        List<Throwable> exceptions  = new ArrayList<>();
@@ -64,7 +63,6 @@ public class Sprint extends AbstractTimeAware implements Comparable<Sprint>, Hea
     private       UUID            featureId;
     private       UUID            id;
     private       String          lightAvatarHash;
-    private       String          lightHeaderHash;
     private       String          name;
     @JsonSerialize(using = DurationSerializer.class)
     @JsonDeserialize(using = DurationDeserializer.class)
@@ -211,24 +209,6 @@ public class Sprint extends AbstractTimeAware implements Comparable<Sprint>, Hea
             earliestDate = ParameterOptions.getLocalNow();
         }
         return earliestDate;
-    }
-
-    /**
-     * Get the header URL for the given theme variant.
-     *
-     * @param dark {@code true} to request the dark-background header variant
-     * @return The header URL with hash parameter for cache-busting
-     */
-    @JsonIgnore
-    public String getHeaderUrl(boolean dark) {
-        if (dark && darkHeaderHash != null && !darkHeaderHash.isEmpty()) {
-            return "/frontend/dark-avatar-proxy/sprint-header/" + id + "?h=" + darkHeaderHash;
-        }
-        String url = "/frontend/avatar-proxy/sprint-header/" + id;
-        if (lightHeaderHash != null && !lightHeaderHash.isEmpty()) {
-            url += "?h=" + lightHeaderHash;
-        }
-        return url;
     }
 
     @JsonIgnore

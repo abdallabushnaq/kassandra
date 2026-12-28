@@ -73,10 +73,10 @@ class AvatarProxyApiTest extends AbstractTestUtil {
 
     @ParameterizedTest
     @CsvSource({
-            "false, feature", "false, feature-header", "false, product", "false, product-header",
-            "false, sprint", "false, sprint-header", "false, user",
-            "true, feature", "true, feature-header", "true, product", "true, product-header",
-            "true, sprint", "true, sprint-header", "true, user"
+            "false, feature", "false, product",
+            "false, sprint", "false, user",
+            "true, feature", "true, product",
+            "true, sprint", "true, user"
     })
     void servesImagesWithPngAndCacheHeaders(boolean dark, String resource) throws Exception {
         stubImage(dark, resource, new AvatarWrapper(IMAGE));
@@ -90,10 +90,10 @@ class AvatarProxyApiTest extends AbstractTestUtil {
 
     @ParameterizedTest
     @CsvSource({
-            "false, feature", "false, feature-header", "false, product", "false, product-header",
-            "false, sprint", "false, sprint-header", "false, user",
-            "true, feature", "true, feature-header", "true, product", "true, product-header",
-            "true, sprint", "true, sprint-header", "true, user"
+            "false, feature", "false, product",
+            "false, sprint", "false, user",
+            "true, feature", "true, product",
+            "true, sprint", "true, user"
     })
     void returnsNotFoundForMissingWrapperOrImage(boolean dark, String resource) throws Exception {
         stubImage(dark, resource, null);
@@ -120,25 +120,13 @@ class AvatarProxyApiTest extends AbstractTestUtil {
                 if (dark) when(featureApi.getDarkAvatarImage(ID)).thenReturn(image);
                 else when(featureApi.getAvatarImage(ID)).thenReturn(image);
             }
-            case "feature-header" -> {
-                if (dark) when(featureApi.getDarkHeaderImage(ID)).thenReturn(image);
-                else when(featureApi.getHeaderImage(ID)).thenReturn(image);
-            }
             case "product" -> {
                 if (dark) when(productApi.getDarkAvatarImage(ID)).thenReturn(image);
                 else when(productApi.getAvatarImage(ID)).thenReturn(image);
             }
-            case "product-header" -> {
-                if (dark) when(productApi.getDarkHeaderImage(ID)).thenReturn(image);
-                else when(productApi.getHeaderImage(ID)).thenReturn(image);
-            }
             case "sprint" -> {
                 if (dark) when(sprintApi.getDarkAvatarImage(ID)).thenReturn(image);
                 else when(sprintApi.getAvatarImage(ID)).thenReturn(image);
-            }
-            case "sprint-header" -> {
-                if (dark) when(sprintApi.getDarkHeaderImage(ID)).thenReturn(image);
-                else when(sprintApi.getHeaderImage(ID)).thenReturn(image);
             }
             case "user" -> {
                 if (dark) when(userApi.getDarkAvatarImage(ID)).thenReturn(image);

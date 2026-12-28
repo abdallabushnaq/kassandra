@@ -35,7 +35,6 @@ import de.bushnaq.abdalla.kassandra.ai.stablediffusion.GeneratedImageResult;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
 import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.dto.util.AvatarUtil;
-import de.bushnaq.abdalla.kassandra.dto.util.HeaderPrompt;
 import de.bushnaq.abdalla.kassandra.dto.util.IconPrompt;
 import de.bushnaq.abdalla.kassandra.rest.api.ProductAclApi;
 import de.bushnaq.abdalla.kassandra.rest.api.ProductApi;
@@ -400,11 +399,8 @@ public class ProductDialog extends FormDialog {
         if (values.getNegativePrompt() == null) {
             values.setNegativePrompt(IconPrompt.getDefaultAvatarNegativePrompt());
         }
-        if (values.getHeaderPrompt() == null) {
-            values.setHeaderPrompt(HeaderPrompt.getDefaultHeaderPrompt(nameField.getValue()));
-        }
         ImagePromptDialog imageDialog = new ImagePromptDialog(
-                avatarService, stableDiffusionService, values, nameField.getValue(), "cube", true, this::handleGeneratedImage);
+                avatarService, stableDiffusionService, values, nameField.getValue(), "cube", this::handleGeneratedImage);
         imageDialog.open();
     }
 
@@ -453,12 +449,6 @@ public class ProductDialog extends FormDialog {
             }
             if (images.getDarkAvatarImage() != null) {
                 productToSave.setDarkAvatarHash(AvatarUtil.computeHash(images.getDarkAvatarImage()));
-            }
-            if (images.getLightHeaderImage() != null) {
-                productToSave.setLightHeaderHash(AvatarUtil.computeHash(images.getLightHeaderImage()));
-            }
-            if (images.getDarkHeaderImage() != null) {
-                productToSave.setDarkHeaderHash(AvatarUtil.computeHash(images.getDarkHeaderImage()));
             }
         }
         try {

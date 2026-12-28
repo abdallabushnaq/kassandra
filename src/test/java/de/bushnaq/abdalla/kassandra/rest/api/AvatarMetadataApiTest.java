@@ -19,7 +19,6 @@ package de.bushnaq.abdalla.kassandra.rest.api;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.dom.Element;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.AvatarService;
@@ -28,8 +27,6 @@ import de.bushnaq.abdalla.kassandra.ai.stablediffusion.GeneratedImageResult;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionConfig;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionException;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
-import de.bushnaq.abdalla.kassandra.ai.stablediffusion.TiledDiffusionOptions;
-import de.bushnaq.abdalla.kassandra.ai.stablediffusion.sdxl.prompt.CozyStylePrompt;
 import de.bushnaq.abdalla.kassandra.dto.AvatarUpdateRequest;
 import de.bushnaq.abdalla.kassandra.dto.Feature;
 import de.bushnaq.abdalla.kassandra.dto.Product;
@@ -37,7 +34,6 @@ import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.dto.Version;
 import de.bushnaq.abdalla.kassandra.dto.util.AvatarPrompt;
-import de.bushnaq.abdalla.kassandra.dto.util.HeaderPrompt;
 import de.bushnaq.abdalla.kassandra.dto.util.IconPrompt;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ImagePromptDialog;
 import de.bushnaq.abdalla.kassandra.util.AbstractTestUtil;
@@ -128,84 +124,46 @@ public class AvatarMetadataApiTest extends AbstractTestUtil {
         AvatarUpdateRequest original = read.get();
         assertFalse(original.getAvatarPrompt().contains(AvatarService.LIGHT_PROMPT_SUFFIX));
         assertFalse(original.getAvatarPrompt().contains(AvatarService.DARK_PROMPT_SUFFIX));
-        if (!"user".equals(entity)) {
-            assertNotNull(original.getStyle());
-            assertFalse(original.getHeaderPrompt().contains(AvatarService.LIGHT_PROMPT_SUFFIX));
-        }
 
         AvatarUpdateRequest request = new AvatarUpdateRequest();
         request.setAvatarPrompt("A golden compass");
         request.setNegativePrompt("text, blur");
-        if (!"user".equals(entity)) {
-            request.setHeaderPrompt("A panoramic mountain landscape");
-            request.setStyle(CozyStylePrompt.MARY_BLAIR);
-        }
         update.accept(request);
         AvatarUpdateRequest stored = read.get();
         assertEquals(request.getAvatarPrompt(), stored.getAvatarPrompt());
         assertEquals(request.getNegativePrompt(), stored.getNegativePrompt());
-        assertEquals(request.getHeaderPrompt(), stored.getHeaderPrompt());
-        assertEquals(request.getStyle(), stored.getStyle());
         assertImagesEqual(original, stored);
 
         AvatarUpdateRequest partial = new AvatarUpdateRequest();
         partial.setNegativePrompt("");
-        if (!"user".equals(entity)) {
-            partial.setStyle(CozyStylePrompt.DEFAULT);
-        }
         update.accept(partial);
         AvatarUpdateRequest patched = read.get();
         assertEquals("", patched.getNegativePrompt());
         assertEquals(request.getAvatarPrompt(), patched.getAvatarPrompt());
-        assertEquals(request.getHeaderPrompt(), patched.getHeaderPrompt());
-        assertEquals(partial.getStyle(), patched.getStyle());
         assertImagesEqual(original, patched);
     }
 
     @Test
-    void styleOnlyUpdateCreatesGenerationMetadataWithoutImages() {
-        Product product = new Product();
-        product.setName("Style-only product");
-        Product             saved   = peg.productApi.persist(product);
-        AvatarUpdateRequest request = new AvatarUpdateRequest();
-        request.setStyle(CozyStylePrompt.MARY_BLAIR);
-        peg.productApi.updateAvatarFull(saved.getId(), request);
-        AvatarUpdateRequest stored = peg.productApi.getAvatarFull(saved.getId());
-        assertEquals(CozyStylePrompt.MARY_BLAIR, stored.getStyle());
-        assertNull(stored.getAvatarPrompt());
-        assertNull(stored.getHeaderPrompt());
-        assertNull(stored.getLightAvatarImage());
-    }
-
-    @Test
-    void jsonContainsOnlySharedMetadataAndAnEnumStyle() {
+    void jsonContainsOnlySharedMetadata() {
         AvatarUpdateRequest request = new AvatarUpdateRequest();
         request.setAvatarPrompt("Compass");
-        request.setHeaderPrompt("Mountains");
         request.setNegativePrompt("text");
-        request.setStyle(CozyStylePrompt.MARY_BLAIR);
         JsonMapper mapper = JsonMapper.builder().build();
         String     json   = mapper.writeValueAsString(request);
         var        node   = mapper.readTree(json);
-        assertEquals("MARY_BLAIR", node.get("style").asString());
         assertFalse(node.has("lightAvatarPrompt"));
         assertFalse(node.has("darkAvatarPrompt"));
-        assertFalse(node.has("lightHeaderPrompt"));
-        assertFalse(node.has("darkHeaderPrompt"));
         assertFalse(node.has("lightAvatarNegativePrompt"));
         assertFalse(node.has("darkAvatarNegativePrompt"));
         assertEquals(request, mapper.readValue(json, AvatarUpdateRequest.class));
     }
 
     @Test
-    void serviceComposesThemeAndHeaderStyleOnlyAtGeneration() throws Exception {
+    void serviceComposesThemeOnlyAtGeneration() throws Exception {
         StableDiffusionService diffusion = mock(StableDiffusionService.class);
         when(diffusion.isAvailable()).thenReturn(true);
         GeneratedImageResult avatar = new GeneratedImageResult(new byte[]{1}, "composed", new byte[]{2}, 42L);
-        GeneratedImageResult header = new GeneratedImageResult(new byte[]{3}, "composed", new byte[]{4}, 43L);
         when(diffusion.text2ImgWithOriginal(anyString(), anyString(), anyInt(), isNull(), anyLong(), anyDouble())).thenReturn(avatar);
-        when(diffusion.text2ImgWithOriginal(anyString(), anyString(), anyInt(), anyInt(), isNull(), anyLong(), anyDouble(),
-                any(TiledDiffusionOptions.class))).thenReturn(header);
         StableDiffusionConfig config  = new StableDiffusionConfig();
         AvatarService         service = avatarService(diffusion, config);
 
@@ -216,48 +174,21 @@ public class AvatarMetadataApiTest extends AbstractTestUtil {
         verify(diffusion).text2ImgWithOriginal("Compass" + AvatarService.DARK_PROMPT_SUFFIX, "text",
                 config.getAvatarOutputSize(), null, 42L, config.getCfgScale());
 
-        GeneratedImageResult lightHeader = service.generateLightHeaderWithFallback("Mountains", "cube", null, CozyStylePrompt.MARY_BLAIR);
-        service.generateDarkHeaderWithFallback("Mountains", lightHeader, "cube", null, null);
-        verify(diffusion).text2ImgWithOriginal(eq("Mountains" + AvatarService.LIGHT_PROMPT_SUFFIX + ", " + CozyStylePrompt.MARY_BLAIR.getPrompt()),
-                eq(HeaderPrompt.getDefaultHeaderNegativePrompt()), eq(1024), eq(AvatarService.HEADER_GENERATION_HEIGHT),
-                isNull(), eq(-1L), eq(config.getCfgScale()), any(TiledDiffusionOptions.class));
-        verify(diffusion).text2ImgWithOriginal(eq("Mountains" + AvatarService.DARK_PROMPT_SUFFIX + ", " + CozyStylePrompt.MARY_BLAIR.getPrompt()),
-                eq(HeaderPrompt.getDefaultHeaderNegativePrompt()), eq(1024), eq(AvatarService.HEADER_GENERATION_HEIGHT),
-                isNull(), eq(43L), eq(config.getCfgScale()), any(TiledDiffusionOptions.class));
-        assertEquals(CozyStylePrompt.MARY_BLAIR, lightHeader.getStyle());
-        service.generateLightHeaderWithFallback("Mountains", "cube", null, CozyStylePrompt.DEFAULT);
-        verify(diffusion).text2ImgWithOriginal(eq("Mountains" + AvatarService.LIGHT_PROMPT_SUFFIX),
-                eq(HeaderPrompt.getDefaultHeaderNegativePrompt()), eq(1024), eq(AvatarService.HEADER_GENERATION_HEIGHT),
-                isNull(), eq(-1L), eq(config.getCfgScale()), any(TiledDiffusionOptions.class));
-
         service.generateLightAvatarWithFallback("Compass", "text", "cube", null, 17L);
-        service.generateLightHeaderWithFallback("Mountains", "cube", null,
-                TiledDiffusionOptions.forHeader(AvatarService.HEADER_WIDTH, AvatarService.HEADER_HEIGHT),
-                CozyStylePrompt.MARY_BLAIR, 23L);
         verify(diffusion).text2ImgWithOriginal("Compass" + AvatarService.LIGHT_PROMPT_SUFFIX, "text",
                 config.getAvatarOutputSize(), null, 17L, config.getCfgScale());
-        verify(diffusion).text2ImgWithOriginal(eq("Mountains" + AvatarService.LIGHT_PROMPT_SUFFIX + ", " + CozyStylePrompt.MARY_BLAIR.getPrompt()),
-                eq(HeaderPrompt.getDefaultHeaderNegativePrompt()), eq(1024), eq(AvatarService.HEADER_GENERATION_HEIGHT),
-                isNull(), eq(23L), eq(config.getCfgScale()), any(TiledDiffusionOptions.class));
     }
 
     @Test
-    void fallbackRetainsRequestedPromptAndResolvedHeaderStyle() {
+    void fallbackRetainsRequestedPrompt() {
         StableDiffusionService diffusion = mock(StableDiffusionService.class);
         StableDiffusionConfig  config    = new StableDiffusionConfig();
         when(diffusion.generateDefaultLightAvatar("cube", config.getAvatarLightBackgroundColor()))
                 .thenReturn(new GeneratedImageResult(new byte[]{1}, "placeholder", new byte[]{2}));
-        when(diffusion.generateDefaultHeader("cube", false))
-                .thenReturn(new GeneratedImageResult(new byte[]{3}, "placeholder", new byte[]{4}));
         AvatarService        service = avatarService(diffusion, config);
         GeneratedImageResult avatar  = service.generateLightAvatarWithFallback("Compass", "text", "cube", null);
         assertEquals("Compass" + AvatarService.LIGHT_PROMPT_SUFFIX, avatar.getPrompt());
         assertEquals("text", avatar.getNegativePrompt());
-        assertNull(avatar.getStyle());
-        GeneratedImageResult header = service.generateLightHeaderWithFallback("Mountains", "cube", null, CozyStylePrompt.MARY_BLAIR);
-        assertEquals("Mountains" + AvatarService.LIGHT_PROMPT_SUFFIX + ", " + CozyStylePrompt.MARY_BLAIR.getPrompt(), header.getPrompt());
-        assertEquals(HeaderPrompt.getDefaultHeaderNegativePrompt(), header.getNegativePrompt());
-        assertEquals(CozyStylePrompt.MARY_BLAIR, header.getStyle());
     }
 
     @Test
@@ -268,42 +199,32 @@ public class AvatarMetadataApiTest extends AbstractTestUtil {
         AvatarUpdateRequest initial = new AvatarUpdateRequest();
         initial.setAvatarPrompt("Compass");
         initial.setNegativePrompt("text");
-        initial.setHeaderPrompt("Mountains");
-        initial.setStyle(CozyStylePrompt.MARY_BLAIR);
         initial.setLightAvatarImage(new byte[]{1});
         initial.setLightAvatarImageOriginal(new byte[]{2});
         initial.setDarkAvatarImage(new byte[]{3});
         initial.setDarkAvatarImageOriginal(new byte[]{4});
-        initial.setLightHeaderImage(new byte[]{5});
-        initial.setDarkHeaderImage(new byte[]{6});
         AtomicReference<AvatarUpdateRequest> accepted = new AtomicReference<>();
-        ImagePromptDialog                    dialog   = new ImagePromptDialog(service, diffusion, initial, "Compass", "cube", true, accepted::set);
+        ImagePromptDialog                    dialog   = new ImagePromptDialog(service, diffusion, initial, "Compass", "cube", accepted::set);
         component(dialog, ImagePromptDialog.ID_AVATAR_PROMPT_FIELD, TextArea.class).setValue("Edited compass");
         component(dialog, ImagePromptDialog.ID_NEGATIVE_PROMPT_FIELD, TextArea.class).setValue("");
-        component(dialog, ImagePromptDialog.ID_HEADER_PROMPT_FIELD, TextArea.class).setValue("Edited mountains");
-        assertEquals(CozyStylePrompt.MARY_BLAIR, component(dialog, ImagePromptDialog.ID_STYLE_SELECT, Select.class).getValue());
         component(dialog, ImagePromptDialog.ID_ACCEPT_BUTTON, Button.class).click();
 
         AvatarUpdateRequest request = accepted.get();
         assertNotNull(request);
         assertEquals("Edited compass", request.getAvatarPrompt());
         assertEquals("", request.getNegativePrompt());
-        assertEquals("Edited mountains", request.getHeaderPrompt());
-        assertEquals(CozyStylePrompt.MARY_BLAIR, request.getStyle());
         assertImagesEqual(initial, request);
         assertEquals("Compass", initial.getAvatarPrompt());
         assertEquals("text", initial.getNegativePrompt());
-        ImagePromptDialog reopened = new ImagePromptDialog(service, diffusion, request, "cube", true, accepted::set);
+        ImagePromptDialog reopened = new ImagePromptDialog(service, diffusion, request, "cube", accepted::set);
         assertEquals("Edited compass", component(reopened, ImagePromptDialog.ID_AVATAR_PROMPT_FIELD, TextArea.class).getValue());
         assertEquals("", component(reopened, ImagePromptDialog.ID_NEGATIVE_PROMPT_FIELD, TextArea.class).getValue());
-        assertEquals("Edited mountains", component(reopened, ImagePromptDialog.ID_HEADER_PROMPT_FIELD, TextArea.class).getValue());
-        assertEquals(CozyStylePrompt.MARY_BLAIR, component(reopened, ImagePromptDialog.ID_STYLE_SELECT, Select.class).getValue());
         verify(diffusion, times(2)).isAvailable();
         verifyNoMoreInteractions(diffusion);
     }
 
     @Test
-    void avatarOnlyDialogCanAcceptMetadataWithoutImages() {
+    void dialogCanAcceptMetadataWithoutImages() {
         StableDiffusionService diffusion = mock(StableDiffusionService.class);
         when(diffusion.isAvailable()).thenReturn(true);
         AvatarUpdateRequest initial = new AvatarUpdateRequest();
@@ -311,13 +232,10 @@ public class AvatarMetadataApiTest extends AbstractTestUtil {
         initial.setNegativePrompt(AvatarPrompt.getDefaultAvatarNegativePrompt());
         AtomicReference<AvatarUpdateRequest> accepted = new AtomicReference<>();
         ImagePromptDialog dialog = new ImagePromptDialog(avatarService(diffusion, new StableDiffusionConfig()), diffusion,
-                initial, "user", false, accepted::set);
-        assertTrue(components(dialog).noneMatch(component -> component.getId().orElse("").equals(ImagePromptDialog.ID_HEADER_PROMPT_FIELD)));
+                initial, "user", accepted::set);
         component(dialog, ImagePromptDialog.ID_AVATAR_PROMPT_FIELD, TextArea.class).setValue("Updated portrait");
         component(dialog, ImagePromptDialog.ID_ACCEPT_BUTTON, Button.class).click();
         assertEquals("Updated portrait", accepted.get().getAvatarPrompt());
-        assertNull(accepted.get().getStyle());
-        assertNull(accepted.get().getHeaderPrompt());
         assertNull(accepted.get().getLightAvatarImage());
     }
 
@@ -325,7 +243,6 @@ public class AvatarMetadataApiTest extends AbstractTestUtil {
     void defaultsAreThemeIndependent() {
         assertFalse(AvatarPrompt.getDefaultAvatarPrompt("Developer").contains(AvatarService.LIGHT_PROMPT_SUFFIX));
         assertFalse(IconPrompt.getDefaultAvatarPrompt("Product").contains(AvatarService.DARK_PROMPT_SUFFIX));
-        assertFalse(HeaderPrompt.getDefaultHeaderPrompt("Product").contains(AvatarService.LIGHT_PROMPT_SUFFIX));
     }
 
     @Test
@@ -425,120 +342,16 @@ public class AvatarMetadataApiTest extends AbstractTestUtil {
     }
 
     @Test
-    void cacheSeparatesHeaderStylesAndTiledOptions(@TempDir Path directory) throws Exception {
-        StableDiffusionService diffusion = mock(StableDiffusionService.class);
-        StableDiffusionConfig config = new StableDiffusionConfig();
-        when(diffusion.isAvailable()).thenReturn(true);
-        when(diffusion.text2ImgWithOriginal(anyString(), anyString(), anyInt(), anyInt(), isNull(), anyLong(), anyDouble(),
-                any(TiledDiffusionOptions.class))).thenAnswer(invocation -> {
-            GeneratedImageResult result = new GeneratedImageResult(new byte[]{1}, invocation.getArgument(0), new byte[]{2}, 73L);
-            result.setNegativePrompt(invocation.getArgument(1));
-            return result;
-        });
-        CacheAwareAvatarService service = cachedAvatarService(directory, diffusion, config);
-        TiledDiffusionOptions options = TiledDiffusionOptions.forHeader(4096, 256);
-        StableDiffusionService.setEnabled(true);
-        try {
-            GeneratedImageResult light = service.generateLightHeaderWithFallback("Berlin", "Mountains", "cube", null, options, CozyStylePrompt.MARY_BLAIR, null);
-            GeneratedImageResult cached = service.generateLightHeaderWithFallback("Berlin", "Mountains", "cube", null, options, CozyStylePrompt.MARY_BLAIR, null);
-            assertArrayEquals(light.getResizedImage(), cached.getOriginalImage());
-            assertArrayEquals(light.getResizedImage(), cached.getResizedImage());
-            assertEquals(CozyStylePrompt.MARY_BLAIR, cached.getStyle());
-            service.generateDarkHeaderWithFallback("Berlin", "Mountains", cached, "cube", null, options, null);
-            service.generateLightHeaderWithFallback("Berlin", "Mountains", "cube", null, options, CozyStylePrompt.DEFAULT, null);
-            service.generateLightHeaderWithFallback("Berlin", "Mountains", "cube", null, TiledDiffusionOptions.forHeader(2048, 256), CozyStylePrompt.MARY_BLAIR, null);
-            TiledDiffusionOptions changedTile = TiledDiffusionOptions.builder().enabled(true).overwriteImageSize(true)
-                    .imageWidth(4096).imageHeight(256).latentTileWidth(64).build();
-            service.generateLightHeaderWithFallback("Berlin", "Mountains", "cube", null, changedTile, CozyStylePrompt.MARY_BLAIR, null);
-            List<TiledDiffusionOptions> variants = List.of(
-                    TiledDiffusionOptions.builder().enabled(true).overwriteImageSize(true).imageWidth(4096).imageHeight(512).build(),
-                    TiledDiffusionOptions.builder().enabled(true).overwriteImageSize(true).imageWidth(4096).imageHeight(256).latentTileHeight(64).build(),
-                    TiledDiffusionOptions.builder().enabled(true).overwriteImageSize(true).imageWidth(4096).imageHeight(256).latentTileOverlap(32).build(),
-                    TiledDiffusionOptions.builder().enabled(true).overwriteImageSize(true).imageWidth(4096).imageHeight(256).latentTileBatchSize(2).build(),
-                    TiledDiffusionOptions.builder().enabled(true).overwriteImageSize(false).imageWidth(4096).imageHeight(256).build(),
-                    TiledDiffusionOptions.builder().enabled(false).build());
-            for (TiledDiffusionOptions variant : variants) {
-                service.generateLightHeaderWithFallback("Berlin", "Mountains", "cube", null, variant, CozyStylePrompt.MARY_BLAIR, null);
-            }
-            service.generateLightHeaderWithFallback("Berlin", "Mountains", "cube", null, null, CozyStylePrompt.MARY_BLAIR, null);
-            verify(diffusion, times(11)).text2ImgWithOriginal(anyString(), anyString(), anyInt(), anyInt(), isNull(), anyLong(), anyDouble(),
-                    any(TiledDiffusionOptions.class));
-            verify(diffusion).text2ImgWithOriginal(contains(AvatarService.DARK_PROMPT_SUFFIX), anyString(), anyInt(), anyInt(),
-                    isNull(), eq(73L), anyDouble(), any(TiledDiffusionOptions.class));
-        } finally {
-            StableDiffusionService.setEnabled(false);
-        }
-    }
-
-    @Test
-    void namedAvatarAndHeaderCachesInvalidateIndependently(@TempDir Path directory) throws Exception {
-        StableDiffusionService diffusion = mock(StableDiffusionService.class);
-        StableDiffusionConfig config = new StableDiffusionConfig();
-        when(diffusion.isAvailable()).thenReturn(true);
-        when(diffusion.text2ImgWithOriginal(anyString(), anyString(), anyInt(), isNull(), anyLong(), anyDouble()))
-                .thenAnswer(invocation -> {
-                    long seed = invocation.getArgument(4);
-                    return new GeneratedImageResult(new byte[]{1}, invocation.getArgument(0), new byte[]{2}, seed < 0 ? 42L : seed);
-                });
-        when(diffusion.text2ImgWithOriginal(anyString(), anyString(), anyInt(), anyInt(), isNull(), anyLong(), anyDouble(),
-                any(TiledDiffusionOptions.class))).thenAnswer(invocation -> {
-            long seed = invocation.getArgument(5);
-            return new GeneratedImageResult(new byte[]{3}, invocation.getArgument(0), new byte[]{4}, seed < 0 ? 73L : seed);
-        });
-        CacheAwareAvatarService service = cachedAvatarService(directory, diffusion, config);
-        TiledDiffusionOptions options = TiledDiffusionOptions.forHeader(4096, 256);
-        StableDiffusionService.setEnabled(true);
-        try {
-            GeneratedImageResult lightAvatar = service.generateLightAvatar("Berlin", "Compass", "text", null, null);
-            service.generateDarkAvatar("Berlin", "Compass", "text", lightAvatar, null);
-            GeneratedImageResult lightHeader = service.generateLightHeaderWithFallback("Berlin", "Mountains", "cube", null,
-                    options, CozyStylePrompt.MARY_BLAIR, null);
-            service.generateDarkHeaderWithFallback("Berlin", "Mountains", lightHeader, "cube", null, options, null);
-
-            Path entityDirectory = directory.resolve("Berlin");
-            assertTrue(Files.isRegularFile(entityDirectory.resolve("avatar-manifest.json")));
-            assertTrue(Files.isRegularFile(entityDirectory.resolve("header-manifest.json")));
-            List<Path> avatarFiles = filesWithPrefix(entityDirectory, "avatar-");
-            List<Path> headerFiles = filesWithPrefix(entityDirectory, "header-");
-            assertTrue(avatarFiles.stream().anyMatch(path -> path.getFileName().toString().contains("-dark-full.png")));
-            assertTrue(headerFiles.stream().anyMatch(path -> path.getFileName().toString().contains("-dark-image.png")));
-            assertEquals(2, headerFiles.stream().filter(path -> path.getFileName().toString().endsWith(".png")).count());
-            assertTrue(headerFiles.stream().noneMatch(path -> path.getFileName().toString().contains("-full.png")
-                    || path.getFileName().toString().contains("-small.png")));
-
-            GeneratedImageResult cachedLightHeader = service.generateLightHeaderWithFallback("Berlin", "Mountains", "cube", null,
-                    options, CozyStylePrompt.MARY_BLAIR, null);
-            assertArrayEquals(lightHeader.getResizedImage(), cachedLightHeader.getOriginalImage());
-            assertArrayEquals(lightHeader.getResizedImage(), cachedLightHeader.getResizedImage());
-
-            service.generateLightHeaderWithFallback("Berlin", "Mountains", "cube", null, options, CozyStylePrompt.DEFAULT, null);
-            assertTrue(avatarFiles.stream().allMatch(Files::exists));
-            List<Path> updatedHeaderFiles = filesWithPrefix(entityDirectory, "header-");
-            assertTrue(headerFiles.stream().filter(path -> !path.getFileName().toString().equals("header-manifest.json"))
-                    .noneMatch(Files::exists));
-
-            service.generateLightAvatar("Berlin", "Different prompt", "text", null, null);
-            assertTrue(updatedHeaderFiles.stream().allMatch(Files::exists));
-        } finally {
-            StableDiffusionService.setEnabled(false);
-        }
-    }
-
-    @Test
     void cacheDoesNotStoreFallbacksAndRejectsCorruptEntries(@TempDir Path directory) throws Exception {
         StableDiffusionService diffusion = mock(StableDiffusionService.class);
         StableDiffusionConfig config = new StableDiffusionConfig();
         when(diffusion.generateDefaultLightAvatar(anyString(), anyString()))
                 .thenReturn(new GeneratedImageResult(new byte[]{8}, "fallback", new byte[]{9}));
-        when(diffusion.generateDefaultHeader("cube", false))
-                .thenReturn(new GeneratedImageResult(new byte[]{6}, "fallback", new byte[]{7}));
         CacheAwareAvatarService service = cachedAvatarService(directory, diffusion, config);
         StableDiffusionService.setEnabled(false);
         try {
             GeneratedImageResult fallback = service.generateLightAvatarWithFallback("Compass", "text", "cube", null);
             assertArrayEquals(new byte[]{9}, fallback.getResizedImage());
-            GeneratedImageResult header = service.generateLightHeaderWithFallback("Mountains", "cube", null, CozyStylePrompt.MARY_BLAIR);
-            assertArrayEquals(new byte[]{7}, header.getResizedImage());
             try (Stream<Path> files = Files.walk(directory)) {
                 assertEquals(0, files.filter(path -> path.getFileName().toString().endsWith(".json")).count());
             }
@@ -664,8 +477,6 @@ public class AvatarMetadataApiTest extends AbstractTestUtil {
         assertArrayEquals(expected.getLightAvatarImageOriginal(), actual.getLightAvatarImageOriginal());
         assertArrayEquals(expected.getDarkAvatarImage(), actual.getDarkAvatarImage());
         assertArrayEquals(expected.getDarkAvatarImageOriginal(), actual.getDarkAvatarImageOriginal());
-        assertArrayEquals(expected.getLightHeaderImage(), actual.getLightHeaderImage());
-        assertArrayEquals(expected.getDarkHeaderImage(), actual.getDarkHeaderImage());
     }
 
     /** All components, also those in the header and in the footer of a dialog. */

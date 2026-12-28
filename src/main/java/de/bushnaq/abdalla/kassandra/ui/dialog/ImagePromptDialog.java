@@ -31,7 +31,6 @@ import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.server.streams.DownloadHandler;
@@ -40,8 +39,6 @@ import com.vaadin.flow.server.streams.UploadHandler;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.AvatarService;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.GeneratedImageResult;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
-import de.bushnaq.abdalla.kassandra.ai.stablediffusion.TiledDiffusionOptions;
-import de.bushnaq.abdalla.kassandra.ai.stablediffusion.sdxl.prompt.CozyStylePrompt;
 import de.bushnaq.abdalla.kassandra.dto.AvatarUpdateRequest;
 import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -50,7 +47,6 @@ import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.util.Locale;
 import java.util.function.Consumer;
 import javax.imageio.ImageIO;
 
@@ -71,34 +67,16 @@ public class ImagePromptDialog extends FormDialog {
     public static final String                        ID_AVATAR_PROMPT_FIELD          = "avatar-prompt-field";
     public static final String                        ID_CANCEL_BUTTON                = "cancel-image-button";
     public static final String                        ID_DARK_DOWNLOAD_BUTTON         = "dark-download-image-button";
-    public static final String                        ID_DARK_HEADER_DOWNLOAD_BUTTON  = "dark-header-download-image-button";
-    public static final String                        ID_DARK_HEADER_UPDATE_BUTTON    = "dark-update-header-button";
-    public static final String                        ID_DARK_HEADER_UPLOAD_BUTTON    = "dark-header-upload-image-button";
     public static final String                        ID_DARK_UPDATE_BUTTON           = "dark-update-image-button";
     public static final String                        ID_DARK_UPLOAD_BUTTON           = "dark-upload-image-button";
     public static final String                        ID_GENERATE_BUTTON              = "generate-image-button";
-    /**
-     * Element ID of the shared header description editor.
-     */
-    public static final String                        ID_HEADER_PROMPT_FIELD          = "header-prompt-field";
     public static final String                        ID_LIGHT_DOWNLOAD_BUTTON        = "light-download-image-button";
-    public static final String                        ID_LIGHT_HEADER_DOWNLOAD_BUTTON = "light-header-download-image-button";
-    public static final String                        ID_LIGHT_HEADER_UPDATE_BUTTON   = "light-update-header-button";
-    public static final String                        ID_LIGHT_HEADER_UPLOAD_BUTTON   = "light-header-upload-image-button";
     public static final String                        ID_LIGHT_UPDATE_BUTTON          = "light-update-image-button";
     public static final String                        ID_LIGHT_UPLOAD_BUTTON          = "light-upload-image-button";
     /**
      * Element ID of the shared avatar exclusions editor.
      */
     public static final String                        ID_NEGATIVE_PROMPT_FIELD        = "negative-prompt-field";
-    /**
-     * Element ID of the button that randomly selects a concrete Cozy style.
-     */
-    public static final String                        ID_RANDOM_STYLE_BUTTON          = "random-image-style-button";
-    /**
-     * Element ID of the shared Cozy style selector.
-     */
-    public static final String                        ID_STYLE_SELECT                 = "image-style-select";
     /**
      * Element ID of the dialog itself, used by Selenium to locate the overlay.
      */
@@ -108,68 +86,52 @@ public class ImagePromptDialog extends FormDialog {
     private final       Consumer<AvatarUpdateRequest> acceptCallback;
     private             TextArea                      avatarPromptField;
     private final       AvatarService                 avatarService;
-    private             Div                           darkHeaderPreviewContainer;
-    private             Button                        darkHeaderUpdateButton;
-    private             Upload                        darkHeaderUploadButton;
     private             Div                           darkPreviewContainer;
     private             Button                        darkUpdateButton;
     private             Upload                        darkUploadButton;
     private final       Button                        generateButton;
-    private             byte[]                        generatedDarkHeaderImage;
     private volatile    byte[]                        generatedDarkImage;
     private volatile    byte[]                        generatedDarkImageOriginal;
-    private             byte[]                        generatedLightHeaderImage;
-    private volatile    long                          generatedLightHeaderSeed        = -1L;
     private             byte[]                        generatedLightImage;
     private             byte[]                        generatedLightImageOriginal;
     private volatile    long                          generatedLightImageSeed         = -1L;
-    private             TextArea                      headerPromptField;
-    private final       boolean                       headersEnabled;
     private final       String                        avatarName;
     private final       String                        iconName;// used to generate default images in case stable diffusion service is unavailable
     private             byte[]                        initialImage;
-    private             Div                           lightHeaderPreviewContainer;
-    private             Button                        lightHeaderUpdateButton;
-    private             Upload                        lightHeaderUploadButton;
     private             Div                           lightPreviewContainer;
     private             Button                        lightUpdateButton;
     private             Upload                        lightUploadButton;
     private             TextArea                      negativePromptField;
     private             int                           pendingGenerations;
     private             HorizontalLayout              previewRow;
-    private final       Button                        randomStyleButton               = new Button("\u2684");
-    private final       Select<CozyStylePrompt>       styleSelect                     = new Select<>();
-    private             TiledDiffusionOptions         tiledDeffusionOptions;
 
     /**
      * Creates shared generation editors with separate light and dark image controls.
      *
-     * @param avatarService          the avatar and header generation service
+     * @param avatarService          the avatar generation service
      * @param stableDiffusionService the image service
      * @param initialValues          stored images and theme-independent inputs; never modified
      * @param iconName               placeholder icon used when generation is unavailable
-     * @param headersEnabled         whether header editors and previews are shown
      * @param acceptCallback         receives a new request with accepted images and editable inputs
      */
     public ImagePromptDialog(AvatarService avatarService, StableDiffusionService stableDiffusionService,
-                             AvatarUpdateRequest initialValues, String iconName, boolean headersEnabled,
+                             AvatarUpdateRequest initialValues, String iconName,
                              Consumer<AvatarUpdateRequest> acceptCallback) {
-        this(avatarService, stableDiffusionService, initialValues, iconName, iconName, headersEnabled, acceptCallback);
+        this(avatarService, stableDiffusionService, initialValues, iconName, iconName, acceptCallback);
     }
 
     /**
      * Creates shared generation editors with separate light and dark image controls.
      *
-     * @param avatarService          the avatar and header generation service
+     * @param avatarService          the avatar generation service
      * @param stableDiffusionService the image service
      * @param initialValues          stored images and theme-independent inputs; never modified
      * @param avatarName             entity name used to group cached images
      * @param iconName               placeholder icon used when generation is unavailable
-     * @param headersEnabled         whether header editors and previews are shown
      * @param acceptCallback         receives a new request with accepted images and editable inputs
      */
     public ImagePromptDialog(AvatarService avatarService, StableDiffusionService stableDiffusionService,
-                             AvatarUpdateRequest initialValues, String avatarName, String iconName, boolean headersEnabled,
+                             AvatarUpdateRequest initialValues, String avatarName, String iconName,
                              Consumer<AvatarUpdateRequest> acceptCallback) {
         super(IMAGE_PROMPT_DIALOG, "Create picture", "help/image-prompt-dialog.md", HELP_BUTTON_ID);
         this.avatarService  = avatarService;
@@ -177,36 +139,12 @@ public class ImagePromptDialog extends FormDialog {
         this.initialImage   = initialValues.getLightAvatarImageOriginal();
         this.avatarName     = avatarName;
         this.iconName       = iconName;
-        this.headersEnabled = headersEnabled;
         byte[] initialLightPreview = initialValues.getLightAvatarImage() != null
                 ? initialValues.getLightAvatarImage() : initialImage;
         byte[] initialDarkPreview = initialValues.getDarkAvatarImage() != null
                 ? initialValues.getDarkAvatarImage() : initialValues.getDarkAvatarImageOriginal();
 
         setWidth("1000px");
-        styleSelect.setLabel("Header style");
-        styleSelect.setId(ID_STYLE_SELECT);
-        styleSelect.setItems(CozyStylePrompt.values());
-        styleSelect.setEmptySelectionAllowed(false);
-        styleSelect.setItemLabelGenerator(style -> {
-            if (style == null) {
-                return "";
-            }
-            String[] words = style.name().toLowerCase(Locale.ROOT).split("_");
-            for (int i = 0; i < words.length; i++) {
-                words[i] = Character.toUpperCase(words[i].charAt(0)) + words[i].substring(1);
-            }
-            return String.join(" ", words);
-        });
-        styleSelect.setValue(initialValues.getStyle() != null ? initialValues.getStyle() : CozyStylePrompt.randomStyle());
-        randomStyleButton.setId(ID_RANDOM_STYLE_BUTTON);
-        randomStyleButton.setTooltipText("Select a random style");
-        randomStyleButton.getElement().setAttribute("aria-label", "Select a random style");
-        randomStyleButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        randomStyleButton.getStyle().set("font-size", "24px");
-        randomStyleButton.addClickListener(event -> styleSelect.setValue(CozyStylePrompt.randomStyle()));
-        HorizontalLayout styleRow = new HorizontalLayout(styleSelect, randomStyleButton);
-        styleRow.setAlignItems(FlexComponent.Alignment.END);
 
         // Check if Stable Diffusion is available
         if (!stableDiffusionService.isAvailable()) {
@@ -232,23 +170,16 @@ public class ImagePromptDialog extends FormDialog {
 //            previewRow.setMargin(true);
             previewRow.setWidthFull();
         }
-        createLightElements(initialValues.getAvatarPrompt(), initialValues.getNegativePrompt(), initialValues.getHeaderPrompt(),
-                initialLightPreview, initialValues.getLightHeaderImage());
+        createLightElements(initialValues.getAvatarPrompt(), initialValues.getNegativePrompt(), initialLightPreview);
         previewRow.add(createLightColumn());
 
-        createDarkElements(initialDarkPreview, initialValues.getDarkHeaderImage());
+        createDarkElements(initialDarkPreview);
         if (initialValues.getDarkAvatarImageOriginal() != null) {
             generatedDarkImageOriginal = initialValues.getDarkAvatarImageOriginal();
         }
         previewRow.add(createDarkColumn());
 
         addFields(avatarPromptField, negativePromptField, previewRow);
-        if (headersEnabled) {
-            HorizontalLayout headerRow = new HorizontalLayout(createHeaderColumn(false), createHeaderColumn(true));
-            headerRow.setWidthFull();
-            headerRow.setAlignItems(FlexComponent.Alignment.STRETCH);
-            addFields(headerPromptField, styleRow, headerRow);
-        }
         addFields(createActionRow(generateButton));
     }
 
@@ -260,12 +191,6 @@ public class ImagePromptDialog extends FormDialog {
         request.setLightAvatarImageOriginal(generatedLightImageOriginal);
         request.setDarkAvatarImage(generatedDarkImage);
         request.setDarkAvatarImageOriginal(generatedDarkImageOriginal);
-        if (headersEnabled) {
-            request.setHeaderPrompt(headerPromptField.getValue().trim());
-            request.setStyle(styleSelect.getValue());
-            request.setLightHeaderImage(generatedLightHeaderImage);
-            request.setDarkHeaderImage(generatedDarkHeaderImage);
-        }
         acceptCallback.accept(request);
         close();
     }
@@ -306,7 +231,7 @@ public class ImagePromptDialog extends FormDialog {
         return column;
     }
 
-    private void createDarkElements(byte[] initialDarkImage, byte[] initialDarkHeader) {
+    private void createDarkElements(byte[] initialDarkImage) {
         darkUploadButton     = createImageUpload(ID_DARK_UPLOAD_BUTTON, "Upload dark avatar", imageBytes -> {
             generatedDarkImage         = imageBytes;
             generatedDarkImageOriginal = imageBytes;
@@ -315,7 +240,7 @@ public class ImagePromptDialog extends FormDialog {
             Notification.show("Dark avatar uploaded.", 2000, Notification.Position.BOTTOM_END);
         });
         darkUpdateButton     = createUpdateButton(ID_DARK_UPDATE_BUTTON, "Regenerate dark avatar", this::generateDarkAvatar);
-        darkPreviewContainer = createPreviewContainer(DARK_THEMED_BACKGROUND_COLOR, "272px");
+        darkPreviewContainer = createPreviewContainer(DARK_THEMED_BACKGROUND_COLOR);
         if (initialDarkImage != null && initialDarkImage.length > 0) {
             displayInContainer(darkPreviewContainer, initialDarkImage);
             generatedDarkImage         = initialDarkImage;
@@ -326,37 +251,6 @@ public class ImagePromptDialog extends FormDialog {
             darkPlaceholder.getStyle().set("color", "#888").set("text-align", "center");
             darkPreviewContainer.add(darkPlaceholder);
         }
-        darkHeaderUploadButton     = createImageUpload(ID_DARK_HEADER_UPLOAD_BUTTON, "Upload dark header", imageBytes -> {
-            generatedDarkHeaderImage = imageBytes;
-            displayHeader(darkHeaderPreviewContainer, imageBytes);
-            Notification.show("Dark header uploaded.", 2000, Notification.Position.BOTTOM_END);
-        });
-        darkHeaderUpdateButton     = createUpdateButton(ID_DARK_HEADER_UPDATE_BUTTON, "Regenerate dark header", this::generateDarkHeader);
-        darkHeaderPreviewContainer = createPreviewContainer(DARK_THEMED_BACKGROUND_COLOR, "48px");
-        if (initialDarkHeader != null && initialDarkHeader.length > 0) {
-            generatedDarkHeaderImage = initialDarkHeader;
-            displayHeader(darkHeaderPreviewContainer, initialDarkHeader);
-        } else {
-            darkHeaderPreviewContainer.setText("Generated dark header will appear here");
-        }
-    }
-
-    private VerticalLayout createHeaderColumn(boolean dark) {
-        HorizontalLayout titleRow = createTitleRow(dark ? "Dark Header" : "Light Header",
-                dark ? darkHeaderUploadButton : lightHeaderUploadButton,
-                createImageDownloadButton(dark ? ID_DARK_HEADER_DOWNLOAD_BUTTON : ID_LIGHT_HEADER_DOWNLOAD_BUTTON,
-                        dark ? "Download dark header" : "Download light header",
-                        dark ? "dark-header.png" : "light-header.png",
-                        () -> dark ? generatedDarkHeaderImage : generatedLightHeaderImage),
-                dark ? darkHeaderUpdateButton : lightHeaderUpdateButton);
-        VerticalLayout column = new VerticalLayout(titleRow,
-                dark ? darkHeaderPreviewContainer : lightHeaderPreviewContainer);
-        column.setId(dark ? "dark-header-column" : "light-header-column");
-        column.setPadding(false);
-        column.setSpacing(false);
-        column.setMargin(true);
-        column.setWidth("50%");
-        return column;
     }
 
     private Anchor createImageDownloadButton(String id, String title, String fileName, java.util.function.Supplier<byte[]> imageSupplier) {
@@ -448,7 +342,7 @@ public class ImagePromptDialog extends FormDialog {
         return column;
     }
 
-    private void createLightElements(String defaultPrompt, String defaultNegativePrompt, String defaultLightHeaderPrompt, byte[] initialLightImage, byte[] initialLightHeader) {
+    private void createLightElements(String defaultPrompt, String defaultNegativePrompt, byte[] initialLightImage) {
         lightUploadButton     = createImageUpload(ID_LIGHT_UPLOAD_BUTTON, "Upload light avatar", imageBytes -> {
             generatedLightImage         = imageBytes;
             generatedLightImageOriginal = imageBytes;
@@ -459,7 +353,7 @@ public class ImagePromptDialog extends FormDialog {
             Notification.show("Light avatar uploaded.", 2000, Notification.Position.BOTTOM_END);
         });
         lightUpdateButton     = createUpdateButton(ID_LIGHT_UPDATE_BUTTON, "Regenerate light avatar", this::generateLightAvatar);
-        lightPreviewContainer = createPreviewContainer(LIGHT_THEMED_BACKGROUND_COLOR, "272px");
+        lightPreviewContainer = createPreviewContainer(LIGHT_THEMED_BACKGROUND_COLOR);
         if (initialLightImage != null && initialLightImage.length > 0) {
             displayGeneratedImage(lightPreviewContainer, initialLightImage);
         } else {
@@ -473,32 +367,14 @@ public class ImagePromptDialog extends FormDialog {
                 defaultPrompt != null && !defaultPrompt.isEmpty() ? defaultPrompt : null);
         negativePromptField = createPromptField("Avatar Negative Prompt", ID_NEGATIVE_PROMPT_FIELD,
                 "Things to avoid in the generated image", defaultNegativePrompt);
-
-        lightHeaderUploadButton     = createImageUpload(ID_LIGHT_HEADER_UPLOAD_BUTTON, "Upload light header", imageBytes -> {
-            generatedLightHeaderImage = imageBytes;
-            generatedLightHeaderSeed  = -1L;
-            tiledDeffusionOptions     = null;
-            displayHeader(lightHeaderPreviewContainer, imageBytes);
-            Notification.show("Light header uploaded.", 2000, Notification.Position.BOTTOM_END);
-        });
-        lightHeaderUpdateButton     = createUpdateButton(ID_LIGHT_HEADER_UPDATE_BUTTON, "Regenerate light header", this::generateLightHeader);
-        lightHeaderPreviewContainer = createPreviewContainer(LIGHT_THEMED_BACKGROUND_COLOR, "48px");
-        if (initialLightHeader != null && initialLightHeader.length > 0) {
-            generatedLightHeaderImage = initialLightHeader;
-            displayHeader(lightHeaderPreviewContainer, initialLightHeader);
-        } else {
-            lightHeaderPreviewContainer.setText("Generated light header will appear here");
-        }
-        headerPromptField = createPromptField("Header Prompt", ID_HEADER_PROMPT_FIELD,
-                "Describe the header image without theme or style instructions", defaultLightHeaderPrompt);
     }
 
-    private Div createPreviewContainer(String backgroundColor, String height) {
+    private Div createPreviewContainer(String backgroundColor) {
         Div container = new Div();
         container.getStyle().set("border", "1px dashed var(--lumo-contrast-30pct)")
                 .set("border-radius", "var(--lumo-border-radius)")
                 .set("width", "100%")
-                .set("height", height)
+                .set("height", "272px")
                 .set("display", "flex")
                 .set("align-items", "center")
                 .set("justify-content", "center")
@@ -578,20 +454,6 @@ public class ImagePromptDialog extends FormDialog {
                 .set("object-fit", "contain")
                 .set("display", "block");
 
-        container.add(image);
-    }
-
-    private void displayHeader(Div container, byte[] imageBytes) {
-        container.removeAll();
-        String dataUri = VaadinUtil.dataUriFromBytes(imageBytes);
-        if (dataUri == null) {
-            container.add(new Div("Header unavailable"));
-            return;
-        }
-        Image image = new Image(dataUri, "Header preview");
-        image.setWidthFull();
-        image.setHeightFull();
-        image.getStyle().set("object-fit", "contain");
         container.add(image);
     }
 
@@ -719,120 +581,6 @@ public class ImagePromptDialog extends FormDialog {
         });
     }
 
-    private void generateDarkHeader() {
-        String prompt = headerPromptField.getValue().trim();
-        if (prompt.isEmpty()) {
-            Notification.show("Please enter a dark header description", 3000, Notification.Position.MIDDLE);
-            return;
-        }
-        generateHeader(darkHeaderPreviewContainer, darkHeaderUpdateButton, "Generating dark header...", prompt,
-                generatedLightHeaderSeed, true, styleSelect.getValue(), null);
-    }
-
-    private void generateHeader(Div container, Button updateButton, String label, String prompt, long seed, boolean dark,
-                                CozyStylePrompt style, String matchingDarkPrompt) {
-        beginGeneration();
-        updateButton.setEnabled(false);
-        acceptButton.setEnabled(false);
-        getUI().ifPresent(ui -> ui.getPage().executeJs("""
-                const header = document.querySelector('[data-page-header]');
-                if (!header) throw new Error('Page header is unavailable');
-                const bounds = header.getBoundingClientRect();
-                return bounds.width + 'x' + bounds.height;
-                """).then(String.class, dimensions -> {
-            try {
-                String[]              size    = dimensions.split("x");
-                TiledDiffusionOptions options = dark && tiledDeffusionOptions != null ? tiledDeffusionOptions : TiledDiffusionOptions.forHeader(Double.parseDouble(size[0]), Double.parseDouble(size[1]));
-                generateHeader(container, updateButton, label, prompt, seed, dark, options, style, matchingDarkPrompt);
-            } catch (IllegalArgumentException exception) {
-                updateButton.setEnabled(true);
-                acceptButton.setEnabled(generatedLightImage != null);
-                Notification.show("Cannot size header: " + exception.getMessage(), 5000, Notification.Position.MIDDLE);
-                finishGeneration();
-            }
-        }, error -> {
-            updateButton.setEnabled(true);
-            acceptButton.setEnabled(generatedLightImage != null);
-            Notification.show("Cannot measure page header: " + error, 5000, Notification.Position.MIDDLE);
-            finishGeneration();
-        }));
-    }
-
-    private void generateHeader(Div container, Button updateButton, String label, String prompt, long seed, boolean dark,
-                                TiledDiffusionOptions options, CozyStylePrompt style, String matchingDarkPrompt) {
-        container.removeAll();
-        Div loadingText = new Div(label);
-        loadingText.getStyle().set("color", "var(--lumo-contrast-60pct)").set("font-weight", "500").set("line-height", "1");
-        Div progressText = new Div("Initializing...");
-        progressText.getStyle().set("color", "var(--lumo-contrast-50pct)").set("font-size", "var(--lumo-font-size-s)").set("line-height", "1");
-        com.vaadin.flow.component.progressbar.ProgressBar progressBar = new com.vaadin.flow.component.progressbar.ProgressBar();
-        progressBar.setMin(0);
-        progressBar.setMax(1);
-        progressBar.setValue(0);
-        progressBar.setWidth("80%");
-        VerticalLayout loadingLayout = new VerticalLayout(loadingText, progressText, progressBar);
-        loadingLayout.setPadding(false);
-        loadingLayout.setSpacing(false);
-        loadingLayout.getStyle().set("gap", "0");
-        loadingLayout.setAlignItems(FlexComponent.Alignment.CENTER);
-        loadingLayout.setJustifyContentMode(FlexComponent.JustifyContentMode.CENTER);
-        loadingLayout.setWidthFull();
-        container.add(loadingLayout);
-        getUI().ifPresent(ui -> new Thread(() -> {
-            try {
-                final GeneratedImageResult result;
-                if (dark) {
-                    GeneratedImageResult lightHeader = new GeneratedImageResult(generatedLightHeaderImage, "", null, seed);
-                    result = avatarService.generateDarkHeaderWithFallback(avatarName, prompt, lightHeader, iconName,
-                            (value, step, total) -> ui.access(() -> {
-                                progressBar.setValue(value);
-                                progressText.setText(String.format("Step %d / %d (%.0f%%)", step, total, value * 100));
-                                ui.push();
-                            }),
-                            options, style);
-
-                    generatedDarkHeaderImage = result.getResizedImage();
-                } else {
-                    result = avatarService.generateLightHeaderWithFallback(avatarName, prompt, iconName,
-                            (value, step, total) -> ui.access(() -> {
-                                progressBar.setValue(value);
-                                progressText.setText(String.format("Step %d / %d (%.0f%%)", step, total, value * 100));
-                                ui.push();
-                            }),
-                            options, style, null);
-
-                    generatedLightHeaderImage = result.getResizedImage();
-                    generatedLightHeaderSeed  = result.getSeed();
-                    tiledDeffusionOptions     = options;
-                }
-
-                ui.access(() -> {
-                    displayHeader(container, result.getResizedImage());
-                    updateButton.setEnabled(true);
-                    acceptButton.setEnabled(generatedLightImage != null);
-                    Notification notification = Notification.show(dark ? "Dark header generated!" : "Light header generated!",
-                            3000, Notification.Position.BOTTOM_END);
-                    notification.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
-                    if (!dark && matchingDarkPrompt != null) {
-                        beginGeneration();
-                        generateHeader(darkHeaderPreviewContainer, darkHeaderUpdateButton, "Generating dark header...",
-                                matchingDarkPrompt, result.getSeed(), true, options, style, null);
-                    }
-                    finishGeneration();
-                    ui.push();
-                });
-            } catch (RuntimeException exception) {
-                ui.access(() -> {
-                    progressText.setText("Failed to generate header: " + exception.getMessage());
-                    updateButton.setEnabled(true);
-                    acceptButton.setEnabled(generatedLightImage != null);
-                    finishGeneration();
-                    ui.push();
-                });
-            }
-        }).start());
-    }
-
     private void generateLightAvatar() {
         String prompt = avatarPromptField.getValue().trim();
         if (prompt.isEmpty()) {
@@ -841,12 +589,6 @@ public class ImagePromptDialog extends FormDialog {
         }
 
         String negativePrompt = negativePromptField.getValue().trim();
-        String headerPrompt   = headerPromptField.getValue().trim();
-        if (headersEnabled && headerPrompt.isEmpty()) {
-            Notification.show("Please enter a header description", 3000, Notification.Position.MIDDLE);
-            return;
-        }
-        CozyStylePrompt style = styleSelect.getValue();
         beginGeneration();
         generateButton.setEnabled(false);
         lightUpdateButton.setEnabled(false);
@@ -911,10 +653,6 @@ public class ImagePromptDialog extends FormDialog {
                         Notification notification = Notification.show("Image generated successfully!", 3000, Notification.Position.BOTTOM_END);
                         notification.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
                         generateDarkAvatar(prompt, negativePrompt);
-                        if (headersEnabled) {
-                            generateHeader(lightHeaderPreviewContainer, lightHeaderUpdateButton, "Generating light header...",
-                                    headerPrompt, -1L, false, style, headerPrompt);
-                        }
                         finishGeneration();
                         ui.push();
                     });
@@ -939,32 +677,15 @@ public class ImagePromptDialog extends FormDialog {
         });
     }
 
-    private void generateLightHeader() {
-        String prompt = headerPromptField.getValue().trim();
-        if (prompt.isEmpty()) {
-            Notification.show("Please enter a light header description", 3000, Notification.Position.MIDDLE);
-            return;
-        }
-        generateHeader(lightHeaderPreviewContainer, lightHeaderUpdateButton, "Generating light header...", prompt, -1L, false,
-                styleSelect.getValue(), null);
-    }
-
     private void updateGenerationControls() {
         boolean idle = pendingGenerations == 0;
-        styleSelect.setEnabled(idle);
-        randomStyleButton.setEnabled(idle);
         generateButton.setEnabled(idle);
         lightUpdateButton.setEnabled(idle);
         darkUpdateButton.setEnabled(idle);
-        lightHeaderUpdateButton.setEnabled(idle);
-        darkHeaderUpdateButton.setEnabled(idle);
         lightUploadButton.setEnabled(idle);
         darkUploadButton.setEnabled(idle);
-        lightHeaderUploadButton.setEnabled(idle);
-        darkHeaderUploadButton.setEnabled(idle);
         avatarPromptField.setEnabled(idle);
         negativePromptField.setEnabled(idle);
-        headerPromptField.setEnabled(idle);
         acceptButton.setEnabled(idle);
     }
 }

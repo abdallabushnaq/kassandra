@@ -17,7 +17,6 @@
 
 package de.bushnaq.abdalla.kassandra.dto;
 
-import de.bushnaq.abdalla.kassandra.ai.stablediffusion.sdxl.prompt.CozyStylePrompt;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -36,17 +35,9 @@ public class AvatarUpdateRequest {
      */
     private String          avatarPrompt;
     /**
-     * Theme-independent header description, without style instructions.
-     */
-    private String          headerPrompt;
-    /**
      * Things to avoid when generating either avatar variant.
      */
     private String          negativePrompt;
-    /**
-     * Style shared by both header variants; never applied to avatars.
-     */
-    private CozyStylePrompt style;
     /**
      * Resized dark-mode avatar image (e.g., 64x64).
      */
@@ -56,10 +47,6 @@ public class AvatarUpdateRequest {
      */
     private byte[]          darkAvatarImageOriginal;
     /**
-     * Header image (1024x48) for the dark theme.
-     */
-    private byte[]          darkHeaderImage;
-    /**
      * Resized avatar image (e.g., 64x64) for the light theme.
      */
     private byte[]          lightAvatarImage;
@@ -67,8 +54,4 @@ public class AvatarUpdateRequest {
      * Original avatar image (e.g., 512x512) for the light theme.
      */
     private byte[]          lightAvatarImageOriginal;
-    /**
-     * Header image (1024x48) for the light theme.
-     */
-    private byte[]          lightHeaderImage;
 }

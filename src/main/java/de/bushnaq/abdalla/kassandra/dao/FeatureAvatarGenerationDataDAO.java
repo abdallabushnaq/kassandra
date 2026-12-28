@@ -17,7 +17,6 @@
 
 package de.bushnaq.abdalla.kassandra.dao;
 
-import de.bushnaq.abdalla.kassandra.ai.stablediffusion.sdxl.prompt.CozyStylePrompt;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.UuidGenerator;
@@ -39,8 +38,6 @@ public class FeatureAvatarGenerationDataDAO extends AbstractTimeAwareDAO {
     private byte[]          darkAvatarImageOriginal;
     @Column(name = "avatar_prompt", length = 1000)
     private String          avatarPrompt;
-    @Column(name = "header_prompt", length = 1000)
-    private String          headerPrompt;
     @Column(name = "feature_id", unique = true, nullable = false)
     private UUID            featureId;
     @Id
@@ -52,10 +49,4 @@ public class FeatureAvatarGenerationDataDAO extends AbstractTimeAwareDAO {
     private byte[]          lightAvatarImageOriginal;
     @Column(name = "negative_prompt", length = 1000)
     private String          negativePrompt;
-    /**
-     * The style of the image. This is used to generate a prompt for the AI to generate a new header image.
-     */
-    @Column(name = "style", length = 1000)
-    @Enumerated(EnumType.STRING)
-    private CozyStylePrompt style;
 }

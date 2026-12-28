@@ -37,7 +37,6 @@ import de.bushnaq.abdalla.kassandra.dto.AvatarUpdateRequest;
 import de.bushnaq.abdalla.kassandra.dto.Feature;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.util.AvatarUtil;
-import de.bushnaq.abdalla.kassandra.dto.util.HeaderPrompt;
 import de.bushnaq.abdalla.kassandra.dto.util.IconPrompt;
 import de.bushnaq.abdalla.kassandra.rest.api.SprintApi;
 import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
@@ -251,11 +250,8 @@ public class SprintDialog extends FormDialog {
         if (values.getNegativePrompt() == null) {
             values.setNegativePrompt(IconPrompt.getDefaultAvatarNegativePrompt());
         }
-        if (values.getHeaderPrompt() == null) {
-            values.setHeaderPrompt(HeaderPrompt.getDefaultHeaderPrompt(nameField.getValue()));
-        }
         ImagePromptDialog imageDialog = new ImagePromptDialog(
-                avatarService, stableDiffusionService, values, nameField.getValue(), "exit", true, this::handleGeneratedImage);
+                avatarService, stableDiffusionService, values, nameField.getValue(), "exit", this::handleGeneratedImage);
         imageDialog.open();
     }
 
@@ -301,12 +297,6 @@ public class SprintDialog extends FormDialog {
             }
             if (images.getDarkAvatarImage() != null) {
                 sprintToSave.setDarkAvatarHash(AvatarUtil.computeHash(images.getDarkAvatarImage()));
-            }
-            if (images.getLightHeaderImage() != null) {
-                sprintToSave.setLightHeaderHash(AvatarUtil.computeHash(images.getLightHeaderImage()));
-            }
-            if (images.getDarkHeaderImage() != null) {
-                sprintToSave.setDarkHeaderHash(AvatarUtil.computeHash(images.getDarkHeaderImage()));
             }
         }
         try {

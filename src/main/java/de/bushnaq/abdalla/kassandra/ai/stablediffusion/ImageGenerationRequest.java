@@ -18,12 +18,9 @@
 package de.bushnaq.abdalla.kassandra.ai.stablediffusion;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Builder;
 import lombok.Data;
 
-import java.util.List;
-import java.util.Map;
 
 /**
  * Request DTO for Stable Diffusion text-to-image API
@@ -32,12 +29,6 @@ import java.util.Map;
 @Builder
 public class ImageGenerationRequest {
 
-    /**
-     * Always-on extension arguments, omitted for ordinary image generation.
-     */
-    @JsonProperty("alwayson_scripts")
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    private Map<String, Map<String, List<Object>>> alwaysonScripts;
     /**
      * Number of images to generate in batch
      */

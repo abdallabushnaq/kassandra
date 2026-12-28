@@ -196,50 +196,6 @@ public class SprintApi extends AbstractApi {
     }
 
     /**
-     * Get the dark-mode header image bytes for a sprint.
-     *
-     * @param sprintId The sprint ID
-     * @return The dark header image, or its light fallback, or null if not found
-     */
-    public AvatarWrapper getDarkHeaderImage(UUID sprintId) {
-        try {
-            ResponseEntity<AvatarWrapper> response = executeWithErrorHandling(() -> restTemplate.exchange(
-                    getBaseUrl() + "/sprint/{id}/dark-header",
-                    HttpMethod.GET,
-                    createHttpEntity(),
-                    AvatarWrapper.class,
-                    sprintId
-            ));
-            return response.getBody();
-        } catch (Exception e) {
-            log.error("Error fetching dark header image for sprint ID {}: {}", sprintId, e.getMessage());
-            return null;
-        }
-    }
-
-    /**
-     * Get the light-mode header image bytes for a sprint.
-     *
-     * @param sprintId The sprint ID
-     * @return The header image, or null if not found
-     */
-    public AvatarWrapper getHeaderImage(UUID sprintId) {
-        try {
-            ResponseEntity<AvatarWrapper> response = executeWithErrorHandling(() -> restTemplate.exchange(
-                    getBaseUrl() + "/sprint/{id}/header",
-                    HttpMethod.GET,
-                    createHttpEntity(),
-                    AvatarWrapper.class,
-                    sprintId
-            ));
-            return response.getBody();
-        } catch (Exception e) {
-            log.error("Error fetching header image for sprint ID {}: {}", sprintId, e.getMessage());
-            return null;
-        }
-    }
-
-    /**
      * Closes a running sprint and moves its open tasks.
      *
      * @param sprintId the sprint ID

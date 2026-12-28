@@ -174,48 +174,6 @@ public class FeatureApi extends AbstractApi {
         }
     }
 
-    /**
-     * Get the dark-mode header image bytes for a feature.
-     *
-     * @param featureId The feature ID
-     * @return The dark header image, or its light fallback, or null if not found
-     */
-    public AvatarWrapper getDarkHeaderImage(UUID featureId) {
-        try {
-            ResponseEntity<AvatarWrapper> response = executeWithErrorHandling(() -> restTemplate.exchange(
-                    getBaseUrl() + "/feature/{id}/dark-header",
-                    HttpMethod.GET,
-                    createHttpEntity(),
-                    AvatarWrapper.class,
-                    featureId
-            ));
-            return response.getBody();
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    /**
-     * Get the light-mode header image bytes for a feature.
-     *
-     * @param featureId The feature ID
-     * @return The header image, or null if not found
-     */
-    public AvatarWrapper getHeaderImage(UUID featureId) {
-        try {
-            ResponseEntity<AvatarWrapper> response = executeWithErrorHandling(() -> restTemplate.exchange(
-                    getBaseUrl() + "/feature/{id}/header",
-                    HttpMethod.GET,
-                    createHttpEntity(),
-                    AvatarWrapper.class,
-                    featureId
-            ));
-            return response.getBody();
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
     public Feature persist(Feature feature) {
         ResponseEntity<Feature> response = executeWithErrorHandling(() -> restTemplate.exchange(
                 getBaseUrl() + "/feature",

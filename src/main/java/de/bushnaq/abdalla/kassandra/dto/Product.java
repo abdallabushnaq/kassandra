@@ -20,7 +20,7 @@ package de.bushnaq.abdalla.kassandra.dto;
 import com.fasterxml.jackson.annotation.JsonIdentityInfo;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.ObjectIdGenerators;
-import de.bushnaq.abdalla.kassandra.dto.util.HeaderPrompt;
+import de.bushnaq.abdalla.kassandra.dto.util.IconPrompt;
 import de.bushnaq.abdalla.kassandra.report.gantt.GanttContext;
 import lombok.*;
 
@@ -38,13 +38,11 @@ import java.util.UUID;
         scope = Product.class,
         generator = ObjectIdGenerators.PropertyGenerator.class,
         property = "id")
-public class Product extends AbstractTimeAware implements Comparable<Product>, HeaderPrompt {
+public class Product extends AbstractTimeAware implements Comparable<Product>, IconPrompt {
 
     private String        darkAvatarHash;
-    private String        darkHeaderHash;
     private UUID          id;
     private String        lightAvatarHash;
-    private String        lightHeaderHash;
     private String        name;
     /**
      * The first part of the keys of all tasks, for example KAS in KAS-128.
@@ -80,24 +78,6 @@ public class Product extends AbstractTimeAware implements Comparable<Product>, H
         String url = "/frontend/avatar-proxy/product/" + id;
         if (lightAvatarHash != null && !lightAvatarHash.isEmpty()) {
             url += "?h=" + lightAvatarHash;
-        }
-        return url;
-    }
-
-    /**
-     * Get the header URL for the given theme variant.
-     *
-     * @param dark {@code true} to request the dark-background header variant
-     * @return The header URL with hash parameter for cache-busting
-     */
-    @JsonIgnore
-    public String getHeaderUrl(boolean dark) {
-        if (dark && darkHeaderHash != null && !darkHeaderHash.isEmpty()) {
-            return "/frontend/dark-avatar-proxy/product-header/" + id + "?h=" + darkHeaderHash;
-        }
-        String url = "/frontend/avatar-proxy/product-header/" + id;
-        if (lightHeaderHash != null && !lightHeaderHash.isEmpty()) {
-            url += "?h=" + lightHeaderHash;
         }
         return url;
     }
