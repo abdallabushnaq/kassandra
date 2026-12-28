@@ -119,7 +119,7 @@ public class V13LoggingWorkIntroductionVideoIT extends AbstractIntroductionVideo
 
         Sprint sprint = generateData();
 
-        Narrator grace = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName(), "grace");
+        Narrator grace = createIntroductionNarrator("cache/tts/" + testInfo.getTestClass().get().getSimpleName(), "grace");
 
         // Login as Grace Martin
 //        seleniumHandler.getAndCheck("http://localhost:" + "8080" + "/ui/" + LoginView.ROUTE);

@@ -134,7 +134,7 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
         generateProductsIfNeeded(testInfo, randomCase);
 
-        Narrator paul = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
+        Narrator paul = createIntroductionNarrator("cache/tts/" + testInfo.getTestClass().get().getSimpleName());
         HumanizedSeleniumHandler.setHumanize(true);
 
         //---------------------------------------------------------------------------------------

@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 
 @Tag("AiUnitTest")
 public class ChatterboxTTSIT {
-    Narrator narrator = Narrator.withChatterboxTTS("tts/ChatterboxTTSIT");
+    Narrator narrator = Narrator.withChatterboxTTS("cache/tts/ChatterboxTTSIT");
 
     public ChatterboxTTSIT() throws Exception {
     }

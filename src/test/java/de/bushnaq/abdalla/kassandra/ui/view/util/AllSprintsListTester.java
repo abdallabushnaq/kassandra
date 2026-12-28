@@ -24,6 +24,7 @@ import de.bushnaq.abdalla.kassandra.ui.dialog.SprintDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.SprintOverview;
 import de.bushnaq.abdalla.kassandra.ui.view.AllSprintsList;
+import de.bushnaq.abdalla.kassandra.ui.view.AllSprintsTimeline;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -83,8 +84,11 @@ public class AllSprintsListTester extends AbstractViewTester {
      */
     public void switchToList() {
         seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "sprints");
-        seleniumHandler.click(MainLayout.ID_TAB_BASE + "all-sprints-list");
-        seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("/ui/all-sprints-list"));
+        // The tabs are only ready when the page is, an earlier click gets lost
+        seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().split("\\?")[0].endsWith("/ui/" + AllSprintsTimeline.ROUTE));
+        seleniumHandler.waitForElementToBeClickable(AllSprintsTimeline.SPRINT_LIST_PAGE_TITLE);
+        seleniumHandler.click(MainLayout.ID_TAB_BASE + AllSprintsList.ROUTE);
+        seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("/ui/" + AllSprintsList.ROUTE));
         seleniumHandler.waitForElementToBeClickable(AllSprintsList.SPRINT_LIST_PAGE_TITLE);
     }
 

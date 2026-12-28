@@ -122,7 +122,7 @@ public class V12StoryAndTaskRelationsIntroductionVideoIT extends AbstractIntrodu
 
         Sprint sprint = generateData();
 
-        Narrator paul = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
+        Narrator paul = createIntroductionNarrator("cache/tts/" + testInfo.getTestClass().get().getSimpleName());
         //seleniumHandler.getAndCheck("http://localhost:" + "8080" + "/ui/" + LoginView.ROUTE);
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
         productsTester.switchToProducts();

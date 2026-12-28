@@ -35,7 +35,7 @@
 /src/main/bundles
 /target
 /test-reference-results
-/tts
+/cache/tts
 
 ai-test-results
 *log.*.gz

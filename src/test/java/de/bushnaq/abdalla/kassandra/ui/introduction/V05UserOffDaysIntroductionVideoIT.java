@@ -115,7 +115,7 @@ public class V05UserOffDaysIntroductionVideoIT extends AbstractIntroductionVideo
         // In this video, Christopher plans the autumn vacation, so there must not be one yet
         offDayRepository.deleteAll(offDayRepository.findOverlappingOffDays(userRepository.findByEmail("christopher.paul@kassandra.org").orElseThrow(),
                 LocalDate.of(2025, 9, 1), LocalDate.of(2025, 12, 31), null));
-        Narrator paul = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
+        Narrator paul = createIntroductionNarrator("cache/tts/" + testInfo.getTestClass().get().getSimpleName());
         HumanizedSeleniumHandler.setHumanize(true);
         //seleniumHandler.getAndCheck("http://localhost:" + "8080" + "/ui/" + LoginView.ROUTE);
         seleniumHandler.showOverlay(video.getTitle(), InstructionVideo.VIDEO_SUBTITLE);

@@ -66,7 +66,7 @@ public class VoiceReferencePathIT {
 
         // Step 3: Test with Narrator integration
         System.out.println("\nStep 3: Testing with Narrator...");
-        Narrator narrator = Narrator.withIndexTTS("tts/voice-test");
+        Narrator narrator = Narrator.withIndexTTS("cache/tts/voice-test");
         NarratorAttribute attrs = new NarratorAttribute()
                 .withVoiceReference(firstVoice.path());
 

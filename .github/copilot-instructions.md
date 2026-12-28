@@ -253,6 +253,8 @@ where.
 | Index TTS container          | (configured separately) | `docker/index-tts/`        | Alternative TTS engine for `IndexTTSIT`                      |
 | Stable Diffusion container   | `http://localhost:7860` | `docker/stable-diffusion/` | Image generation for `StableDiffusionServiceIT`              |
 
+The spoken texts of the introduction videos are cached in `cache/tts/<test class>/`, which is gitignored, too.
+
 Test application contexts use `CacheAwareAvatarService` to reuse successful Stable Diffusion avatars and headers in
 `cache/stable-diffusion/<entity name>/`. The directory is gitignored and persists across test runs. Avatar and header
 images share the entity folder but have separate parameter manifests: a changed parameter replaces all cached images
