@@ -48,10 +48,12 @@ import java.util.List;
 /**
  * The list of all sprints, to compare, edit and delete them.
  */
-@Route(value = "all-sprints-list", layout = MainLayout.class)
+@Route(value = AllSprintsList.ROUTE, layout = MainLayout.class)
 @PageTitle("All sprints")
 @PermitAll
 public class AllSprintsList extends AbstractSprintsPage {
+    /** Address of the page. */
+    public static final String ROUTE                            = "all-sprints-list";
     /** Prefix of the menu entry that closes a running sprint. */
     public static final String SPRINT_GRID_CLOSE_BUTTON_PREFIX  = "sprint-grid-close-button-";
     /** Prefix of the menu entry that opens a closed sprint again. */

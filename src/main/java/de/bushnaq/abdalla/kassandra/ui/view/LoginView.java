@@ -68,6 +68,13 @@ public class LoginView extends Div implements BeforeEnterObserver {
     public static final String ROUTE      = "login";
 
     /**
+     * Identifier of the message after a failed sign-in.
+     */
+    public static final String ERROR_ID   = "login-error";
+
+    private final Paragraph failed = new Paragraph("Signing in did not work. Please try again.");
+
+    /**
      * Creates the dynamic provider selection page.
      *
      * @param oidcProviderService provider configuration service
@@ -76,13 +83,17 @@ public class LoginView extends Div implements BeforeEnterObserver {
         addClassName("entry-page");
         EntryCard card = new EntryCard("Sign in", "Use the account of your organization.");
         card.setId(LOGIN_VIEW);
+        failed.setId(ERROR_ID);
+        failed.getElement().setAttribute("role", "alert");
+        failed.setVisible(false);
+        card.add(failed);
         addProviders(card, oidcProviderService, securityConfigurationService);
         add(card);
     }
 
     @Override
     public void beforeEnter(BeforeEnterEvent beforeEnterEvent) {
-        // Authentication errors are handled by Spring Security.
+        failed.setVisible(beforeEnterEvent.getLocation().getQueryParameters().getParameters().containsKey("error"));
     }
 
     private Anchor createProviderButton(OidcProviderDAO provider) {

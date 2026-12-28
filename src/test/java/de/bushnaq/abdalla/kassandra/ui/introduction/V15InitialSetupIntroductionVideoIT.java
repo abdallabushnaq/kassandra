@@ -306,8 +306,8 @@ public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
         seleniumHandler.setWindowSize(InstructionVideo.VIDEO_WIDTH, InstructionVideo.VIDEO_HEIGHT);
         TestInfoUtil.setTestMethod(testInfo, testInfo.getTestMethod().orElseThrow().getName());
         setTestCaseName(getClass().getName(), testInfo.getTestMethod().orElseThrow().getName());
-        Narrator narrator = IntroductionVideoNarration.create("tts/" + getClass().getSimpleName());
-        Narrator grace    = IntroductionVideoNarration.create("tts/" + getClass().getSimpleName(), "grace");
+        Narrator narrator = IntroductionVideoNarration.create("cache/tts/" + getClass().getSimpleName());
+        Narrator grace    = IntroductionVideoNarration.create("cache/tts/" + getClass().getSimpleName(), "grace");
         if (!headless) {
             HumanizedSeleniumHandler.setHumanize(true);
             seleniumHandler.showOverlay(VIDEO.getTitle(), InstructionVideo.VIDEO_SUBTITLE);

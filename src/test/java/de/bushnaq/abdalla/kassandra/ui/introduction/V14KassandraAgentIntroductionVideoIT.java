@@ -152,7 +152,7 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
             aiModelLifecycleService.unloadAllModels();
             log.info("AI agent interactions are disabled; continuing narration-only run.");
         }
-        Narrator paul = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
+        Narrator paul = createIntroductionNarrator("cache/tts/" + testInfo.getTestClass().get().getSimpleName());
         product     = peg.productApi.getAll().stream()
                 .filter(candidate -> !DefaultEntitiesInitializer.DEFAULT_NAME.equals(candidate.getName()))
                 .findFirst()

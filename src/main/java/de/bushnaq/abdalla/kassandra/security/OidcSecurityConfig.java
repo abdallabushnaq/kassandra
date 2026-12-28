@@ -33,6 +33,7 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 
 import static com.vaadin.flow.spring.security.VaadinSecurityConfigurer.vaadin;
 
@@ -62,6 +63,20 @@ public class OidcSecurityConfig {
         logoutSuccessHandler.setPostLogoutRedirectUri("{baseUrl}/ui/login");
         logoutSuccessHandler.setDefaultTargetUrl("/ui/login");
         return logoutSuccessHandler;
+    }
+
+    /**
+     * Writes the reason of a failed sign-in to the log and tells the user on the login page to try again. The reason
+     * stays in the log, because it can contain details about accounts and the provider.
+     *
+     * @return the handler
+     */
+    private AuthenticationFailureHandler signInFailureHandler() {
+        return (request, response, exception) -> {
+            logger.warn("Sign-in failed: {} (the session of the browser is {})", exception.getMessage(),
+                    request.isRequestedSessionIdValid() ? "known" : "unknown", exception);
+            response.sendRedirect("/ui/" + LoginView.ROUTE + "?error");
+        };
     }
 
     /**
@@ -110,6 +125,7 @@ public class OidcSecurityConfig {
         http.oauth2Login(oauth2Config -> oauth2Config
                 .loginPage("/" + LoginView.ROUTE)
                 .defaultSuccessUrl("/ui/", true)
+                .failureHandler(signInFailureHandler())
                 .authorizationEndpoint(authorization -> authorization.authorizationRequestResolver(resolver))
                 .userInfoEndpoint(userInfo -> userInfo.oidcUserService(customOidcUserService)));
         http.authenticationProvider(setupRecoveryAuthenticationProvider);

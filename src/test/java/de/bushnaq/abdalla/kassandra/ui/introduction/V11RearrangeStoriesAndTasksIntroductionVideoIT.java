@@ -116,8 +116,8 @@ public class V11RearrangeStoriesAndTasksIntroductionVideoIT extends AbstractIntr
 
         Sprint sprint = generateData();
 
-        Narrator paul  = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName());
-        Narrator grace = createIntroductionNarrator("tts/" + testInfo.getTestClass().get().getSimpleName(), "grace");
+        Narrator paul  = createIntroductionNarrator("cache/tts/" + testInfo.getTestClass().get().getSimpleName());
+        Narrator grace = createIntroductionNarrator("cache/tts/" + testInfo.getTestClass().get().getSimpleName(), "grace");
         //seleniumHandler.getAndCheck("http://localhost:" + "8080" + "/ui/" + LoginView.ROUTE);
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
         productsTester.switchToProducts();

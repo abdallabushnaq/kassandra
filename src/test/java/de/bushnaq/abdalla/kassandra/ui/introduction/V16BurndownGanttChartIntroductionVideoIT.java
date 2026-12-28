@@ -125,7 +125,7 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
         StableDiffusionService.setEnabled(!HumanizedSeleniumHandler.isSeleniumHeadless());
         generateProductsIfNeeded(testInfo, randomCase);
 
-        Narrator narrator = createIntroductionNarrator("tts/" + testClassName);
+        Narrator narrator = createIntroductionNarrator("cache/tts/" + testClassName);
 //        narrator.setEnabled(false);
         HumanizedSeleniumHandler.setHumanize(true);
 

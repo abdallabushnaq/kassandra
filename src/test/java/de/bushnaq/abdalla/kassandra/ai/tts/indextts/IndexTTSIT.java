@@ -30,13 +30,13 @@ public class IndexTTSIT {
         String text = "The quick brown fox jumps over the lazy dog.";
 
         System.out.println("Playing with Chatterbox TTS...");
-        Narrator chatterbox = new Narrator("tts/comparison");
+        Narrator chatterbox = new Narrator("cache/tts/comparison");
         chatterbox.narrate(text);
 
         Thread.sleep(2000);
 
         System.out.println("Playing with Index TTS (neutral)...");
-        Narrator indexTts = Narrator.withIndexTTS("tts/comparison");
+        Narrator indexTts = Narrator.withIndexTTS("cache/tts/comparison");
         indexTts.narrate(text);
 
         Thread.sleep(2000);
@@ -85,7 +85,7 @@ public class IndexTTSIT {
         IndexTTS.VoiceReference[] refs = IndexTTS.listVoiceReferences();
         for (IndexTTS.VoiceReference ref : refs) {
             System.out.println("Testing voice reference: " + ref.filename());
-            Narrator          narrator = Narrator.withIndexTTS("tts/IndexTTSIT/testDifferentVoices");
+            Narrator          narrator = Narrator.withIndexTTS("cache/tts/IndexTTSIT/testDifferentVoices");
             NarratorAttribute na       = new NarratorAttribute();
             // Use the convenient withVoice method that takes just the filename
             na.withVoice(ref.filename());
@@ -97,7 +97,7 @@ public class IndexTTSIT {
     @Test
     public void testEmotionalRange() throws Exception {
         String   text     = "And we got ourself a new product!";
-        Narrator narrator = Narrator.withIndexTTS("tts/IndexTTSIT/testEmotionalRange");
+        Narrator narrator = Narrator.withIndexTTS("cache/tts/IndexTTSIT/testEmotionalRange");
         narrator.narrate(new NarratorAttribute().withVoice("chatterbox").withNeutral(0.3f), text);
         narrator.narrate(new NarratorAttribute().withVoice("chatterbox").withHappy(0.3f), text);
         narrator.narrate(new NarratorAttribute().withVoice("chatterbox").withSad(0.3f), text);
@@ -107,7 +107,7 @@ public class IndexTTSIT {
 
     @Test
     public void testSpeech_03_WithSpeed() throws Exception {
-        Narrator          narrator = Narrator.withIndexTTS("tts/IndexTTSIT/testSpeech_03_WithSpeed");
+        Narrator          narrator = Narrator.withIndexTTS("cache/tts/IndexTTSIT/testSpeech_03_WithSpeed");
         NarratorAttribute attrs    = new NarratorAttribute().withVoice("chatterbox").withSpeed(.7f);
         narrator.narrate(attrs, "This text is spoken slower than normal speed.");
     }
