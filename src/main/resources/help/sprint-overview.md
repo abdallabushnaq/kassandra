@@ -46,7 +46,7 @@ search. Four numbers show the most important facts:
   sprint it shows how late or early the last work was.
 - **Work left** is the remaining work of all tasks, and what the plan has left today.
 - **Done** is the finished part of all work.
-- **Planned end** is the last day of the plan. Below it is the forecast. It uses
+- **Planned end** is the last day of the plan. It only changes when somebody changes the plan. Below it is the forecast. It uses
   the speed of the team so far. If the delivery buffer is not enough, it says so.
 
 A number in a warning color needs your attention.

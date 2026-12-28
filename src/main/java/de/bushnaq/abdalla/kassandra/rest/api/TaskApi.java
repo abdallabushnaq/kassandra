@@ -155,6 +155,21 @@ public class TaskApi extends AbstractApi {
         ));
     }
 
+    /**
+     * Calculates the dates of a sprint and its tasks and saves them. Call this after a change of the plan.
+     *
+     * @param sprintId the sprint
+     */
+    public void schedule(UUID sprintId) {
+        executeWithErrorHandling(() -> restTemplate.exchange(
+                getBaseUrl() + "/task/sprint/{sprintId}/schedule",
+                HttpMethod.PUT,
+                createHttpEntity(),
+                Void.class,
+                sprintId
+        ));
+    }
+
     public void updateTaskStatus(UUID taskId, de.bushnaq.abdalla.kassandra.dto.TaskStatus newStatus) {
         executeWithErrorHandling(() -> restTemplate.exchange(
                 getBaseUrl() + "/task/{id}/status/{status}",

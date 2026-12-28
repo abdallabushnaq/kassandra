@@ -43,7 +43,7 @@ import de.bushnaq.abdalla.kassandra.Context;
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
 import de.bushnaq.abdalla.kassandra.dto.*;
-import de.bushnaq.abdalla.kassandra.report.gantt.GanttUtil;
+import de.bushnaq.abdalla.kassandra.report.gantt.SprintDates;
 import de.bushnaq.abdalla.kassandra.report.html.util.HtmlUtil;
 import de.bushnaq.abdalla.kassandra.rest.api.*;
 import de.bushnaq.abdalla.kassandra.rest.dto.gantt.GanttBurndownChartDto;
@@ -64,7 +64,6 @@ import de.bushnaq.abdalla.kassandra.ui.component.SmartHeader;
 import de.bushnaq.abdalla.kassandra.ui.component.TaskDialogOpener;
 import de.bushnaq.abdalla.kassandra.ui.component.ThemeChangedEvent;
 import de.bushnaq.abdalla.kassandra.ui.component.UserSessionState;
-import de.bushnaq.abdalla.util.GanttErrorHandler;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -154,7 +153,6 @@ public class SprintOverview extends Main implements AfterNavigationObserver {
     private             CloseSprintDialogOpener         closeSprintDialogOpener;
     @Autowired
     protected           Context                         context;
-    private final       GanttErrorHandler               eh                                  = new GanttErrorHandler();
     private final       FeatureApi                      featureApi;
     private             Div                             ganttBurndownChartContainer;
     @Autowired
@@ -734,7 +732,7 @@ public class SprintOverview extends Main implements AfterNavigationObserver {
             if (loaded.getStart() != null) {
                 loaded.recalculate(now);
             }
-            new GanttUtil().levelResources(eh, loaded, "", now, false);
+            SprintDates.complete(loaded, now);
             if (loaded.getClosedAt() != null && savedEnd != null) {
                 // The plan at the end of the sprint counts, not today's calendar
                 loaded.setEnd(savedEnd);

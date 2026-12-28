@@ -7,8 +7,7 @@ package de.bushnaq.abdalla.kassandra.service.insights;
 
 import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.report.dao.BurnDownGuide;
-import de.bushnaq.abdalla.util.GanttErrorHandler;
-import de.bushnaq.abdalla.kassandra.report.gantt.GanttUtil;
+import de.bushnaq.abdalla.kassandra.report.gantt.SprintDates;
 import de.bushnaq.abdalla.util.date.DateUtil;
 import net.sf.mpxj.ProjectCalendar;
 import net.sf.mpxj.ProjectCalendarException;
@@ -17,8 +16,9 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The work that should be left on each day of a sprint, taken from its Gantt chart.
@@ -39,7 +39,8 @@ public record PlanGuides(LocalDate firstDay, BurnDownGuide lower, BurnDownGuide 
     private static final Duration  WORKING_DAY = Duration.ofMinutes(450);
 
     /**
-     * Plans the sprint without sick days, like the charts do. The dates of the sprint and its tasks stay as they are.
+     * Uses the planned dates of the tasks. They are only calculated if some are missing. The dates of the sprint and its
+     * tasks stay as they are.
      *
      * @param sprint sprint with its tasks and users
      * @param now    start for tasks that have no other start
@@ -50,11 +51,9 @@ public record PlanGuides(LocalDate firstDay, BurnDownGuide lower, BurnDownGuide 
         if (sprint.getStart() == null || sprint.getEnd() == null || sprint.getTasks().stream().noneMatch(PlanGuides::isPlannedWork)) {
             return null;
         }
-        LocalDateTime   start = sprint.getStart();
-        LocalDateTime   end   = sprint.getEnd();
-        List<TaskDates> dates = sprint.getTasks().stream().map(TaskDates::new).toList();
+        SprintDates dates = SprintDates.remember(sprint);
         try {
-            new GanttUtil().levelResources(new GanttErrorHandler(), sprint, "", now, false);
+            SprintDates.complete(sprint, now);
             LocalDate     firstDay = sprint.getEarliestStartDate().toLocalDate();
             int           lastDay  = DateUtil.calculateDays(firstDay, sprint.getLatestFinishDate().toLocalDate());
             BurnDownGuide lower    = new BurnDownGuide(firstDay.atStartOfDay(), lastDay);
@@ -69,9 +68,7 @@ public record PlanGuides(LocalDate firstDay, BurnDownGuide lower, BurnDownGuide 
             upper.convertToAccumulatedValues();
             return lower.get(0).isZero() ? null : new PlanGuides(firstDay, lower, upper);
         } finally {
-            dates.forEach(TaskDates::restore);
-            sprint.setStart(start);
-            sprint.setEnd(end);
+            dates.restore();
         }
     }
 
@@ -86,17 +83,13 @@ public record PlanGuides(LocalDate firstDay, BurnDownGuide lower, BurnDownGuide 
         if (sprint.getStart() == null || sprint.getEnd() == null || sprint.getTasks().stream().noneMatch(PlanGuides::isPlannedWork)) {
             return;
         }
-        LocalDateTime   start    = sprint.getStart();
-        LocalDateTime   end      = sprint.getEnd();
-        List<TaskDates> dates    = sprint.getTasks().stream().map(TaskDates::new).toList();
-        List<Task>      critical = List.of();
+        SprintDates dates    = SprintDates.remember(sprint);
+        List<Task>  critical = List.of();
         try {
-            new GanttUtil().levelResources(new GanttErrorHandler(), sprint, "", now, false);
+            SprintDates.calculate(sprint, now);
             critical = sprint.getTasks().stream().filter(Task::isCritical).toList();
         } finally {
-            dates.forEach(TaskDates::restore);
-            sprint.setStart(start);
-            sprint.setEnd(end);
+            dates.restore();
         }
         for (Task task : sprint.getTasks()) {
             task.setCritical(critical.contains(task));
@@ -119,6 +112,7 @@ public record PlanGuides(LocalDate firstDay, BurnDownGuide lower, BurnDownGuide 
         float     availability = task.getAvailability();
         LocalDate start        = task.getStart().toLocalDate();
         LocalDate finish       = task.getFinish().toLocalDate();
+        Map<LocalDate, Duration> days = new LinkedHashMap<>();
         for (LocalDate day = start; !day.isAfter(finish); day = day.plusDays(1)) {
             Duration work = Duration.ZERO;
             if (day.equals(start) || day.equals(finish)) {
@@ -127,8 +121,14 @@ public record PlanGuides(LocalDate firstDay, BurnDownGuide lower, BurnDownGuide 
             } else if (isPlannedWorkingDay(sprint, task, day)) {
                 work = WORKING_DAY;
             }
-            guide.add(DateUtil.calculateDays(firstDay, day), Duration.ofSeconds((long) (work.toSeconds() * (double) availability)));
+            days.put(day, work);
         }
+        // Somebody can have new days off since the dates were planned. The work of these days is still part of the plan.
+        long   planned = task.getDuration() == null ? 0 : task.getDuration().toSeconds();
+        long   counted = days.values().stream().mapToLong(Duration::toSeconds).sum();
+        double missing = counted > 0 && planned - counted > 60 ? (double) planned / counted : 1;
+        days.forEach((day, work) -> guide.add(DateUtil.calculateDays(firstDay, day),
+                Duration.ofSeconds((long) (work.toSeconds() * missing * availability))));
     }
 
     private static boolean isPlannedWork(Task task) {
@@ -169,22 +169,5 @@ public record PlanGuides(LocalDate firstDay, BurnDownGuide lower, BurnDownGuide 
         LocalTime lunchTo   = to.isBefore(LUNCH_END) ? to : LUNCH_END;
         Duration  work      = Duration.between(from, to);
         return lunchTo.isAfter(lunchFrom) ? work.minus(Duration.between(lunchFrom, lunchTo)) : work;
-    }
-
-    /** Everything that planning changes in a task. */
-    private record TaskDates(Task task, LocalDateTime start, LocalDateTime finish, Duration duration, boolean critical,
-                             List<Relation> predecessors) {
-        TaskDates(Task task) {
-            this(task, task.getStart(), task.getFinish(), task.getDuration(), task.isCritical(), new ArrayList<>(task.getPredecessors()));
-        }
-
-        void restore() {
-            task.setStart(start);
-            task.setFinish(finish);
-            task.setDuration(duration);
-            task.setCritical(critical);
-            task.getPredecessors().clear();
-            task.getPredecessors().addAll(predecessors);
-        }
     }
 }

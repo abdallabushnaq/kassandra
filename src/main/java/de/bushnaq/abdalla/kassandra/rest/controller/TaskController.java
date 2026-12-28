@@ -30,6 +30,7 @@ import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
 import de.bushnaq.abdalla.kassandra.service.AclSecurityService;
 import de.bushnaq.abdalla.kassandra.service.ProductAclService;
 import de.bushnaq.abdalla.kassandra.service.PlanningChangeService;
+import de.bushnaq.abdalla.kassandra.service.SprintScheduleService;
 import de.bushnaq.abdalla.kassandra.service.TaskKeyService;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
@@ -57,6 +58,8 @@ public class TaskController {
     private PlanningChangeService planningChangeService;
     @Autowired
     private SprintRepository  sprintRepository;
+    @Autowired
+    private SprintScheduleService sprintScheduleService;
     @Autowired
     private TaskKeyService    taskKeyService;
     @Autowired
@@ -189,6 +192,17 @@ public class TaskController {
     @Transactional
     public void updateBatch(@RequestBody List<TaskDAO> tasks, @PathVariable UUID sprintId) {
         planningChangeService.updateBatch(tasks, "Updated task batch");
+    }
+
+    /**
+     * Calculates the dates of a sprint and its tasks and saves them. Clients call this after they have changed the plan.
+     *
+     * @param sprintId the sprint
+     */
+    @PutMapping("/sprint/{sprintId}/schedule")
+    @PreAuthorize("@aclSecurityService.hasSprintAccess(#sprintId) or hasRole('ADMIN')")
+    public void schedule(@PathVariable UUID sprintId) {
+        sprintScheduleService.schedule(sprintId);
     }
 
     @PutMapping("/{id}/status/{status}")

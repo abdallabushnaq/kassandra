@@ -37,6 +37,13 @@ other sprints is shown, too, but only for sprints that you may see.
 **Start sprint** changes the sprint from planning to running. Now people can see it on
 the board of the running sprints.
 
+Kassandra calculates the **dates** when you change the plan, and all pages show the same
+dates. The start also calculates them once more. After that, the planned end only changes when somebody
+changes the plan. Logged work moves the forecast, but not the planned end.
+
+While a sprint is in planning, time can pass, or somebody can get new days off. Then the page
+tells that the dates are not up to date. **Update dates** calculates them again.
+
 To **close** a running sprint, use the button with the three dots, or the button in its
 Overview. Kassandra asks where the open tasks go. The tasks of a closed sprint cannot be
 changed, but you can open the sprint again.
