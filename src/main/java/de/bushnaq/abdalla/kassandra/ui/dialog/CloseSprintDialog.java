@@ -30,7 +30,9 @@ import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Status;
 import de.bushnaq.abdalla.kassandra.dto.Task;
 import de.bushnaq.abdalla.kassandra.dto.TaskStatus;
+import de.bushnaq.abdalla.kassandra.rest.api.PlanningOperationContext;
 import de.bushnaq.abdalla.kassandra.rest.api.SprintApi;
+import de.bushnaq.abdalla.kassandra.rest.api.TaskApi;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintKeyNumbers;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintResult;
 import de.bushnaq.abdalla.kassandra.ui.util.VaadinUtil;
@@ -65,6 +67,7 @@ public class CloseSprintDialog extends FormDialog {
     private final SprintResult              result;
     private final Sprint                    sprint;
     private final SprintApi                 sprintApi;
+    private final TaskApi                   taskApi;
     private final RadioButtonGroup<Choice>  target      = new RadioButtonGroup<>("Where do the open tasks go?");
 
     /** One answer to the question where the tasks go. */
@@ -80,13 +83,15 @@ public class CloseSprintDialog extends FormDialog {
      * @param targets   sprints that can get the open tasks. If the first one is in planning, it is suggested
      * @param backlog   the backlog, or {@code null}
      * @param sprintApi closes the sprint
+     * @param taskApi   calculates the dates of the sprint that gets the open tasks
      * @param onClosed  is called after the sprint was closed
      */
-    public CloseSprintDialog(Sprint sprint, List<Sprint> targets, Sprint backlog, SprintApi sprintApi, Runnable onClosed) {
+    public CloseSprintDialog(Sprint sprint, List<Sprint> targets, Sprint backlog, SprintApi sprintApi, TaskApi taskApi, Runnable onClosed) {
         super(CLOSE_SPRINT_DIALOG, "Close " + sprint.getName() + "?", "help/close-sprint-dialog.md", HELP_BUTTON_ID);
         this.sprint    = sprint;
         this.backlog   = backlog;
         this.sprintApi = sprintApi;
+        this.taskApi   = taskApi;
         this.onClosed  = onClosed;
         this.result    = SprintResult.of(sprint);
         setWidth("600px");
@@ -200,16 +205,31 @@ public class CloseSprintDialog extends FormDialog {
                 return;
             }
         }
+        PlanningOperationContext.begin(); // one step for undo
         try {
             sprintApi.close(sprint.getId(), new CloseSprintRequest(chosen == null ? null : chosen.getId(), sprint.getStart(), sprint.getEnd(),
                     result.describe(sprint.getName())));
+            if (chosen != null) {
+                planTarget(chosen);
+            }
         } catch (Exception e) {
             log.warn("Cannot close sprint {}", sprint.getName(), e);
             VaadinUtil.handleApiException(e, "target", this::showDialogError, this::showDialogError);
             return;
+        } finally {
+            PlanningOperationContext.clear();
         }
         close();
         showSuccess(sprint.getName() + " is closed");
         onClosed.run();
+    }
+
+    /** The other sprint has more work now. */
+    private void planTarget(Sprint chosen) {
+        try {
+            taskApi.schedule(chosen.getId());
+        } catch (Exception e) {
+            log.warn("Cannot calculate the dates of sprint {}", chosen.getName(), e); // the sprint is closed all the same
+        }
     }
 }

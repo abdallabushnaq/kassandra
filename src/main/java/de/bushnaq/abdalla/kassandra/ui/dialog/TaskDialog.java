@@ -36,6 +36,7 @@ import de.bushnaq.abdalla.kassandra.dto.TaskMode;
 import de.bushnaq.abdalla.kassandra.dto.TaskStatus;
 import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.dto.Worklog;
+import de.bushnaq.abdalla.kassandra.rest.api.PlanningOperationContext;
 import de.bushnaq.abdalla.kassandra.rest.api.TaskApi;
 import de.bushnaq.abdalla.kassandra.rest.api.WorklogApi;
 import de.bushnaq.abdalla.kassandra.security.SecurityUtils;
@@ -50,6 +51,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -279,18 +281,31 @@ public class TaskDialog extends FormDialog {
     }
 
     private void save() {
+        List<Object> plan = getPlan();
         if (!check(binder) || !binder.writeBeanIfValid(task)) {
             return;
         }
+        PlanningOperationContext.begin(); // one step for undo
         try {
             taskApi.update(task);
+            if (!plan.equals(getPlan())) {
+                taskApi.schedule(task.getSprintId());
+            }
             showSuccess("Task changed");
             refresh();
             close();
         } catch (Exception e) {
             log.error("Cannot save task {}", task.getId(), e);
             VaadinUtil.handleApiException(e, Map.of(), this::showDialogError);
+        } finally {
+            PlanningOperationContext.clear();
         }
+    }
+
+    /** The values that change the dates of the sprint. */
+    private List<Object> getPlan() {
+        return Arrays.asList(task.getMinEstimate(), task.getMaxEstimate(), task.getResourceId(), task.getTaskMode(),
+                task.getTaskMode() == TaskMode.MANUALLY_SCHEDULED ? task.getStart() : null);
     }
 
     private void refresh() {

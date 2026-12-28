@@ -36,7 +36,7 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
 import de.bushnaq.abdalla.kassandra.dto.*;
-import de.bushnaq.abdalla.kassandra.report.gantt.GanttUtil;
+import de.bushnaq.abdalla.kassandra.report.gantt.SprintDates;
 import de.bushnaq.abdalla.kassandra.rest.api.*;
 import de.bushnaq.abdalla.kassandra.rest.dto.gantt.GanttChartDto;
 import de.bushnaq.abdalla.kassandra.service.GanttChartService;
@@ -45,7 +45,6 @@ import de.bushnaq.abdalla.kassandra.service.insights.PlanCheck;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintKeyNumbers;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.*;
-import de.bushnaq.abdalla.util.GanttErrorHandler;
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
 import lombok.extern.slf4j.Slf4j;
@@ -113,6 +112,8 @@ public class SprintPlan extends Main implements AfterNavigationObserver, Filtera
     public static final String                       SAVE_BUTTON_ID             = "save-tasks-button";
     /** Shows only the tasks that are not complete. */
     public static final String                       SHOW_INCOMPLETE_ID         = "plan-show-incomplete";
+    public static final String                       OLD_DATES_ID               = "plan-old-dates";
+    public static final String                       UPDATE_DATES_ID            = "plan-update-dates";
     /** Name of the sprint in the address. */
     public static final String                       SPRINT_PARAMETER           = "sprint";
     /** Starts a sprint that is in planning. */
@@ -134,11 +135,11 @@ public class SprintPlan extends Main implements AfterNavigationObserver, Filtera
     private final       Button                       backlogToggle              = new Button("Backlog");
     private final       Button                       cancelButton               = new Button("Cancel");
     private final       Div                          check                      = new Div();
+    private final       Div                          oldDates                   = new Div();
     private final       Clock                        clock;
     private final       Div                          content                    = new Div();
     private final       CrossGridDragDropCoordinator dragDropCoordinator;              // Coordinator for cross-grid drag & drop
     private final       Button                       editButton                 = new Button("Edit all", VaadinIcon.EDIT.create());
-    private final       GanttErrorHandler            eh                         = new GanttErrorHandler();
     private             boolean                      expandAllStories           = true;  // Default to expanded
     private             Button                       expandButton;
     private final       FeatureApi                   featureApi;
@@ -147,7 +148,8 @@ public class SprintPlan extends Main implements AfterNavigationObserver, Filtera
     private final       Div                          ganttChartContainer        = new Div();
     @Autowired
     private             GanttChartService            ganttChartService;
-    private             GanttUtil                    ganttUtil;
+    /** False if a calculation today would give other dates than the saved ones. */
+    private             boolean                      datesCurrent               = true;
     private final       TaskGrid                     grid;
     private             Button                       closeSprintItem;
     @Autowired
@@ -215,6 +217,8 @@ public class SprintPlan extends Main implements AfterNavigationObserver, Filtera
 
             check.setId(CHECK_ID);
             check.addClassName("plan-check");
+            oldDates.setId(OLD_DATES_ID);
+            oldDates.addClassName("plan-check");
             hours.setId(HOURS_ID);
             hours.addClassName("plan-hours");
             ganttChartContainer.setId(GANTT_CHART_CONTAINER_ID);
@@ -222,7 +226,7 @@ public class SprintPlan extends Main implements AfterNavigationObserver, Filtera
             Paragraph hint = new Paragraph("Drag a task to another place to move it. Hold Ctrl and drag it onto another task to choose what "
                     + "comes before it, or use the column After.");
             hint.addClassName("plan-hint");
-            Div plan = new Div(check, hours, ganttChartContainer, grid, hint);
+            Div plan = new Div(oldDates, check, hours, ganttChartContainer, grid, hint);
             plan.addClassName("plan-main");
             createBacklogPanel();
             content.add(plan, backlogPanel);
@@ -262,7 +266,6 @@ public class SprintPlan extends Main implements AfterNavigationObserver, Filtera
             return;
         }
 
-        ganttUtil = new GanttUtil();
         loadData();
         filter.clear();
         filter.readParameters(parameters);
@@ -408,8 +411,12 @@ public class SprintPlan extends Main implements AfterNavigationObserver, Filtera
 
     private void startSprint() {
         Status old = sprint.getStatus();
-        sprint.setStatus(Status.STARTED);
+        PlanningOperationContext.begin();
         try {
+            // From now on the planned end is fixed, so it is calculated once more
+            taskApi.schedule(sprintId);
+            loadData();
+            sprint.setStatus(Status.STARTED);
             sprintApi.update(sprint);
             log.info("Started sprint {}", sprint.getName());
         } catch (Exception ex) {
@@ -417,6 +424,8 @@ public class SprintPlan extends Main implements AfterNavigationObserver, Filtera
             sprint.setStatus(old);
             showError("The sprint was not started: " + ex.getMessage());
             return;
+        } finally {
+            PlanningOperationContext.clear();
         }
         Notification.show(sprint.getName() + " is running.", 3000, Notification.Position.BOTTOM_END);
         loadData();
@@ -446,7 +455,7 @@ public class SprintPlan extends Main implements AfterNavigationObserver, Filtera
         task.setMilestone(true);
         task.setStart(ParameterOptions.getLocalNow().withHour(8).withMinute(0).withSecond(0).withNano(0));
 
-        Task saved = taskApi.persist(task);
+        changePlan(() -> taskApi.persist(task));
         loadData();
         refreshGrid();
     }
@@ -462,9 +471,34 @@ public class SprintPlan extends Main implements AfterNavigationObserver, Filtera
         task.setSprint(sprint);
         task.setSprintId(sprint.getId());
 
-        Task saved = taskApi.persist(task);
+        changePlan(() -> taskApi.persist(task));
         loadData();
         refreshGrid();
+    }
+
+    /**
+     * Saves a change of the plan and then the new dates of the sprint, as one step for undo.
+     *
+     * @param change saves the change
+     */
+    private void changePlan(Runnable change) {
+        PlanningOperationContext.begin();
+        try {
+            change.run();
+            saveDates();
+        } finally {
+            PlanningOperationContext.clear();
+        }
+    }
+
+    /** The change of the plan is already saved, so an error must not stop the page. */
+    private void saveDates() {
+        try {
+            taskApi.schedule(sprintId);
+        } catch (Exception e) {
+            log.error("Cannot calculate the dates of sprint {}", sprint.getName(), e);
+            showError("The dates were not calculated: " + e.getMessage());
+        }
     }
 
     /**
@@ -476,7 +510,7 @@ public class SprintPlan extends Main implements AfterNavigationObserver, Filtera
      */
     private void deleteTaskAndRefresh(Task task) {
         try {
-            taskApi.deleteById(task.getId());
+            changePlan(() -> taskApi.deleteById(task.getId()));
         } catch (Exception e) {
             log.error("Failed to delete task {}: {}", task.getKey(), e.getMessage(), e);
             showError("The task was not deleted: " + e.getMessage());
@@ -831,7 +865,8 @@ public class SprintPlan extends Main implements AfterNavigationObserver, Filtera
         } catch (InterruptedException | ExecutionException e) {
             throw new IllegalStateException("Cannot load the sprint", e);
         }
-        ganttUtil.levelResources(eh, sprint, "", now);
+        SprintDates.complete(sprint, now);
+        datesCurrent = !isInPlanning() || SprintDates.isCurrent(sprint, now);
         personHours = isInPlanning() ? PersonHours.of(sprint, sprintApi.getAll(), taskApi.getAll(),
                 backlogSprint == null ? null : backlogSprint.getId(), now) : List.of();
 
@@ -949,6 +984,7 @@ public class SprintPlan extends Main implements AfterNavigationObserver, Filtera
      * Tells what is missing. This never blocks the start.
      */
     private void updateCheck() {
+        updateOldDates();
         PlanCheck result = PlanCheck.of(sprint);
         check.removeAll();
         check.setVisible(isInPlanning() && result.things() > 0);
@@ -966,6 +1002,31 @@ public class SprintPlan extends Main implements AfterNavigationObserver, Filtera
             show.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY);
             check.add(VaadinIcon.WARNING.create(), text, show);
         }
+    }
+
+    /**
+     * Time has passed, or somebody has new days off. The saved dates stay until the user wants new ones, because all pages
+     * show them.
+     */
+    private void updateOldDates() {
+        oldDates.removeAll();
+        oldDates.setVisible(!datesCurrent);
+        if (datesCurrent) {
+            return;
+        }
+        Span title = new Span("The dates are not up to date.");
+        title.addClassName("plan-check-title");
+        Div    text   = new Div(title, new Span(" Time has passed, or somebody has new days off. Starting the sprint updates them, too."));
+        Button update = new Button("Update dates", event -> {
+            changePlan(() -> {
+            });
+            loadData();
+            refreshGrid();
+            findMainLayout().ifPresent(MainLayout::refreshUndoRedoToolbar);
+        });
+        update.setId(UPDATE_DATES_ID);
+        update.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY);
+        oldDates.add(VaadinIcon.CALENDAR_CLOCK.create(), text, update);
     }
 
     private void updateHours() {
@@ -1119,6 +1180,7 @@ public class SprintPlan extends Main implements AfterNavigationObserver, Filtera
                     task.setStart(null); // Reset start date to force recalculation
                 taskApi.update(task);
             }
+            saveDates();
         } finally {
             PlanningOperationContext.clear();
         }

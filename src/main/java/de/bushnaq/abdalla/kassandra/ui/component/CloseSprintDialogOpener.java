@@ -23,7 +23,7 @@ import de.bushnaq.abdalla.kassandra.dto.Feature;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Status;
 import de.bushnaq.abdalla.kassandra.dto.Version;
-import de.bushnaq.abdalla.kassandra.report.gantt.GanttUtil;
+import de.bushnaq.abdalla.kassandra.report.gantt.SprintDates;
 import de.bushnaq.abdalla.kassandra.rest.api.FeatureApi;
 import de.bushnaq.abdalla.kassandra.rest.api.SprintApi;
 import de.bushnaq.abdalla.kassandra.rest.api.TaskApi;
@@ -32,7 +32,6 @@ import de.bushnaq.abdalla.kassandra.rest.api.VersionApi;
 import de.bushnaq.abdalla.kassandra.rest.api.WorklogApi;
 import de.bushnaq.abdalla.kassandra.ui.dialog.CloseSprintDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
-import de.bushnaq.abdalla.util.GanttErrorHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -70,9 +69,8 @@ public class CloseSprintDialogOpener {
         sprint.initUserMap(userApi.getAll(sprintId));
         sprint.initTaskMap(taskApi.getAll(sprintId), worklogApi.getAll(sprintId));
         sprint.recalculate(now);
-        // The planned end is the one that the pages show
-        new GanttUtil().levelResources(new GanttErrorHandler(), sprint, "", now, false);
-        new CloseSprintDialog(sprint, findTargets(sprint), sprintApi.getBacklogSprint(), sprintApi, onClosed).open();
+        SprintDates.complete(sprint, now);
+        new CloseSprintDialog(sprint, findTargets(sprint), sprintApi.getBacklogSprint(), sprintApi, taskApi, onClosed).open();
     }
 
     /**
