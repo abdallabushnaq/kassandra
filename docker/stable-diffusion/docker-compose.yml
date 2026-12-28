@@ -1,7 +1,6 @@
 services:
   stable-diffusion:
-    build: .
-    image: kassandra-stable-diffusion-webui
+    image: johnguan/stable-diffusion-webui
     container_name: kassandra-stable-diffusion
     ports:
       - "7861:7860"
