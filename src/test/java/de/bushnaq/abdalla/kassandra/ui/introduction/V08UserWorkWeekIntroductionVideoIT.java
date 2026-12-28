@@ -153,7 +153,7 @@ public class V08UserWorkWeekIntroductionVideoIT extends AbstractIntroductionVide
 
         aboutViewTester.login(
                 "christopher.paul@kassandra.org", "password",
-                "../kassandra.wiki/screenshots/login-view.png",
+                null,
                 testInfo.getTestClass().get().getSimpleName(),
                 generateTestCaseName(testInfo));
 

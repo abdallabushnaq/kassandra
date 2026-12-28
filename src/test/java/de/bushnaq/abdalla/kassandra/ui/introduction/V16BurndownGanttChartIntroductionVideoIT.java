@@ -138,7 +138,7 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
         seleniumHandler.hideOverlay();
         aboutViewTester.login(
                 "christopher.paul@kassandra.org", "password",
-                "../kassandra.wiki/screenshots/login-view.png",
+                null,
                 testClassName, generateTestCaseName(testInfo));
         seleniumHandler.setHighlightEnabled(true);
 

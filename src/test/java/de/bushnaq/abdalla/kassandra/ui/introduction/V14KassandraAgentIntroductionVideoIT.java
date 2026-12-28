@@ -168,7 +168,7 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
 
 
         paul.narrateAsync(NORMAL, "Hi everyone, Christopher Paul here from kassandra.org. Today, I show you the Kassandra agent. You can ask it questions, and it can do work for you.");
-        aboutViewTester.login("christopher.paul@kassandra.org", "password", "../kassandra.wiki/screenshots/login-view.png", testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
+        aboutViewTester.login("christopher.paul@kassandra.org", "password", null, testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
         seleniumHandler.setEnabled(true);
         showDelayedSprint(paul);
 //        if (false) {

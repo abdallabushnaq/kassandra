@@ -148,7 +148,7 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         seleniumHandler.hideOverlay();
         aboutViewTester.login(
                 "christopher.paul@kassandra.org", "password",
-                "../kassandra.wiki/screenshots/login-view.png",
+                null,
                 testInfo.getTestClass().get().getSimpleName(), generateTestCaseName(testInfo));
         seleniumHandler.setHighlightEnabled(true);
         //---------------------------------------------------------------------------------------
