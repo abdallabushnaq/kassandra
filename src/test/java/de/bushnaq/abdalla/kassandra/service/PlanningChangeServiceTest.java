@@ -133,6 +133,15 @@ public class PlanningChangeServiceTest extends AbstractTestUtil {
         assertFalse(undoableOperationRepository.findById(operation.getId()).orElseThrow().isUndone());
     }
 
+    private void addPredecessor(UUID taskId, UUID predecessorId) {
+        TaskDAO     task     = taskRepository.findById(taskId).orElseThrow();
+        RelationDAO relation = new RelationDAO();
+        relation.setPredecessorId(predecessorId);
+        relation.setVisible(true);
+        task.getPredecessors().add(relation);
+        planningChangeService.update(task, "Added relation");
+    }
+
     private void assertDaoState(Object expected, Object actual) throws Exception {
         assertEquals(jsonMapper.writeValueAsString(expected), jsonMapper.writeValueAsString(actual));
     }
@@ -371,6 +380,10 @@ public class PlanningChangeServiceTest extends AbstractTestUtil {
         return permission;
     }
 
+    private List<UUID> predecessors(UUID taskId) {
+        return taskRepository.findById(taskId).orElseThrow().getPredecessors().stream().map(RelationDAO::getPredecessorId).toList();
+    }
+
     /**
      * Physically removes and recreates permissions while retaining the planning tree's tombstones.
      */
@@ -432,6 +445,12 @@ public class PlanningChangeServiceTest extends AbstractTestUtil {
         planningChangeService.update(child, "Deleted relation");
         planningChangeService.undo(data.product().getId());
         assertEquals(1, taskRepository.findById(child.getId()).orElseThrow().getPredecessors().size());
+    }
+
+    private void rename(UUID productId, String name) {
+        ProductDAO product = productRepository.findById(productId).orElseThrow();
+        product.setName(name);
+        planningChangeService.update(product, "Renamed product");
     }
 
     /**
@@ -541,6 +560,64 @@ public class PlanningChangeServiceTest extends AbstractTestUtil {
         assertDaoState(firstUpdate, taskRepository.findById(data.task().getId()).orElseThrow());
         planningChangeService.undo(data.product().getId());
         assertDaoState(original, taskRepository.findById(data.task().getId()).orElseThrow());
+    }
+
+    /**
+     * Undo brings back the state right before the change, also when an earlier undo or redo wrote that state.
+     */
+    @Test
+    @WithMockUser(username = "history-user", roles = "ADMIN")
+    public void undoAfterUndoRestoresTheStateBeforeTheChange() {
+        UUID productId = createPlanningData().product().getId();
+        rename(productId, "B");
+        planningChangeService.undo(productId);
+        rename(productId, "C");
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            var changes = planningChangeService.entityChanges(planningChangeService.history(productId).getFirst()).getFirst().getFieldChanges();
+            assertTrue(changes.contains("name: Product -> C"), changes.toString());
+        });
+        planningChangeService.undo(productId);
+        assertEquals("Product", productRepository.findById(productId).orElseThrow().getName());
+        planningChangeService.redo(productId);
+        assertEquals("C", productRepository.findById(productId).orElseThrow().getName());
+
+        // The state before the next change was written by a redo
+        rename(productId, "D");
+        planningChangeService.undo(productId);
+        assertEquals("C", productRepository.findById(productId).orElseThrow().getName());
+        planningChangeService.undo(productId);
+        assertEquals("Product", productRepository.findById(productId).orElseThrow().getName());
+    }
+
+    /**
+     * A dependency that was undone does not come back with the undo of a later change.
+     */
+    @Test
+    @WithMockUser(username = "history-user", roles = "ADMIN")
+    public void undoAfterUndoRestoresThePredecessors() {
+        PlanningData data      = createPlanningData();
+        UUID         productId = data.product().getId();
+        UUID         childId   = data.childTask().getId();
+        TaskDAO      other     = task(data.sprint().getId(), null, "Other task", LocalDateTime.of(2026, 1, 2, 9, 0));
+        planningChangeService.persist(other, "Created task");
+        addPredecessor(childId, data.task().getId());
+        planningChangeService.undo(productId);
+        addPredecessor(childId, other.getId());
+        planningChangeService.undo(productId);
+        assertTrue(predecessors(childId).isEmpty());
+        planningChangeService.redo(productId);
+        assertEquals(List.of(other.getId()), predecessors(childId));
+
+        // A dependency that came back with an undo is still there after the undo of a later change
+        TaskDAO child = taskRepository.findById(childId).orElseThrow();
+        child.getPredecessors().clear();
+        planningChangeService.update(child, "Removed relation");
+        planningChangeService.undo(productId);
+        assertEquals(List.of(other.getId()), predecessors(childId));
+        addPredecessor(childId, data.task().getId());
+        assertEquals(2, predecessors(childId).size());
+        planningChangeService.undo(productId);
+        assertEquals(List.of(other.getId()), predecessors(childId));
     }
 
     /**
