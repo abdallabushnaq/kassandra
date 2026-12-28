@@ -105,9 +105,18 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
     private VersionTester    versionTester;
 
     private void assertSmartHeaderGeometry(String context) {
+        // The side menu needs a moment to close after the window became narrow
+        try {
+            seleniumHandler.waitUntil(driver -> List.of().equals(findSmartHeaderErrors()));
+        } catch (TimeoutException e) {
+            assertEquals(List.of(), findSmartHeaderErrors(), context);
+        }
+    }
+
+    private Object findSmartHeaderErrors() {
         seleniumHandler.waitUntil(driver -> Boolean.TRUE.equals(seleniumHandler.executeJavaScript(
                 "return getComputedStyle(document.querySelector('.smart-header')).display === 'grid';")));
-        Object errors = seleniumHandler.executeJavaScript("""
+        return seleniumHandler.executeJavaScript("""
                 const header = document.querySelector('.smart-header');
                 const rect = header.getBoundingClientRect();
                 const identity = header.querySelector('.smart-header-identity').getBoundingClientRect();
@@ -138,7 +147,6 @@ class PageHelpIT extends AbstractKeycloakUiTestUtil {
                 }
                 return errors;
                 """);
-        assertEquals(List.of(), errors, context);
     }
 
     private void closeOwnerWithHelp(String helpId, String dialogId, String cancelId) {
