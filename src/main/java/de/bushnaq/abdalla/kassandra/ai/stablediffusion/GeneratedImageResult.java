@@ -17,7 +17,6 @@
 
 package de.bushnaq.abdalla.kassandra.ai.stablediffusion;
 
-import de.bushnaq.abdalla.kassandra.ai.stablediffusion.sdxl.prompt.CozyStylePrompt;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -47,10 +46,6 @@ public class GeneratedImageResult {
      * The seed used by Stable Diffusion; {@code -1} means unknown (e.g., uploaded image or programmatic fallback).
      */
     private long            seed = -1L;
-    /**
-     * Resolved header style, used by matching dark headers; null for avatars, uploaded or legacy images.
-     */
-    private CozyStylePrompt style;
 
     /**
      * Backward-compatible 3-arg constructor. Seed defaults to {@code -1} (unknown).

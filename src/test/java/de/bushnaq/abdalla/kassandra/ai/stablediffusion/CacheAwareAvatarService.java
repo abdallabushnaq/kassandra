@@ -17,7 +17,6 @@
 
 package de.bushnaq.abdalla.kassandra.ai.stablediffusion;
 
-import de.bushnaq.abdalla.kassandra.ai.stablediffusion.sdxl.prompt.CozyStylePrompt;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
@@ -37,7 +36,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Persists successful avatar and header generations for reuse by tests.
+ * Persists successful avatar generations for reuse by tests.
  */
 @Component
 @Primary
@@ -89,15 +88,6 @@ public class CacheAwareAvatarService extends AvatarService {
         throw new IllegalArgumentException("Avatar prompt is missing its light or dark theme suffix");
     }
 
-    private String baseHeaderPrompt(String prompt, String theme) {
-        String suffix      = "light".equals(theme) ? LIGHT_PROMPT_SUFFIX : DARK_PROMPT_SUFFIX;
-        int    suffixStart = prompt.lastIndexOf(suffix);
-        if (suffixStart < 0) {
-            throw new IllegalArgumentException("Header prompt is missing its light or dark theme suffix");
-        }
-        return prompt.substring(0, suffixStart) + prompt.substring(suffixStart + suffix.length());
-    }
-
     private String cacheFolderName(String avatarName) {
         if (avatarName == null || avatarName.isBlank()) {
             throw new IllegalArgumentException("Avatar name cannot be null or blank");
@@ -126,11 +116,7 @@ public class CacheAwareAvatarService extends AvatarService {
         // Normalize the prompt and remove theme/seed so light and dark variants share one pair hash.
         Map<String, Object> pairParameters = new LinkedHashMap<>(parameters);
         try {
-            if ("avatar".equals(kind)) {
-                pairParameters.put("prompt", baseAvatarPrompt((String) parameters.get("prompt")));
-            } else {
-                pairParameters.put("prompt", baseHeaderPrompt((String) parameters.get("prompt"), theme));
-            }
+            pairParameters.put("prompt", baseAvatarPrompt((String) parameters.get("prompt")));
             pairParameters.remove("theme");
             pairParameters.remove("seed");
             hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
@@ -139,14 +125,13 @@ public class CacheAwareAvatarService extends AvatarService {
             throw new IllegalStateException("SHA-256 is unavailable", e);
         }
 
-        // Build entity-scoped paths; avatars have two sizes, while headers use one image per theme.
+        // Build entity-scoped paths; every image has two sizes.
         Path    entryDirectory   = cacheDirectory.resolve(cacheFolderName(avatarName));
         String  filePrefix       = kind + "-" + hash + "-" + theme;
         Path    manifest         = entryDirectory.resolve(kind + "-manifest.json");
         Path    entry            = entryDirectory.resolve(filePrefix + ".json");
-        boolean hasSeparateSizes = "avatar".equals(kind);
-        Path    originalImage    = entryDirectory.resolve(filePrefix + (hasSeparateSizes ? "-full.png" : "-image.png"));
-        Path    resizedImage     = hasSeparateSizes ? entryDirectory.resolve(filePrefix + "-small.png") : originalImage;
+        Path    originalImage    = entryDirectory.resolve(filePrefix + "-full.png");
+        Path    resizedImage     = entryDirectory.resolve(filePrefix + "-small.png");
         String  lockKey          = entryDirectory + "-" + kind;
 
         // Keep updates for this entity/type atomic with respect to other threads using this service.
@@ -192,7 +177,7 @@ public class CacheAwareAvatarService extends AvatarService {
                             throw new IllegalStateException("Invalid Stable Diffusion cache entry: " + entry);
                         }
                         byte[] originalBytes = Files.readAllBytes(originalImage);
-                        byte[] resizedBytes  = hasSeparateSizes ? Files.readAllBytes(resizedImage) : originalBytes;
+                        byte[] resizedBytes  = Files.readAllBytes(resizedImage);
                         if (originalBytes.length == 0 || resizedBytes.length == 0) {
                             throw new IllegalStateException("Invalid Stable Diffusion cache entry: " + entry);
                         }
@@ -200,10 +185,6 @@ public class CacheAwareAvatarService extends AvatarService {
                                 resultMetadata.path("prompt").asString(), resizedBytes,
                                 resultMetadata.path("seed").asLong(-1L));
                         result.setNegativePrompt(resultMetadata.path("negativePrompt").asString());
-                        JsonNode style = resultMetadata.get("style");
-                        if (style != null && style.isString()) {
-                            result.setStyle(MAPPER.treeToValue(style, CozyStylePrompt.class));
-                        }
                         log.debug("Using Stable Diffusion test cache entry {}", entry);
                         return result;
                     }
@@ -225,27 +206,16 @@ public class CacheAwareAvatarService extends AvatarService {
                 // Record the generation inputs and result metadata alongside the cached image file names.
                 ObjectNode metadata = MAPPER.createObjectNode();
                 metadata.set("generationParameters", MAPPER.valueToTree(parameters));
-                if (hasSeparateSizes) {
-                    metadata.put("originalImageFile", originalImage.getFileName().toString());
-                    metadata.put("resizedImageFile", resizedImage.getFileName().toString());
-                } else {
-                    metadata.put("imageFile", originalImage.getFileName().toString());
-                }
+                metadata.put("originalImageFile", originalImage.getFileName().toString());
+                metadata.put("resizedImageFile", resizedImage.getFileName().toString());
                 ObjectNode resultMetadata = metadata.putObject("result");
                 resultMetadata.put("prompt", result.getPrompt());
                 resultMetadata.put("negativePrompt", result.getNegativePrompt());
                 resultMetadata.put("seed", result.getSeed());
-                if (result.getStyle() != null) {
-                    resultMetadata.put("style", result.getStyle().name());
-                }
 
                 // Write image and variant metadata first; publish the pair manifest last to mark the cache as complete.
-                if (hasSeparateSizes) {
-                    writeAtomically(originalImage, result.getOriginalImage());
-                    writeAtomically(resizedImage, result.getResizedImage());
-                } else {
-                    writeAtomically(originalImage, result.getResizedImage());
-                }
+                writeAtomically(originalImage, result.getOriginalImage());
+                writeAtomically(resizedImage, result.getResizedImage());
                 writeAtomically(entry, MAPPER.writerWithDefaultPrettyPrinter().writeValueAsBytes(metadata));
                 ObjectNode pairMetadata = MAPPER.createObjectNode();
                 pairMetadata.set("generationParameters", MAPPER.valueToTree(pairParameters));
@@ -267,8 +237,7 @@ public class CacheAwareAvatarService extends AvatarService {
         String resolvedNegative = negativePrompt != null && !negativePrompt.isBlank()
                 ? negativePrompt : StableDiffusionService.NEGATIVE_PROMPT;
         Map<String, Object> parameters = new LinkedHashMap<>();
-        parameters.put("cacheVersion", "header".equals(kind)
-                ? "stable-diffusion-test-header-cache-v5" : "stable-diffusion-test-cache-v4");
+        parameters.put("cacheVersion", "stable-diffusion-test-cache-v4");
         parameters.put("imageType", kind);
         parameters.put("prompt", prompt);
         parameters.put("negativePrompt", resolvedNegative);
@@ -304,29 +273,6 @@ public class CacheAwareAvatarService extends AvatarService {
         parameters.put("outputWidth", outputSize);
         parameters.put("outputHeight", outputSize);
         return cached(avatarName, parameters, () -> super.generateAvatarImage(avatarName, prompt, negativePrompt, progress, seed));
-    }
-
-    @Override
-    protected GeneratedImageResult generateHeaderImage(String avatarName, String prompt, String negativePrompt,
-                                                       StableDiffusionService.ProgressCallback progress, long seed,
-                                                       TiledDiffusionOptions options, boolean dark) throws StableDiffusionException {
-        String              theme      = dark ? "dark" : "light";
-        Map<String, Object> parameters = commonParameters("header", prompt, negativePrompt, seed, theme);
-        parameters.put("generationWidth", 1024);
-        parameters.put("generationHeight", HEADER_GENERATION_HEIGHT);
-        boolean tiled = options != null && options.isEnabled();
-        parameters.put("tiledDiffusionEnabled", tiled);
-        if (tiled) {
-            parameters.put("overwriteImageSize", options.isOverwriteImageSize());
-            parameters.put("imageWidth", options.getImageWidth());
-            parameters.put("imageHeight", options.getImageHeight());
-            parameters.put("latentTileWidth", options.getLatentTileWidth());
-            parameters.put("latentTileHeight", options.getLatentTileHeight());
-            parameters.put("latentTileOverlap", options.getLatentTileOverlap());
-            parameters.put("latentTileBatchSize", options.getLatentTileBatchSize());
-        }
-        return cached(avatarName, parameters,
-                () -> super.generateHeaderImage(avatarName, prompt, negativePrompt, progress, seed, options, dark));
     }
 
     private byte[] sha256(String value) {

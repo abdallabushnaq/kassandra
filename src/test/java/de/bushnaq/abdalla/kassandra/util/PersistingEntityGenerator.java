@@ -21,13 +21,10 @@ import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.AvatarService;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.GeneratedImageResult;
 import de.bushnaq.abdalla.kassandra.ai.stablediffusion.StableDiffusionService;
-import de.bushnaq.abdalla.kassandra.ai.stablediffusion.TiledDiffusionOptions;
-import de.bushnaq.abdalla.kassandra.ai.stablediffusion.sdxl.prompt.CozyStylePrompt;
 import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
 import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.dto.util.AvatarPrompt;
 import de.bushnaq.abdalla.kassandra.dto.util.AvatarUtil;
-import de.bushnaq.abdalla.kassandra.dto.util.HeaderPrompt;
 import de.bushnaq.abdalla.kassandra.dto.util.IconPrompt;
 import de.bushnaq.abdalla.kassandra.report.gantt.GanttContext;
 import de.bushnaq.abdalla.kassandra.rest.api.*;
@@ -78,7 +75,7 @@ public class PersistingEntityGenerator {
     protected           EntityManager                    entityManager;
     public              FeatureApi                       featureApi;
     /**
-     * Stable Diffusion seed used when generating fixture avatars and headers.
+     * Stable Diffusion seed used when generating fixture avatars.
      */
     public              long                             imageGenerationSeed       = 1L;
     @Autowired
@@ -121,15 +118,6 @@ public class PersistingEntityGenerator {
             feature.setLightAvatarHash(AvatarUtil.computeHash(lightImage.getResizedImage()));
             GeneratedImageResult darkImage = avatarService.generateDarkAvatarWithFallback(name, avatarPrompt, negativePrompt, lightImage, DEFAULT_FEATURE_ICON, null);
             feature.setDarkAvatarHash(AvatarUtil.computeHash(darkImage.getResizedImage()));
-            // header
-            String          headerPrompt = HeaderPrompt.getDefaultHeaderPrompt(name);
-            CozyStylePrompt style        = deterministicHeaderStyle(headerPrompt);
-            //
-            GeneratedImageResult lightHeader = avatarService.generateLightHeaderWithFallback(name, headerPrompt, DEFAULT_FEATURE_ICON, null,
-                    TiledDiffusionOptions.forHeader(AvatarService.HEADER_WIDTH, AvatarService.HEADER_HEIGHT), style, imageGenerationSeed);
-            feature.setLightHeaderHash(AvatarUtil.computeHash(lightHeader.getResizedImage()));
-            GeneratedImageResult darkHeader = avatarService.generateDarkHeaderWithFallback(name, headerPrompt, lightHeader, DEFAULT_FEATURE_ICON, null, style);
-            feature.setDarkHeaderHash(AvatarUtil.computeHash(darkHeader.getResizedImage()));
 
             Feature saved = featureApi.persist(feature);
 
@@ -141,10 +129,6 @@ public class PersistingEntityGenerator {
             request.setDarkAvatarImage(darkImage.getResizedImage());
             request.setDarkAvatarImageOriginal(darkImage.getOriginalImage());
             request.setNegativePrompt(negativePrompt);
-            request.setLightHeaderImage(lightHeader.getResizedImage());
-            request.setHeaderPrompt(headerPrompt);
-            request.setStyle(lightHeader.getStyle());
-            request.setDarkHeaderImage(darkHeader.getResizedImage());
             featureApi.updateAvatarFull(saved.getId(), request);
             log.trace("Generated images for feature: " + name + " in " + (System.currentTimeMillis() - startTime) + " ms");
             log.trace("----------------------------------------------------------------------------------------------------");
@@ -189,15 +173,6 @@ public class PersistingEntityGenerator {
             product.setLightAvatarHash(AvatarUtil.computeHash(lightImage.getResizedImage()));
             GeneratedImageResult darkImage = avatarService.generateDarkAvatarWithFallback(name, avatarPrompt, negativePrompt, lightImage, DEFAULT_PRODUCT_ICON, null);
             product.setDarkAvatarHash(AvatarUtil.computeHash(darkImage.getResizedImage()));
-            // header
-            String          headerPrompt = HeaderPrompt.getDefaultHeaderPrompt(name);
-            CozyStylePrompt style        = deterministicHeaderStyle(headerPrompt);
-            //
-            GeneratedImageResult lightHeader = avatarService.generateLightHeaderWithFallback(name, headerPrompt, DEFAULT_PRODUCT_ICON, null,
-                    TiledDiffusionOptions.forHeader(AvatarService.HEADER_WIDTH, AvatarService.HEADER_HEIGHT), style, imageGenerationSeed);
-            product.setLightHeaderHash(AvatarUtil.computeHash(lightHeader.getResizedImage()));
-            GeneratedImageResult darkHeader = avatarService.generateDarkHeaderWithFallback(name, headerPrompt, lightHeader, DEFAULT_PRODUCT_ICON, null, style);
-            product.setDarkHeaderHash(AvatarUtil.computeHash(darkHeader.getResizedImage()));
 
             Product saved = productApi.persist(product);
 
@@ -209,12 +184,6 @@ public class PersistingEntityGenerator {
             //
             request.setDarkAvatarImage(darkImage.getResizedImage());
             request.setDarkAvatarImageOriginal(darkImage.getOriginalImage());
-            //
-            request.setLightHeaderImage(lightHeader.getResizedImage());
-            request.setHeaderPrompt(headerPrompt);
-            request.setStyle(lightHeader.getStyle());
-            //
-            request.setDarkHeaderImage(darkHeader.getResizedImage());
 
             productApi.updateAvatarFull(saved.getId(), request);
             log.trace("Generated images for product: " + name + " in " + (System.currentTimeMillis() - startTime) + " ms");
@@ -359,14 +328,6 @@ public class PersistingEntityGenerator {
             sprint.setLightAvatarHash(AvatarUtil.computeHash(lightImage.getResizedImage()));
             GeneratedImageResult darkImage = avatarService.generateDarkAvatarWithFallback(name, avatarPrompt, negativePrompt, lightImage, DEFAULT_SPRINT_ICON, null);
             sprint.setDarkAvatarHash(AvatarUtil.computeHash(darkImage.getResizedImage()));
-            // header
-            String          headerPrompt = HeaderPrompt.getDefaultHeaderPrompt(name);
-            CozyStylePrompt style        = deterministicHeaderStyle(headerPrompt);
-            GeneratedImageResult lightHeader = avatarService.generateLightHeaderWithFallback(name, headerPrompt, DEFAULT_SPRINT_ICON, null,
-                    TiledDiffusionOptions.forHeader(AvatarService.HEADER_WIDTH, AvatarService.HEADER_HEIGHT), style, imageGenerationSeed);
-            sprint.setLightHeaderHash(AvatarUtil.computeHash(lightHeader.getResizedImage()));
-            GeneratedImageResult darkHeader = avatarService.generateDarkHeaderWithFallback(name, headerPrompt, lightHeader, DEFAULT_SPRINT_ICON, null, style);
-            sprint.setDarkHeaderHash(AvatarUtil.computeHash(darkHeader.getResizedImage()));
 
             Sprint saved = sprintApi.persist(sprint);
 
@@ -377,10 +338,6 @@ public class PersistingEntityGenerator {
             request.setDarkAvatarImage(darkImage.getResizedImage());
             request.setDarkAvatarImageOriginal(darkImage.getOriginalImage());
             request.setNegativePrompt(negativePrompt);
-            request.setLightHeaderImage(lightHeader.getResizedImage());
-            request.setHeaderPrompt(headerPrompt);
-            request.setStyle(lightHeader.getStyle());
-            request.setDarkHeaderImage(darkHeader.getResizedImage());
             sprintApi.updateAvatarFull(saved.getId(), request);
             log.trace("Generated images for sprint: " + name + " in " + (System.currentTimeMillis() - startTime) + " ms");
             log.trace("----------------------------------------------------------------------------------------------------");
@@ -616,11 +573,6 @@ public class PersistingEntityGenerator {
             sprint.addTask(saved);
         }
         return saved;
-    }
-
-    private CozyStylePrompt deterministicHeaderStyle(String prompt) {
-        CozyStylePrompt[] styles = CozyStylePrompt.values();
-        return styles[Math.floorMod(Objects.hash(imageGenerationSeed, prompt), styles.length)];
     }
 
     private User ensureUserAvatar(User user, String name, Color color, int userIndex) {

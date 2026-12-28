@@ -157,8 +157,6 @@ public class ProductController {
                 .ifPresent(avatar -> {
                     response.setLightAvatarImage(avatar.getLightAvatarImage());
                     response.setDarkAvatarImage(avatar.getDarkAvatarImage());
-                    response.setLightHeaderImage(avatar.getLightHeaderImage());
-                    response.setDarkHeaderImage(avatar.getDarkHeaderImage());
                 });
 
         // Get generation data
@@ -167,9 +165,7 @@ public class ProductController {
                     response.setLightAvatarImageOriginal(genData.getLightAvatarImageOriginal());
                     response.setDarkAvatarImageOriginal(genData.getDarkAvatarImageOriginal());
                     response.setAvatarPrompt(genData.getAvatarPrompt());
-                    response.setHeaderPrompt(genData.getHeaderPrompt());
                     response.setNegativePrompt(genData.getNegativePrompt());
-                    response.setStyle(genData.getStyle());
                 });
 
         return ResponseEntity.ok(response);
@@ -220,49 +216,6 @@ public class ProductController {
                     if (imageBytes == null || imageBytes.length == 0) {
                         // Fall back to light image when dark variant not yet generated
                         imageBytes = avatar.getLightAvatarImage();
-                    }
-                    if (imageBytes == null || imageBytes.length == 0) {
-                        return ResponseEntity.status(HttpStatus.NOT_FOUND).body((AvatarWrapper) null);
-                    }
-                    return ResponseEntity.ok(new AvatarWrapper(imageBytes));
-                })
-                .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).body(null));
-    }
-
-    /**
-     * Return the light-mode header image for the given product.
-     *
-     * @param id The product ID
-     * @return The header image, or 404 if no header exists
-     */
-    @GetMapping("/{id}/header")
-    @PreAuthorize("@aclSecurityService.hasProductAccess(#id) or hasRole('ADMIN')")
-    public ResponseEntity<AvatarWrapper> getHeader(@PathVariable UUID id) {
-        return productAvatarRepository.findByProductId(id)
-                .map(avatar -> {
-                    if (avatar.getLightHeaderImage() == null || avatar.getLightHeaderImage().length == 0) {
-                        return ResponseEntity.status(HttpStatus.NOT_FOUND).body((AvatarWrapper) null);
-                    }
-                    return ResponseEntity.ok(new AvatarWrapper(avatar.getLightHeaderImage()));
-                })
-                .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).body(null));
-    }
-
-    /**
-     * Return the dark-mode header image for the given product.
-     * Falls back to the light header when no dark variant has been stored yet.
-     *
-     * @param id The product ID
-     * @return The dark header image, its light fallback, or 404 if no header exists
-     */
-    @GetMapping("/{id}/dark-header")
-    @PreAuthorize("@aclSecurityService.hasProductAccess(#id) or hasRole('ADMIN')")
-    public ResponseEntity<AvatarWrapper> getDarkHeader(@PathVariable UUID id) {
-        return productAvatarRepository.findByProductId(id)
-                .map(avatar -> {
-                    byte[] imageBytes = avatar.getDarkHeaderImage();
-                    if (imageBytes == null || imageBytes.length == 0) {
-                        imageBytes = avatar.getLightHeaderImage();
                     }
                     if (imageBytes == null || imageBytes.length == 0) {
                         return ResponseEntity.status(HttpStatus.NOT_FOUND).body((AvatarWrapper) null);
@@ -354,32 +307,10 @@ public class ProductController {
             productRepository.save(product);
         }
 
-        if (request.getLightHeaderImage() != null && request.getLightHeaderImage().length != 0) {
-            ProductAvatarDAO avatar = productAvatarRepository.findByProductId(id)
-                    .orElse(new ProductAvatarDAO());
-            avatar.setProductId(id);
-            avatar.setLightHeaderImage(request.getLightHeaderImage());
-            productAvatarRepository.save(avatar);
-
-            product.setLightHeaderHash(AvatarUtil.computeHash(request.getLightHeaderImage()));
-            productRepository.save(product);
-        }
-
-        if (request.getDarkHeaderImage() != null && request.getDarkHeaderImage().length != 0) {
-            ProductAvatarDAO avatar = productAvatarRepository.findByProductId(id)
-                    .orElse(new ProductAvatarDAO());
-            avatar.setProductId(id);
-            avatar.setDarkHeaderImage(request.getDarkHeaderImage());
-            productAvatarRepository.save(avatar);
-
-            product.setDarkHeaderHash(AvatarUtil.computeHash(request.getDarkHeaderImage()));
-            productRepository.save(product);
-        }
-
         // Update or create generation data (light + dark originals + prompts)
         if (request.getLightAvatarImageOriginal() != null || request.getDarkAvatarImageOriginal() != null
-                || request.getAvatarPrompt() != null || request.getHeaderPrompt() != null
-                || request.getNegativePrompt() != null || request.getStyle() != null) {
+                || request.getAvatarPrompt() != null
+                || request.getNegativePrompt() != null) {
             ProductAvatarGenerationDataDAO genData = productAvatarGenerationDataRepository.findByProductId(id)
                     .orElse(new ProductAvatarGenerationDataDAO());
             genData.setProductId(id);
@@ -395,14 +326,8 @@ public class ProductController {
             if (request.getAvatarPrompt() != null) {
                 genData.setAvatarPrompt(request.getAvatarPrompt());
             }
-            if (request.getHeaderPrompt() != null) {
-                genData.setHeaderPrompt(request.getHeaderPrompt());
-            }
             if (request.getNegativePrompt() != null) {
                 genData.setNegativePrompt(request.getNegativePrompt());
-            }
-            if (request.getStyle() != null) {
-                genData.setStyle(request.getStyle());
             }
 
             productAvatarGenerationDataRepository.save(genData);

@@ -176,48 +176,6 @@ public class ProductApi extends AbstractApi {
         }
     }
 
-    /**
-     * Get the dark-mode header image bytes for a product.
-     *
-     * @param productId The product ID
-     * @return The dark header image, or its light fallback, or null if not found
-     */
-    public AvatarWrapper getDarkHeaderImage(UUID productId) {
-        try {
-            ResponseEntity<AvatarWrapper> response = executeWithErrorHandling(() -> restTemplate.exchange(
-                    getBaseUrl() + "/product/{id}/dark-header",
-                    HttpMethod.GET,
-                    createHttpEntity(),
-                    AvatarWrapper.class,
-                    productId
-            ));
-            return response.getBody();
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    /**
-     * Get the light-mode header image bytes for a product.
-     *
-     * @param productId The product ID
-     * @return The header image, or null if not found
-     */
-    public AvatarWrapper getHeaderImage(UUID productId) {
-        try {
-            ResponseEntity<AvatarWrapper> response = executeWithErrorHandling(() -> restTemplate.exchange(
-                    getBaseUrl() + "/product/{id}/header",
-                    HttpMethod.GET,
-                    createHttpEntity(),
-                    AvatarWrapper.class,
-                    productId
-            ));
-            return response.getBody();
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
     public Product persist(Product product) {
         ResponseEntity<Product> response = executeWithErrorHandling(() -> restTemplate.exchange(
                 getBaseUrl() + "/product",
