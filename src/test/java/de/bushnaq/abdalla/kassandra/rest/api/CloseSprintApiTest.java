@@ -229,6 +229,23 @@ public class CloseSprintApiTest extends AbstractTestUtil {
 
     @Test
     @WithMockUser(username = "admin-user", roles = "ADMIN")
+    void closingCanBeUndoneMoreThanOnce() {
+        for (int round = 0; round < 3; round++) {
+            close(zurich.getId());
+            assertEquals(Status.CLOSED, peg.sprintApi.getById(sydney.getId()).getStatus());
+            undoRedoApi.undo(product.getId());
+            Sprint open = load(sydney);
+            assertEquals(Status.STARTED, open.getStatus());
+            assertNull(open.getClosingResult());
+            assertTrue(open.getTasks().stream().allMatch(task -> task.getMovedTo() == null));
+            assertEquals(5, open.getTasks().size());
+            assertEquals(List.of(half.getId()), open.getTaskByName("Documentation").getPredecessors().stream().map(Relation::getPredecessorId).toList());
+            assertTrue(peg.taskApi.getAll(zurich.getId()).isEmpty());
+        }
+    }
+
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
     void openTasksGetANewKeyInTheBacklog() {
         Sprint backlog = peg.sprintApi.getBacklogSprint();
         int    before  = peg.taskApi.getAll(backlog.getId()).size();

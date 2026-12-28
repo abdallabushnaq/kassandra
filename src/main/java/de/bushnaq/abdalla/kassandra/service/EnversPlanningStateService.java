@@ -57,7 +57,7 @@ public class EnversPlanningStateService {
     }
 
     /**
-     * Loads the latest audited state strictly before a revision.
+     * Loads the latest audited state strictly before a revision. This can be a state that an undo or redo wrote.
      *
      * @param entityType     audited entity class
      * @param entityId       entity ID
@@ -70,7 +70,6 @@ public class EnversPlanningStateService {
                 .add(AuditEntity.id().eq(entityId))
                 .add(AuditEntity.revisionNumber().lt(revisionNumber))
                 .add(AuditEntity.revisionType().ne(RevisionType.DEL))
-                .add(AuditEntity.revisionProperty("replay").eq(false))
                 .addOrder(AuditEntity.revisionNumber().desc())
                 .setMaxResults(1)
                 .getResultList();
@@ -91,7 +90,6 @@ public class EnversPlanningStateService {
                 .add(AuditEntity.id().eq(entityId))
                 .add(AuditEntity.revisionNumber().le(revisionNumber))
                 .add(AuditEntity.revisionType().ne(RevisionType.DEL))
-                .add(AuditEntity.revisionProperty("replay").eq(false))
                 .addOrder(AuditEntity.revisionNumber().desc())
                 .setMaxResults(1)
                 .getResultList();
@@ -113,11 +111,9 @@ public class EnversPlanningStateService {
                           AND association.rev = (
                               SELECT MAX(previousAssociation.rev)
                               FROM taskdao_relationdao_aud previousAssociation
-                              JOIN audit_revisions previousRevision ON previousRevision.id = previousAssociation.rev
                               WHERE previousAssociation.task_id = association.task_id
                                 AND previousAssociation.id = association.id
                                 AND previousAssociation.rev <= :revisionNumber
-                                AND previousRevision.replay = false
                           )
                           AND association.revtype <> 2
                         """, UUID.class)
