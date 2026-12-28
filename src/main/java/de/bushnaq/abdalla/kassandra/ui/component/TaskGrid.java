@@ -374,7 +374,7 @@ public class TaskGrid extends TreeGrid<Task> {
     }
 
     private static String formatEstimate(Duration estimate) {
-        return estimate == null || estimate.isZero() ? "" : DateUtil.createWorkDayDurationString(estimate);
+        return estimate == null || estimate.isZero() ? "" : DateUtil.createEstimateString(estimate);
     }
 
     /**

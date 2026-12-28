@@ -20,6 +20,7 @@ package de.bushnaq.abdalla.kassandra.ui.view;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.DetachEvent;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dnd.DropTarget;
@@ -145,6 +146,8 @@ public class SprintPlan extends Main implements AfterNavigationObserver, Filtera
     private final       FeatureApi                   featureApi;
     private final       PageFilter<Task>             filter                     = new PageFilter<>("task", "tasks", this::getSearchText);
     private final       FilterBar<Task>              filterBar;
+    /** Says how to fill a plan without tasks. */
+    private final       Div                          emptyState                 = new Div();
     private final       Div                          ganttChartContainer        = new Div();
     @Autowired
     private             GanttChartService            ganttChartService;
@@ -156,6 +159,7 @@ public class SprintPlan extends Main implements AfterNavigationObserver, Filtera
     private             CloseSprintDialogOpener      closeSprintDialogOpener;
     private             Button                       reopenSprintItem;
     private final       SmartHeader                  headerLayout;
+    private final       Paragraph                    hint                       = new Paragraph();
     private final       Div                          hours                      = new Div();
     private final       JsonMapper                   jsonMapper;
     private             User                         loggedInUser               = null;
@@ -223,10 +227,10 @@ public class SprintPlan extends Main implements AfterNavigationObserver, Filtera
             hours.addClassName("plan-hours");
             ganttChartContainer.setId(GANTT_CHART_CONTAINER_ID);
             ganttChartContainer.addClassName("plan-chart");
-            Paragraph hint = new Paragraph("Drag a task to another place to move it. Hold Ctrl and drag it onto another task to choose what "
+            hint.setText("Drag a task to another place to move it. Hold Ctrl and drag it onto another task to choose what "
                     + "comes before it, or use the column After.");
             hint.addClassName("plan-hint");
-            Div plan = new Div(oldDates, check, hours, ganttChartContainer, grid, hint);
+            Div plan = new Div(oldDates, check, hours, ganttChartContainer, emptyState, grid, hint);
             plan.addClassName("plan-main");
             createBacklogPanel();
             content.add(plan, backlogPanel);
@@ -259,9 +263,8 @@ public class SprintPlan extends Main implements AfterNavigationObserver, Filtera
             log.warn("No sprints found");
             headerLayout.setTitle("Plan");
             content.removeAll();
-            Paragraph message = new Paragraph("There is no sprint to plan. Create one in the list of sprints.");
-            message.addClassName("plan-hint");
-            content.add(message);
+            content.add(new EmptyState("There is no sprint to plan", "Create a sprint first. You only see the sprints of products that you have access to.")
+                    .addAction("Go to all sprints", () -> UI.getCurrent().navigate(AllSprintsTimeline.class)));
             Stream.of(editButton, moreButton, addButton, startButton).forEach(component -> component.setVisible(false));
             return;
         }
@@ -561,7 +564,10 @@ public class SprintPlan extends Main implements AfterNavigationObserver, Filtera
         saveButton.setVisible(editMode);
         cancelButton.setVisible(editMode);
         // Only one button has the strong color
-        addButton.setThemeVariant(ButtonVariant.LUMO_PRIMARY, !isInPlanning());
+        boolean empty   = sprint != null && sprint.getTasks().isEmpty(); // then the message has the strong color
+        boolean hasWork = sprint != null && sprint.getTasks().stream().anyMatch(PlanCheck::isWork);
+        startButton.setThemeVariant(ButtonVariant.LUMO_PRIMARY, hasWork);
+        addButton.setThemeVariant(ButtonVariant.LUMO_PRIMARY, !empty && !(isInPlanning() && hasWork));
         // Moving a task would save the open changes
         backlogGrid.setEnabled(!editMode);
     }
@@ -956,8 +962,10 @@ public class SprintPlan extends Main implements AfterNavigationObserver, Filtera
         backlogGrid.setExpandInitially(expandAllStories);
         updateTables();
 
+        updateEmptyState();
+
         // The backlog has no schedule
-        boolean hasChart = !isBacklog(sprint);
+        boolean hasChart = !isBacklog(sprint) && !sprint.getTasks().isEmpty();
         ganttChartContainer.setVisible(hasChart);
         if (hasChart) {
             refreshGanttChart();
@@ -968,9 +976,33 @@ public class SprintPlan extends Main implements AfterNavigationObserver, Filtera
         }
     }
 
+    /**
+     * Says how to fill a plan without tasks. The table stays if the backlog has tasks that can be dragged into it.
+     */
+    private void updateEmptyState() {
+        boolean empty       = sprint.getTasks().isEmpty();
+        boolean fromBacklog = isInPlanning() && backlogSprint != null && !backlogSprint.getTasks().isEmpty();
+        emptyState.removeAll();
+        emptyState.setVisible(empty);
+        grid.setVisible(!empty || fromBacklog);
+        hint.setVisible(!empty);
+        if (!empty) {
+            return;
+        }
+        if (sprint.isClosed()) {
+            emptyState.add(new EmptyState("This sprint has no tasks", "A closed sprint does not change. Open it again to add tasks."));
+            return;
+        }
+        emptyState.add(new EmptyState(isBacklog(sprint) ? "The backlog is empty" : "Add the first story",
+                "A story is a part of the work, for example \"Sign in\". Its tasks are the steps, each with an estimate and a person. "
+                        + (isBacklog(sprint) ? "The tasks wait here until you plan them in a sprint." : "Kassandra calculates the dates from them.")
+                        + (fromBacklog ? " You can also drag a task from the backlog into the table." : ""))
+                .addAction("Add a story", this::createStory).addAction("Add a task", () -> grid.createTask(loggedInUser)));
+    }
+
     private void updateDates() {
         LocalDateTime now  = ParameterOptions.getLocalNow();
-        String        text = sprint.getStart() == null || sprint.getEnd() == null ? ""
+        String        text = sprint.getStart() == null || sprint.getEnd() == null || sprint.getTasks().isEmpty() ? ""
                 : SprintKeyNumbers.formatDay(sprint.getStart(), now) + " to " + SprintKeyNumbers.formatDay(sprint.getEnd(), now);
         if (isInPlanning()) {
             text += text.isEmpty() ? "In planning" : ", in planning";

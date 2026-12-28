@@ -73,12 +73,6 @@
     text-align: start;
 }
 
-.sprint-overview-empty {
-    margin: 15vh auto;
-    text-align: center;
-    color: var(--k-soft);
-}
-
 /* Estimates of a closed sprint, compared with the worked hours */
 .sprint-estimates {
     box-sizing: border-box;

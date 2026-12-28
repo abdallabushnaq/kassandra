@@ -176,6 +176,6 @@ class MyWorkIT extends AbstractKeycloakUiTestUtil {
         seleniumHandler.getAndCheck("http://localhost:" + allocatedPort + "/ui/");
         seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("/ui/" + AllSprintsTimeline.ROUTE));
         seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "my_work");
-        seleniumHandler.waitUntil(ExpectedConditions.textToBePresentInElementLocated(By.cssSelector(".my-work-content"), "You have no open task in a running sprint."));
+        seleniumHandler.waitUntil(ExpectedConditions.textToBePresentInElementLocated(By.cssSelector(".my-work-content"), "You have no open task in a running sprint"));
     }
 }

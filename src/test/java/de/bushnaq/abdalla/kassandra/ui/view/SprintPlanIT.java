@@ -27,6 +27,7 @@ import de.bushnaq.abdalla.kassandra.dto.User;
 import de.bushnaq.abdalla.kassandra.dto.Version;
 import de.bushnaq.abdalla.kassandra.rest.api.ProductAclApi;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
+import de.bushnaq.abdalla.kassandra.ui.component.EmptyState;
 import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
 import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.component.TaskGrid;
@@ -112,7 +113,11 @@ class SprintPlanIT extends AbstractKeycloakUiTestUtil {
         aboutViewTester.login("christopher.paul@kassandra.org", "password", null, null, null);
         seleniumHandler.getAndCheck("http://localhost:" + allocatedPort + "/ui/" + SprintPlan.ROUTE
                 + "?sprint=" + sprint.getId() + "&users=");
-        seleniumHandler.waitForChartRendered(ChartIds.GANTT_CHART);
+        if (peg.taskApi.getAll(sprint.getId()).isEmpty()) {
+            seleniumHandler.waitForElementToBeClickable(EmptyState.ID_ACTION_PREFIX + 1); // there is no chart yet
+        } else {
+            seleniumHandler.waitForChartRendered(ChartIds.GANTT_CHART);
+        }
     }
 
     private Task taskNamed(Sprint sprint, String name) {
@@ -252,6 +257,8 @@ class SprintPlanIT extends AbstractKeycloakUiTestUtil {
     void deletedSessionSprintFallsBackToAnAvailableSprint() throws Exception {
         Sprint first = createSprint("Available sprint");
         Sprint deleted = createSprint(peg.featureApi.getById(first.getFeatureId()), "Deleted sprint");
+        peg.addParentTask("Available story", first, null, null);
+        peg.addParentTask("Deleted story", deleted, null, null);
 
         openSprint(deleted);
         peg.sprintApi.deleteById(deleted.getId());

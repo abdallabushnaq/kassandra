@@ -17,6 +17,7 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view;
 
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.UI;
@@ -70,6 +71,8 @@ public abstract class AbstractSprintsPage extends AbstractMainGrid<Sprint> imple
     private              AvatarService             avatarService;
     @Autowired
     private              FeatureApi                featureApi;
+    /** Shown while there is no sprint. */
+    private final        Div                       emptyState             = new Div();
     private              UUID                      featureId;
     private final        Map<UUID, Feature>        featureMap             = new HashMap<>();
     private final        PageFilter<Sprint>        filter                 = new PageFilter<>("sprint", "sprints", this::getSearchText);
@@ -124,7 +127,8 @@ public abstract class AbstractSprintsPage extends AbstractMainGrid<Sprint> imple
 
         HelpDrawer helpDrawer = new HelpDrawer(TITLE, "help/all-sprints-list.md", true);
         getSmartHeader().setHelpButton(helpDrawer.createToggleButton(HELP_BUTTON_ID));
-        add(helpDrawer);
+        emptyState.setWidthFull();
+        add(helpDrawer, emptyState);
     }
 
     @Override
@@ -159,6 +163,22 @@ public abstract class AbstractSprintsPage extends AbstractMainGrid<Sprint> imple
         Div cell = new Div(bar, new Span(percent + "%"));
         cell.addClassName("sprints-done");
         return cell;
+    }
+
+    /**
+     * Says what a new user needs before the first sprint.
+     */
+    private EmptyState createEmptyState() {
+        if (!getFeaturesForNewSprint().isEmpty()) {
+            return new EmptyState("Create your first sprint", "A sprint contains the stories and tasks of a feature. "
+                    + "Kassandra calculates its dates from the estimates and the people.")
+                    .addAction("Create a sprint", () -> openSprintDialog(null));
+        }
+        boolean hasProduct = productMap.values().stream().anyMatch(product -> !DefaultEntitiesInitializer.DEFAULT_NAME.equals(product.getName()));
+        return new EmptyState("There are no sprints yet", hasProduct
+                ? "A sprint belongs to a feature. Open your product and add a version and a feature first."
+                : "A sprint belongs to a feature of a product. Create a product first. You only see the products that you have access to.")
+                .addAction("Go to Products", () -> UI.getCurrent().navigate(Products.class));
     }
 
     private Map<String, String> getAddressParameters() {
@@ -342,6 +362,15 @@ public abstract class AbstractSprintsPage extends AbstractMainGrid<Sprint> imple
     }
 
     private void showFilteredSprints() {
+        boolean empty = allSprints.isEmpty();
+        emptyState.removeAll();
+        emptyState.setVisible(empty);
+        if (empty) {
+            emptyState.add(createEmptyState());
+        }
+        // A sprint needs a feature, and only one button has the strong color
+        getCreateButton().setVisible(!empty || !getFeaturesForNewSprint().isEmpty());
+        getCreateButton().setThemeVariant(ButtonVariant.LUMO_PRIMARY, !empty);
         showSprints(allSprints.stream().filter(filter).toList());
         updateAgentContext();
     }
