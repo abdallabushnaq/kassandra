@@ -31,18 +31,12 @@ class NameGeneratorTest {
 
     @Test
     void portraitsFitTheFirstName() {
-        for (String name : new String[]{"James Levine", "Paul Reifsnyder", "Randy Asmus"}) {
+        for (String name : new String[]{"Christopher Paul", "James Levine", "Paul Reifsnyder", "Randy Asmus"}) {
             assertEquals("man", nameGenerator.describePerson(name), name);
         }
-        assertEquals("Leo Crowe", nameGenerator.generateUserName(20));
-        assertEquals("man", nameGenerator.describePerson("Leo Crowe"));
-    }
-
-    /** A new prompt gives a new picture, so the people in the videos keep theirs. */
-    @Test
-    void portraitsThatFitKeepTheirPrompt() {
-        for (String name : new String[]{"Christopher Paul", "Grace Martin", "Kristen Hubbell", "Somebody Else"}) {
-            assertEquals("person", nameGenerator.describePerson(name), name);
+        for (String name : new String[]{"Grace Martin", "Kristen Hubbell"}) {
+            assertEquals("woman", nameGenerator.describePerson(name), name);
         }
+        assertEquals("person", nameGenerator.describePerson("Somebody Else"), "Nothing is known about other names");
     }
 }

@@ -30,12 +30,6 @@ import java.util.logging.Logger;
 public class NameGenerator {
     public static final  String       PROJECT_HUB_ORG = "@kassandra.org";
     private static final String       TASK_NOTES_DELIMITER = "\t";
-    /**
-     * The portraits of the first users were checked by eye. They keep their prompt, because every change of it gives
-     * a new picture. Only the portraits of these users did not fit the first name.
-     */
-    private static final int          CHECKED_PORTRAITS = 20;
-    private static final Set<String>  UNFITTING_PORTRAITS = Set.of("James Levine", "Paul Reifsnyder", "Randy Asmus");
     private static final Logger       logger          = Logger.getLogger(NameGenerator.class.getName().toLowerCase());
     private final        List<String> productNames;
     private final        List<String> projectNames;
@@ -151,18 +145,11 @@ public class NameGenerator {
      * Tells how a portrait describes a generated user, so that it fits the first name. Real users have no gender.
      *
      * @param name first and last name
-     * @return "man", "woman", or "person" for all other names and for portraits that already fit
+     * @return "man" or "woman", or "person" for a name that was not generated
      */
     public String describePerson(String name) {
-        for (int i = 0; i < userNames.size(); i++) {
-            if (generateUserName(i).equals(name)) {
-                if (i < CHECKED_PORTRAITS && !UNFITTING_PORTRAITS.contains(name)) {
-                    return "person";
-                }
-                return userNames.get(i).getGender() == Gender.MALE ? "man" : "woman";
-            }
-        }
-        return "person";
+        return userNames.stream().filter(user -> name.equals(user.getFirstName() + " " + user.getLastName())).findFirst()
+                .map(user -> user.getGender() == Gender.MALE ? "man" : "woman").orElse("person");
     }
 
     public String generateVersionName(int index) {
