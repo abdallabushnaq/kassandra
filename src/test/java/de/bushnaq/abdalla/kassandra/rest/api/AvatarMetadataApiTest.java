@@ -570,6 +570,33 @@ public class AvatarMetadataApiTest extends AbstractTestUtil {
         }
     }
 
+    /**
+     * A new description needs a new image. Until it is there, the old one stays, and no empty folder is created.
+     */
+    @Test
+    void cacheKeepsTheOldImageUntilThereIsANewOne(@TempDir Path directory) throws Exception {
+        StableDiffusionService diffusion = mock(StableDiffusionService.class);
+        CacheAwareAvatarService service = cachedAvatarService(directory, diffusion, new StableDiffusionConfig());
+        when(diffusion.isAvailable()).thenReturn(true);
+        when(diffusion.text2ImgWithOriginal(anyString(), anyString(), anyInt(), isNull(), anyLong(), anyDouble()))
+                .thenReturn(new GeneratedImageResult(new byte[]{1}, "generated", new byte[]{2}, 42));
+        StableDiffusionService.setEnabled(true);
+        try {
+            service.generateLightAvatar("Compass", "old text", "blur", null, 7L);
+            List<Path> old = filesWithPrefix(directory.resolve("Compass"), "avatar-");
+            assertFalse(old.isEmpty());
+
+            when(diffusion.text2ImgWithOriginal(anyString(), anyString(), anyInt(), isNull(), anyLong(), anyDouble()))
+                    .thenThrow(new StableDiffusionException("not running"));
+            assertThrows(StableDiffusionException.class, () -> service.generateLightAvatar("Compass", "new text", "blur", null, 7L));
+            assertThrows(StableDiffusionException.class, () -> service.generateLightAvatar("Anchor", "new text", "blur", null, 7L));
+            assertEquals(old, filesWithPrefix(directory.resolve("Compass"), "avatar-"));
+            assertFalse(Files.exists(directory.resolve("Anchor")));
+        } finally {
+            StableDiffusionService.setEnabled(false);
+        }
+    }
+
     @Test
     void cacheSurfacesStorageErrors(@TempDir Path directory) throws Exception {
         Path notDirectory = Files.createFile(directory.resolve("not-a-directory"));

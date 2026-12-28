@@ -583,7 +583,7 @@ public class PersistingEntityGenerator {
 
     private String createAvatarPrompt(String name, Color color, int userIndex) {
         String prompt = AvatarPrompt.getDefaultAvatarPrompt(name);
-        prompt += ", depicting a person of " + generateEthnicity(userIndex) + " ethnicity, with " +
+        prompt += ", depicting a " + nameGenerator.describePerson(name) + " of " + generateEthnicity(userIndex) + " ethnicity, with " +
                 generateHairStyle(userIndex) + " and " + generateEyeColor(userIndex) + " eyes";
         String additionalAttributes = generateAdditionalAttributes(userIndex);
         if (!additionalAttributes.isEmpty()) {

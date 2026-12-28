@@ -152,11 +152,11 @@ public class CacheAwareAvatarService extends AvatarService {
         // Keep updates for this entity/type atomic with respect to other threads using this service.
         synchronized (LOCKS[(lockKey.hashCode() & Integer.MAX_VALUE) % LOCKS.length]) {
             try {
-                Files.createDirectories(entryDirectory);
+                Files.createDirectories(cacheDirectory);
                 JsonNode manifestNode = null;
                 boolean  matchingPair = false;
 
-                // Validate the pair manifest and invalidate this type if shared parameters or seed no longer match.
+                // Validate the pair manifest and ignore the cached images if shared parameters or seed no longer match.
                 if (Files.exists(manifest)) {
                     manifestNode = MAPPER.readTree(Files.readAllBytes(manifest));
                     if (manifestNode == null || !manifestNode.path("generationParameters").isObject()
@@ -171,11 +171,8 @@ public class CacheAwareAvatarService extends AvatarService {
                             : requestedSeed == cachedRequestedSeed && (requestedSeed < 0 || requestedSeed == cachedSeed);
                     matchingPair = manifestNode.path("generationParameters").equals(requestedPairParameters) && seedMatches;
                     if (!matchingPair) {
-                        deleteCachedType(entryDirectory, kind);
                         manifestNode = null;
                     }
-                } else {
-                    deleteCachedType(entryDirectory, kind);
                 }
 
                 // Reuse a variant only when both the pair manifest and its complete per-theme metadata match.
@@ -217,6 +214,12 @@ public class CacheAwareAvatarService extends AvatarService {
                 if (result == null || result.getOriginalImage() == null || result.getOriginalImage().length == 0
                         || result.getResizedImage() == null || result.getResizedImage().length == 0) {
                     throw new IllegalStateException("Stable Diffusion returned an incomplete result for cache entry: " + entry);
+                }
+
+                // The old images stay until there is a new one, for example while Stable Diffusion is not running.
+                Files.createDirectories(entryDirectory);
+                if (!matchingPair) {
+                    deleteCachedType(entryDirectory, kind);
                 }
 
                 // Record the generation inputs and result metadata alongside the cached image file names.
