@@ -26,6 +26,7 @@ import de.bushnaq.abdalla.kassandra.ui.dialog.ImagePromptDialog;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.IntroductionVideoNarration;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractKeycloakUiTestUtil;
+import de.bushnaq.abdalla.kassandra.ui.util.selenium.BrowserWindow;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -210,6 +211,12 @@ public abstract class AbstractIntroductionVideo extends AbstractKeycloakUiTestUt
         if (HumanizedSeleniumHandler.isSeleniumHeadless()) {
             log.info("Running in headless mode; skipping introduction video recording.");
             return;
+        }
+        try {
+            BrowserWindow.bringToFront(seleniumHandler.getDriver());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
         }
         seleniumHandler.startRecording(InstructionVideo.TARGET_FOLDER, prepareVideoName(video.getTitle() + " " + InstructionVideo.VIDEO_SUBTITLE + "-" + video.getVersion()));
         createSideCar();

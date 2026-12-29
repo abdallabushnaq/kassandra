@@ -22,6 +22,7 @@ import de.bushnaq.abdalla.kassandra.ai.tts.narrator.Narrator;
 import de.bushnaq.abdalla.kassandra.ai.tts.narrator.NarratorAttribute;
 import de.bushnaq.abdalla.kassandra.ui.MainLayout;
 import de.bushnaq.abdalla.kassandra.ui.component.FilterBar;
+import de.bushnaq.abdalla.kassandra.ui.component.SentencePanel;
 import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.util.ChartIds;
@@ -38,6 +39,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.Point;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -48,6 +51,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -165,7 +170,10 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "sprints");
         seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("/ui/" + AllSprintsTimeline.ROUTE));
         paul.narrate(NORMAL, "A sprint is a piece of work with a start and an end. The timeline shows all of them: closed, running and in planning.").pause();
-        paul.narrate(NORMAL, "Orange means that a sprint needs attention. The table below tells me why, for example because the sprint should have ended days ago.").pause();
+        narrateAlong(paul, "Orange means that a sprint needs attention. The table below tells me why, for example because the sprint should have ended days ago.",
+                "const cells = [...document.querySelectorAll('#" + AllSprintsTimeline.ATTENTION_TABLE + " vaadin-grid-cell-content')].filter(e => e.offsetHeight > 0).map(e => at(e, .3));"
+                        + "const left = Math.min(...cells.map(cell => cell[0]));"
+                        + "return cells.filter(cell => cell[0] === left).sort((a, b) => a[1] - b[1]);");
         paul.narrate(NORMAL, "The menu on the left shows the same sprints on every page, so the sprints that need attention are always one click away.").pause();
         //---------------------------------------------------------------------------------------
         logHeader("Sprint overview");
@@ -176,9 +184,19 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         seleniumHandler.waitForChartRendered(ChartIds.GANTT_BURNDOWN_CHART);
         assertEquals("London", seleniumHandler.findElement(By.cssSelector(".smart-header-title")).getText(),
                 "The overview should display the London sprint");
-        paul.narrate(NORMAL, "The Overview starts with the most important fact in one sentence. Below it are four numbers: how far we are behind the plan, how much work is left, how much is done, and when we planned to end.").pause();
-        paul.narrate(NORMAL, "The chart shows the plan and the progress together. The upper half is the burndown chart. The line shows how much work is left, and it should stay between the best case and the worst case.").pause();
-        paul.narrate(NORMAL, "The lower half is the Gantt chart. It shows who works on which task, and when. There is a video about this chart, if you want to know more.").pause();
+        narrateAlong(paul, "The Overview starts with the most important fact in one sentence. Below it are four numbers: how far we are behind the plan, how much work is left, how much is done, and when we planned to end.",
+                "const text = document.getElementById('" + SentencePanel.ID_PANEL + "'), numbers = [...document.getElementById('" + SprintOverview.KEY_NUMBERS_ID + "').children];"
+                        + "return [at(text, .05), at(text, .25), at(text, .4), ...numbers.flatMap(e => [at(e, .15), at(e, .2)])];");
+        narrateAlong(paul, "The chart shows the plan and the progress together. The upper half is the burndown chart. The line shows how much work is left, and it should stay between the best case and the worst case.",
+                """
+                        const days = {};
+                        for (const point of document.querySelectorAll('circle.burndown-actual-point')) {
+                            const [x, y] = at(point, .5);
+                            if (!days[x] || y - 14 < days[x][1]) days[x] = [x, y - 14];
+                        }
+                        return Object.values(days).sort((a, b) => a[0] - b[0]);""");
+        narrateAlong(paul, "The lower half is the Gantt chart. It shows who works on which task, and when. There is a video about this chart, if you want to know more.",
+                "return [...document.querySelectorAll('[data-task-id]')].map(e => at(e, .5)).sort((a, b) => a[1] - b[1]);");
         //---------------------------------------------------------------------------------------
         logHeader("Board");
         //---------------------------------------------------------------------------------------
@@ -236,7 +254,7 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         seleniumHandler.click(Products.MENU_ITEM_ID);
         seleniumHandler.waitForElementToBeClickable(Products.PRODUCT_LIST_PAGE_TITLE);
         seleniumHandler.click(Products.PRODUCT_AI_PANEL_BUTTON);
-        paul.narrate(NORMAL, "The Kassandra agent answers questions and also does work for you, for example creating a product or a sprint. It can only see and change what you can see and change.").pause();
+        paul.narrateAsync(NORMAL, "The Kassandra agent answers questions and also does work for you, for example creating a product or a sprint. It can only see and change what you can see and change.");
         if (HumanizedSeleniumHandler.isSeleniumHeadless()) {
             log.info("Skipping the AI question in headless mode because no AI service is expected.");
         } else {
@@ -261,4 +279,26 @@ public class V01KassandraIntroductionVideoIT extends AbstractIntroductionVideo {
         seleniumHandler.waitUntilBrowserClosed(5000);
     }
 
+    /**
+     * Moves the mouse along the things that are explained, for as long as the sentence takes.
+     *
+     * @param script returns the points in the window; at(element, x) is the point at the part x of its width
+     */
+    @SuppressWarnings("unchecked")
+    private void narrateAlong(Narrator narrator, String text, String script) throws Exception {
+        List<Point> path = ((List<List<Number>>) ((JavascriptExecutor) seleniumHandler.getDriver()).executeScript("""
+                const at = (element, x) => {
+                    const box = element.getBoundingClientRect();
+                    return [Math.round(box.left + box.width * x), Math.round(box.top + box.height / 2)];
+                };
+                """ + script)).stream().map(point -> new Point(point.get(0).intValue(), point.get(1).intValue())).toList();
+        assertTrue(path.size() > 3, "The page should show what is explained: " + text);
+        log.info("Mouse path: {}", path);
+        narrator.narrateAsync(NORMAL, text);
+        seleniumHandler.moveMouseAlong(path, narrator.getLength());
+        if (narrator.getPlayback() != null) {
+            narrator.getPlayback().await();
+        }
+        narrator.pause();
+    }
 }
