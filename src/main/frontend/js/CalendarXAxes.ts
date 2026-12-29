@@ -16,6 +16,9 @@ import type {CalendarAxesZoomSettings} from './CalendarAxesZoomSettings.js';
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
+/** Width of a day on the screen from which each day has a line. The widest day has 32 pixels. */
+const DAY_LINES_MIN_WIDTH = 28;
+
 type LabelUnit = 'week' | 'month' | 'year';
 
 export class CalendarXAxes {
@@ -125,6 +128,11 @@ export class CalendarXAxes {
     /** True if single days are wide enough for weekends, lines and the replay slider. */
     isDayBarsVisible(): boolean {
         return this.getEffectiveDayWidth() >= this.zoomSettings.dayOfWeekMinDayWidth;
+    }
+
+    /** True if the days are so wide that each one needs a line. */
+    areDayLinesVisible(): boolean {
+        return this.getEffectiveDayWidth() >= DAY_LINES_MIN_WIDTH;
     }
 
     isDayOfMonthVisible(): boolean {

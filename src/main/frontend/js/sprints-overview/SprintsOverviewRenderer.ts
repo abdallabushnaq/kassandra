@@ -358,12 +358,6 @@ export class SprintsOverviewRenderer extends AbstractRenderer {
         this.diagram.initPosition(x, y + this.calendarXAxes.getHeight());
     }
 
-    override drawDayBars(g: SVGElement, currentDay: Date, layer: RenderLayer): void {
-        super.drawDayBars(g, currentDay, layer);
-        if (layer === RenderLayer.BORDERS)
-            this.drawDateLine(g, currentDay, this.diagram.y, this.diagram.height);
-    }
-
     drawCalendar(svg: SVGElement, drawDays: boolean, viewportWidth: number = this.diagram.width): void {
         this.calendarXAxes.drawCalendar(svg, drawDays, viewportWidth);
     }

@@ -29,6 +29,7 @@ import org.springframework.stereotype.Component;
 
 import java.awt.*;
 import java.awt.event.InputEvent;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -832,6 +833,34 @@ public class HumanizedSeleniumHandler extends SeleniumHandler {
         } catch (Exception e) {
             log.warn("Failed to move mouse to element: {}", e.getMessage());
             // Continue with normal Selenium click even if mouse movement fails
+        }
+    }
+
+    /**
+     * Moves the mouse to the first point and then slowly along all points, to show a line to the viewer.
+     *
+     * @param path     points in the page, from the first to the last
+     * @param duration time for the whole movement
+     */
+    public void moveMouseAlong(List<Point> path, Duration duration) {
+        if (!isHumanize() || isSeleniumHeadless() || !isMoveMouse() || getRobot() == null) {
+            return;
+        }
+        Point          window = getDriver().manage().window().getPosition();
+        int            left   = Math.max(window.getX(), 0);
+        int            top    = Math.max(window.getY(), 0) + getBrowserChromeHeight();
+        java.awt.Point mouse  = MouseInfo.getPointerInfo().getLocation();
+        long           end    = System.nanoTime() + duration.toNanos();
+        humanLikeMouseMove(mouse.x, mouse.y, left + path.getFirst().getX(), top + path.getFirst().getY());
+        long start = System.nanoTime();
+        for (long now = start; now < end; now = System.nanoTime()) {
+            double position = (path.size() - 1.0) * (now - start) / (end - start);
+            Point  from     = path.get((int) position);
+            Point  to       = path.get(Math.min((int) position + 1, path.size() - 1));
+            double part     = position - (int) position;
+            getRobot().mouseMove((int) Math.round(left + from.getX() + (to.getX() - from.getX()) * part),
+                    (int) Math.round(top + from.getY() + (to.getY() - from.getY()) * part));
+            wait(15);
         }
     }
 

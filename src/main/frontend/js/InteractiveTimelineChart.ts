@@ -145,6 +145,8 @@ export class InteractiveTimelineChart<TChart extends TimelineChart> implements C
     private readonly registeredEventListeners: RegisteredEventListener[] = [];
     private readonly DEFAULT_SCALE = 0.75;
     private dayWidth: number;
+    /** Nobody has moved or zoomed the chart yet, so it finds its start again when the window changes its size. */
+    private isInitialView = false;
     private scrollOffset = 0;
     private renderedScrollOffset = 0;
     private lazyRedrawTimerId: ReturnType<typeof setTimeout> | null = null;
@@ -231,7 +233,12 @@ export class InteractiveTimelineChart<TChart extends TimelineChart> implements C
             this.constrainScrollYOffset();
             return;
         }
-        this.scrollOffset = this.options.initialScrollOffset(this.dayWidth, this.getContainerWidth());
+        this.isInitialView = true;
+        this.showInitialView();
+    }
+
+    private showInitialView(): void {
+        this.scrollOffset = this.options.initialScrollOffset(this.dayWidth, this.getContainerWidth() / this.visualScale);
     }
 
     private getContainerWidth(): number {
@@ -269,6 +276,7 @@ export class InteractiveTimelineChart<TChart extends TimelineChart> implements C
     }
 
     private scheduleSave(): void {
+        this.isInitialView = false;
         if (this.saveTimerId)
             clearTimeout(this.saveTimerId);
         this.saveTimerId = setTimeout(
@@ -440,6 +448,7 @@ export class InteractiveTimelineChart<TChart extends TimelineChart> implements C
         this.trackPointerMovement(event);
         if (this.options.onActivate && this.dragState.maxMovement < 5)
             return;
+        this.isInitialView = false;
         this.scrollOffset = this.dragState.startOffset
             - (event.clientX - this.dragState.startX) / (this.dayWidth * this.visualScale);
         this.constrainScrollOffset();
@@ -491,7 +500,11 @@ export class InteractiveTimelineChart<TChart extends TimelineChart> implements C
     private observeResize(): void {
         if (typeof ResizeObserver === 'undefined')
             return;
-        this.resizeObserver = new ResizeObserver(() => this.scheduleRender());
+        this.resizeObserver = new ResizeObserver(() => {
+            if (this.isInitialView)
+                this.showInitialView();
+            this.scheduleRender();
+        });
         this.resizeObserver.observe(this.options.container);
     }
 }
