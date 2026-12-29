@@ -33,20 +33,22 @@ import java.time.LocalDateTime;
  */
 @Data
 @NoArgsConstructor
-@JsonPropertyOrder({"sprintId", "name", "featureId", "userId", "start", "end", "releaseDate", "originalEstimation", "remaining", "worked", "status", "lightAvatarHash"})
+@JsonPropertyOrder({"sprintId", "name", "featureId", "userId", "start", "end", "releaseDate", "forecastProblem", "originalEstimation", "remaining", "worked", "status", "lightAvatarHash"})
 @Schema(description = "A sprint belonging to a feature")
 public class SprintDto {
     @Schema(description = "Avatar hash for cache-busting")
     private String        lightAvatarHash;
-    @Schema(description = "Sprint end datetime (ISO 8601)")
+    @Schema(description = "Planned end of the sprint (ISO 8601)")
     private LocalDateTime end;
     @Schema(description = "Feature this sprint belongs to")
     private UUID          featureId;
+    @Schema(description = "Why there is no forecast of the release date, or null")
+    private String        forecastProblem;
     @Schema(description = "Unique sprint name")
     private String        name;
     @Schema(description = "Original effort estimation (ISO 8601 duration)")
     private Duration      originalEstimation;
-    @Schema(description = "Calculated release date (ISO 8601)")
+    @Schema(description = "Forecast of the day on which all work is done, or the day of the last work if the sprint is finished (ISO 8601)")
     private LocalDateTime releaseDate;
     @Schema(description = "Remaining effort (ISO 8601 duration)")
     private Duration      remaining;
@@ -78,7 +80,7 @@ public class SprintDto {
 
     public static SprintDto from(Sprint sprint) {
         if (sprint == null) return null;
-        return new SprintDto(
+        SprintDto dto = new SprintDto(
                 sprint.getId(),
                 sprint.getName(),
                 sprint.getFeatureId(),
@@ -92,5 +94,7 @@ public class SprintDto {
                 sprint.getStatus(),
                 sprint.getUserId()
         );
+        dto.forecastProblem = sprint.getForecastProblem();
+        return dto;
     }
 }

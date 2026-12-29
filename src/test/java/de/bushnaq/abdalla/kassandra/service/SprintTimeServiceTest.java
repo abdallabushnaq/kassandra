@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -126,6 +127,30 @@ class SprintTimeServiceTest {
         when(worklogRepository.findTimesBySprintIdIn(any())).thenReturn(moreLogs);
         service.refreshTimes(List.of(sprint));
         verify(sprintDataLoader, times(2)).load(any(), any());
+    }
+
+    @Test
+    void aLateSprintGetsItsForecastAndTheReasonIfThereIsNone() {
+        LocalDateTime now    = ParameterOptions.getLocalNow();
+        Sprint        sprint = createSprint(Status.STARTED);
+        sprint.setStart(now.minusDays(28));
+        sprint.setEnd(now.minusDays(7));
+        sprint.setReleaseDate(now.minusDays(20)); // saved long ago
+        Sprint loaded = createSprint(Status.STARTED);
+        loaded.setStart(sprint.getStart());
+        loaded.setEnd(sprint.getEnd());
+        loaded.setReleaseDate(now.plusDays(3));
+        when(sprintDataLoader.load(any(), any())).thenReturn(loaded);
+        service.refreshTimes(List.of(sprint));
+        assertEquals(now.plusDays(3), sprint.getReleaseDate());
+
+        var tasks = List.of(createTask(UUID.randomUUID(), sprint, 10));
+        when(taskRepository.findEstimatesBySprintIdIn(any())).thenReturn(tasks);
+        loaded.setReleaseDate(null);
+        loaded.setForecastProblem("no person");
+        service.refreshTimes(List.of(sprint));
+        assertNull(sprint.getReleaseDate());
+        assertEquals("no person", sprint.getForecastProblem());
     }
 
     @Test

@@ -18,8 +18,11 @@
 package de.bushnaq.abdalla.kassandra.rest.api;
 
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
+import de.bushnaq.abdalla.kassandra.ai.filter.dto.sprint.SprintFilterDto;
+import de.bushnaq.abdalla.kassandra.ai.mcp.api.sprint.SprintTools;
 import de.bushnaq.abdalla.kassandra.dto.*;
 import de.bushnaq.abdalla.kassandra.report.gantt.SprintDates;
+import de.bushnaq.abdalla.kassandra.service.SprintTimeService;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintDelay;
 import de.bushnaq.abdalla.kassandra.util.AbstractTestUtil;
 import de.bushnaq.abdalla.kassandra.util.PersistingEntityGenerator;
@@ -63,6 +66,10 @@ public class SprintScheduleApiTest extends AbstractTestUtil {
     private PersistingEntityGenerator         peg;
     private Product                           product;
     private Sprint                            sprint;
+    @Autowired
+    private SprintTimeService                 sprintTimeService;
+    @Autowired
+    private SprintTools                       sprintTools;
     private Task                              story;
     @Autowired
     private UndoRedoApi                       undoRedoApi;
@@ -190,6 +197,46 @@ public class SprintScheduleApiTest extends AbstractTestUtil {
         assertTrue(delay.schedule().isPositive(), "delay " + delay.schedule());
         setNow(1);
         assertTrue(SprintDelay.of(load(), ParameterOptions.getLocalNow()).schedule().compareTo(delay.schedule()) < 0);
+    }
+
+    /** The page of the sprint, the lists with their AI filter, and the agent. */
+    private void assertSameForecast(Sprint page) {
+        Sprint listed = peg.sprintApi.getAll().stream().filter(other -> other.getId().equals(sprint.getId())).findFirst().orElseThrow();
+        sprintTimeService.refreshTimes(List.of(listed));
+        assertEquals(page.getReleaseDate(), SprintFilterDto.from(listed).getReleaseDate(), "AI filter");
+        var inList = sprintTools.getAllSprints().stream().filter(other -> other.getSprintId().equals(sprint.getId())).findFirst().orElseThrow();
+        for (var answer : List.of(inList, sprintTools.getSprintById(sprint.getId()), sprintTools.getSprintByName(sprint.getFeatureId(), sprint.getName()))) {
+            assertEquals(page.getReleaseDate(), answer.getReleaseDate(), "agent");
+            assertEquals(page.getForecastProblem(), answer.getForecastProblem(), "agent");
+            assertEquals(page.getRemaining(), answer.getRemaining(), "agent");
+        }
+    }
+
+    @Test
+    @WithMockUser(username = "admin-user", roles = "ADMIN")
+    void theAgentAndTheListsGiveTheForecastOfThePage() {
+        start();
+        Sprint page = load();
+        assertNotNull(page.getForecastProblem(), "nobody works on the tasks");
+        assertSameForecast(page);
+
+        User person = peg.addRandomUser(LocalDate.parse("2025-08-01"));
+        for (Task task : List.of(design, code)) {
+            Task stored = peg.taskApi.getById(task.getId());
+            stored.setResourceId(person.getId());
+            peg.taskApi.update(stored);
+        }
+        page = load();
+        assertNotNull(page.getReleaseDate());
+        assertSameForecast(page);
+        LocalDateTime first = page.getReleaseDate();
+
+        setNow(14); // the planned end is over, and only a little work is done
+        Task stored = peg.taskApi.getById(design.getId());
+        peg.addWorklog(stored, person, MONDAY.plusDays(1), Duration.ofHours(1), "slow start");
+        page = load();
+        assertTrue(page.getReleaseDate().isAfter(first));
+        assertSameForecast(page);
     }
 
     @Test
