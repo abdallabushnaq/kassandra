@@ -18,46 +18,31 @@ import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import {renderVegaLite} from '../src/main/frontend/help/help-vega-lite.ts';
 
-const markdown = await readFile(new URL('../src/main/resources/help/quality-board.md', import.meta.url), 'utf8');
+const markdown = await readFile(new URL('../src/main/resources/help/sprint-overview.md', import.meta.url), 'utf8');
 const source = markdown.match(/```vega-lite\s*\n([\s\S]*?)\n```/)?.[1];
-assert.ok(source, 'Quality Board help must contain a Vega-Lite diagram');
+assert.ok(source, 'The help of the sprint overview must contain a Vega-Lite diagram');
 
-test('renders all calculated Quality Board values in both themes', async () => {
+test('renders all values of the sprint in both themes', async () => {
   for (const dark of [false, true]) {
     const {svg, description} = await renderVegaLite(source, dark);
     assert.match(svg, /<svg/);
-    assert.match(description, /eight Quality Board values/);
-    for (const text of [
-      'Current effort delay: 1 pd',
-      'Current schedule delay: 1.25 days',
-      'Extrapolated schedule delay: 3 days',
-      'Effort estimate: 10 pd',
-      'Extrapolated release: day 13',
-      'Effort spent: 4 pd',
-      'Remaining effort estimate: 6 pd',
-      'Expected progress: 50%',
-      'Planned end',
-    ]) {
-      assert.ok(svg.includes(text), text);
+    assert.match(description, /burn-down schematic/);
+    for (const text of ['Current Effort Delay', 'Current Schedule Delay', 'Extrapolated Schedule Delay', 'Effort Estimate',
+      'Extrapolated Sprint Release Date', 'Effort Spent', 'Remaining Effort Estimate', 'Expected Progress', 'Sprint End Date']) {
+      assert.ok(svg.includes(`>${text}<`), text);
     }
     assert.ok(svg.includes(dark ? '#e6edf3' : '#263746'), 'theme text color');
+    assert.ok(svg.includes('#c33c3c'), 'the forecast is later than the plan');
   }
 });
 
-test('recalculates the example when the input values change', async () => {
+test('the forecast starts with the work of today and ends on the release day', () => {
   const spec = JSON.parse(source);
-  spec.params.find((param) => param.name === 'spent').value = 5;
-  const {svg} = await renderVegaLite(JSON.stringify(spec), false);
-  for (const text of ['Current effort delay: 0 pd', 'Current schedule delay: 0 days',
-    'Extrapolated schedule delay: 0 days', 'Extrapolated release: day 10',
-    'Effort spent: 5 pd', 'Remaining effort estimate: 5 pd']) {
-    assert.ok(svg.includes(text), text);
-  }
-  spec.params.find((param) => param.name === 'spent').value = 8;
-  const early = await renderVegaLite(JSON.stringify(spec), false);
-  assert.ok(early.svg.includes('Extrapolated schedule delay: 0 days'));
-  assert.ok(early.svg.includes('Extrapolated release: day 7'));
-  assert.ok(early.svg.includes('#168046'));
+  const value = (name) => spec.params.find((param) => param.name === name).value;
+  const points = spec.layer.find((layer) => layer.name === 'forecastLine').data.values;
+  assert.deepEqual(points[0], {forecastDay_x: value('elapsed_x'), forecastEffort_pd: value('totalEffort_pd') - value('effortSpent_pd')});
+  const release = Number(spec.transform.find((step) => step.as === 'forecastRelease_x').calculate);
+  assert.deepEqual(points.at(-1), {forecastDay_x: release, forecastEffort_pd: 0});
 });
 
 test('renders a general self-contained diagram', async () => {

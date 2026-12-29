@@ -17,15 +17,13 @@
 
 package de.bushnaq.abdalla.kassandra.ui.view.util;
 
-import de.bushnaq.abdalla.kassandra.ui.MainLayout;
-import de.bushnaq.abdalla.kassandra.ui.component.SideMenu;
 import de.bushnaq.abdalla.kassandra.ui.dialog.ConfirmDialog;
 import de.bushnaq.abdalla.kassandra.ui.dialog.SprintDialog;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.SprintOverview;
 import de.bushnaq.abdalla.kassandra.ui.view.AllSprintsList;
-import de.bushnaq.abdalla.kassandra.ui.view.AllSprintsTimeline;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import static de.bushnaq.abdalla.kassandra.ui.view.AllSprintsList.SPRINT_GRID_NAME_PREFIX;
@@ -44,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * and Sprints contain Tasks.
  */
 @Component
+@Lazy
 public class AllSprintsListTester extends AbstractViewTester {
 
     /**
@@ -83,12 +82,8 @@ public class AllSprintsListTester extends AbstractViewTester {
      * Opens the list with all sprints of the user.
      */
     public void switchToList() {
-        seleniumHandler.click(SideMenu.ID_SECTION_PREFIX + "sprints");
-        // The tabs are only ready when the page is, an earlier click gets lost
-        seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().split("\\?")[0].endsWith("/ui/" + AllSprintsTimeline.ROUTE));
-        seleniumHandler.waitForElementToBeClickable(AllSprintsTimeline.SPRINT_LIST_PAGE_TITLE);
-        seleniumHandler.click(MainLayout.ID_TAB_BASE + AllSprintsList.ROUTE);
-        seleniumHandler.waitUntil(driver -> driver.getCurrentUrl().contains("/ui/" + AllSprintsList.ROUTE));
+        // A click on the tab gets lost when the page is still loading
+        seleniumHandler.getAndCheck("http://localhost:" + port + "/ui/" + AllSprintsList.ROUTE);
         seleniumHandler.waitForElementToBeClickable(AllSprintsList.SPRINT_LIST_PAGE_TITLE);
     }
 
