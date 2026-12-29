@@ -57,8 +57,8 @@ public class SprintTimeService {
 
     /**
      * Replaces the saved times of the started sprints by the logged times, like the sprint overview does. The saved
-     * times can be old, because they are not updated when somebody logs work. Also sets how far the running sprints
-     * are behind their plan.
+     * times can be old, because they are not updated when somebody logs work. Also sets the forecast, and how far the
+     * sprints are behind their plan.
      *
      * @param sprints sprints that the user may see; they are changed, but not saved
      */
@@ -71,6 +71,7 @@ public class SprintTimeService {
         started.values().forEach(sprint -> {
             sprint.setWorked(Duration.ZERO);
             sprint.setRemaining(Duration.ZERO);
+            sprint.setReleaseDate(null);
         });
         Map<UUID, Duration> worked    = new HashMap<>();
         Map<UUID, Duration> remaining = new HashMap<>();
@@ -98,8 +99,7 @@ public class SprintTimeService {
      * again when something has changed.
      */
     private void setPlanDelay(Sprint sprint, int plan, LocalDateTime now) {
-        if (sprint.getStart() == null || sprint.getEnd() == null || sprint.getStart().isAfter(now) || sprint.getEnd().isBefore(now)
-                || sprint.getRemaining().isZero()) {
+        if (sprint.getStart() == null || sprint.getEnd() == null) {
             return;
         }
         PlanState  state = new PlanState(now.toLocalDate(), sprint.getStart(), sprint.getEnd(), sprint.getWorked(), sprint.getRemaining(), plan);
@@ -109,7 +109,8 @@ public class SprintTimeService {
                 Sprint      loaded = sprintDataLoader.load(sprint.getId(), now);
                 SprintDelay delay  = SprintDelay.of(loaded, now);
                 known = new KnownDelay(state, System.nanoTime(), delay.schedule(), delay.scheduleFraction(),
-                        ReportUtil.calculateReleaseScheduleDelayFraction(loaded.getStart(), loaded.getEnd(), loaded.getReleaseDate()));
+                        ReportUtil.calculateReleaseScheduleDelayFraction(loaded.getStart(), loaded.getEnd(), loaded.getReleaseDate()),
+                        loaded.getReleaseDate(), loaded.getForecastProblem());
                 delays.put(sprint.getId(), known);
             } catch (Exception e) {
                 log.warn("Cannot calculate how far sprint {} is behind its plan", sprint.getName(), e);
@@ -119,12 +120,15 @@ public class SprintTimeService {
         sprint.setPlanDelay(known.delay());
         sprint.setPlanDelayFraction(known.fraction());
         sprint.setForecastDelayFraction(known.forecastFraction());
+        sprint.setReleaseDate(known.releaseDate());
+        sprint.setForecastProblem(known.forecastProblem());
     }
 
     /** Everything that changes the delay. */
     private record PlanState(LocalDate day, LocalDateTime start, LocalDateTime end, Duration worked, Duration remaining, int plan) {
     }
 
-    private record KnownDelay(PlanState state, long calculated, Duration delay, Double fraction, Double forecastFraction) {
+    private record KnownDelay(PlanState state, long calculated, Duration delay, Double fraction, Double forecastFraction,
+                              LocalDateTime releaseDate, String forecastProblem) {
     }
 }

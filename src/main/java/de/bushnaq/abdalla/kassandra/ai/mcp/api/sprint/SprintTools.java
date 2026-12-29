@@ -32,6 +32,7 @@ import de.bushnaq.abdalla.kassandra.dto.util.IconPrompt;
 import de.bushnaq.abdalla.kassandra.rest.api.FeatureApi;
 import de.bushnaq.abdalla.kassandra.rest.api.SprintApi;
 import de.bushnaq.abdalla.kassandra.rest.api.VersionApi;
+import de.bushnaq.abdalla.kassandra.service.SprintTimeService;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintDataLoader;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintExplanationService;
 import lombok.extern.slf4j.Slf4j;
@@ -68,6 +69,8 @@ public class SprintTools {
     private SprintDataLoader sprintDataLoader;
     @Autowired
     private SprintExplanationService sprintExplanationService;
+    @Autowired
+    private SprintTimeService sprintTimeService;
 
     @ToolEffect(ToolEffect.Type.WRITE)
     @Tool(description = "Create a new sprint for a feature.", resultConverter = KassandraToolCallResultConverter.class)
@@ -134,6 +137,7 @@ public class SprintTools {
     @Tool(description = "Get all sprints accessible to the current user.", resultConverter = KassandraToolCallResultConverter.class)
     public List<SprintDto> getAllSprints() {
         List<Sprint> sprints = sprintApi.getAll();
+        sprintTimeService.refreshTimes(sprints);
         ToolActivityContextHolder.reportActivity("read " + sprints.size() + " sprints.");
         return sprints.stream().map(SprintDto::from).collect(Collectors.toList());
     }
@@ -143,6 +147,7 @@ public class SprintTools {
     public List<SprintDto> getAllSprintsByFeatureId(
             @ToolParam(description = "The featureId") UUID featureId) {
         List<Sprint> sprints = sprintApi.getAll(featureId);
+        sprintTimeService.refreshTimes(sprints);
         ToolActivityContextHolder.reportActivity("Found " + sprints.size() + " sprints for feature " + featureId + ".");
         return sprints.stream().map(SprintDto::from).collect(Collectors.toList());
     }
@@ -151,11 +156,7 @@ public class SprintTools {
     @Tool(description = "Get a sprint by its sprintId.", resultConverter = KassandraToolCallResultConverter.class)
     public SprintDto getSprintById(
             @ToolParam(description = "The sprintId") UUID sprintId) {
-        Sprint sprint = sprintApi.getById(sprintId);
-        if (sprint == null) {
-            throw new IllegalArgumentException("Sprint not found with ID: " + sprintId);
-        }
-        return SprintDto.from(sprint);
+        return load(sprintId);
     }
 
     @ToolEffect(ToolEffect.Type.READ)
@@ -164,7 +165,7 @@ public class SprintTools {
             @ToolParam(description = "The featureId the sprint belongs to") UUID featureId,
             @ToolParam(description = "The sprint name") String name) {
         return sprintApi.getByName(featureId, name)
-                .map(SprintDto::from)
+                .map(sprint -> load(sprint.getId()))
                 .orElseThrow(() -> new IllegalArgumentException("Sprint '" + name + "' not found in feature " + featureId));
     }
 
@@ -180,6 +181,11 @@ public class SprintTools {
         ToolActivityContextHolder.reportActivity("Updating sprint " + sprintId + " with name: " + name);
         sprint.setName(name);
         sprintApi.update(sprint);
-        return SprintDto.from(sprint);
+        return load(sprintId);
+    }
+
+    /** Loads a sprint with the same forecast and times that its page shows. The saved ones can be old. */
+    private SprintDto load(UUID sprintId) {
+        return SprintDto.from(sprintDataLoader.load(sprintId, ParameterOptions.getLocalNow()));
     }
 }
