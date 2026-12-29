@@ -524,7 +524,6 @@ public class AbstractGanttTestUtil extends AbstractTestUtil {
     }
 
     private void levelResources(Sprint sprint) throws Exception {
-        initializeInstances();
         GanttUtil         ganttUtil = new GanttUtil();
         GanttErrorHandler eh        = new GanttErrorHandler();
         if (sprint.getStart() == null)
