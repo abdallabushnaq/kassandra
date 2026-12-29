@@ -190,7 +190,7 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
             processQueryAndWaitForAnswer("Hi, give me a brief idea what you can do.");
         }
 
-        paul.narrate(NORMAL, "Everything we can do via the user interface, we can also do with the help of the agent.").pause();
+        paul.narrateAsync(NORMAL, "Everything we can do via the user interface, we can also do with the help of the agent.");
 
         if (agentEnabled) {
             processQueryAndWaitForAnswer("Add following new products Andromeda, Maestro and Hannibal and give the Team group access to all of them.");
@@ -204,7 +204,7 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
             assertTrue(peg.productApi.getByName("Hannibal").isPresent());//test
         }
 
-        paul.narrate(NORMAL, "Good, lets see if the agent can remember what it did. Lets delete the last 3 products.").pause();
+        paul.narrateAsync(NORMAL, "Good, lets see if the agent can remember what it did. Lets delete the last 3 products.");
         if (agentEnabled) {
             processQueryAndWaitForAnswer("Please delete the last 3 products you just created.");
         }
@@ -218,7 +218,7 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
             assertTrue(peg.productApi.getByName("Hannibal").isEmpty());//test
         }
 
-        paul.narrate(NORMAL, "Lets ask for something a little bit more complex involving reformatting.").pause();
+        paul.narrateAsync(NORMAL, "Lets ask for something a little bit more complex involving reformatting.");
         String        response    = agentEnabled
                 ? processQueryAndWaitForAnswer("List all products with their versions and features in a table so that every row has only one feature.")
                 : "";
@@ -242,7 +242,7 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
         paul.narrate(NORMAL, "As you can see, the agent has access to all information within the server, not just what you see on this page.").pause();
 
 
-        paul.narrate(NORMAL, "Lets open our product...");
+        paul.narrateAsync(NORMAL, "Lets open our product...");
         productsTester.selectProduct(productName);
         //---------------------------------------------------------------------------------------
         logHeader("Version AI");
@@ -255,7 +255,7 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
         if (agentEnabled && seleniumHandler.isEnabled()) {
             assertTrue(peg.versionApi.getByName(product.getId(), "2.0.0").isPresent()); //test
         }
-        paul.narrate(NORMAL, "Lets open the version.");
+        paul.narrateAsync(NORMAL, "Lets open the version.");
         versionTester.selectVersion(versionName);
         //---------------------------------------------------------------------------------------
 
@@ -263,14 +263,14 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
         logHeader("Feature AI");
         //---------------------------------------------------------------------------------------
 
+        paul.narrateAsync(NORMAL, "Again, the agent knows where we are.");
         if (agentEnabled) {
             processQueryAndWaitForAnswer("please rename '" + featureName + "' to 'Game Dashboard'.");
         }
         if (agentEnabled && seleniumHandler.isEnabled()) {
             assertTrue(peg.featureApi.getByName(version.getId(), "Game Dashboard").isPresent()); //test
         }
-        paul.narrate(NORMAL, "Again, the agent knows where we are.");
-        paul.narrate(NORMAL, "Now I open the sprints of this feature.");
+        paul.narrateAsync(NORMAL, "Now I open the sprints of this feature.");
         featureTester.selectFeature(agentEnabled ? "Game Dashboard" : featureName);
         //---------------------------------------------------------------------------------------
 
@@ -346,7 +346,7 @@ public class V14KassandraAgentIntroductionVideoIT extends AbstractIntroductionVi
      */
     private void explainSprintDelay(Narrator paul, boolean agentEnabled) throws Exception {
         logHeader("Sprint delay");
-        paul.narrate(NORMAL, "This is a really difficult question. I do not need to tell the agent which sprint I mean, because it knows what I am looking at.").pause();
+        paul.narrateAsync(NORMAL, "This is a really difficult question. I do not need to tell the agent which sprint I mean, because it knows what I am looking at.");
         if (!agentEnabled) {
             return;
         }
