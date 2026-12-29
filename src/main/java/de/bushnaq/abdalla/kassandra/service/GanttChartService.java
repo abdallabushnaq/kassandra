@@ -340,6 +340,8 @@ public class GanttChartService {
             end = now.toLocalDate();
         if (sprint.getStart().toLocalDate().isAfter(end))
             end = sprint.getStart().toLocalDate();
+        if (sprint.getReleaseDate() != null && sprint.getReleaseDate().toLocalDate().isAfter(end))
+            end = sprint.getReleaseDate().toLocalDate(); // absences also explain the forecast
         return end.plusDays(preRun + postRun);
     }
 

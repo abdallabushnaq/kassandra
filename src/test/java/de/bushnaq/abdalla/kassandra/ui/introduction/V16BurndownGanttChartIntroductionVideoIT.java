@@ -245,16 +245,23 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
         narrator.narrate(NORMAL, "The red line marks today in both charts.").pause();
         moveMouseTo(driver, findLabel(driver, "Planned end"));
         narrator.narrate(NORMAL, "This is the planned end of the sprint.").pause();
-        moveMouseTo(driver, findLabel(driver, "Forecast"));
-        narrator.narrate(NORMAL, "And this is the forecast. On this day, we expect to be done.").pause();
+        narrator.narrateAsync(NORMAL, "The forecast is much later, so I scroll to the right.");
+        ScrollOrigin chart = ScrollOrigin.fromElement(driver.findElement(By.cssSelector("#chart .gantt-inspection-viewport")));
+        scrollHorizontally(driver, chart, 1);
+        scrollHorizontally(driver, chart, 1);
+        awaitNarration(narrator);
+        WebElement forecast = findLabel(driver, "Forecast");
+        assertTrue(forecast.getText().startsWith("Forecast, May"), "The narration says that the work takes until May, but the chart says " + forecast.getText());
+        moveMouseTo(driver, forecast);
+        narrator.narrate(NORMAL, "This is the forecast. On this day, we expect to be done.").pause();
         WebElement extrapolationLine = findVisibleGuide(driver, "#chart .extrapolation-line", GUIDE_POSITION);
         moveMouseTo(driver, extrapolationLine);
         narrator.narrate(NORMAL,
-                "It comes from this dashed line. It takes the average pace of the team since the start of the sprint, and continues it until no work is left. "
-                        + "Here, the forecast is not later than the planned end, so the line is green. If it was later, it would be red.").pause();
+                "It comes from this dashed line. Kassandra plays the rest of the sprint, day by day, until no work is left. Everybody works on their own tasks, "
+                        + "at the pace of the work they have logged so far, and only on days on which they are there.").pause();
         narrator.narrate(NORMAL,
-                "But be careful. This is the average pace of three people, and we have just seen that only one of them still has work to do. "
-                        + "So the forecast is too optimistic here. Always look at the guardrails and the forecast together.").pause();
+                "Here, all the work that is left is mine, and I only work half days. The line is flat on weekends, on holidays, and during my vacation in April. "
+                        + "So it takes until May. That is later than the planned end, so the line is red. If we were on time, it would be green.").pause();
 
         demonstrateReplay(driver, browserWait, narrator);
 
@@ -335,7 +342,7 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
             seleniumHandler.wait(400);
         }
         awaitNarration(narrator);
-        narrator.narrate(NORMAL, "This was the end of February. The total work was still smaller, and the forecast was about a week earlier. "
+        narrator.narrate(NORMAL, "This was the end of February. The total work was still smaller, and the forecast was about two weeks earlier. "
                 + "This way, you can see how a sprint has changed over time.").pause();
         narrator.narrateAsync(NORMAL, "The End key brings us back to today.");
         new Actions(driver).sendKeys(Keys.END).perform();
@@ -384,7 +391,8 @@ public class V16BurndownGanttChartIntroductionVideoIT extends AbstractIntroducti
         WebElement label = driver.findElements(By.cssSelector("#chart .chart-label")).stream()
                 .filter(element -> element.getText().startsWith(name))
                 .findFirst()
-                .orElseThrow(() -> new IllegalStateException("The burndown chart has no label " + name));
+                .orElseThrow(() -> new IllegalStateException("The burndown chart has no label " + name + ", only "
+                        + driver.findElements(By.cssSelector("#chart .chart-label")).stream().map(element -> element.getAttribute("textContent")).toList()));
         assertTrue(isInsideViewport(driver, label), name + " should be visible while it is explained");
         return label;
     }

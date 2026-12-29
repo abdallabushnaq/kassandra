@@ -58,6 +58,7 @@ export function createGanttBurndownChart(
     const chart = new GanttBurndownChart(data, theme);
     const burndown = chart.renderers[0] as BurndownRenderer;
     const gantt = chart.renderers[1] as GanttRenderer;
+    const plannedDays = gantt.days; // without the days until a late forecast
     const inspection = new GanttTaskInteraction(container, gantt, theme);
     const viewport = inspection.viewport;
     const points = new BurndownPointInteraction(viewport, burndown);
@@ -129,7 +130,7 @@ export function createGanttBurndownChart(
             const referenceDate = gantt.currentDate || burndown.currentDate || new Date(data.meta.sprintStart);
             const todayIdx = DateUtils.calculateDayIndex(referenceDate, gantt.chartStart!);
             const visibleDays = containerWidth / dayWidth;
-            return Math.max(0, Math.min(gantt.days - visibleDays, todayIdx - visibleDays * 0.2));
+            return Math.max(0, Math.min(plannedDays - visibleDays, todayIdx - visibleDays * 0.2));
         },
     });
     const updateReplayFromPointer = (event: PointerEvent): void => {
