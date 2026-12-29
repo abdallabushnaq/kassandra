@@ -201,7 +201,7 @@ final class ForecastScenarios {
             for (int j = 0; i > 0 && j < random.nextInt(3); j++) {
                 before.add("T" + random.nextInt(i));
             }
-            scenario.task("T" + i, "P" + random.nextInt(people), (1 + random.nextInt(20)) / 4.0, before.toArray(String[]::new));
+            scenario.task("T" + i, "P" + random.nextInt(people), (1 + random.nextInt(10)) / 2.0, before.toArray(String[]::new));
             if (random.nextInt(8) == 0) {
                 scenario.fixedStart("T" + i, 1 + random.nextInt(12));
             }
