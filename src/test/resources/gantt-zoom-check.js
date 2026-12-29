@@ -805,6 +805,10 @@ export async function verifyGanttInspection(gantt, combined) {
                         {authorId: 'replay', start: '2025-06-03T08:00:00', timeSpentSeconds: 0, remainingEstimateSeconds: 1000},
                     ],
                 }];
+                // The server sends one forecast for each day, from the day before the first milestone until today.
+                const normalForecasts = data.forecasts;
+                data.forecasts = [{remainingSeconds: []}, ...['2025-06-10', '2025-06-10', '2025-06-07', '2025-06-07', '2025-06-07', '2025-06-07']
+                    .map((lastDay, index) => ({startDay: `2025-06-0${index + 1}`, lastDay, remainingSeconds: [54000, 27000, 0]}))];
                 const replayWorklogs = data.replayTasks[0].worklogs;
                 data.replayTasks[0].worklogs = [];
                 data.authors[0].workPerDay.fill(0);
@@ -894,7 +898,8 @@ export async function verifyGanttInspection(gantt, combined) {
                 assertEqual(detailsProgress(), '80%', 'selected task details follow latest estimate');
                 assertEqual(Number(progressBar().getAttribute('data-width')), finalBarWidth, 'progress bar returns to final width');
                 assertCondition(maxTick() < firstMaxTick, 'y-axis uses selected-day worked plus remaining', firstMaxTick, maxTick());
-                assertCondition(releaseLabel() !== firstRelease, 'release forecast changes with replay', firstRelease, releaseLabel());
+                assertEqual(firstRelease, 'Forecast, Jun 10', 'the first day shows its own forecast');
+                assertEqual(releaseLabel(), 'Forecast, Jun 7', 'release forecast changes with replay');
                 slider().dispatchEvent(new KeyboardEvent('keydown', {key: 'Home', bubbles: true, cancelable: true}));
                 await waitFor(() => Number(slider()?.getAttribute('aria-valuenow')) === -1, 'replay returns to pre-work day');
                 assertAbsent(document.querySelector('.burndown-actual-work'), 'returning to pre-work removes actual-work bars');
@@ -942,6 +947,7 @@ export async function verifyGanttInspection(gantt, combined) {
                 window.disposeKassandraChart('chart');
                 data.authors = normalAuthors;
                 data.replayTasks = normalReplayTasks;
+                data.forecasts = normalForecasts;
                 data.ganttGuideWithoutBuffer = normalGuideWithoutBuffer;
                 data.ganttGuideWithBuffer = normalGuideWithBuffer;
                 mount();

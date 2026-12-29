@@ -24,6 +24,7 @@ import de.bushnaq.abdalla.kassandra.repository.TaskRepository;
 import de.bushnaq.abdalla.kassandra.repository.WorklogRepository;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintDataLoader;
 import de.bushnaq.abdalla.kassandra.service.insights.SprintDelay;
+import de.bushnaq.abdalla.util.date.ReportUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -93,7 +94,7 @@ public class SprintTimeService {
     }
 
     /**
-     * Sets the same delay that the page of the sprint shows. This needs the complete sprint, so it is only calculated
+     * Sets the same delay and forecast that the page of the sprint shows. This needs the complete sprint, so it is only calculated
      * again when something has changed.
      */
     private void setPlanDelay(Sprint sprint, int plan, LocalDateTime now) {
@@ -105,8 +106,10 @@ public class SprintTimeService {
         KnownDelay known = delays.get(sprint.getId());
         if (known == null || !known.state().equals(state) || System.nanoTime() - known.calculated() > MAX_AGE.toNanos()) {
             try {
-                SprintDelay delay = SprintDelay.of(sprintDataLoader.load(sprint.getId(), now), now);
-                known = new KnownDelay(state, System.nanoTime(), delay.schedule(), delay.scheduleFraction());
+                Sprint      loaded = sprintDataLoader.load(sprint.getId(), now);
+                SprintDelay delay  = SprintDelay.of(loaded, now);
+                known = new KnownDelay(state, System.nanoTime(), delay.schedule(), delay.scheduleFraction(),
+                        ReportUtil.calculateReleaseScheduleDelayFraction(loaded.getStart(), loaded.getEnd(), loaded.getReleaseDate()));
                 delays.put(sprint.getId(), known);
             } catch (Exception e) {
                 log.warn("Cannot calculate how far sprint {} is behind its plan", sprint.getName(), e);
@@ -115,12 +118,13 @@ public class SprintTimeService {
         }
         sprint.setPlanDelay(known.delay());
         sprint.setPlanDelayFraction(known.fraction());
+        sprint.setForecastDelayFraction(known.forecastFraction());
     }
 
     /** Everything that changes the delay. */
     private record PlanState(LocalDate day, LocalDateTime start, LocalDateTime end, Duration worked, Duration remaining, int plan) {
     }
 
-    private record KnownDelay(PlanState state, long calculated, Duration delay, Double fraction) {
+    private record KnownDelay(PlanState state, long calculated, Duration delay, Double fraction, Double forecastFraction) {
     }
 }

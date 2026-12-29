@@ -20,7 +20,7 @@ import {ColorUtils} from '../ColorUtils.js';
 import {DateUtils} from '../DateUtils.js';
 import {SvgUtils} from '../SvgUtils.js';
 import {CalendarSize} from "../CalendarSize.js";
-import {GanttBurndownChartDto} from './dto/GanttBurndownChartDto.js';
+import {DayForecastDto, GanttBurndownChartDto} from './dto/GanttBurndownChartDto.js';
 import {BurndownMetaDto} from './dto/BurndownMetaDto.js';
 import {AbstractChart} from '../AbstractChart.js';
 import {LegendItem} from '../CaptionElement.js';
@@ -93,6 +93,8 @@ export class BurndownRenderer extends AbstractRenderer {
     private replayEndDate!: Date;
     private replayInitialized = false;
     private hasReplayWorklogs = false;
+    /** The forecast of the selected day. */
+    private forecast: DayForecastDto | null = null;
     private accumulatedWorkPerDay: number[][] = [];
     private replayAuthorEstimates: number[] = [];
     private readonly replayTaskProgress = new Map<string, number>();
@@ -324,27 +326,8 @@ export class BurndownRenderer extends AbstractRenderer {
         if (this.ganttWorkWithBufferPerDayAccumulated)
             this.maxWorked = Math.max(this.maxWorked, this.ganttWorkWithBufferPerDayAccumulated[0]);
 
-        // Sprint.recalculate and ReportUtil.calculateReleaseDate use the filtered totals.
-        let release: Date | null = null;
-        if (remaining === 0 && lastWorklog) {
-            release = lastWorklog;
-        } else if (worked !== 0) {
-            const start = this.milestones.get('S')!.time;
-            const workingDays = Math.ceil(this.maxActualWorked * DateUtils.calculateWorkingDaysIncluding(start, replayDate) / worked);
-            if (workingDays <= 300) {
-                release = new Date(start);
-                if (workingDays > 2) {
-                    let index = 1;
-                    while (index < workingDays) {
-                        if (DateUtils.isWorkDay(release))
-                            index++;
-                        release = DateUtils.addDay(release, 1);
-                    }
-                    while (!DateUtils.isWorkDay(release))
-                        release = DateUtils.addDay(release, 1);
-                }
-            }
-        }
+        this.forecast = this.data.forecasts[selectedSlot] ?? null;
+        const release = this.forecast?.lastDay ? DateUtils.getDayMidnight(new Date(this.forecast.lastDay)) : null;
         this.milestones.remove('R');
         if (release)
             this.milestones.add(release, 'R', 'Release (Estimated release date)');
@@ -454,14 +437,8 @@ export class BurndownRenderer extends AbstractRenderer {
                 this.drawOptimalBurnDownGuide(svg, firstDayX, this.eWorstWork, 'max-effort-guide');
             }
 
-            // release extrapolation (Velocity)
-            const releaseMilestone = this.milestones.get('R');
-            if (releaseMilestone) {
-                const x1 = startX - this.dayWidth / 2 + 1;
-                const y1 = this.diagram.y + this.diagram.height - this.calculateGraphHeight(this.maxActualWorked);
-                const x = firstDayX + (DateUtils.calculateDays(firstDay, releaseMilestone.time) - this.scrollOffset + this.calendarXAxes.priRun) * this.dayWidth + this.dayWidth / 2;
-                this.drawForecastLine(svg, x1, y1, x, this.diagram.y + this.diagram.height);
-            }
+            // forecast, one piece for each day
+            this.drawForecastLine(svg);
         }
 
         this.inspectionLayer = SvgUtils.createGroup({class: 'burndown-inspection-layer', 'pointer-events': 'none'});
@@ -477,7 +454,7 @@ export class BurndownRenderer extends AbstractRenderer {
         }));
         if (this.isPlannedBurnDownGuideAvailable())
             items.push({name: 'Guardrails', kind: 'lines', color: this.theme.burndownTheme.plannedGuideColor});
-        if (this.milestones.get('R'))
+        if (this.forecast?.remainingSeconds.length)
             items.push({name: 'Forecast', kind: 'line', color: this.extrapolationColor});
         return items;
     }
@@ -522,6 +499,9 @@ export class BurndownRenderer extends AbstractRenderer {
         if (today)
             this.drawLabel(svg, this.calculateDayX(today.time) + 6, this.diagram.y + 12,
                 `Today, ${MONTHS[today.time.getMonth()]} ${today.time.getDate()}`, this.theme.xAxesTheme.nowEventColor, 'start');
+        if (this.forecast?.problem)
+            this.drawLabel(svg, this.containerWidth / this.visualScale - 12, this.diagram.y + 32, `No forecast: ${this.forecast.problem}`,
+                this.theme.burndownTheme.delayEventColor, 'end');
         const bottom = this.diagram.y + this.diagram.height;
         const labels: { x: number; text: string; color: number | null }[] = [];
         if (end)
@@ -732,12 +712,21 @@ export class BurndownRenderer extends AbstractRenderer {
         }));
     }
 
-    private drawForecastLine(svg: SVGElement, x1: number, y1: number, x2: number, y2: number): void {
-        svg.appendChild(SvgUtils.createLine(x1, y1, x2, y2, {
-            stroke: ColorUtils.intToHex(this.theme.chartTheme.backgroundColor), 'stroke-width': LINE_BORDER_WIDTH,
+    /** Draws the work that is left on each day until the forecast. The line is flat when nobody can work. */
+    private drawForecastLine(svg: SVGElement): void {
+        if (!this.forecast?.startDay || !this.forecast.remainingSeconds.length)
+            return;
+        const start = DateUtils.getDayMidnight(new Date(this.forecast.startDay));
+        const points = this.forecast.remainingSeconds.map((seconds, index) => {
+            const x = this.calculateDayX(DateUtils.addDay(start, index)) + this.dayWidth / 2;
+            return `${x},${this.diagram.y + this.diagram.height - this.calculateGraphHeight(seconds)}`;
+        }).join(' ');
+        svg.appendChild(SvgUtils.createPolyline({
+            points, fill: 'none', stroke: ColorUtils.intToHex(this.theme.chartTheme.backgroundColor), 'stroke-width': LINE_BORDER_WIDTH,
         }));
-        svg.appendChild(SvgUtils.createLine(x1, y1, x2, y2, {
-            stroke: ColorUtils.intToHex(this.extrapolationColor), 'stroke-width': LINE_WIDTH, 'stroke-dasharray': '6 4', class: 'extrapolation-line',
+        svg.appendChild(SvgUtils.createPolyline({
+            points, fill: 'none', stroke: ColorUtils.intToHex(this.extrapolationColor), 'stroke-width': LINE_WIDTH,
+            'stroke-dasharray': '6 4', class: 'extrapolation-line',
         }));
     }
 

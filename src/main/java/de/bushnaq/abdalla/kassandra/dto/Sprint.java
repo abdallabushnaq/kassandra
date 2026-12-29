@@ -22,11 +22,11 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.dto.util.IconPrompt;
 import de.bushnaq.abdalla.kassandra.report.dao.WorklogRemaining;
+import de.bushnaq.abdalla.kassandra.report.forecast.ReleaseForecast;
+import de.bushnaq.abdalla.kassandra.report.forecast.ReleaseForecaster;
 import de.bushnaq.abdalla.kassandra.report.gantt.GanttContext;
 import de.bushnaq.abdalla.util.DurationDeserializer;
 import de.bushnaq.abdalla.util.DurationSerializer;
-import de.bushnaq.abdalla.util.date.DateUtil;
-import de.bushnaq.abdalla.util.date.ReportUtil;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
@@ -71,11 +71,17 @@ public class Sprint extends AbstractTimeAware implements Comparable<Sprint>, Ico
     @JsonIgnore
     private       Duration        planDelay;
     /** The same delay as part of the planned working days, for example 0.2. */
+    /** Delay of the forecast as part of the planned working days, or {@code null} if it is not known. */
+    @JsonIgnore
+    private       Double          forecastDelayFraction;
+    /** Why there is no forecast of the release date, or {@code null}. */
+    @JsonIgnore
+    private       String          forecastProblem;
     @JsonIgnore
     private       Double          planDelayFraction;
     @JsonIgnore
     private final ProjectFile     projectFile = new ProjectFile();
-    private       LocalDateTime   releaseDate;//calculated from the task work, worklogs and remaining work
+    private       LocalDateTime   releaseDate;//forecast, or the last work of a finished sprint
     @JsonSerialize(using = DurationSerializer.class)
     @JsonDeserialize(using = DurationDeserializer.class)
     private       Duration        remaining;
@@ -426,6 +432,7 @@ public class Sprint extends AbstractTimeAware implements Comparable<Sprint>, Ico
 
     public void recalculate(LocalDateTime now) {
         propagateTimeTracking();
+        forecastProblem = null;
         if (isClosed() || (getRemaining() != null && getRemaining().isZero())) {
             releaseDate = worklogs == null ? null : worklogs.stream()
                     .map(Worklog::getStart)
@@ -433,8 +440,9 @@ public class Sprint extends AbstractTimeAware implements Comparable<Sprint>, Ico
                     .max(LocalDateTime::compareTo)
                     .orElse(null);
         } else {
-            //calculate the release date based on the work done and the remaining work
-            releaseDate = ReportUtil.calculateReleaseDate(getStart(), now, getWorked(), DateUtil.add(getWorked(), getRemaining()));
+            ReleaseForecast forecast = ReleaseForecaster.forecast(this, now);
+            releaseDate     = forecast.lastDay() == null ? null : forecast.lastDay().atTime(8, 0);
+            forecastProblem = forecast.problem();
         }
     }
 

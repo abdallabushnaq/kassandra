@@ -20,6 +20,7 @@ import {Theme} from '../theme/Theme.js';
 import {GanttRenderer} from '../gantt/GanttRenderer.js';
 import {BurndownRenderer} from './BurndownRenderer.js';
 import {CalendarSize} from '../CalendarSize.js';
+import {DateUtils} from '../DateUtils.js';
 import {GanttChartDto} from '../gantt/dto/GanttChartDto.js';
 import {GanttBurndownChartDto} from './dto/GanttBurndownChartDto.js';
 
@@ -55,6 +56,12 @@ export class GanttBurndownChart extends AbstractChart {
         const gantt = new GanttRenderer(this, ganttData, data.meta.preRun || 0, data.meta.postRun || 0);
         gantt.showProgressBar = true;
         gantt.calendarXAxes.additionalBottomHeight = 8;
+        // The user can scroll to the latest forecast of all days, so the range stays the same when the slider moves.
+        for (const forecast of data.forecasts) {
+            const lastDay = forecast.lastDay ? DateUtils.getDayMidnight(new Date(forecast.lastDay)) : null;
+            if (lastDay && lastDay > gantt.milestones.lastMilestone!)
+                gantt.milestones.lastMilestone = lastDay;
+        }
         this.addRenderer(gantt);
     }
 

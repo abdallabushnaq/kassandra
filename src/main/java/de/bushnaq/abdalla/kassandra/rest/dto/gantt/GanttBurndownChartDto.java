@@ -49,6 +49,10 @@ public class GanttBurndownChartDto {
      */
     public List<UserCalendarDto> calendars = new ArrayList<>();
     /**
+     * What the team has seen as the forecast on each day. The first entry is the day before {@link #seriesStart}.
+     */
+    public List<DayForecast> forecasts = new ArrayList<>();
+    /**
      * Gantt-derived planned burn-down guide (with buffer — all leaf tasks).
      * Same indexing as {@link #ganttGuideWithoutBuffer}.
      */
@@ -83,6 +87,20 @@ public class GanttBurndownChartDto {
      * Gantt task rows for the bottom section (reuses {@link TaskDto}).
      */
     public List<TaskDto>         tasks   = new ArrayList<>();
+
+    /**
+     * The forecast of one day.
+     */
+    public static class DayForecast {
+        /** The expected last day, or the day of the last work if nothing is left. Null if there is no forecast. */
+        public LocalDateTime lastDay;
+        /** Why there is no forecast, or null. */
+        public String        problem;
+        /** Open work in seconds at the end of {@link #startDay} and of each day after it. */
+        public List<Long>    remainingSeconds;
+        /** The forecast begins at the end of this day. Null if no work is left. */
+        public LocalDateTime startDay;
+    }
 
     /**
      * The initial estimate and worklogs of a task.

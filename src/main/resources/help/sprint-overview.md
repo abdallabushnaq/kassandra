@@ -46,8 +46,8 @@ search. Four numbers show the most important facts:
   sprint it shows how late or early the last work was.
 - **Work left** is the remaining work of all tasks, and what the plan has left today.
 - **Done** is the finished part of all work.
-- **Planned end** is the last day of the plan. It only changes when somebody changes the plan. Below it is the forecast. It uses
-  the speed of the team so far. If the delivery buffer is not enough, it says so.
+- **Planned end** is the last day of the plan. It only changes when somebody changes the plan. Below it is the forecast,
+  see **How the forecast works**. If the delivery buffer is not enough, it says so. If there is no forecast, it says why.
 
 A number in a warning color needs your attention.
 
@@ -113,8 +113,8 @@ day is over, at 16:30.
   100% on the upper one. With more than 100% the delivery buffer is not enough.
 - **Expected Progress** is the part of the work that the plan has finished.
 - **Extrapolated Schedule Delay** compares the forecast release date with the planned end,
-  in working days after the end. The forecast uses the speed of the team so far, not the
-  plan. That is why a sprint can be behind its plan and still have a good forecast.
+  in working days after the end. The forecast uses the pace of each person so far, not the
+  dates of the plan. That is why a sprint can be behind its plan and still have a good forecast.
 
 A negative delay means that the sprint is ahead of its plan. For a closed or finished
 sprint, the current schedule delay is the time between the planned end and the last logged
@@ -128,8 +128,8 @@ without planned tasks is compared with a straight line from its start to its end
 This schematic uses an **illustrative example**, not the selected sprint. Its
 horizontal axis counts working days; its vertical axis shows remaining effort in
 person-days (pd). The blue line is the upper edge of the remaining-effort graph.
-The grey dashed line is the plan, here a simple straight line; the dotted red or green
-line extrapolates the observed efficiency. The purple line marks the observation
+The grey dashed line is the plan, here a simple straight line; the dotted red
+line is the forecast. It is flat on days on which nobody can work. The purple line marks the observation
 day. Labels for measurements 1 and 2 are horizontal; measurements 3–8 are labeled
 vertically in the chart.
 
@@ -154,7 +154,8 @@ vertically in the chart.
       },
       "data": {
         "calculationRow": "Single row used to calculate the schematic values.",
-        "illustrativeBurndownObservations": "Illustrative points tracing the upper edge of remaining effort."
+        "illustrativeBurndownObservations": "Illustrative points tracing the upper edge of remaining effort.",
+        "illustrativeForecast": "Illustrative points of the forecast, with two days on which nobody can work."
       },
       "axes": {
         "x": "Working-day position on the sprint schedule.",
@@ -165,10 +166,8 @@ vertically in the chart.
         "expectedProgress_fraction": "Elapsed share of the plan, capped at 100%.",
         "expectedEffort_pd": "Effort expected to be completed by the observation day.",
         "currentEffortDelay_pd": "Expected completed effort minus actual effort spent.",
-        "observedEfficiency_pdPerDay": "Observed effort spent per working day.",
         "currentScheduleDelay_days": "Working days since the plan had the same remaining effort.",
-        "continuousRelease_x": "Continuous-efficiency forecast day when remaining effort reaches zero.",
-        "forecastRelease_x": "Forecast release rounded up to a working day.",
+        "forecastRelease_x": "Forecast release, the day on which no work is left.",
         "extrapolatedScheduleDelay_days": "Working days forecast after the planned end, or zero if early.",
         "extrapolatedScheduleEnd_x": "Later of planned end and forecast release.",
         "constantRateRemainingEffort_pd": "Remaining effort on the constant-rate guide at the observation day.",
@@ -186,7 +185,9 @@ vertically in the chart.
       },
       "dataFields": {
         "observationDay_x": "Working-day x-coordinate of an illustrative burndown observation.",
-        "sampleRemainingEffort_pd": "Remaining-effort y-coordinate of an illustrative burndown observation."
+        "sampleRemainingEffort_pd": "Remaining-effort y-coordinate of an illustrative burndown observation.",
+        "forecastDay_x": "Working-day x-coordinate of an illustrative forecast point.",
+        "forecastEffort_pd": "Remaining-effort y-coordinate of an illustrative forecast point."
       },
       "view": "Remove the outer border around the chart."
     }
@@ -208,11 +209,9 @@ vertically in the chart.
     {"calculate": "min(elapsed_x / plannedEnd_x, 1)", "as": "expectedProgress_fraction"},
     {"calculate": "totalEffort_pd * datum.expectedProgress_fraction", "as": "expectedEffort_pd"},
     {"calculate": "datum.expectedEffort_pd - effortSpent_pd", "as": "currentEffortDelay_pd"},
-    {"calculate": "effortSpent_pd / elapsed_x", "as": "observedEfficiency_pdPerDay"},
     {"calculate": "plannedEnd_x * (totalEffort_pd - datum.remainingEffort_pd) / totalEffort_pd", "as": "planReached_x"},
     {"calculate": "elapsed_x - datum.planReached_x", "as": "currentScheduleDelay_days"},
-    {"calculate": "totalEffort_pd / datum.observedEfficiency_pdPerDay", "as": "continuousRelease_x"},
-    {"calculate": "datum.continuousRelease_x", "as": "forecastRelease_x"},
+    {"calculate": "13", "as": "forecastRelease_x"},
     {"calculate": "max(0, datum.forecastRelease_x - plannedEnd_x)", "as": "extrapolatedScheduleDelay_days"},
     {"calculate": "max(plannedEnd_x, datum.forecastRelease_x)", "as": "extrapolatedScheduleEnd_x"},
     {"calculate": "totalEffort_pd - datum.expectedEffort_pd", "as": "constantRateRemainingEffort_pd"}
@@ -234,14 +233,16 @@ vertically in the chart.
           }
         },
         {
-          "name": "efficiencyForecastGuide",
-          "description": "Efficiency-based forecast from the initial estimate to the continuous zero-effort crossing.",
-          "mark": {"type": "rule", "description": "Efficiency-based forecast guide.", "strokeWidth": 3, "strokeDash": [3, 5]},
-          "encoding": {
-            "x": {"datum": 0}, "x2": {"field": "continuousRelease_x", "type": "quantitative"},
-            "y": {"datum": {"expr": "totalEffort_pd"}}, "y2": {"datum": 0},
-            "color": {"condition": {"test": "datum.extrapolatedScheduleDelay_days > 0", "value": "#c33c3c"}, "value": "#168046"}
-          }
+          "name": "forecastLine",
+          "description": "Forecast from the remaining effort of today to zero, flat while nobody can work.",
+          "data": {"name": "illustrativeForecast", "values": [
+            {"forecastDay_x": 5, "forecastEffort_pd": 6},
+            {"forecastDay_x": 8, "forecastEffort_pd": 3},
+            {"forecastDay_x": 10, "forecastEffort_pd": 3},
+            {"forecastDay_x": 13, "forecastEffort_pd": 0}
+          ]},
+          "mark": {"type": "line", "description": "Forecast line.", "stroke": "#c33c3c", "strokeWidth": 3, "strokeDash": [3, 5]},
+          "encoding": {"x": {"field": "forecastDay_x"}, "y": {"field": "forecastEffort_pd"}}
         },
         {
           "name": "illustrativeRemainingEffortHistory",
@@ -394,15 +395,34 @@ vertically in the chart.
 ```
 
 The current schedule delay is the distance to the plan at the same height: on the day where
-the line starts, the plan had as much work left as the sprint has now. The continuous
-extrapolation reaches zero before the rounded working-day release marker when
-the result is not a whole working day.
+the line starts, the plan had as much work left as the sprint has now.
 
 Kassandra computes the effort estimate as effort spent plus the remaining
-effort estimate. The forecast is rounded to a working day. Extrapolated schedule delay counts
+effort estimate. The forecast is always a whole working day. Extrapolated schedule delay counts
 working days **after** the planned end, so an early release gives zero.
-Missing data can make a forecast unavailable. The real
+The real
 plan follows the Gantt chart, so it is rarely a straight line.
+
+### How the forecast works
+
+Kassandra plays the rest of the sprint day by day, until no work is left:
+
+1. Each person works on the **own open tasks**, in the order of the plan. A task starts when the tasks before it are finished.
+2. A person only works on days on which the person **is there**. Vacation, sick leave, public holidays, the work week and
+   part-time work count.
+3. The **pace** comes from the logged work. Somebody who logs 60% of the available time goes on with 60%. Without logged
+   work, the plan counts. Three or more days without logged work do not make the pace slower.
+4. The remaining work is what people enter. The forecast does not correct estimates.
+
+An example: three people work on a sprint. The first one gets sick for two weeks, and the others finish their tasks. Then the
+forecast goes down, stays flat until the first person is back, and goes down again to the end.
+
+Kassandra never gives a task to somebody else in the forecast. Who can take over a task is a decision for people.
+
+There is **no forecast** if a task with open work has no person, or if the end is more than about 300 working days away. The
+chart tells the reason. After a slow start, the forecast can be very late. It gets better with each day of logged work.
+
+### Use the chart
 
 ![Combined chart](images/help/light/SprintOverview/sprint-overview-gantt-burndown-container.png)
 
@@ -424,7 +444,7 @@ How to read the chart:
   of all colors is the remaining work of the team, in hours.
 - The two **guardrails** show how the remaining work should go down. The lower one
   follows the minimum estimates, the upper one adds the delivery buffer.
-- The dashed **forecast** continues the average pace until no work is left. It is
+- The dashed **forecast** shows how much work is left on each coming day. It is flat when nobody can work. It is
   green if the forecast is not later than the planned end, otherwise red.
 - The line **days behind** starts on the day on which the lower guardrail had the
   same work left as the sprint has today. It only shows if the sprint is at least
@@ -434,8 +454,9 @@ How to read the chart:
   is absent.
 
 When the weekends are shaded, drag the replay slider below them to show worklogs
-through an earlier day. Gantt task progress, the remaining estimate and release
-forecast are recalculated for that day. The earliest position is the day before
+through an earlier day. So you can play back what the team has seen, day by day. Gantt task progress and the remaining
+estimate change to that day. The forecast is the one of that evening: a sick leave that came later is not in it. Two things
+are always as today: the person of each task, and the list of the tasks. The earliest position is the day before
 the first milestone. If no work has been logged yet, the chart shows the guide and
 initial estimate scale without actual-work bars.
 Use the arrow keys, Home or End when the slider is focused.

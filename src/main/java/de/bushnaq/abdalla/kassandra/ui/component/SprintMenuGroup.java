@@ -21,7 +21,6 @@ import de.bushnaq.abdalla.kassandra.config.DefaultEntitiesInitializer;
 import de.bushnaq.abdalla.kassandra.config.KassandraProperties;
 import de.bushnaq.abdalla.kassandra.dto.Sprint;
 import de.bushnaq.abdalla.kassandra.dto.Status;
-import de.bushnaq.abdalla.util.date.ReportUtil;
 import lombok.Getter;
 
 import java.time.Duration;
@@ -85,13 +84,8 @@ public enum SprintMenuGroup {
         if (sprint.getRemaining() == null || sprint.getRemaining().isZero()) {
             return false;
         }
-        Duration worked = sprint.getWorked() == null ? Duration.ZERO : sprint.getWorked();
-        if (isOverLimit(sprint.getPlanDelayFraction())) {
-            return true;
-        }
-        // The saved release date can be old, so the forecast is calculated here
-        return isOverLimit(ReportUtil.calculateExtrapolatedScheduleDelayFraction(sprint.getStart(), now, sprint.getEnd(),
-                worked, worked.plus(sprint.getRemaining())));
+        // The saved release date can be old, so it does not count
+        return isOverLimit(sprint.getPlanDelayFraction()) || isOverLimit(sprint.getForecastDelayFraction());
     }
 
     /**
