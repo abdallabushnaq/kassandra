@@ -5,7 +5,7 @@
 # kassandra
 
 Tiny project management server.<br>
-Project effort estimation and progress tracking and release date interpolation open source server.
+Project effort estimation and progress tracking and release date forecast open source server.
 
 Presentations:
 
@@ -87,7 +87,7 @@ the detailed interaction flow.
 
 1. Self-sufficient project planning and progress tracking in one tiny server.
 2. Minimum and maximum effort estimation guardrail the project execution.
-3. Release date interpolation based on the estimation and progress of the project.
+3. Release date forecast based on the open work, the pace of each person, holidays and absences.
 
 ## Notice
 

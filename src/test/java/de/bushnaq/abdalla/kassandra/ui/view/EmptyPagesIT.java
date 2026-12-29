@@ -193,7 +193,8 @@ class EmptyPagesIT extends AbstractKeycloakUiTestUtil {
         open(AllSprintsTimeline.ROUTE);
         seleniumHandler.waitForChartRendered(ChartIds.SPRINTS_OVERVIEW_CHART);
         for (Sprint sprint : sprints) {
-            assertEquals(sprint.getName(), seleniumHandler.findElement(By.cssSelector(".sprint-name-outside[data-sprint-id='" + sprint.getId() + "']")).getText());
+            // The chart draws itself again as soon as it knows its size, which replaces the names
+            seleniumHandler.waitUntil(ExpectedConditions.textToBe(By.cssSelector(".sprint-name-outside[data-sprint-id='" + sprint.getId() + "']"), sprint.getName()));
         }
         String folder = System.getProperty("empty.pages.pictures");
         if (folder != null) {
