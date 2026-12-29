@@ -190,7 +190,7 @@ tbd
 
 ## Phase 2 (installable version)
 
-1. ❌ alpha release (0.1.0) of minimum viable product.
+1. ✅ alpha release (0.1.0) of minimum viable product.
 2. ✅ docker container image.
 3. ✅ first initialization.
 4. ❌ server settings
