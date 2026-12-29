@@ -88,6 +88,41 @@ the detailed interaction flow.
 1. Self-sufficient project planning and progress tracking in one tiny server.
 2. Minimum and maximum effort estimation guardrail the project execution.
 3. Release date forecast based on the open work, the pace of each person, holidays and absences.
+   See [how the release forecast works](#how-the-release-forecast-works).
+
+## How the release forecast works
+
+Kassandra does not draw a straight line through the progress so far. It plays the open work of a sprint day by day,
+until nothing is left. That day is the forecast.
+
+![Burndown chart of a sprint with its forecast](src/main/resources/META-INF/resources/ui/images/help/light/SprintOverview/sprint-overview-gantt-burndown-container.png)
+
+1. **Open work:** every task that is not done counts with its remaining estimate.
+2. **Pace:** Kassandra learns from the logged work which part of the available time each person really works for this
+   sprint. Three or more working days in a row without logged work do not count, because the person was probably away or
+   had to wait. Without any logged work, Kassandra assumes the full available time.
+3. **Play a day:** each person works on their own open tasks, in the order of the plan. A task has to wait until the
+   tasks before it are finished. The work week, availability, public holidays, vacations and sick leave decide how much
+   time a person has on that day.
+4. **Repeat** with the next day until all tasks are finished.
+
+The dashed line in the chart shows the open work of the whole team on each of these days. It is flat when nobody can
+work, and it bends when a person has finished their tasks or comes back.
+
+**Example:** Anna has 40 hours left and works 4 hours a day for the sprint. Ben has 8 hours left and works 8 hours a day.
+Together they do 12 hours a day, so a straight line says that the 48 hours are done in 4 days. But Ben is finished after
+the first day and Anna needs 10 days, so the forecast is 10 working days.
+
+What the forecast does not do:
+
+- It never gives a task to somebody else. That is a decision of the team.
+- It does not correct estimates. If the remaining estimates are too low, the forecast is too early.
+- It does not guess. If an open task has no person, or the end is more than about 300 working days away, there is no
+  forecast, and Kassandra shows the reason.
+
+The slider of the chart plays the sprint back. For each day it shows the forecast with what was known on that day, so a
+sick leave does not change the forecast before it starts. The code is in
+[ReleaseForecaster](src/main/java/de/bushnaq/abdalla/kassandra/report/forecast/ReleaseForecaster.java).
 
 ## Notice
 
