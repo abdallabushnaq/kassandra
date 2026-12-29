@@ -17,13 +17,18 @@
 
 package de.bushnaq.abdalla.kassandra.service;
 
+import de.bushnaq.abdalla.kassandra.ai.stablediffusion.AvatarService;
 import de.bushnaq.abdalla.kassandra.dao.OidcIdentityDAO;
 import de.bushnaq.abdalla.kassandra.dao.OidcProviderDAO;
 import de.bushnaq.abdalla.kassandra.dao.SecurityConfigurationDAO;
+import de.bushnaq.abdalla.kassandra.dao.UserAvatarDAO;
 import de.bushnaq.abdalla.kassandra.dao.UserDAO;
+import de.bushnaq.abdalla.kassandra.dto.AvatarUpdateRequest;
+import de.bushnaq.abdalla.kassandra.dto.util.AvatarUtil;
 import de.bushnaq.abdalla.kassandra.report.dao.theme.Theme;
 import de.bushnaq.abdalla.kassandra.repository.OidcIdentityRepository;
 import de.bushnaq.abdalla.kassandra.repository.OidcProviderRepository;
+import de.bushnaq.abdalla.kassandra.repository.UserAvatarRepository;
 import de.bushnaq.abdalla.kassandra.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,11 +45,15 @@ import java.util.UUID;
 public class OidcIdentityService {
 
     @Autowired
+    private AvatarService                  avatarService;
+    @Autowired
     private OidcIdentityRepository         oidcIdentityRepository;
     @Autowired
     private OidcProviderRepository         oidcProviderRepository;
     @Autowired
     private SecurityConfigurationService   securityConfigurationService;
+    @Autowired
+    private UserAvatarRepository           userAvatarRepository;
     @Autowired
     private UserRepository                 userRepository;
 
@@ -165,6 +174,15 @@ public class OidcIdentityService {
         user.setColor(Theme.getPaletteColor(0));
         user.setFirstWorkingDay(LocalDate.now());
         user.setRoles("ADMIN,USER");
+        AvatarUpdateRequest images = avatarService.createDefaultAvatar("user");
+        user.setLightAvatarHash(AvatarUtil.computeHash(images.getLightAvatarImage()));
+        user.setDarkAvatarHash(AvatarUtil.computeHash(images.getDarkAvatarImage()));
+        user = userRepository.save(user);
+        UserAvatarDAO avatar = new UserAvatarDAO();
+        avatar.setUserId(user.getId());
+        avatar.setLightAvatarImage(images.getLightAvatarImage());
+        avatar.setDarkAvatarImage(images.getDarkAvatarImage());
+        userAvatarRepository.save(avatar);
         return user;
     }
 }
