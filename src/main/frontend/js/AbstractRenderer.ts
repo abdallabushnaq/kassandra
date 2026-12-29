@@ -101,10 +101,12 @@ export abstract class AbstractRenderer implements IRenderer {
     }
 
 
-    /** Marks weekends, if single days are wide enough. */
+    /** Marks weekends, if single days are wide enough. Lines are drawn by {@link drawDateLine}. */
     drawDayBars(g: SVGElement, currentDay: Date, layer: RenderLayer): void {
         const dw = this.calendarXAxes.dayOfWeek.getWidth();
         const x = this.calculateDayX(currentDay) - dw / 2;
+        if (layer === RenderLayer.BORDERS)
+            this.drawDateLine(g, currentDay, this.diagram.y, this.diagram.height);
         if (layer !== RenderLayer.BACKGROUND_AND_TEXT || DateUtils.isWorkDay(currentDay) || !this.calendarXAxes.isDayBarsVisible()
             || SvgUtils.isClipped(x, x + dw, this.chart.containerWidth))
             return;
@@ -113,10 +115,14 @@ export abstract class AbstractRenderer implements IRenderer {
         }));
     }
 
-    /** Draws a line where a new week, month or year starts, the same place as its date. */
+    /**
+     * Draws a line at the start of a day. Far away, only a new week, month or year has a line. In the middle, the marked
+     * weekends are enough. Close up, each day has a line, because it is hard to see where a wide day starts and ends.
+     */
     protected drawDateLine(g: SVGElement, currentDay: Date, y: number, height: number): void {
         const x = this.calculateDayX(currentDay) - this.calendarXAxes.dayOfWeek.getWidth() / 2;
-        if (!this.calendarXAxes.isLabelDay(currentDay) || SvgUtils.isClipped(x, x + 1, this.chart.containerWidth))
+        const hasLine = this.calendarXAxes.isDayBarsVisible() ? this.calendarXAxes.areDayLinesVisible() : this.calendarXAxes.isLabelDay(currentDay);
+        if (!hasLine || SvgUtils.isClipped(x, x + 1, this.chart.containerWidth))
             return;
         g.appendChild(SvgUtils.createLine(x, y, x, y + height, {
             stroke: ColorUtils.intToHex(this.theme.ganttTheme.gridColor), 'vector-effect': 'non-scaling-stroke',

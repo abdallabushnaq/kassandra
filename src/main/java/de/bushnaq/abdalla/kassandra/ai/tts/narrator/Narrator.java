@@ -27,6 +27,9 @@ import lombok.Setter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Duration;
+import javax.sound.sampled.AudioInputStream;
+import javax.sound.sampled.AudioSystem;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
@@ -52,6 +55,7 @@ public class Narrator {
     private              NarratorAttribute defaultAttributes; // default TTS attributes for this narrator
     @Setter
     private              boolean           enabled = true;
+    private              Duration          length  = Duration.ZERO; // of the last sentence
     @Getter
     private volatile     Playback          playback; // most recently scheduled playback for external access
     @Getter
@@ -273,8 +277,18 @@ public class Narrator {
         }
 
         File fileToPlay = cacheManager.toFile(pathToPlay);
+        try (AudioInputStream audio = AudioSystem.getAudioInputStream(fileToPlay)) {
+            this.length = Duration.ofMillis((long) (audio.getFrameLength() * 1000 / audio.getFormat().getFrameRate()));
+        }
         this.playback = audioPlayer.play(fileToPlay);
         return this;
+    }
+
+    /**
+     * @return how long the last sentence takes, so that something can be shown just as long; zero if the narrator is disabled
+     */
+    public Duration getLength() {
+        return length;
     }
 
     /**

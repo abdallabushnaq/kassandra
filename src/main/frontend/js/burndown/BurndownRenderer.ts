@@ -34,6 +34,8 @@ const SECONDS_PER_HOUR = 60 * 60;
 /** Hours between two lines. The first one that gives at most MAX_TICKS lines is used. */
 const TICK_HOURS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
 const MAX_TICKS = 6;
+/** Right end of the hours when the start of the graph is scrolled out. */
+const Y_AXIS_LABEL_MIN_X = 40;
 /** Mirrors Java: public static final int Y_AXIS_WIDTH = 50; */
 export const Y_AXIS_WIDTH = 50;
 const SECONDS_PER_WORKING_DAY = 7.5 * 60 * 60;
@@ -439,6 +441,7 @@ export class BurndownRenderer extends AbstractRenderer {
 
             // forecast, one piece for each day
             this.drawForecastLine(svg);
+            this.drawYAxisLabels(svg, startX, this.maxWorked);
         }
 
         this.inspectionLayer = SvgUtils.createGroup({class: 'burndown-inspection-layer', 'pointer-events': 'none'});
@@ -741,21 +744,34 @@ export class BurndownRenderer extends AbstractRenderer {
     // ── Java: private void drawYAxes(int startX, Duration estimatedWork) ──
     private drawYAxes(svg: SVGElement, startX: number, estimatedWork: number): void {
         const axisX = startX - this.dayWidth / 2;
-        const bottom = this.diagram.y + this.diagram.height;
-        const hours = estimatedWork / SECONDS_PER_HOUR;
-        const step = TICK_HOURS.find(value => hours / value <= MAX_TICKS) ?? TICK_HOURS[TICK_HOURS.length - 1];
-        for (let hour = 0; hour <= hours; hour += step) {
-            const y = bottom - this.calculateGraphHeight(hour * SECONDS_PER_HOUR);
+        for (const {hour, y} of this.calculateTicks(estimatedWork)) {
             svg.appendChild(SvgUtils.createLine(axisX, y, this.getChartEndX(), y, {
                 stroke: ColorUtils.intToHex(hour === 0 ? this.theme.burndownTheme.ticksColor : this.theme.ganttTheme.gridColor),
                 'vector-effect': 'non-scaling-stroke',
             }));
+        }
+    }
+
+    /** Draws the hours left of the graph. They stay at the left edge when the start of the graph is scrolled out. */
+    private drawYAxisLabels(svg: SVGElement, startX: number, estimatedWork: number): void {
+        for (const {hour, y} of this.calculateTicks(estimatedWork)) {
             if (hour > 0)
-                svg.appendChild(SvgUtils.createText(axisX - 8, y + 4, `${hour}h`, {
-                    fill: ColorUtils.intToHex(this.theme.burndownTheme.tickTextColor),
+                svg.appendChild(SvgUtils.createText(Math.max(startX - this.dayWidth / 2 - 8, Y_AXIS_LABEL_MIN_X), y + 4, `${hour}h`, {
+                    fill: ColorUtils.intToHex(this.theme.burndownTheme.tickTextColor), class: 'y-axis-label',
                     'font-size': 12, 'font-family': FontSpec.SANS_SERIF, 'text-anchor': 'end',
+                    stroke: ColorUtils.intToHex(this.theme.chartTheme.backgroundColor), 'stroke-width': 4, 'paint-order': 'stroke', 'stroke-linejoin': 'round',
                 }));
         }
+    }
+
+    private calculateTicks(estimatedWork: number): { hour: number; y: number }[] {
+        const bottom = this.diagram.y + this.diagram.height;
+        const hours = estimatedWork / SECONDS_PER_HOUR;
+        const step = TICK_HOURS.find(value => hours / value <= MAX_TICKS) ?? TICK_HOURS[TICK_HOURS.length - 1];
+        const ticks = [];
+        for (let hour = 0; hour <= hours; hour += step)
+            ticks.push({hour, y: bottom - this.calculateGraphHeight(hour * SECONDS_PER_HOUR)});
+        return ticks;
     }
 
     private getChartEndX(): number {
