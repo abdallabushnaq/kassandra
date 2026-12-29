@@ -334,12 +334,7 @@ public class User extends AbstractTimeAware implements Comparable<User>, AvatarP
     private void initializeLocationsAndOffdays(ProjectCalendar pc, boolean includeSickDays) {
         //TODO rethink employee leaving company and coming back
         LocalDate       endDateInclusive;
-        for (OffDay offDay : getOffDays()) {
-            if (!includeSickDays && offDay.getType().isUnplanned())
-                continue;
-            ProjectCalendarException pce = pc.addCalendarException(offDay.getFirstDay(), offDay.getLastDay());
-            pce.setName(offDay.getType().name());
-        }
+        Set<LocalDate>  holidayDates = new HashSet<>();
         for (int i = 0; i < locations.size(); i++) {
             Location  location           = locations.get(i);
             LocalDate startDateInclusive = location.getStart();
@@ -359,9 +354,30 @@ public class User extends AbstractTimeAware implements Comparable<User>, AvatarP
             for (Holiday holiday : holidays) {
                 ProjectCalendarException pce = pc.addCalendarException(holiday.getDate());
                 pce.setName(String.format("%s (%s/%s)", holiday.getDescription(), location.getCountry(), location.getState()));
+                holidayDates.add(holiday.getDate());
             }
         }
+        for (OffDay offDay : getOffDays()) {
+            if (includeSickDays || !offDay.getType().isUnplanned())
+                addAbsence(pc, offDay, holidayDates);
+        }
+    }
 
+    /**
+     * Adds an absence without the holidays in it, because exceptions of a calendar must not overlap. MPXJ sorts them by
+     * their first day and searches by halving the list. With a vacation from December 24 to 31 and a holiday on December
+     * 26, the search for December 28 compares with the holiday, goes on behind it, and never sees the vacation. Then
+     * December 28 is a working day.
+     */
+    private static void addAbsence(ProjectCalendar pc, OffDay offDay, Set<LocalDate> holidayDates) {
+        LocalDate first = offDay.getFirstDay();
+        for (LocalDate day = first; !day.isAfter(offDay.getLastDay()); day = day.plusDays(1)) {
+            if (holidayDates.contains(day)) {
+                first = day.plusDays(1);
+            } else if (day.equals(offDay.getLastDay()) || holidayDates.contains(day.plusDays(1))) {
+                pc.addCalendarException(first, day).setName(offDay.getType().name());
+            }
+        }
     }
 
     /**
