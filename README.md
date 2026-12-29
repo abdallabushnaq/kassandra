@@ -190,7 +190,7 @@ tbd
 # Kassandra Introduction Videos
 
 - [Kassandra 0.0.1](https://www.youtube.com/playlist?list=PL1FdjPuGzg7LDRGZeP6uQAPet1_fZePGs): all videos, with the pages of version 0.0.1
-- [Kassandra 0.1.0](https://www.youtube.com/playlist?list=PLBhbSBW2T9NI): the videos with the new pages. They are recorded step by step
+- [Kassandra 0.1.0](https://www.youtube.com/playlist?list=PLBhbSBW2T9NI): the videos with the new pages. They are uploaded step by step
 
 1. ✅ 01 Welcome to Kassandra Introduction Video
 2. ✅ 02 Managing Users in Kassandra Introduction Video
@@ -251,7 +251,7 @@ The [wiki](https://github.com/abdallabushnaq/kassandra/wiki) shows all pages and
    mode. All screenshots are stored in github.wiki.
    Example: [active sprints](https://github.com/kunterbunt2/project-hub/wiki/sprint-board).
 4. The UI is tested using selenium,
-5. All [introduction videos](https://www.youtube.com/playlist?list=PL1FdjPuGzg7LDRGZeP6uQAPet1_fZePGs) are generated
+5. All [introduction videos](https://www.youtube.com/playlist?list=PLBhbSBW2T9NI) are generated
    using selenium, chatterbox and ffmpeg. Audio output is captured and fed to the frame grabber.
 6. Holidays are automatically generated based on the location of the user and the national holidays of that location.
    Example: [personal page](https://github.com/abdallabushnaq/kassandra/wiki/personal-page).
