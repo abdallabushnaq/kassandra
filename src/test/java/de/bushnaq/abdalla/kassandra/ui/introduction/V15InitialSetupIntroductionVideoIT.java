@@ -34,6 +34,7 @@ import de.bushnaq.abdalla.kassandra.ui.dialog.UserDialog;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.InstructionVideo;
 import de.bushnaq.abdalla.kassandra.ui.introduction.util.IntroductionVideoNarration;
 import de.bushnaq.abdalla.kassandra.ui.util.AbstractUiTestUtil;
+import de.bushnaq.abdalla.kassandra.ui.util.selenium.BrowserWindow;
 import de.bushnaq.abdalla.kassandra.ui.util.selenium.HumanizedSeleniumHandler;
 import de.bushnaq.abdalla.kassandra.ui.view.AllSprintsList;
 import de.bushnaq.abdalla.kassandra.ui.view.LoginView;
@@ -489,6 +490,12 @@ public class V15InitialSetupIntroductionVideoIT extends AbstractUiTestUtil {
             return;
         }
         String videoName = "15-initial-kassandra-setup-introduction-video-" + VIDEO.getVersion();
+        try {
+            BrowserWindow.bringToFront(seleniumHandler.getDriver());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
         seleniumHandler.startRecording(InstructionVideo.TARGET_FOLDER, videoName);
         Path sidecarPath = Paths.get("test-recordings", InstructionVideo.TARGET_FOLDER, videoName + ".json");
         Files.createDirectories(sidecarPath.getParent());
