@@ -7,6 +7,8 @@ package de.bushnaq.abdalla.kassandra.service;
 
 import de.bushnaq.abdalla.kassandra.ParameterOptions;
 import de.bushnaq.abdalla.kassandra.dto.*;
+import de.bushnaq.abdalla.kassandra.report.forecast.ReleaseForecast;
+import de.bushnaq.abdalla.kassandra.report.forecast.ReleaseForecaster;
 import de.bushnaq.abdalla.kassandra.report.burndown.DayWork;
 import de.bushnaq.abdalla.kassandra.report.dao.*;
 import de.bushnaq.abdalla.kassandra.report.dao.theme.DarkTheme;
@@ -215,6 +217,8 @@ public class GanttBurndownChartService {
             dto.replayTasks.add(replayTask);
         }
 
+        addForecasts(dto, sprint, now);
+
         // Set last/first worklog milestone dates
         if (!sortedWorklogs.isEmpty()) {
             meta.firstWorklogDate = (firstWorklogDt != null) ? firstWorklogDt.toLocalDate().atStartOfDay() : null;
@@ -275,6 +279,37 @@ public class GanttBurndownChartService {
         dto.meta.calendarAxesZoom = ganttDto.meta.calendarAxesZoom;
 
         return dto;
+    }
+
+    /** Adds the forecast of each day, so that the slider can show what the team has seen on that day. */
+    private void addForecasts(GanttBurndownChartDto dto, Sprint sprint, LocalDateTime now) {
+        LocalDate first    = milestones.firstMilestone.minusDays(1);
+        LocalDate today    = now.toLocalDate();
+        LocalDate lastWork = sprint.getWorklogs().stream().map(worklog -> worklog.getStart().toLocalDate()).max(Comparator.naturalOrder()).orElse(null);
+        LocalDate last     = sprint.isClosed() && today.isAfter(milestones.lastMilestone) ? milestones.lastMilestone : today;
+        if (last.isBefore(first)) {
+            return;
+        }
+        List<ReleaseForecast> forecasts = new ArrayList<>(ReleaseForecaster.replay(sprint, first, last));
+        if (last.equals(today)) {
+            forecasts.set(forecasts.size() - 1, ReleaseForecaster.forecast(sprint, now));
+        }
+        LocalDate day = first;
+        for (ReleaseForecast forecast : forecasts) {
+            // A closed sprint is over after its last work, also if some work is left
+            boolean isOver = sprint.isClosed() && (lastWork == null || !day.isBefore(lastWork));
+            dto.forecasts.add(createForecast(isOver ? ReleaseForecast.finished(lastWork) : forecast));
+            day = day.plusDays(1);
+        }
+    }
+
+    private static GanttBurndownChartDto.DayForecast createForecast(ReleaseForecast forecast) {
+        GanttBurndownChartDto.DayForecast result = new GanttBurndownChartDto.DayForecast();
+        result.lastDay          = forecast.lastDay() == null ? null : forecast.lastDay().atStartOfDay();
+        result.startDay         = forecast.startDay() == null ? null : forecast.startDay().atStartOfDay();
+        result.remainingSeconds = forecast.remaining().stream().map(Duration::toSeconds).toList();
+        result.problem          = forecast.problem();
+        return result;
     }
 
     /**

@@ -26,6 +26,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneOffset;
 import java.util.*;
 
 /**
@@ -455,7 +456,11 @@ final class ForecastScenario {
         }
         absences.stream().filter(absence -> absence.person.equals(person.name))
                 .filter(absence -> absence.knownFrom != null && !absence.knownFrom.isAfter(now.toLocalDate()))
-                .forEach(absence -> user.addOffday(new OffDay(absence.first, absence.last, absence.type)));
+                .forEach(absence -> {
+                    OffDay offDay = new OffDay(absence.first, absence.last, absence.type);
+                    offDay.setCreated((absence.knownFrom == LocalDate.MIN ? start.minusYears(1) : absence.knownFrom).atTime(8, 0).atOffset(ZoneOffset.UTC));
+                    user.addOffday(offDay);
+                });
         return user;
     }
 

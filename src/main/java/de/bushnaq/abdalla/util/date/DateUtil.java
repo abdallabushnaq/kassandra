@@ -80,36 +80,6 @@ public class DateUtil {
 
     }
 
-    /**
-     * Hardened
-     *
-     * @param startDate
-     * @param workingDays
-     * @return
-     */
-    public static LocalDateTime addNoneWorkingDays(LocalDateTime startDate, long workingDays) {
-        if (workingDays > 300) {
-            return null;
-        } else if (workingDays > 2) {
-            //---Do not include startDate
-            int workingDaysIndex = 1;
-            while (workingDaysIndex < workingDays) {
-                if (isWorkDay(startDate)) {
-                    workingDaysIndex++;
-                } else {
-                }
-                startDate = startDate.plusDays(1);
-            }
-            //---ensure the last day is not a weekend day
-            while (!isWorkDay(startDate)) {
-                startDate = startDate.plusDays(1);
-            }
-            return startDate;
-        } else {
-            return startDate;
-        }
-    }
-
     @Deprecated()
     //TODO use user calendar"
     public static LocalDateTime calculateDayEndTime(LocalDateTime time) {

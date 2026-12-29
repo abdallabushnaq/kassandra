@@ -114,6 +114,8 @@ public final class SprintKeyNumbers {
             boolean bufferIsUsed = sprint.getReleaseDate().toLocalDate().isAfter(sprint.getEnd().toLocalDate());
             note = "Forecast " + formatDay(sprint.getReleaseDate(), now) + (bufferIsUsed ? ", the buffer is not enough" : "");
             late = late || bufferIsUsed;
+        } else if (!finished && sprint.getForecastProblem() != null && !now.isBefore(sprint.getStart())) {
+            note = "No forecast: " + sprint.getForecastProblem();
         }
         return new KeyNumber("Planned end", formatDay(sprint.getEnd(), now), note, late);
     }

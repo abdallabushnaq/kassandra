@@ -54,8 +54,9 @@ public class SprintAttentionTest {
     @Test
     void tellsWhyASprintNeedsAttention() {
         LocalDateTime start = NOW.minusDays(27);
-        List<SprintAttention> found = SprintAttention.of(List.of(
-                sprint("Late", Status.STARTED, start, NOW.plusDays(3), 10, 90),
+        Sprint        late  = sprint("Late", Status.STARTED, start, NOW.plusDays(3), 10, 90);
+        late.setForecastDelayFraction(2.0);
+        List<SprintAttention> found = SprintAttention.of(List.of(late,
                 sprint("Over", Status.STARTED, start, NOW.minusDays(13), 88, 12),
                 sprint("Yesterday", Status.STARTED, start, NOW.minusDays(1), 88, 12),
                 sprint("Today", Status.STARTED, start, NOW.minusHours(1), 88, 12),

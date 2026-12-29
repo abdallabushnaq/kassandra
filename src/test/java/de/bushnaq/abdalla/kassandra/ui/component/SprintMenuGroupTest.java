@@ -75,7 +75,11 @@ class SprintMenuGroupTest {
 
     @Test
     void lateForecastNeedsAttention() {
-        assertEquals(Optional.of(SprintMenuGroup.ATTENTION), SprintMenuGroup.of(createSprint(Status.STARTED, 20, 80), NOW));
+        Sprint sprint = createSprint(Status.STARTED, 60, 40);
+        sprint.setForecastDelayFraction(0.2);
+        assertEquals(Optional.of(SprintMenuGroup.RUNNING), SprintMenuGroup.of(sprint, NOW));
+        sprint.setForecastDelayFraction(0.21);
+        assertEquals(Optional.of(SprintMenuGroup.ATTENTION), SprintMenuGroup.of(sprint, NOW));
     }
 
     @Test

@@ -158,24 +158,6 @@ public class ReportUtil {
     }
 
     /**
-     * Calculates the forecast delay as a fraction of the scheduled working days.
-     *
-     * @param start     sprint start
-     * @param now       observation time
-     * @param end       planned sprint end
-     * @param worked    effort already spent
-     * @param estimated total estimated effort
-     * @return delay fraction, or {@code null} if a forecast cannot be calculated
-     */
-    public static Double calculateExtrapolatedScheduleDelayFraction(LocalDateTime start, LocalDateTime now, LocalDateTime end, Duration worked,
-                                                                    Duration estimated) {
-        if (Duration.between(start, end).isZero() || estimated == null) {
-            return null;
-        }
-        return calculateReleaseScheduleDelayFraction(start, end, calculateReleaseDate(start, now, worked, estimated));
-    }
-
-    /**
      * Calculates the delay of an actual or forecast release as a fraction of the scheduled working days.
      *
      * @param start       sprint start
@@ -205,23 +187,6 @@ public class ReportUtil {
     public static Double calculateExtrapolatedScheduleDelayFraction(LocalDateTime start, LocalDateTime end, LocalDateTime releaseDate,
                                                                     Duration remaining, boolean closed) {
         return isCompleted(closed, remaining) ? null : calculateReleaseScheduleDelayFraction(start, end, releaseDate);
-    }
-
-    /**
-     * Formats the forecast delay in working time.
-     *
-     * @param start     sprint start
-     * @param now       observation time
-     * @param end       planned sprint end
-     * @param worked    effort already spent
-     * @param estimated total estimated effort
-     * @return formatted delay, or {@code null} if a forecast cannot be calculated
-     */
-    public static String calculateExtrapolatedScheduleDelayString(LocalDateTime start, LocalDateTime now, LocalDateTime end, Duration worked, Duration estimated) {
-        if (Duration.between(start, end).isZero() || estimated == null) {
-            return null;
-        }
-        return calculateReleaseScheduleDelayString(start, end, calculateReleaseDate(start, now, worked, estimated));
     }
 
     /**
@@ -337,33 +302,6 @@ public class ReportUtil {
         //            return 1.d;
         //        }
         return (double) worked.getSeconds() / (double) (estimated.getSeconds());
-    }
-
-    /**
-     * Hardened
-     *
-     * @param start
-     * @param now
-     * @param worked
-     * @param estimated
-     * @return
-     */
-    public static LocalDateTime calculateReleaseDate(LocalDateTime start, LocalDateTime now, Duration worked, Duration estimated) {
-        //        logger.trace(String.format("start=%s now=%s end=%s worked=%s remaining=%s", Util.createDateString(start, sdtf), Util.createDateString(now, sdtf), Util.createDateString(end, sdtf), Util.createDurationString(worked, false, true, true), Util.createDurationString(remaining, false, true, true)));
-        if ((worked == null) || worked.isZero()) {
-            return null;
-        }
-        LocalDateTime releaseDate = LocalDateTime.parse("1900-01-01T08:00:00");
-        if (worked != null && estimated != null && !worked.isZero()) {
-            long workingDaysSpent = DateUtil.calculateWorkingDaysIncluding(start.toLocalDate(), now.toLocalDate());
-            //You spent workingDaysSpent to get worked done. Now how many days will you need to get remaining done?
-            long expectedTotalWorkingDaysToSpend = (long) Math.ceil((((double) estimated.getSeconds()) * (workingDaysSpent)) / (worked.getSeconds()));
-            //            logger.trace(String.format("total expected working days=%d", expectedTotalWorkingDaysToSpend));
-            releaseDate = DateUtil.addNoneWorkingDays(start, expectedTotalWorkingDaysToSpend);
-        } else {
-        }
-        return releaseDate;
-
     }
 
     private static Integer calculateScheduleDelayDays(LocalDateTime start, LocalDateTime end, LocalDateTime releaseDate) {

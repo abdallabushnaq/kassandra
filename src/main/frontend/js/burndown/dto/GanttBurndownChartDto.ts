@@ -20,6 +20,15 @@ import {BurndownMetaDto} from './BurndownMetaDto';
 import {TaskDto} from '../../gantt/dto/TaskDto';
 import {UserCalendarDto} from '../../gantt/dto/UserCalendarDto';
 
+/** The forecast of one day, calculated by the server. */
+export interface DayForecastDto {
+    lastDay?: string | null;
+    problem?: string | null;
+    /** Open work at the end of startDay and of each day after it. */
+    remainingSeconds: number[];
+    startDay?: string | null;
+}
+
 /**
  * DTO representing a complete Gantt burndown chart.
  */
@@ -33,6 +42,8 @@ export interface GanttBurndownChartDto {
         initialEstimateSeconds: number;
         worklogs: { authorId?: string | null; start: string; timeSpentSeconds: number; remainingEstimateSeconds: number | null }[];
     }[];
+    /** The forecast that the team has seen on each day. The first entry is the day before the first milestone. */
+    forecasts: DayForecastDto[];
     ganttGuideWithoutBuffer?: number[] | null;
     ganttGuideWithBuffer?: number[] | null;
     calendars: UserCalendarDto[];
