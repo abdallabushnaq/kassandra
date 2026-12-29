@@ -63,10 +63,10 @@ export class GanttTaskInteraction {
                 box-sizing: border-box; padding: 14px; border: 1px solid var(--inspector-border);
                 border-radius: 6px; background: var(--inspector-bg); color: inherit;
                 font: 13px/1.5 Geist, sans-serif; overflow: auto; overflow-wrap: anywhere;
-                max-height: min(70vh, 640px); position: sticky; top: 8px;
+                max-height: calc(100vh - 80px); position: sticky; top: 8px;
             }
             .gantt-task-details[hidden] { display: none; }
-            .gantt-inspection-layout.is-narrow .gantt-task-details { position: static; }
+            .gantt-inspection-layout.is-narrow .gantt-task-details { position: static; max-height: none; }
             .gantt-task-details header { display: flex; align-items: start; gap: 8px; }
             .gantt-task-details h3 { margin: 0; flex: 1; font-size: 15px; }
             .gantt-task-details button {
